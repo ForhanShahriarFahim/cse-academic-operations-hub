@@ -41,6 +41,7 @@ import { checkPolicyVersions, checkPolicyVersionsPostgres } from "./safety/polic
 import { checkCommitments, checkCommitmentsPostgres, checkCommitmentContinuity, checkCommitmentContinuityPostgres } from "./safety/commitments.check";
 import { checkAttendanceMarks, checkAttendanceMarksPostgres } from "./safety/attendance-marks.check";
 import { checkAttendanceLedger, checkAttendanceLedgerPostgres } from "./safety/attendance-ledger.check";
+import { checkPublicationReview, checkPublicationReviewPostgres } from "./safety/publication-review.check";
 
 function metadataFingerprint(directory: string): string {
   if (!existsSync(directory)) return "absent";
@@ -64,6 +65,8 @@ async function main() {
   const before = metadataFingerprint(DEFAULT_PGLITE_DIR);
   // [name, check, needs SAFE01_PG_BIN]
   const groups: Array<[string, () => Promise<string[]>, boolean?]> = [
+    ["GOV-01A publication review (PGlite)", checkPublicationReview],
+    ["GOV-01A publication review (PostgreSQL)", () => checkPublicationReviewPostgres(process.env.SAFE01_PG_BIN), true],
     ["PERF-01 reads (PGlite)", () => checkPerformance()],
     ["PERF-01 reads (PostgreSQL)", () => checkPerformancePostgres(process.env.SAFE01_PG_BIN), true],
     ["CAL-01 term calendar (PGlite)", checkCalendar],

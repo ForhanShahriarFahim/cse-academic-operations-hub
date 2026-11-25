@@ -26,9 +26,9 @@ Branch `codex/gov-01a` from local `main` at `bb242a9`. [Specification and decisi
 
 - [x] T-01 — Inspect issue #15, the GOV-01 requirements, D-06, BUG-25, SET-01B and the current publication code. Present this specification, its decisions and the sketches.
 - [x] T-02 — Record and commit the owner's decisions and implementation approval. Update D-06 in the decision register for routine publication only.
-- [ ] T-03 — Add migration `0025`, the fingerprint, comparison and transition rules with domain tests, and the five audited actions. Remove direct publishing. Covers AC-01–AC-05 and AC-07.
-- [ ] T-04 — Add the request card, the review comparison, the version-history approval trail and the Overview notice. Covers AC-06 and AC-08.
-- [ ] T-05 — Verify on disposable data: both adapters, migration recovery, output fingerprints, a new safety group, the affected safety groups and compiled Edge review at desktop, 390 px and 320 px with two review users (coordinator and approver). Record the evidence and a runnable owner review. Covers AC-01–AC-09.
+- [x] T-03 — Add migration `0025`, the fingerprint, comparison and transition rules with domain tests, and the five audited actions. Remove direct publishing. Covers AC-01–AC-05 and AC-07.
+- [x] T-04 — Add the request card, the review comparison, the version-history approval trail and the Overview notice. Covers AC-06 and AC-08.
+- [x] T-05 — Verify on disposable data: both adapters, migration recovery, output fingerprints, a new safety group, the affected safety groups and compiled Edge review at desktop, 390 px and 320 px with two review users (coordinator and approver). Record the evidence and a runnable owner review. Covers AC-01–AC-09.
 - [ ] T-06 — Record owner acceptance and merge into local `main`. #15 stays open for GOV-01B.
 
 ## Verification and delivery
@@ -44,6 +44,6 @@ Re-run the BUG-25, SET-01B, OD-01B and room-maintenance publication groups. Exte
 
 ## Current checkpoint and exact handoff
 
-Approval of D-1–D-7 is recorded. Implementation of T-03–T-05 is in progress on `codex/gov-01a`.
+T-03–T-05 are implemented and verified on `codex/gov-01a` ([verification](verification.md)). The delivery awaits owner inspection and acceptance.
 
-> In the next owner-started session, if D-1–D-7 are not yet decided, present them from [spec.md](spec.md). Once the owner approves, record the approval (T-02), commit it, and implement T-03–T-05 on `codex/gov-01a`. Migrating the institutional database to `0022`–`0025` stays a separate, backed-up, owner-approved operation.
+> In the next owner-started session, ask the owner to inspect GOV-01A, for example with `npm run ux:review -- --fresh --publishable`, signing in as the reviewer and the approver. On acceptance, record it (T-06), merge `codex/gov-01a` into local `main` and keep #15 open for GOV-01B. Migrating the institutional database to `0022`–`0025` stays a separate, backed-up, owner-approved operation.

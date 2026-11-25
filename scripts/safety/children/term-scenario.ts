@@ -1,4 +1,5 @@
 import { freshTermActions } from "./fresh-term-actions";
+import { reviewedPublish } from "./reviewed-publish";
 /**
  * Production-path term scenario child. Commands:
  *   view <email>            — real loaders, workload and both CSV routes for the active term
@@ -92,8 +93,7 @@ async function view() {
 }
 
 async function publish(summary: string) {
-  const { publishAction } = freshTermActions(loadApp<typeof ActionsModule>("src/lib/actions.ts"));
-  report(await publishAction(summary));
+  report(await reviewedPublish(summary));
 }
 
 /** Each action is attempted against rows of a term that is not active. */

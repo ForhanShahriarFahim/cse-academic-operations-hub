@@ -98,6 +98,9 @@ async function checkApplicationPaths(factory: DatabaseFactory, lines: string[]):
       const fixture = await populateSummerFixture(handle.db);
       const [viewer] = await handle.db.insert(schema.portalUsers).values({ email: VIEWER, displayName: "Synthetic Viewer", status: "active" }).returning();
       await handle.db.insert(schema.roleAssignments).values({ userId: viewer.id, role: "read_only_viewer", grantedByUserId: fixture.adminUserId });
+      // GOV-01A: the separate approver used by the reviewed publish probe (reviewed-publish.ts ROUTINE_APPROVER), created here so denied probes write nothing.
+      const [approver] = await handle.db.insert(schema.portalUsers).values({ email: "routine-approver@example.invalid", displayName: "Synthetic Routine Approver", status: "active" }).returning();
+      await handle.db.insert(schema.roleAssignments).values({ userId: approver.id, role: "department_approver", grantedByUserId: fixture.adminUserId });
       await setAuditInsertFault(handle, false);
       return fixture;
     });
@@ -127,9 +130,9 @@ async function checkApplicationPaths(factory: DatabaseFactory, lines: string[]):
     const [created] = await auditRows(run, "student.create");
     assert.equal(created.actorUserId, summer.adminUserId);
 
-    // Manual transaction: publication (supersede + insert + audit).
+    // Manual transaction: publication through GOV-01A review (request submit/approve/publish, supersede + insert + audits).
     await category(run, "publish", [[null, signIn], [VIEWER, forbidden], [TEACHER, forbidden]],
-      (email) => probe(run, email, "publish", "Synthetic T-04 publication"), ["schedule_versions", "audit_events"]);
+      (email) => probe(run, email, "publish", "Synthetic T-04 publication"), ["routine_publication_requests", "schedule_versions", "audit_events"]);
     const versions = await withHandle(run, (handle) => handle.db.select().from(schema.scheduleVersions).where(eq(schema.scheduleVersions.termId, summer.termId)));
     assert.deepEqual(versions.map((version) => `${version.versionNumber}:${version.state}`).sort(), ["1:superseded", "2:published"]);
 

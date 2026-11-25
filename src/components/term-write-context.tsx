@@ -9,6 +9,7 @@ import * as a1 from "@/lib/academic-actions";
 import * as a2 from "@/lib/time-grid-actions";
 import * as a3 from "@/lib/policy-actions";
 import * as a4 from "@/lib/commitment-actions";
+import * as a5 from "@/lib/publication-review-actions";
 import { setTeacherStatusAction as teacherStatus } from "@/lib/teacher-actions";
 
 const TermScope = createContext<{ value: TermWriteContext; report: (r: ActionResult) => ActionResult } | null>(null);
@@ -36,7 +37,9 @@ export function useTermActions(){
   archiveExternalAction: (id: number, formData: FormData) => a4.archiveExternalAction(id, formData, context).then(report),
   reactivateExternalAction: (id: number, formData: FormData) => a4.reactivateExternalAction(id, formData, context).then(report),
   deleteExternalAction: (id: Parameters<typeof a0.deleteExternalAction>[0]) => a0.deleteExternalAction(id, context).then(report),
-  publishAction: (changeSummary: Parameters<typeof a0.publishAction>[0], expectedLatestVersionId: number | null) => a0.publishAction(changeSummary, context, expectedLatestVersionId).then(report),
+  submitRoutineRequestAction: (changeSummary: string) => a5.submitRoutineRequestAction(changeSummary, context).then(report),
+  decideRoutineRequestAction: (requestId: number, decision: a5.RoutineDecision) => a5.decideRoutineRequestAction(requestId, decision, context).then(report),
+  publishRoutineRequestAction: (requestId: number, page: { fingerprint: string; expectedLatestVersionId: number | null }) => a5.publishRoutineRequestAction(requestId, page, context).then(report),
   updateAcademicPolicyAction: (formData: Parameters<typeof a1.updateAcademicPolicyAction>[0]) => a1.updateAcademicPolicyAction(formData, context).then(report),
   previewPolicyChangeAction: (formData: FormData) => a3.previewPolicyChangeAction(formData, context).then(report),
   proposePolicyChangeAction: (formData: FormData) => a3.proposePolicyChangeAction(formData, context).then(report),

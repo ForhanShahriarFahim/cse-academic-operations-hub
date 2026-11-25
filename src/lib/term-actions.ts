@@ -1,9 +1,9 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, inDatabaseTransaction } from "@/db";
-import { academicTerms, academicPolicies, academicPolicyVersions } from "@/db/schema";
+import { academicTerms, academicPolicies, academicPolicyVersions, routinePublicationRequests } from "@/db/schema";
 import { auditedChange } from "./auth/audit";
 import { guardAction } from "./auth/action-guard";
 import { invalid, stale, succeeded, type ActionResult } from "./action-result";
@@ -119,10 +119,13 @@ export async function activateTermAction(_previous: ActionResult | null, form: F
       // SET-01B D-3: a term switch makes the outgoing term's open policy proposal stale.
       const staled = review.active ? await tx.update(academicPolicyVersions).set({ status: "stale", decidedAt: new Date() })
         .where(and(eq(academicPolicyVersions.termId, review.active.term.id), eq(academicPolicyVersions.status, "proposed"))).returning({ id: academicPolicyVersions.id }) : [];
+      // GOV-01A: open routine requests of the outgoing term close; they stay in history.
+      const closedRequests = review.active ? await tx.update(routinePublicationRequests).set({ status: "closed", closedAt: new Date(), closeNote: "The active term changed before publication." })
+        .where(and(eq(routinePublicationRequests.termId, review.active.term.id), inArray(routinePublicationRequests.status, ["submitted", "approved"]))).returning({ id: routinePublicationRequests.id }) : [];
       return { result: null, entityId: id,
         before: { active: review.active?.term ?? null, target: review.target.term, generation: review.context.generation },
         after: { activeId: id, completedId: review.active?.term.id ?? null, generation: review.context.generation + 1 },
-        detail: { reason, reviewFingerprint: review.fingerprint, stalePolicyProposals: staled.map(row => row.id) },
+        detail: { reason, reviewFingerprint: review.fingerprint, stalePolicyProposals: staled.map(row => row.id), closedRoutineRequests: closedRequests.map(row => row.id) },
       };
     });
     refresh(); return succeeded(`${review.target.term.name} is now active. Previous publications and historical records are retained.`, { entityId: id });

@@ -1,4 +1,5 @@
 /** OD-01A: real commitment actions and planning reads; only the request/provider boundary is stubbed. */
+import { reviewedPublish } from "./reviewed-publish";
 import assert from "node:assert/strict";
 import { asc, eq } from "drizzle-orm";
 import { loadApp, report, signInAs } from "./controlled-runtime";
@@ -158,7 +159,7 @@ async function main() {
   assert.equal(drifted.externals.find((e) => e.id === datedId)?.linkNeedsReview, true);
   assert.ok(analyzeSchedule({ meetings: drifted.meetings, externals: drifted.externals, breaks: [], windows: [], maintenance: drifted.maintenance }).some((issue) => issue.type === "external_link_review"));
   const latest = drifted.versions.reduce<number | null>((id, version) => Math.max(id ?? 0, version.id), null);
-  const blocked = await actions.publishAction("Synthetic coverage drift", token, latest);
+  const blocked = await reviewedPublish("Synthetic coverage drift", token, latest);
   assert.equal(blocked.ok, false);
   assert.ok(blocked.issues?.some((issue) => "type" in issue && issue.type === "external_link_review"));
   ok(await od.setExternalLinkAction(datedId, form({ groupId: "", revision: 2, reason: "Meeting schedule changed" }), token));

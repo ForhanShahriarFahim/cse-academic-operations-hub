@@ -262,6 +262,18 @@ export async function getPortalData(): Promise<PortalData> {
   return loadPortalData(privateContacts);
 }
 
+/**
+ * GOV-01A: the data a publication is built from, with publication contacts
+ * unredacted, so the coordinator, approver and publisher fingerprint the same
+ * content. Only people who may submit, approve or publish can load it.
+ */
+export async function getPublicationData(): Promise<PortalData> {
+  const actor = await getOptionalActor();
+  if (!actor) redirect("/login");
+  if (!await can(actor, "manage_routine") && !await can(actor, "approve_publication")) redirect("/forbidden");
+  return loadPortalData(true);
+}
+
 // This entry point exists only for the trusted first-run/seed CLI and the
 // review-data CLI (which refuses anything but the disposable review copy). It is
 // not used by pages, route handlers, or Server Actions.
