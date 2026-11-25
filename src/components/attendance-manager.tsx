@@ -218,8 +218,10 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
       const name = response.outcome?.kind === "validation" ? Object.keys(response.outcome.fieldErrors)[0] : undefined;
       const form = area === "create" ? manager.current?.querySelector<HTMLFormElement>("#attendance-sessions form") : null;
       const field = name ? form?.querySelector<HTMLElement>(`[name="${name}"]`) : null;
+      // A created session opens in the roll-call, which shows the result; the create form does not repeat it.
+      const opened = area === "create" && response.ok && response.outcome?.kind === "success" && typeof response.outcome.entityId === "number";
       focusRequest.current = { area, trigger, field: field ?? null, success: response.ok, rollCall: area === "create" && response.ok };
-      setResults(current => ({ ...current, [area]: response }));
+      setResults(current => ({ ...current, [area]: opened ? undefined : response }));
       setPendingArea(null);
       submitting.current = false;
     });
@@ -310,7 +312,7 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
             <span className="hidden font-mono text-[12.5px] sm:block">{student.studentCode}</span>
             <span className="min-w-0 text-[12.5px] font-medium [overflow-wrap:anywhere]">{student.fullName}
               <span className="block text-[11px] font-normal text-muted sm:hidden">{student.studentCode}{changed ? ` · unsaved, was ${statusWord(stored)}` : ""}</span>
-              {changed && <span className="hidden text-[11px] font-normal text-muted sm:block">unsaved · was {statusWord(stored)}</span>}</span>
+              {changed && <span className="hidden text-[11px] font-normal text-muted sm:block">unsaved, was {statusWord(stored)}</span>}</span>
             <span className="col-span-2 sm:col-span-1">{canSave
               ? <StatusButtons label={`Attendance for ${student.fullName}${changed ? `, changed from ${statusWord(stored)}` : ""}`} value={shown} disabled={pending}
                 onChange={(next) => setStatusOverrides((current) => ({ ...current, [`${effectiveSessionId}:${student.id}`]: next }))} />

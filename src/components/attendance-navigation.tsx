@@ -37,9 +37,15 @@ export function AttendanceLinkPending() {
   return <span role="status" className="sr-only">{pending ? "Opening attendance…" : ""}</span>;
 }
 
-export function AttendanceFocus({ target }: { target: string }) {
+/** Focuses the first target that accepts focus (a disabled button does not, so the next one is used). */
+export function AttendanceFocus({ target }: { target: string | string[] }) {
+  const targets = Array.isArray(target) ? target.join(" ") : target;
   useEffect(() => {
-    document.getElementById(target)?.focus();
-  }, [target]);
+    for (const id of targets.split(" ")) {
+      const element = document.getElementById(id);
+      element?.focus();
+      if (element && document.activeElement === element) return;
+    }
+  }, [targets]);
   return null;
 }

@@ -54,7 +54,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const findCourse = <Link className={linkStyle} href={attendanceHref({ view: "find", ...selection.filters })} prefetch={false}>
     {selected ? "Change group" : "Find a course"}<AttendanceLinkPending />
   </Link>;
-  const focusTarget = slot ? "attendance-sessions" : explicitSession && !sessionUnavailable ? "roll-call" : "attendance-group";
+  // ATT-03B: a Today slot prefills the form, so focus its Create button (the section if the form is not ready).
+  const focusTarget = slot ? (today && !sessionUnavailable ? ["attendance-create-submit", "attendance-sessions"] : "attendance-sessions") : explicitSession && !sessionUnavailable ? "roll-call" : "attendance-group";
 
   return <div className="min-w-0 space-y-4">
     <PageHeader context={`Classes · ${data.term.name}`} title="Attendance" />

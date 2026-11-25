@@ -17,12 +17,13 @@ import { todayIndex } from "../src/lib/teacher-routine-data";
 
 const stu01b = process.argv.includes("--stu-01b");
 const att03a = process.argv.includes("--att-03a");
+const att03b = process.argv.includes("--att-03b");
 const att05 = process.argv.includes("--att-05");
 // ATT-05 reuses the ATT-04 completed/active term fixture on its own ports.
 const att04 = process.argv.includes("--att-04") || att05;
 // ATT-03A reuses the ATT-01 teacher and Today setup on its own ports.
-const att01 = process.argv.includes("--att-01") || att03a;
-const appPort = att05 ? 3190 : att04 ? 3180 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
+const att01 = process.argv.includes("--att-01") || att03a || att03b;
+const appPort = att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
 const controlPort = appPort + 1;
 const origin = `http://localhost:${appPort}`;
 const controlOrigin = `http://localhost:${controlPort}`;
@@ -84,6 +85,11 @@ async function main() {
              select (select max(id) from attendance_sessions), student_id, 'absent' from attendance_records where session_id = $1`,
           [matchedSession],
         );
+        // ATT-03B: a calendar with a holiday on last week's class day and a recorded midterm period.
+        if (att03b) {
+          await handle.client.query("insert into term_calendars(term_id, teaching_start, teaching_end, teaching_source) select id, '2026-06-07'::date, $1::date, 'Synthetic calendar' from academic_terms where status = 'active'", [date]);
+          await handle.client.query("insert into term_calendar_entries(term_id, kind, title, start_date, end_date, regular_classes, source) select id, 'public_holiday', 'Synthetic holiday', $1::date, $1::date, null, 'Synthetic calendar' from academic_terms where status = 'active' union all select id, 'midterm', 'Synthetic midterms', '2026-08-01'::date, '2026-08-08'::date, 'suspended', 'Synthetic calendar' from academic_terms where status = 'active'", [weekBefore(date)]);
+        }
         await handle.client.query(
           "insert into auth_user(id,name,email,email_verified,created_at,updated_at) values('att01-teacher','Synthetic Teacher A','teacher-a@example.invalid',true,now(),now())",
         );
@@ -128,6 +134,7 @@ async function main() {
       console.log(`Student roster synthetic review: ${controlOrigin}/sign-in`);
       if (process.argv.includes("--check") && att05) await checkLedger(group);
       else if (process.argv.includes("--check") && att04) await checkMarks();
+      else if (process.argv.includes("--check") && att03b) await checkSchedule(group);
       else if (process.argv.includes("--check") && att03a) await checkLifecycle(group, matchedSession);
       else if (process.argv.includes("--check") && att01) await checkSelection(group, emptyGroup, matchedSession);
       if (process.argv.includes("--check") && !att01 && !att04) await checkBrowser(emptyGroup, async () => {
@@ -314,7 +321,7 @@ async function checkSelection(group: number, emptyGroup: number, matchedSession:
     });
     assert.equal(new URL(teacher.url()).searchParams.get("session"), String(matchedSession));
     await teacher.getByRole("button", { pressed: true, name: /midterm.*9:00/ }).waitFor();
-    await teacher.getByRole("combobox", { name: "Attendance for Synthetic Visiting Student" }).waitFor();
+    await teacher.getByRole("radiogroup", { name: "Attendance for Synthetic Visiting Student" }).waitFor();
     assert.equal(await teacher.getByRole("link", { name: "Manage roster" }).count(), 0);
     assert.equal(await teacher.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await teacher.screenshot({ path: `${output}/teacher-roll-call-320.png`, fullPage: true });
@@ -327,9 +334,9 @@ async function checkSelection(group: number, emptyGroup: number, matchedSession:
     await teacher.getByText("This attendance link is unavailable.", { exact: false }).waitFor();
     assert.equal(await teacher.getByRole("region", { name: "Take attendance" }).count(), 0);
     await teacher.goto(`${origin}/attendance`);
-    await teacher.getByRole("link", { name: /Open class for SYN-4102/ }).click();
-    await teacher.getByText("Weekly routine slot", { exact: false }).waitFor();
-    assert.equal(await teacher.locator('input[name="classDate"]').inputValue(), "");
+    await teacher.getByRole("link", { name: /Start roll-call for SYN-4102/ }).click();
+    await teacher.getByText("Routine class today", { exact: false }).waitFor();
+    assert.equal(await teacher.locator('input[name="classDate"]').inputValue(), dhakaToday(), "ATT-03B: the Today slot prefills the form");
 
     const admin = await browser.newPage();
     await admin.goto(`${controlOrigin}/sign-in`);
@@ -609,6 +616,152 @@ async function checkBrowser(emptyGroup: number, addPrintRoster: () => Promise<vo
 }
 
 /** ATT-03A compiled review: teacher submit/reopen/resubmit, reviewer lock/void/restore/lock-all, history, keyboard, axe and three widths. */
+const weekBefore = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d - 7)).toISOString().slice(0, 10); };
+
+async function checkSchedule(group: number) {
+  const output = ".tmp/att-03b/browser";
+  await mkdir(output, { recursive: true });
+  const browser = await chromium.launch({ channel: "msedge" });
+  const axeAt = async (page: import("playwright").Page, label: string) => {
+    await page.addScriptTag({ path: requireFromRepo.resolve("axe-core/axe.min.js") });
+    const violations = await page.evaluate(async () => {
+      const axe = (window as Window & { axe?: { run: (node: Document, options: unknown) => Promise<{ violations: Array<{ id: string; nodes: Array<{ target: unknown; failureSummary?: string }> }> }> } }).axe!;
+      return (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] })).violations
+        .map(item => ({ id: item.id, nodes: item.nodes.map(node => `${JSON.stringify(node.target)} ${node.failureSummary ?? ""}`) }));
+    });
+    assert.deepEqual(violations, [], `${label} accessibility: ${JSON.stringify(violations)}`);
+  };
+  const widths = async (page: import("playwright").Page, name: string, full = true) => {
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} overflows at ${width}px`);
+      await axeAt(page, `${name} ${width}px`);
+      await page.screenshot({ path: `${output}/${name}-${width}.png`, fullPage: full });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+  const status = (page: import("playwright").Page, text: RegExp) => page.getByRole("status").filter({ hasText: text }).first().waitFor();
+  try {
+    // 1. Start from Today: the form is filled and nothing is written until Create.
+    const teacher = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await teacher.goto(`${controlOrigin}/teacher`);
+    await teacher.getByRole("link", { name: /Start roll-call for SYN-4102/ }).click();
+    await teacher.getByText("Routine class today", { exact: false }).waitFor();
+    assert.equal(await teacher.locator('input[name="classDate"]').inputValue(), dhakaToday());
+    const routineChoice = teacher.getByRole("radio", { name: /Routine · / }).first();
+    await routineChoice.waitFor();
+    assert.equal(await routineChoice.isChecked(), true, "the Today class is preselected");
+    await teacher.waitForFunction(() => document.activeElement?.textContent === "Create and open roll-call", undefined, { timeout: 5000 }).catch(async () => {
+      const state = await teacher.evaluate(() => ({ active: document.activeElement?.outerHTML.slice(0, 160), disabled: (Array.from(document.querySelectorAll("button")).find(b => b.textContent === "Create and open roll-call") as HTMLButtonElement | undefined)?.disabled }));
+      throw new Error(`prefilled form should focus Create: ${JSON.stringify(state)}`);
+    });
+    await widths(teacher, "today-prefill");
+    await teacher.getByRole("button", { name: "Create and open roll-call" }).click();
+    await status(teacher, /every student marked present/);
+    await teacher.waitForFunction(() => document.activeElement?.id === "roll-call");
+    await teacher.getByText(/^Routine · /).first().waitFor();
+    const mark = teacher.getByRole("radiogroup", { name: /^Attendance for Synthetic Student One/ });
+    assert.equal(await mark.getByRole("radio", { name: /Present/ }).getAttribute("aria-checked"), "true", "new sessions start Present");
+
+    // 2. Marking: buttons, keyboard arrows, live count, search.
+    await mark.getByRole("radio", { name: /Absent/ }).click();
+    await teacher.getByText("1 unsaved change", { exact: true }).waitFor();
+    const changed = teacher.getByRole("radiogroup", { name: /changed from Present/ });
+    await changed.getByRole("radio", { name: /Absent/ }).press("ArrowRight");
+    assert.equal(await changed.getByRole("radio", { name: /Late/ }).getAttribute("aria-checked"), "true", "arrow keys move and select");
+    await teacher.waitForFunction(() => document.activeElement?.textContent?.includes("Late"));
+    await teacher.getByLabel("Find a student").fill("no such student");
+    await teacher.getByText(/No student matches/).waitFor();
+    await teacher.getByText("Showing 0 of 1", { exact: false }).waitFor();
+    await teacher.getByRole("button", { name: "Clear" }).click();
+    await teacher.getByText("Showing 1 of 1", { exact: false }).waitFor();
+    await widths(teacher, "marking-unsaved");
+
+    // 3. Unsaved-changes guard on an in-page link; cancelling keeps the mark.
+    const before = teacher.url();
+    await teacher.getByRole("link", { name: "My classes" }).click();
+    await teacher.getByRole("dialog").getByRole("heading", { name: "Leave without saving?" }).waitFor();
+    await axeAt(teacher, "unsaved guard");
+    await teacher.getByRole("dialog").screenshot({ path: `${output}/unsaved-guard.png` });
+    await teacher.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+    assert.equal(teacher.url(), before, "cancelling stays on the class");
+    await teacher.getByText("1 unsaved change", { exact: true }).waitFor();
+    // A mark is saved even while search hides that student.
+    await teacher.getByLabel("Find a student").fill("no such student");
+    await teacher.getByText("Showing 0 of 1", { exact: false }).waitFor();
+    await teacher.getByRole("button", { name: "Save draft" }).click();
+    await status(teacher, /Attendance saved for 1 changed student/);
+    await teacher.getByRole("button", { name: "Clear" }).click();
+    assert.equal(await teacher.getByRole("radiogroup", { name: /^Attendance for Synthetic Student One/ }).getByRole("radio", { name: /Late/ }).getAttribute("aria-checked"), "true", "the hidden student's mark was saved");
+    // The polite announcement is debounced; it settles on the saved counts with nothing unsaved.
+    await teacher.locator('[aria-live="polite"]').filter({ hasText: /^Present 0, Absent 0, Late 1, Excused 0$/ }).first().waitFor({ timeout: 5000 });
+    assert.equal(await teacher.locator(".font-semibold", { hasText: /unsaved change/ }).filter({ visible: true }).count(), 0, "nothing is left unsaved");
+
+    // 4. Edit details: routine → unscheduled, validated and kept in history.
+    await teacher.getByRole("button", { name: "Edit details" }).click();
+    const details = teacher.getByRole("dialog");
+    await details.getByRole("heading", { name: /Edit details/ }).waitFor();
+    await details.getByRole("radio", { name: /Unscheduled class/ }).check();
+    await details.getByLabel("Kind").selectOption("extra");
+    await details.getByRole("button", { name: "Save details" }).click();
+    await details.getByRole("alert").filter({ hasText: /reason/ }).waitFor();
+    await axeAt(teacher, "details dialog with error");
+    await details.screenshot({ path: `${output}/details-dialog-error.png` });
+    await details.getByRole("textbox", { name: /^Reason/ }).fill("Extra revision class before the lab test");
+    await details.getByRole("button", { name: "Save details" }).click();
+    await status(teacher, /Session details saved/);
+    await teacher.getByText("Unscheduled · Extra — Extra revision class before the lab test").first().waitFor();
+    await teacher.getByText("Session history").click();
+    await teacher.getByText(/Details changed · Synthetic Teacher A/).waitFor();
+    await teacher.getByText(/Schedule: Routine · .* → Unscheduled · Extra/).waitFor();
+    await widths(teacher, "details-history");
+
+    // 5. Phone marking with the pinned bar.
+    await teacher.setViewportSize({ width: 390, height: 844 });
+    await teacher.getByRole("radiogroup", { name: /^Attendance for Synthetic Student One/ }).getByRole("radio", { name: /Present/ }).click();
+    const pinnedSave = teacher.getByRole("button", { name: "Save", exact: true });
+    await pinnedSave.waitFor();
+    const box = await pinnedSave.boundingBox();
+    assert.ok(box && box.height >= 44, "pinned Save is a 44 px target");
+    await teacher.screenshot({ path: `${output}/phone-pinned-390.png` });
+    await teacher.setViewportSize({ width: 320, height: 700 });
+    assert.equal(await teacher.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "no overflow at 320px");
+    await teacher.screenshot({ path: `${output}/phone-pinned-320.png` });
+    await pinnedSave.click();
+    await status(teacher, /Attendance saved/);
+    await teacher.setViewportSize({ width: 1440, height: 900 });
+
+    // 6. Administrator: holiday confirmation and phase suggestion from the calendar.
+    const admin = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await admin.goto(`${controlOrigin}/sign-in`);
+    await admin.getByRole("heading", { name: "Find a course", exact: true }).waitFor();
+    await admin.goto(`${origin}/attendance?group=${group}`);
+    const holiday = weekBefore(dhakaToday());
+    // The controlled date field can be reset by hydration; fill again until the calendar notice appears.
+    const notice = admin.getByText("Regular classes suspended on", { exact: false });
+    for (let attempt = 0; attempt < 10 && !await notice.isVisible(); attempt++) {
+      await admin.getByLabel("Date", { exact: true }).fill(holiday);
+      await notice.waitFor({ timeout: 1000 }).catch(() => undefined);
+    }
+    await notice.waitFor({ timeout: 5000 })
+      .catch(async error => { await admin.screenshot({ path: `${output}/failure-holiday.png`, fullPage: true }); throw error; });
+    await admin.getByText("Synthetic holiday", { exact: false }).waitFor();
+    await admin.getByText("Suggested from the calendar: after midterm exams", { exact: false }).waitFor();
+    assert.equal(await admin.getByLabel("Phase").inputValue(), "final", "phase follows the calendar suggestion");
+    const createButton = admin.getByRole("button", { name: "Create and open roll-call" });
+    assert.equal(await createButton.isDisabled(), true, "a closure needs confirmation");
+    await widths(admin, "holiday-confirmation", false);
+    await admin.getByLabel("Hold this class anyway").check();
+    assert.equal(await createButton.isDisabled(), false);
+    await createButton.click();
+    await status(admin, /every student marked present/);
+    await admin.getByText("Session history").click();
+    await admin.getByText("Held anyway: Regular classes suspended").waitFor();
+    await widths(admin, "holiday-created");
+    console.log("ATT-03B browser: Today prefill and one-press create, Present default, status buttons with arrow keys, live count, search, saving a student hidden by search, unsaved guard, Edit details with validation and history, pinned phone bar at 390/320, holiday confirmation and calendar phase suggestion, axe and 1440/390/320 checks passed.");
+  } finally { await browser.close(); }
+}
+
 async function checkLifecycle(group: number, matchedSession: number) {
   const output = ".tmp/att-03a/browser";
   await mkdir(output, { recursive: true });
@@ -647,11 +800,11 @@ async function checkLifecycle(group: number, matchedSession: number) {
     await teacher.getByText("Not submitted yet.").waitFor();
     await widths(teacher, "teacher-draft");
     await teacher.getByRole("button", { name: "Mark all present" }).click();
-    await teacher.getByText(/unsaved, was/).first().waitFor();
+    await teacher.getByText(/unsaved, was/).filter({ visible: true }).first().waitFor();
     await teacher.getByRole("button", { name: "Submit roll-call" }).click();
     await status(teacher, /Roll-call submitted/);
     await teacher.getByText(/Last submitted by Synthetic Teacher A/).waitFor();
-    assert.equal(await teacher.getByRole("combobox", { name: /^Attendance for / }).count(), 0, "a submitted roll-call is read-only");
+    assert.equal(await teacher.getByRole("radiogroup", { name: /^Attendance for / }).count(), 0, "a submitted roll-call is read-only");
     assert.equal(await teacher.getByRole("button", { name: "Lock", exact: true }).count(), 0, "teachers are not offered Lock");
     assert.equal(await teacher.getByRole("button", { name: "Delete draft" }).count(), 0);
     await widths(teacher, "teacher-submitted");
@@ -671,8 +824,8 @@ async function checkLifecycle(group: number, matchedSession: number) {
     await teacher.getByRole("dialog").getByRole("button", { name: "Reopen session", exact: true }).click();
     await status(teacher, /Session reopened for correction/);
     await teacher.getByText("Reason for correction:").waitFor();
-    await teacher.getByRole("combobox", { name: "Attendance for Synthetic Visiting Student" }).selectOption("late");
-    await teacher.getByText("unsaved, was Present").waitFor();
+    await teacher.getByRole("radiogroup", { name: "Attendance for Synthetic Visiting Student" }).getByRole("radio", { name: /Late/ }).click();
+    await teacher.getByText("unsaved, was Present").filter({ visible: true }).first().waitFor();
     await widths(teacher, "teacher-reopened");
     await teacher.getByRole("button", { name: "Resubmit" }).click();
     await status(teacher, /Roll-call submitted/);

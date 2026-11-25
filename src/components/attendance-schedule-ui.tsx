@@ -116,13 +116,11 @@ export function AttendanceCreateForm({ groupId, teachers, routine, calendar, ros
   const [phaseTouched, setPhaseTouched] = useState(false);
   const [teacherId, setTeacherId] = useState(prefill?.teacherId != null && teachers.some(t => t.id === prefill.teacherId) ? String(prefill.teacherId) : "");
   const [hold, setHold] = useState(false);
-  const submitRef = useRef<HTMLButtonElement>(null);
   const { classes, published } = routineChoices(routine, date);
   const suggestion = calendar && date ? suggestPhase(date, calendar.entries) : null;
   const check = calendar && weekdayOf(date) != null ? calendarCheck(date, calendar.term, calendar.teaching, calendar.entries) : null;
   const ready = !!date && weekdayOf(date) != null && basis.basis != null && !check?.refused && (!check?.needsConfirmation || hold) && rosterCount > 0;
 
-  useEffect(() => { if (prefill?.date) submitRef.current?.focus(); }, [prefill?.date]);
 
   function changeDate(next: string) {
     setDate(next); setHold(false);
@@ -165,7 +163,7 @@ export function AttendanceCreateForm({ groupId, teachers, routine, calendar, ros
       </div> : <p className="mt-3 text-[12px] text-muted">Choose a date to see this group&apos;s routine classes and the calendar for that day.</p>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-line-soft)] pt-3">
         <span className="text-[12px] text-muted">{rosterCount ? <>{rosterCount} student(s) on the roster will start as <strong className="text-[var(--color-ink)]">Present</strong>.</> : "Add or import students before creating a session."}</span>
-        <button ref={submitRef} type="submit" disabled={pending || disabled || !ready}
+        <button id="attendance-create-submit" type="submit" disabled={pending || disabled || !ready}
           className="min-h-11 rounded-md bg-[var(--color-pine)] px-4 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Create and open roll-call</button>
       </div>
     </fieldset>

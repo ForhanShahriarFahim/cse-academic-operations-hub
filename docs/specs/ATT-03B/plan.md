@@ -26,10 +26,10 @@ Branch `codex/att-03b` from local `main` at `47560d0`. [Specification and decisi
 
 - [x] T-01 — Inspect issue #10, the owner's 30 September notes, the ATT-03A records and the current session, routine and calendar code. Present this specification, its decisions and the sketches.
 - [x] T-02 — Record and commit the owner's decisions and implementation approval.
-- [ ] T-03 — Add migration `0024`, the routine-for-date, calendar and basis rules, the create changes (basis, confirmation, Present default) and the audited `details` command. Covers AC-01–AC-03, AC-06 and AC-07.
-- [ ] T-04 — Add the create form, the Today prefill, opening the roll-call after creation, and Edit details. Covers AC-01–AC-04 and AC-08.
-- [ ] T-05 — Add the status buttons, search, live counts, the pinned phone bar and the unsaved-changes guard. Covers AC-05 and AC-08.
-- [ ] T-06 — Verify on disposable data: both adapters, migration recovery, summary fingerprints, the affected safety groups and compiled Edge review at desktop, 390 px and 320 px. Record the evidence and a runnable owner review. Covers AC-01–AC-09.
+- [x] T-03 — Add migration `0024`, the routine-for-date, calendar and basis rules, the create changes (basis, confirmation, Present default) and the audited `details` command. Covers AC-01–AC-03, AC-06 and AC-07.
+- [x] T-04 — Add the create form, the Today prefill, opening the roll-call after creation, and Edit details. Covers AC-01–AC-04 and AC-08.
+- [x] T-05 — Add the status buttons, search, live counts, the pinned phone bar and the unsaved-changes guard. Covers AC-05 and AC-08.
+- [x] T-06 — Verify on disposable data: both adapters, migration recovery, summary fingerprints, the affected safety groups and compiled Edge review at desktop, 390 px and 320 px. Record the evidence and a runnable owner review. Covers AC-01–AC-09.
 - [ ] T-07 — Record owner acceptance and merge into local `main`. Close #10 at the next agreed GitHub synchronization.
 
 ## Verification and delivery
@@ -45,6 +45,6 @@ Re-run the BUG-ATT-MARKS, ATT-01, ATT-03A, ATT-04, ATT-05 and CAL-01 groups. Rev
 
 ## Current checkpoint and exact handoff
 
-Approval of D-1–D-8 is recorded. Implementation of T-03–T-06 is in progress on `codex/att-03b`.
+T-03–T-06 are implemented and verified on `codex/att-03b` (25 November). The [verification record](verification.md#verification-25-november-2026-asiadhaka) maps the evidence to AC-01–AC-09 and gives the runnable owner review. The delivery awaits owner inspection and acceptance.
 
-> Resume T-03–T-06 on `codex/att-03b` from the task list above; inspect `git log` and the working tree first. Migrating the institutional database to `0022`–`0024` stays a separate, backed-up, owner-approved operation.
+> On owner acceptance, record it in this plan (T-07) and the brief, commit, merge `codex/att-03b` into local `main` with `--no-ff`, and point the brief to the next choice (GOV-01 / #15 in the delivery sequence). Close #10 only at the next agreed GitHub synchronization. If the owner asks for changes, make them on this branch and rerun the affected checks. Migrating the institutional database to `0022`–`0024` stays a separate, backed-up, owner-approved operation.
