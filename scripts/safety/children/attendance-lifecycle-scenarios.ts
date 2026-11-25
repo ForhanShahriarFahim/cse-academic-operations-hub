@@ -32,7 +32,7 @@ async function main() {
     actions.changeAttendanceSessionAction(id, { command, revision: (await session(id))?.revision ?? 0, ...extra } as never, writeContext);
   const values = async (id: number, status: string) => (await records(id)).map(row => ({ studentId: row.studentId, status }));
   const make = async (classDate: string, start = "09:00", end = "10:00") => {
-    ok(await actions.createAttendanceSessionAction(form({ teachingGroupId: group.id, classDate, phase: "midterm", startTime: start, endTime: end }), token));
+    ok(await actions.createAttendanceSessionAction(form({ teachingGroupId: group.id, classDate, phase: "midterm", basis: "unscheduled", unscheduledKind: "other", unscheduledReason: "Synthetic verification only", startTime: start, endTime: end }), token));
     return (await db.select().from(s.attendanceSessions).orderBy(asc(s.attendanceSessions.id))).at(-1)!;
   };
 
@@ -55,13 +55,13 @@ async function main() {
   signInAs("teacher-a@example.invalid");
   const a = await make("2026-07-01");
   assert.equal(a.status, "draft");
-  ok(await actions.saveAttendanceAction(a.id, await values(a.id, "present"), 0, token));
+  ok(await actions.saveAttendanceAction(a.id, await values(a.id, "absent"), 0, token));
   assert.equal((await session(a.id)).revision, 1);
   const auditCount = (await audits()).length;
-  assert.match(ok(await actions.saveAttendanceAction(a.id, await values(a.id, "present"), 1, token)).message, /No attendance changes/);
+  assert.match(ok(await actions.saveAttendanceAction(a.id, await values(a.id, "absent"), 1, token)).message, /No attendance changes/);
   assert.equal((await audits()).length, auditCount, "a save that changes nothing writes no event");
   assert.equal((await session(a.id)).revision, 1);
-  const submitValues = (await values(a.id, "present")).map((value, index) => index === 0 ? { ...value, status: "late" } : value);
+  const submitValues = (await values(a.id, "absent")).map((value, index) => index === 0 ? { ...value, status: "late" } : value);
   ok(await cmd(a.id, "submit", { values: submitValues }));
   let row = await session(a.id);
   assert.deepEqual([row.status, row.revision, row.submittedByUserId], ["submitted", 2, users["teacher-a@example.invalid"].id]);

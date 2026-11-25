@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Routine-linked roll-call sketches · ATT-03B</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light; --paper: #f4f1e8; --ink: #202923; --pine: #184b38; --wash: #eef3e9; --muted: #526059; --line: #c8cfc4; --gold: #a8712b; --clay: #8f3b25; --sheet: #fffefa; --goldtint: #f7efdf; --claytint: #f6e9e3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 70rem; margin: auto; padding: clamp(.85rem, 4vw, 2.8rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: 1rem; }
+    h1, h2, h3 { margin: 0; font-family: Georgia, serif; line-height: 1.15; }
+    h1 { font-size: clamp(2rem, 5vw, 3.1rem); }
+    h2 { font-size: clamp(1.35rem, 4vw, 1.85rem); }
+    h3 { font-size: 1.1rem; }
+    p { margin: .45rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid #8a5819; outline-offset: 3px; }
+    .context { margin: 0 0 .35rem; color: var(--pine); font-weight: 700; font-size: .9rem; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .micro { font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .toc { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .9rem; }
+    .panel { margin-top: 1.5rem; padding: clamp(.85rem, 3vw, 1.5rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel:target { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine); }
+    .caption { margin: 0 0 .9rem; padding-bottom: .6rem; border-bottom: 1px dashed var(--line); }
+    .caption h2 + p { color: var(--muted); }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.75rem; padding: .4rem .8rem; border: 1px solid var(--pine); border-radius: .35rem; color: var(--pine); background: var(--sheet); font: inherit; font-size: .92rem; font-weight: 650; }
+    .button.primary { background: var(--pine); color: white; }
+    .button.quiet { border-color: var(--line); color: var(--ink); }
+    .button[disabled] { opacity: .5; cursor: not-allowed; }
+    .grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+    label.field { display: block; font-weight: 650; font-size: .9rem; }
+    label.field input, label.field select, textarea { display: block; width: 100%; min-height: 2.75rem; margin-top: .25rem; padding: .4rem .5rem; border: 1px solid #818f83; border-radius: .3rem; background: white; font: inherit; font-weight: 400; }
+    input[readonly] { background: var(--wash); color: var(--muted); }
+    fieldset { margin: 1rem 0 0; padding: 0; border: 0; min-width: 0; }
+    legend { font-weight: 700; padding: 0; }
+    .slots { display: grid; gap: .5rem; margin-top: .45rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+    .slot { display: flex; gap: .65rem; align-items: flex-start; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: .4rem; background: white; }
+    .slot.on { border-color: var(--pine); box-shadow: inset 4px 0 0 var(--pine); background: var(--wash); }
+    .slot input { width: 1.15rem; height: 1.15rem; margin-top: .2rem; accent-color: var(--pine); }
+    .slot b { display: block; }
+    .notice { margin-top: 1rem; padding: .65rem .85rem; border-left: 4px solid var(--pine); background: var(--wash); }
+    .notice.gold { border-color: var(--gold); background: var(--goldtint); }
+    .notice.clay { border-color: var(--clay); background: var(--claytint); }
+    .notice p { margin: 0; }
+    .notice p + p { margin-top: .25rem; }
+    .check { display: flex; gap: .55rem; align-items: center; margin-top: .55rem; font-weight: 650; min-height: 2.75rem; }
+    .check input { width: 1.2rem; height: 1.2rem; accent-color: var(--pine); }
+    .hint { color: var(--muted); font-size: .84rem; margin-top: .2rem; font-weight: 400; }
+    .formfoot { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; margin-top: 1.1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+    .basis { display: inline-flex; gap: .35rem; align-items: center; font-size: .8rem; font-weight: 700; }
+    .basis.routine { color: var(--pine); }
+    .basis.unscheduled { color: var(--gold); }
+    .basis.unrecorded { color: var(--muted); font-weight: 600; }
+    .state { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+    .state::before { content: ""; width: .55rem; height: .55rem; border: 2px solid currentColor; border-radius: 50%; }
+    .rollhead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .6rem 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+    .rollhead .who { flex: 1 1 18rem; min-width: 0; }
+    .rollhead .who p { margin: .15rem 0 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .tools { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: end; justify-content: space-between; margin-top: .8rem; }
+    .search { flex: 1 1 16rem; max-width: 24rem; }
+    .tally { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .92rem; }
+    .tally b { font-variant-numeric: tabular-nums; }
+    .tally .unsaved { color: var(--gold); font-weight: 700; }
+    .roll { margin: .6rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .roll li { display: grid; grid-template-columns: 2.2rem 6.5rem minmax(0, 1fr) auto; gap: .6rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+    .roll li.changed { background: var(--goldtint); }
+    .roll .sl { font-family: ui-monospace, Consolas, monospace; color: var(--muted); text-align: center; }
+    .roll .id { font-family: ui-monospace, Consolas, monospace; }
+    .roll .was { display: block; color: var(--muted); font-size: .8rem; }
+    .marks { display: inline-flex; border: 1px solid #818f83; border-radius: .4rem; overflow: hidden; }
+    .marks button { min-width: 2.9rem; min-height: 2.75rem; padding: .2rem .45rem; border: 0; border-left: 1px solid var(--line); background: white; font: inherit; font-size: .78rem; line-height: 1.1; color: var(--ink); }
+    .marks button:first-child { border-left: 0; }
+    .marks button b { display: block; font-size: 1rem; }
+    .marks button[aria-checked="true"] { background: var(--pine); color: white; box-shadow: inset 0 -4px 0 #0c2d21; }
+    .marks button.a[aria-checked="true"] { background: var(--clay); box-shadow: inset 0 -4px 0 #5e2416; }
+    .marks button.l[aria-checked="true"] { background: var(--gold); box-shadow: inset 0 -4px 0 #6f4a1a; }
+    .marks button.e[aria-checked="true"] { background: #44564c; box-shadow: inset 0 -4px 0 #26322b; }
+    .today { margin: .5rem 0 0; padding: 0; list-style: none; }
+    .today li { display: grid; grid-template-columns: minmax(7.5rem, auto) minmax(0, 1fr) auto; gap: .8rem; align-items: center; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+    .phone { width: min(100%, 22rem); margin: 0 auto; border: 10px solid var(--ink); border-radius: 1.6rem; background: var(--sheet); overflow: hidden; }
+    .phone .screen { padding: .75rem .75rem 0; }
+    .phone .roll li { grid-template-columns: 1.8rem minmax(0, 1fr); row-gap: .35rem; }
+    .phone .roll .marks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); }
+    .phone .roll .marks button { min-width: 0; padding: .2rem .1rem; font-size: .72rem; }
+    .marks button { overflow-wrap: normal; word-break: keep-all; }
+    .pinned { position: sticky; bottom: 0; margin-top: .6rem; padding: .6rem .75rem .75rem; background: var(--sheet); border-top: 2px solid var(--pine); box-shadow: 0 -6px 14px rgba(32, 41, 35, .1); }
+    .pinned .actions .button { flex: 1 1 0; }
+    .dialog { max-width: 34rem; margin: .6rem auto 0; padding: 1.1rem 1.2rem; border: 1px solid var(--ink); border-radius: .5rem; background: white; box-shadow: 0 10px 30px rgba(32, 41, 35, .18); }
+    .dialog .actions { justify-content: flex-end; margin-top: 1rem; }
+    .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; align-items: start; }
+    .note { margin-top: .9rem; padding-top: .6rem; border-top: 1px dashed var(--line); color: var(--muted); font-size: .88rem; }
+    .note li { margin-top: .2rem; }
+    @media (max-width: 48rem) {
+      .compare { grid-template-columns: minmax(0, 1fr); }
+      .roll li { grid-template-columns: 2rem minmax(0, 1fr); row-gap: .35rem; }
+      .roll li .id { display: none; }
+      .roll li .marks { grid-column: 1 / -1; }
+      .today li { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">Attendance · Spring 2027 · CSE-2101 Data Structures · HSC-27B + DIP-21B</p>
+    <h1>Routine-linked roll-call</h1>
+    <p class="muted">ATT-03B workflow sketch with synthetic students, teachers and dates. The ATT-03A lifecycle (draft, submit, reopen, lock, void), counting rules and outputs are unchanged.</p>
+    <nav class="toc" aria-label="Sketch views">
+      <a href="#today">1 · Start from Today</a>
+      <a href="#routine">2 · Routine class for a date</a>
+      <a href="#unscheduled">3 · Unscheduled class</a>
+      <a href="#closure">4 · Holiday confirmation</a>
+      <a href="#rollcall">5 · Roll-call, desktop</a>
+      <a href="#phone">6 · Roll-call, phone</a>
+      <a href="#details">7 · Edit details and unsaved guard</a>
+    </nav>
+  </header>
+
+  <section class="panel" id="today" aria-labelledby="today-title">
+    <div class="caption"><h2 id="today-title">1 · Start from Today</h2><p>The card shows today's routine classes. <b>Start roll-call</b> opens the class with the form already filled in. Nothing is created until the teacher presses Create (D-6).</p></div>
+    <h3>Today's classes</h3>
+    <p class="muted">Tuesday 20 January 2027 · Dhaka · Published weekly routine · Within regular teaching dates</p>
+    <ul class="today">
+      <li><div>9:30–11:00 AM<div class="muted">Room 402</div></div><div><b>CSE-2101 · Data Structures</b><div class="muted">HSC-27B + DIP-21B</div></div><a class="button primary" href="#routine">Start roll-call</a></li>
+      <li><div>11:10 AM–12:40 PM<div class="muted">Lab 2</div></div><div><b>CSE-2102 · Data Structures Lab</b><div class="muted">HSC-27B</div></div><a class="button" href="#rollcall">Open roll-call · Draft</a></li>
+    </ul>
+    <p class="note">If the calendar marks today as a holiday or suspension, the card says so above the list, and the button still opens the form, which asks for confirmation (panel 4).</p>
+  </section>
+
+  <section class="panel" id="routine" aria-labelledby="routine-title">
+    <div class="caption"><h2 id="routine-title">2 · Create a session: routine class for a date</h2><p>Choosing a date lists this group's routine classes on that weekday. Choosing one fills and locks the time and links the session. The phase is suggested from the calendar's midterm dates.</p></div>
+    <form onsubmit="return false">
+      <div class="grid">
+        <label class="field">Date<input type="date" value="2027-01-20"></label>
+        <label class="field">Phase<select><option>Before / midterm</option><option>After midterm / final</option></select><span class="hint">Suggested from the calendar: midterm exams 2–8 Mar 2027.</span></label>
+        <label class="field">Teacher<select><option>ST — Sample Teacher</option></select></label>
+      </div>
+      <fieldset>
+        <legend>Which class is this?</legend>
+        <div class="slots" role="radiogroup">
+          <label class="slot on"><input type="radio" name="basis" checked><span><b>Routine · Tue 9:30–11:00 AM</b><span class="muted">Room 402 · ST · Published routine</span></span></label>
+          <label class="slot"><input type="radio" name="basis"><span><b>Unscheduled class</b><span class="muted">Makeup, extra or moved class — give a reason</span></span></label>
+        </div>
+      </fieldset>
+      <div class="grid" style="margin-top:.8rem">
+        <label class="field">Start<input value="09:30" readonly></label>
+        <label class="field">End<input value="11:00" readonly></label>
+      </div>
+      <p class="hint">The time comes from the routine. To record a different time, choose Unscheduled class.</p>
+      <div class="notice"><p><b>Within regular teaching dates.</b> No holidays or exams are recorded on 20 Jan 2027.</p></div>
+      <div class="formfoot"><span class="muted">42 students on the roster will start as <b>Present</b>.</span><button class="button primary">Create and open roll-call</button></div>
+    </form>
+    <p class="note">If the weekday has two routine classes for this group, both are listed. If it has none, only Unscheduled class is offered, with the message "No routine class for this group on Tuesdays".</p>
+  </section>
+
+  <section class="panel" id="unscheduled" aria-labelledby="unscheduled-title">
+    <div class="caption"><h2 id="unscheduled-title">3 · Unscheduled class</h2><p>A kind and a reason are required. Times stay optional, as today. The reason is shown on the session and kept in its history.</p></div>
+    <div class="slots" role="radiogroup">
+      <label class="slot"><input type="radio" name="b2"><span><b>Routine · Sat 9:30–11:00 AM</b><span class="muted">Room 402 · ST</span></span></label>
+      <label class="slot on"><input type="radio" name="b2" checked><span><b>Unscheduled class</b><span class="muted">Makeup, extra or moved class — give a reason</span></span></label>
+    </div>
+    <div class="grid" style="margin-top:.8rem">
+      <label class="field">Kind<select><option>Makeup for a missed class</option><option>Extra class</option><option>Moved from its routine time</option><option>Other</option></select></label>
+      <label class="field">Start (optional)<input type="time" value="14:00"></label>
+      <label class="field">End (optional)<input type="time" value="15:30"></label>
+    </div>
+    <label class="field" style="margin-top:.8rem">Reason<textarea>Makeup for 14 Jan, missed for exam invigilation duty.</textarea><span class="hint">3–300 characters. Do not include student marks, grades or contact details.</span></label>
+    <div class="formfoot"><span class="basis unscheduled">Will show as: Unscheduled · Makeup — missed 14 Jan for exam invigilation duty</span><button class="button primary">Create and open roll-call</button></div>
+  </section>
+
+  <section class="panel" id="closure" aria-labelledby="closure-title">
+    <div class="caption"><h2 id="closure-title">4 · Holiday or suspension: confirm to continue</h2><p>On a day without regular classes, or outside teaching dates, Create stays disabled until the teacher confirms. The server checks again, and the confirmation is audited (D-8).</p></div>
+    <div class="notice gold" role="status">
+      <p><b>Regular classes suspended on 21 Feb 2027.</b></p>
+      <p>Public holiday · International Mother Language Day · source: University calendar 2027.</p>
+      <label class="check"><input type="checkbox"> Hold this class anyway</label>
+    </div>
+    <div class="formfoot"><span class="muted">Dates outside the term are refused with no override.</span><button class="button primary" disabled>Create and open roll-call</button></div>
+  </section>
+
+  <section class="panel" id="rollcall" aria-labelledby="rollcall-title">
+    <div class="caption"><h2 id="rollcall-title">5 · Roll-call, desktop</h2><p>Everyone starts Present. Four large buttons per student. Search filters rows without losing marks. The count covers the whole session and updates as you mark.</p></div>
+    <div class="rollhead">
+      <div class="who"><span class="state">Draft</span><h3>Tuesday 20 January 2027 · 9:30–11:00 AM · Midterm</h3><p class="basis routine">Routine · Tue 9:30–11:00 AM · Room 402</p><p class="muted">Everyone starts as Present — mark exceptions, then submit.</p></div>
+      <div class="actions"><button class="button quiet">Edit details</button><button class="button quiet">Mark all present</button><button class="button">Save draft</button><button class="button primary">Submit roll-call</button></div>
+    </div>
+    <div class="tools">
+      <label class="field search">Find a student<input type="search" value="ra" aria-describedby="shown"><span class="hint" id="shown">Showing 3 of 42 · <a href="#rollcall">Clear</a></span></label>
+      <p class="tally" aria-live="polite"><span>Present <b>39</b></span><span>Absent <b>2</b></span><span>Late <b>1</b></span><span>Excused <b>0</b></span><span class="unsaved">3 unsaved changes</span></p>
+    </div>
+    <ul class="roll" aria-label="Attendance marks">
+      <li><span class="sl">07</span><span class="id">2101007</span><span>Sample Rafiq</span>
+        <span class="marks" role="radiogroup" aria-label="Attendance for Sample Rafiq"><button role="radio" aria-checked="true"><b>P</b>Present</button><button class="a" role="radio" aria-checked="false"><b>A</b>Absent</button><button class="l" role="radio" aria-checked="false"><b>L</b>Late</button><button class="e" role="radio" aria-checked="false"><b>E</b>Excused</button></span></li>
+      <li class="changed"><span class="sl">18</span><span class="id">2101018</span><span>Sample Rania<span class="was">unsaved · was Present</span></span>
+        <span class="marks" role="radiogroup" aria-label="Attendance for Sample Rania, changed from Present"><button role="radio" aria-checked="false"><b>P</b>Present</button><button class="a" role="radio" aria-checked="true"><b>A</b>Absent</button><button class="l" role="radio" aria-checked="false"><b>L</b>Late</button><button class="e" role="radio" aria-checked="false"><b>E</b>Excused</button></span></li>
+      <li class="changed"><span class="sl">31</span><span class="id">2101031</span><span>Sample Imran Rahat<span class="was">unsaved · was Present</span></span>
+        <span class="marks" role="radiogroup" aria-label="Attendance for Sample Imran Rahat, changed from Present"><button role="radio" aria-checked="false"><b>P</b>Present</button><button class="a" role="radio" aria-checked="false"><b>A</b>Absent</button><button class="l" role="radio" aria-checked="true"><b>L</b>Late</button><button class="e" role="radio" aria-checked="false"><b>E</b>Excused</button></span></li>
+    </ul>
+    <ul class="note">
+      <li>Arrow keys move between the four buttons of a student, and Tab moves to the next student.</li>
+      <li>The selected mark is shown by fill, a heavier bottom edge and the word, not by colour alone.</li>
+      <li>Submitted, locked and voided sessions show the mark as text, as in ATT-03A.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="phone" aria-labelledby="phone-title">
+    <div class="caption"><h2 id="phone-title">6 · Roll-call, phone (390 px and 320 px)</h2><p>The name sits above four full-width buttons. The count and Save/Submit stay pinned to the bottom of the screen. There is no sideways scrolling.</p></div>
+    <div class="compare">
+      <div class="phone"><div class="screen">
+        <span class="state">Draft</span>
+        <h3 style="margin-top:.2rem">Tue 20 Jan · 9:30–11:00</h3>
+        <p class="basis routine">Routine · Room 402</p>
+        <label class="field" style="margin-top:.6rem">Find a student<input type="search" placeholder="ID or name"></label>
+        <ul class="roll" aria-label="Attendance marks, phone">
+          <li><span class="sl">01</span><span><b>Sample Afsana</b><span class="was">2101001</span></span>
+            <span class="marks" role="radiogroup" aria-label="Attendance for Sample Afsana"><button role="radio" aria-checked="true"><b>P</b>Present</button><button class="a" role="radio" aria-checked="false"><b>A</b>Absent</button><button class="l" role="radio" aria-checked="false"><b>L</b>Late</button><button class="e" role="radio" aria-checked="false"><b>E</b>Excused</button></span></li>
+          <li class="changed"><span class="sl">02</span><span><b>Sample Bashir</b><span class="was">2101002 · unsaved · was Present</span></span>
+            <span class="marks" role="radiogroup" aria-label="Attendance for Sample Bashir"><button role="radio" aria-checked="false"><b>P</b>Present</button><button class="a" role="radio" aria-checked="true"><b>A</b>Absent</button><button class="l" role="radio" aria-checked="false"><b>L</b>Late</button><button class="e" role="radio" aria-checked="false"><b>E</b>Excused</button></span></li>
+        </ul>
+      </div>
+      <div class="pinned">
+        <p class="tally" style="font-size:.85rem"><span>P <b>40</b></span><span>A <b>1</b></span><span>L <b>1</b></span><span>E <b>0</b></span><span class="unsaved">2 unsaved</span></p>
+        <div class="actions" style="margin-top:.4rem"><button class="button">Save</button><button class="button primary">Submit</button></div>
+      </div></div>
+      <div>
+        <h3>Phone rules</h3>
+        <ul class="muted">
+          <li>Each button is at least 44 px tall, and the four fill the row's width.</li>
+          <li>The pinned bar uses the full-word counts for screen readers ("Present 40, Absent 1 …"). It announces politely after marking pauses, not on every tap.</li>
+          <li>Edit details, Mark all present and the lifecycle actions (reopen, void, lock) sit in the header above the list, as in ATT-03A.</li>
+          <li>Search stays at the top. Clearing it restores the full list and scroll position.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="details" aria-labelledby="details-title">
+    <div class="caption"><h2 id="details-title">7 · Edit details, and the unsaved-changes guard</h2><p>While a session is draft or reopened, its basis can be corrected. Sessions created before ATT-03B show "Schedule not recorded" until someone sets it (D-3).</p></div>
+    <div class="compare">
+      <div class="dialog" role="dialog" aria-labelledby="dd-title">
+        <h3 id="dd-title">Edit details · 16 Jan 2027 session</h3>
+        <p class="basis unrecorded">Currently: Schedule not recorded (created before this change)</p>
+        <div class="slots" role="radiogroup" style="grid-template-columns:1fr">
+          <label class="slot on"><input type="radio" name="b3" checked><span><b>Routine · Fri 9:30–11:00 AM</b><span class="muted">Matches this session's time</span></span></label>
+          <label class="slot"><input type="radio" name="b3"><span><b>Unscheduled class</b><span class="muted">Give a kind and reason</span></span></label>
+        </div>
+        <p class="hint">The change is saved to the session history with before and after values. It is refused if the session changed meanwhile, or if it would duplicate another session.</p>
+        <div class="actions"><button class="button quiet">Cancel</button><button class="button primary">Save details</button></div>
+      </div>
+      <div class="dialog" role="alertdialog" aria-labelledby="ug-title">
+        <h3 id="ug-title">Leave without saving?</h3>
+        <p>3 marks on the 20 Jan session are not saved. They will be lost if you open another session.</p>
+        <div class="actions"><button class="button quiet">Stay and save</button><button class="button">Discard and continue</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

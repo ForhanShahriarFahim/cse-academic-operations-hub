@@ -34,7 +34,7 @@ async function main() {
   const teachers = await db.select().from(s.teachers).orderBy(asc(s.teachers.id));
   await db.insert(s.workloadAllocations).values({ termId: token.activeTermId, teacherId: teachers[1].id, teachingGroupId: group.id, units: "0.00" });
   const create = (values: Record<string, unknown> = {}, writeContext = token) => actions.createAttendanceSessionAction(form({
-    teachingGroupId: group.id, classDate: "2026-07-01", phase: "midterm", startTime: "09:00", endTime: "10:00", ...values,
+    teachingGroupId: group.id, classDate: "2026-07-01", phase: "midterm", basis: "unscheduled", unscheduledKind: "other", unscheduledReason: "Synthetic verification only", startTime: "09:00", endTime: "10:00", ...values,
   }), writeContext);
   const sessions = () => db.select().from(s.attendanceSessions).orderBy(asc(s.attendanceSessions.id));
   const records = () => db.select().from(s.attendanceRecords).orderBy(asc(s.attendanceRecords.id));

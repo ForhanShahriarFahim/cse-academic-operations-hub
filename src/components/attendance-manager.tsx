@@ -4,14 +4,18 @@ import { versionLabel } from "@/lib/policy-versions";
 import { useTermActions } from "@/components/term-write-context";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { CheckCheck, Lock, Save, Send, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { CheckCheck, Lock, Pencil, Save, Send, Trash2 } from "lucide-react";
 import type { ActionResult } from "@/lib/actions";
 
 import type { AttendanceStatus } from "@/lib/attendance";
+import type { RoutineChoice } from "@/lib/academic-operations";
+import { matchesStudent, tally, type RoutineSource } from "@/lib/attendance-schedule";
 import { fmtRange } from "@/lib/time";
 import { useConfirm } from "@/components/confirm-dialog";
 import { SessionHistory, StateBadge, dhakaStamp, statusWord, useReasonDialog } from "@/components/attendance-lifecycle-ui";
+import { AttendanceCreateForm, useDetailsDialog, type CreatePrefill, type TermCalendarData } from "@/components/attendance-schedule-ui";
+import { LiveTally, StatusButtons, useUnsavedGuard } from "@/components/attendance-marking";
 import { availableCommands, isEditable } from "@/lib/attendance-lifecycle";
 
 interface Group { id: number; courseCode: string; courseTitle: string; courseType: string; audience: string; teacherIds: number[] }
@@ -24,6 +28,7 @@ interface SessionRow {
   id: number; classDate: string; phase: string; startMinutes: number | null; endMinutes: number | null;
   status: string; revision: number; submittedAt: string | null; submittedBy: string | null; lockedAt: string | null; lockedBy: string | null;
   voidedAt: string | null; voidedBy: string | null; voidReason: string | null; reopenReason: string | null;
+  meetingId?: number | null; scheduleBasis?: string; unscheduledKind?: string | null; unscheduledReason?: string | null; basisLabel?: string;
   records: Array<{ studentId: number; status: string; studentCode: string; fullName: string }>;
 }
 interface SummaryRow {
@@ -34,13 +39,13 @@ interface SummaryRow {
   mark: number; maximum: number;
 }
 
-const control = "w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 py-2 text-[12.5px]";
-
 type FeedbackArea = "create" | "marks" | "delete";
 type FeedbackResult = ActionResult;
 const labels: Record<FeedbackArea, string> = { create: "Creating session…", marks: "Updating this session…", delete: "Updating sessions…" };
+const shortDay = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return y && m && d ? new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) : iso; };
 const sessionLabel = (session: Pick<SessionRow, "classDate" | "phase" | "startMinutes" | "endMinutes">) =>
-  `${session.classDate} · ${session.phase}${session.startMinutes != null && session.endMinutes != null ? ` · ${fmtRange(session.startMinutes, session.endMinutes)}` : ""}`;
+  `${shortDay(session.classDate)} · ${session.phase}${session.startMinutes != null && session.endMinutes != null ? ` · ${fmtRange(session.startMinutes, session.endMinutes)}` : ""}`;
+const basisTone = (basis?: string) => basis === "routine" ? "text-[var(--color-pine)]" : basis === "unscheduled" ? "text-[var(--color-gold-text)]" : "text-muted";
 
 function AttendanceFeedback({ area, result, pending }: { area: FeedbackArea; result?: FeedbackResult; pending: boolean }) {
   return <div data-feedback={area} className="min-w-0 px-4 empty:p-0">
@@ -51,14 +56,14 @@ function AttendanceFeedback({ area, result, pending }: { area: FeedbackArea; res
   </div>;
 }
 
-export function AttendanceManager({ selectedGroup, teachers, roster, sessions, summaries, termStart, termEnd, canManageRosters, canTakeAttendance, canReviewAttendance = false, unsubmitted = 0, rollCallHref, initialSessionId, maximum, maximumVersion = null }: {
+export function AttendanceManager({ selectedGroup, teachers, roster, sessions, summaries, canManageRosters, canTakeAttendance, canReviewAttendance = false, unsubmitted = 0, rollCallHref, initialSessionId, maximum, maximumVersion = null, routine = null, calendar = null, prefill }: {
   selectedGroup: Group;
   teachers: Teacher[];
   roster: StudentRow[];
   sessions: SessionRow[];
   summaries: SummaryRow[];
-  termStart: string;
-  termEnd: string;
+  termStart?: string;
+  termEnd?: string;
   canManageRosters: boolean;
   canTakeAttendance: boolean;
   canReviewAttendance?: boolean;
@@ -67,24 +72,28 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
   initialSessionId?: number;
   maximum: number | null;
   maximumVersion?: number | null;
+  routine?: RoutineSource<RoutineChoice> | null;
+  calendar?: TermCalendarData | null;
+  prefill?: CreatePrefill;
 }) {
-  const { createAttendanceSessionAction, deleteAttendanceSessionAction, saveAttendanceAction, changeAttendanceSessionAction, lockSubmittedAttendanceAction } = useTermActions();
+  const { createAttendanceSessionAction, deleteAttendanceSessionAction, saveAttendanceAction, changeAttendanceSessionAction, changeAttendanceDetailsAction, lockSubmittedAttendanceAction } = useTermActions();
   const [ask, confirmDialog] = useConfirm();
   const [askReason, reasonDialog] = useReasonDialog();
+  const [askDetails, detailsDialog] = useDetailsDialog(routine);
   const reasonDrafts = useRef<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const [results, setResults] = useState<Partial<Record<FeedbackArea, FeedbackResult>>>({});
   const [pendingArea, setPendingArea] = useState<FeedbackArea | null>(null);
   const submitting = useRef(false);
   const manager = useRef<HTMLDivElement>(null);
-  const focusRequest = useRef<{ area: FeedbackArea; trigger: HTMLElement | null; field?: HTMLElement | null; success: boolean } | null>(null);
+  const focusRequest = useRef<{ area: FeedbackArea; trigger: HTMLElement | null; field?: HTMLElement | null; success: boolean; rollCall?: boolean } | null>(null);
   const [activeSessionId, setActiveSessionId] = useState(initialSessionId ?? sessions.at(-1)?.id);
   const effectiveSessionId = initialSessionId !== undefined || sessions.some(session => session.id === activeSessionId)
     ? activeSessionId
     : sessions.at(-1)?.id;
   const activeSession = sessions.find((session) => session.id === effectiveSessionId) ?? null;
   const [statusOverrides, setStatusOverrides] = useState<Record<string, AttendanceStatus>>({});
-  const sessionForm = useRef<HTMLFormElement>(null);
+  const [search, setSearch] = useState("");
   const groupTeachers = teachers.filter((teacher) => selectedGroup.teacherIds.includes(teacher.id));
   const summaryByStudent = useMemo(() => new Map(summaries.map((row) => [row.studentId, row])), [summaries]);
 
@@ -93,6 +102,19 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
   const commands = activeSession ? availableCommands(activeSession.status, roles) : [];
   const canSave = !!activeSession && isEditable(activeSession.status) && commands.includes("save");
   const submitted = sessions.filter((session) => session.status === "submitted");
+
+  function statusFor(studentId: number): AttendanceStatus {
+    const record = activeSession?.records.find((record) => record.studentId === studentId);
+    if (!record) throw new Error("Student is not captured in this attendance session.");
+    return statusOverrides[`${effectiveSessionId}:${studentId}`] ?? record.status as AttendanceStatus;
+  }
+  const unsavedCount = canSave ? sessionRoster.filter(student => statusFor(student.id) !== activeSession!.records.find(record => record.studentId === student.id)?.status).length : 0;
+  const counts = tally(sessionRoster.map(student => statusFor(student.id)));
+  const visible = sessionRoster.filter(student => matchesStudent(student, search));
+
+  const askLeave = useCallback((describe: string) => ask({ title: "Leave without saving?", body: describe, confirmLabel: "Discard and continue" }), [ask]);
+  const unsavedText = activeSession ? `${unsavedCount} mark(s) on the ${shortDay(activeSession.classDate)} session are not saved. They will be lost if you continue.` : "";
+  useUnsavedGuard(unsavedCount > 0, askLeave, unsavedText);
 
   function clearOverrides(sessionId: number, studentIds: number[]) {
     setStatusOverrides(current => {
@@ -125,6 +147,16 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
     run("marks", () => changeAttendanceSessionAction(session.id, { command, revision: session.revision, reason }), () => { delete reasonDrafts.current[key]; });
   }
 
+  async function editDetails() {
+    if (!activeSession) return;
+    const session = activeSession;
+    const chosen = await askDetails({ id: session.id, classDate: session.classDate, revision: session.revision, scheduleBasis: session.scheduleBasis ?? "unrecorded",
+      meetingId: session.meetingId ?? null, unscheduledKind: session.unscheduledKind ?? null, unscheduledReason: session.unscheduledReason ?? null,
+      startMinutes: session.startMinutes, endMinutes: session.endMinutes, basisLabel: session.basisLabel ?? "Schedule not recorded" });
+    if (!chosen) return;
+    run("marks", () => changeAttendanceDetailsAction(session.id, { revision: session.revision, ...chosen }));
+  }
+
   async function deleteDraft() {
     if (!activeSession) return;
     const session = activeSession;
@@ -148,15 +180,12 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
     run("delete", () => lockSubmittedAttendanceAction(selectedGroup.id, ids, note || null));
   }
 
-  function statusFor(studentId: number): AttendanceStatus {
-    const record = activeSession?.records.find((record) => record.studentId === studentId);
-    if (!record) throw new Error("Student is not captured in this attendance session.");
-    return statusOverrides[`${effectiveSessionId}:${studentId}`] ?? record.status as AttendanceStatus;
-  }
-
-  function selectSession(id: number) {
+  async function selectSession(id: number) {
     if (id === effectiveSessionId) return;
+    if (unsavedCount > 0 && !await askLeave(unsavedText)) return;
+    if (activeSession) clearOverrides(activeSession.id, activeSession.records.map(record => record.studentId));
     setResults(current => ({ ...current, marks: undefined, delete: undefined }));
+    setSearch("");
     setActiveSessionId(id);
   }
 
@@ -164,6 +193,7 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
     const request = focusRequest.current;
     if (!request || pending) return;
     focusRequest.current = null;
+    if (request.rollCall) { manager.current?.querySelector<HTMLElement>("#roll-call")?.focus(); return; }
     const active = document.activeElement;
     if (active !== document.body && active !== request.trigger) return;
     const summary = manager.current?.querySelector<HTMLElement>(`[data-feedback="${request.area}"] [role="status"]`);
@@ -171,7 +201,7 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
     (request.success ? trigger ?? summary : request.field ?? summary)?.focus();
   }, [pending, results]);
 
-  function run(area: FeedbackArea, action: () => Promise<FeedbackResult>, onSuccess?: () => void) {
+  function run(area: FeedbackArea, action: () => Promise<FeedbackResult>, onSuccess?: (response: FeedbackResult) => void) {
     if (submitting.current) return;
     submitting.current = true;
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -184,12 +214,14 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
       } catch {
         response = { ok: false, message: "The result could not be confirmed. Check the latest attendance or roster before trying again." };
       }
-      if (response.ok) onSuccess?.();
+      if (response.ok) onSuccess?.(response);
       const name = response.outcome?.kind === "validation" ? Object.keys(response.outcome.fieldErrors)[0] : undefined;
-      const form = area === "create" ? sessionForm.current : null;
-      const field = name ? form?.elements.namedItem(name) : null;
-      focusRequest.current = { area, trigger, field: field instanceof HTMLElement ? field : null, success: response.ok };
-      setResults(current => ({ ...current, [area]: response }));
+      const form = area === "create" ? manager.current?.querySelector<HTMLFormElement>("#attendance-sessions form") : null;
+      const field = name ? form?.querySelector<HTMLElement>(`[name="${name}"]`) : null;
+      // A created session opens in the roll-call, which shows the result; the create form does not repeat it.
+      const opened = area === "create" && response.ok && response.outcome?.kind === "success" && typeof response.outcome.entityId === "number";
+      focusRequest.current = { area, trigger, field: field ?? null, success: response.ok, rollCall: area === "create" && response.ok };
+      setResults(current => ({ ...current, [area]: opened ? undefined : response }));
       setPendingArea(null);
       submitting.current = false;
     });
@@ -198,14 +230,10 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
   function feedback(area: FeedbackArea) {
     return <AttendanceFeedback area={area} result={results[area]} pending={pendingArea === area} />;
   }
+  const createOutcome = results.create?.outcome;
+  const createErrors = createOutcome?.kind === "validation" ? Object.fromEntries(Object.entries(createOutcome.fieldErrors).map(([key, value]) => [key, value?.[0]])) : {};
 
-  function fieldFeedback(area: FeedbackArea, name: string) {
-    const outcome = results[area]?.outcome;
-    return outcome?.kind === "validation" && outcome.fieldErrors[name]?.length
-      ? { "aria-invalid": true, "aria-describedby": `attendance-${area}-result` } : {};
-  }
-
-  return <div ref={manager} className="space-y-4">{confirmDialog}{reasonDialog}
+  return <div ref={manager} className="space-y-4">{confirmDialog}{reasonDialog}{detailsDialog}
     <section className="ruled rounded-lg p-4">
       <span className="text-sm"><strong>{selectedGroup.courseType === "sessional" ? "Lab / sessional" : "Theory"}</strong> · {maximum == null ? "attendance marks not recorded — approve the term policy on Settings" : <>{maximum} attendance marks <span className="text-muted">({maximumVersion == null ? "policy" : versionLabel(maximumVersion)}, in force today)</span></>}</span>
     </section>
@@ -215,19 +243,16 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
       {rollCallHref && <a className="inline-block rounded-md border border-[var(--color-line)] px-3 py-2 text-sm font-semibold" href={rollCallHref}>Printable roll-call</a>}
     </div>
 
-
     {canTakeAttendance && <section id="attendance-sessions" tabIndex={-1} className="ruled scroll-mt-20 rounded-lg" aria-labelledby="attendance-create-heading">
-      <header className="border-b border-[var(--color-line-soft)] px-4 py-3"><h2 id="attendance-create-heading" className="font-display text-[15px] font-semibold">Create attendance session</h2></header>
-      <form ref={sessionForm} className="grid gap-2 p-4 md:grid-cols-6" onSubmit={(event) => { event.preventDefault(); const form = event.currentTarget; const data = new FormData(form); run("create", () => createAttendanceSessionAction(data), () => form.reset()); }}><fieldset className="contents" disabled={pendingArea === "create"}>
-        <input type="hidden" name="teachingGroupId" value={selectedGroup.id} />
-        <label><span className="micro-label mb-1 block">Date</span><input name="classDate" {...fieldFeedback("create", "classDate")} type="date" min={termStart} max={termEnd} className={control} required /></label>
-        <label><span className="micro-label mb-1 block">Phase</span><select name="phase" {...fieldFeedback("create", "phase")} className={control}><option value="midterm">Before / midterm</option><option value="final">After midterm / final</option></select></label>
-        <label><span className="micro-label mb-1 block">Teacher</span><select name="teacherId" {...fieldFeedback("create", "teacherId")} className={control}><option value="">—</option>{groupTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.shortCode}</option>)}</select></label>
-        <label><span className="micro-label mb-1 block">Start (optional)</span><input name="startTime" {...fieldFeedback("create", "startTime")} type="time" className={control} /></label>
-        <label><span className="micro-label mb-1 block">End (optional)</span><input name="endTime" {...fieldFeedback("create", "endTime")} type="time" className={control} /></label>
-        <button disabled={pending || roster.length === 0} className="self-end rounded-md bg-[var(--color-pine)] px-3 py-2 text-[12px] font-semibold text-white">Create session</button>
-      </fieldset></form>
-      {feedback("create")}
+      <header className="border-b border-[var(--color-line-soft)] px-4 py-3"><h2 id="attendance-create-heading" className="font-display text-[15px] font-semibold">Create attendance session</h2>
+        <p className="mt-0.5 text-[11.5px] text-muted">Choose the date, then the routine class it belongs to. Anything else is an unscheduled class with a reason.</p></header>
+      <AttendanceCreateForm groupId={selectedGroup.id} teachers={groupTeachers} routine={routine} calendar={calendar} rosterCount={roster.length} prefill={prefill}
+        pending={pendingArea === "create"} disabled={pending} errors={createErrors} feedback={feedback("create")}
+        onSubmit={(data, reset) => run("create", () => createAttendanceSessionAction(data), (response) => {
+          reset();
+          const id = response.outcome?.kind === "success" ? response.outcome.entityId : undefined;
+          if (typeof id === "number") { setActiveSessionId(id); setSearch(""); setResults(current => ({ ...current, marks: response, delete: undefined })); }
+        })} />
     </section>}
 
     <section id="roll-call" tabIndex={-1} className="ruled scroll-mt-20 rounded-lg" aria-labelledby="roll-call-heading">
@@ -235,8 +260,9 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
         <div className="min-w-0"><h2 id="roll-call-heading" className="font-display text-[15px] font-semibold">Take attendance</h2><p className="mt-0.5 text-[11.5px] text-muted">Late counts as attended; excused is excluded from the denominator. Only students captured when this session was created can be marked. A submitted roll-call is read-only until it is reopened with a reason.</p></div>
         {canReviewAttendance && submitted.length > 0 && <button type="button" disabled={pending} onClick={lockAll} className="min-h-9 rounded-md border border-[var(--color-pine)] px-3 text-[12px] font-semibold text-[var(--color-pine)]">Lock all submitted ({submitted.length})</button>}
       </header>
-      {sessions.length > 0 && <ul aria-label="Dated sessions" className="flex flex-wrap gap-1.5 border-b border-[var(--color-line-soft)] px-4 py-2.5">{sessions.map((session) => <li key={session.id}><button type="button" disabled={pending} aria-pressed={session.id === effectiveSessionId} onClick={() => selectSession(session.id)} className={`flex min-h-11 flex-col items-start rounded-md border px-2.5 py-1 text-left text-[11px] ${session.id === effectiveSessionId ? "border-[var(--color-pine)] bg-wash shadow-[inset_0_-3px_0_var(--color-pine)]" : "border-[var(--color-line)] bg-white"}`}>
-        <span className={`font-semibold ${session.status === "voided" ? "line-through" : ""}`}>{sessionLabel(session)}</span><StateBadge state={session.status} />
+      {sessions.length > 0 && <ul aria-label="Dated sessions" className="flex flex-wrap gap-1.5 border-b border-[var(--color-line-soft)] px-4 py-2.5">{sessions.map((session) => <li key={session.id} className="min-w-0 max-w-full"><button type="button" disabled={pending} aria-pressed={session.id === effectiveSessionId} onClick={() => selectSession(session.id)} className={`flex min-h-11 max-w-full flex-col items-start rounded-md border px-2.5 py-1 text-left text-[11px] ${session.id === effectiveSessionId ? "border-[var(--color-pine)] bg-wash shadow-[inset_0_-3px_0_var(--color-pine)]" : "border-[var(--color-line)] bg-white"}`}>
+        <span className={`font-semibold ${session.status === "voided" ? "line-through" : ""}`}>{sessionLabel(session)}</span>
+        <span className="flex flex-wrap items-center gap-x-2"><StateBadge state={session.status} /><span className={`text-[10.5px] font-semibold ${basisTone(session.scheduleBasis)}`}>{session.scheduleBasis === "routine" ? "Routine" : session.scheduleBasis === "unscheduled" ? "Unscheduled" : "Not recorded"}</span></span>
       </button></li>)}</ul>}
       {feedback("delete")}
       {!activeSession ? <p className="p-8 text-center text-[12px] text-muted">{sessions.length ? "Choose a dated session to see its attendance." : "Create a session to take attendance."}</p> : <>
@@ -244,17 +270,19 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
           <div className="min-w-0 flex-[1_1_18rem]">
             <StateBadge state={activeSession.status} />
             <p className="text-[13px]"><strong>{activeSession.classDate}</strong> · {activeSession.phase}{activeSession.startMinutes != null && activeSession.endMinutes != null ? ` · ${fmtRange(activeSession.startMinutes, activeSession.endMinutes)}` : ""}</p>
+            <p className={`text-[12px] font-semibold [overflow-wrap:anywhere] ${basisTone(activeSession.scheduleBasis)}`}>{activeSession.basisLabel ?? "Schedule not recorded"}</p>
             <div className="mt-0.5 space-y-0.5 text-[11.5px] text-muted">
-              {activeSession.status === "draft" && <p>Not submitted yet.</p>}
+              {activeSession.status === "draft" && <p>Not submitted yet. Everyone starts as Present — mark the exceptions, then submit.</p>}
               {activeSession.submittedAt && activeSession.status !== "draft" && <p>Last submitted by {activeSession.submittedBy} · {dhakaStamp(activeSession.submittedAt)}</p>}
               {activeSession.lockedAt && <p>Locked by {activeSession.lockedBy} · {dhakaStamp(activeSession.lockedAt)}</p>}
               {activeSession.voidedAt && <p>Voided by {activeSession.voidedBy} · {dhakaStamp(activeSession.voidedAt)}</p>}
             </div>
           </div>
           {commands.length > 0 && <div className="flex flex-wrap items-center gap-2">
+            {canSave && <button type="button" disabled={pending} onClick={editDetails} className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[11.5px] font-semibold"><Pencil size={12} aria-hidden="true" />Edit details</button>}
             {canSave && <button type="button" disabled={pending || sessionRoster.length === 0} onClick={() => setStatusOverrides((current) => ({ ...current, ...Object.fromEntries(sessionRoster.map((student) => [`${effectiveSessionId}:${student.id}`, "present" as AttendanceStatus])) }))} className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[var(--color-pine)] px-2.5 text-[11.5px] font-semibold text-[var(--color-pine)]"><CheckCheck size={12} aria-hidden="true" />Mark all present</button>}
-            {canSave && <button type="button" disabled={pending || sessionRoster.length === 0} onClick={() => saveMarks("save")} className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[var(--color-pine)] bg-white px-3 text-[11.5px] font-semibold text-[var(--color-pine)]"><Save size={12} aria-hidden="true" />{activeSession.status === "reopened" ? "Save correction" : "Save draft"}</button>}
-            {commands.includes("submit") && <button type="button" disabled={pending || sessionRoster.length === 0} onClick={() => saveMarks("submit")} className="inline-flex min-h-9 items-center gap-1 rounded-md bg-[var(--color-pine)] px-3 text-[11.5px] font-semibold text-white"><Send size={12} aria-hidden="true" />{activeSession.status === "reopened" ? "Resubmit" : "Submit roll-call"}</button>}
+            {canSave && <button type="button" disabled={pending || sessionRoster.length === 0} onClick={() => saveMarks("save")} className="hidden min-h-9 items-center gap-1 rounded-md border border-[var(--color-pine)] bg-white px-3 text-[11.5px] font-semibold text-[var(--color-pine)] sm:inline-flex"><Save size={12} aria-hidden="true" />{activeSession.status === "reopened" ? "Save correction" : "Save draft"}</button>}
+            {commands.includes("submit") && <button type="button" disabled={pending || sessionRoster.length === 0} onClick={() => saveMarks("submit")} className="hidden min-h-9 items-center gap-1 rounded-md bg-[var(--color-pine)] px-3 text-[11.5px] font-semibold text-white sm:inline-flex"><Send size={12} aria-hidden="true" />{activeSession.status === "reopened" ? "Resubmit" : "Submit roll-call"}</button>}
             {commands.includes("reopen") && <button type="button" disabled={pending} onClick={() => reasonCommand("reopen")} className="min-h-9 rounded-md border border-[var(--color-pine)] bg-white px-3 text-[11.5px] font-semibold text-[var(--color-pine)]">Reopen for correction</button>}
             {commands.includes("lock") && <button type="button" disabled={pending} onClick={() => reasonCommand("lock")} className="inline-flex min-h-9 items-center gap-1 rounded-md bg-[var(--color-pine)] px-3 text-[11.5px] font-semibold text-white"><Lock size={12} aria-hidden="true" />Lock</button>}
             {commands.includes("restore") && <button type="button" disabled={pending} onClick={() => reasonCommand("restore")} className="min-h-9 rounded-md border border-[var(--color-pine)] bg-white px-3 text-[11.5px] font-semibold text-[var(--color-pine)]">Restore</button>}
@@ -266,15 +294,39 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
         {activeSession.status === "voided" && activeSession.voidReason && <p className="mx-4 mt-3 border-l-[3px] border-[var(--color-clay)] bg-wash px-3 py-2 text-[12px]"><strong>Reason voided:</strong> {activeSession.voidReason} <span className="text-muted">This session is kept but does not count.</span></p>}
         {activeSession.status === "locked" && !canReviewAttendance && <p className="mx-4 mt-3 border-l-[3px] border-[var(--color-pine)] bg-wash px-3 py-2 text-[12px]">Only an attendance reviewer can reopen or void a locked session.</p>}
         <div className="pt-3">{feedback("marks")}</div>
-        {sessionRoster.length === 0 && <p className="px-4 py-3 text-[12px] text-muted">No students were captured in this session.</p>}
-        <div role="region" aria-label="Attendance marks for this session" tabIndex={0} className="table-region max-h-[560px] overflow-auto"><table className="routine-table text-[12.5px]"><thead className="sticky top-0 z-10"><tr>{["SL.", "Student ID", "Student name", "Attendance"].map((h) => <th key={h} className="px-3 py-2 text-left"><span className="micro-label">{h}</span></th>)}</tr></thead><tbody>{sessionRoster.map((student, index) => {
+        {sessionRoster.length === 0 ? <p className="px-4 py-3 text-[12px] text-muted">No students were captured in this session.</p> : <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-4 pb-2">
+          <label className="block w-full max-w-sm text-[12.5px] font-semibold">Find a student
+            <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Student ID or name" aria-describedby="roll-call-shown"
+              className="mt-1 block min-h-11 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 py-2 text-[13px] font-normal" />
+            <span id="roll-call-shown" className="mt-1 block text-[11.5px] font-normal text-muted">Showing {visible.length} of {sessionRoster.length}{search && <> · <button type="button" onClick={() => setSearch("")} className="min-h-6 font-semibold text-[var(--color-pine)] underline underline-offset-2">Clear</button></>}</span>
+          </label>
+          <div className="hidden sm:block"><LiveTally counts={counts} unsaved={unsavedCount} /></div>
+        </div>}
+        {sessionRoster.length > 0 && <ul aria-label="Attendance marks for this session" className="border-t border-[var(--color-line-soft)]">{visible.map((student) => {
+          const index = sessionRoster.indexOf(student);
           const stored = activeSession.records.find((record) => record.studentId === student.id)?.status ?? "";
           const shown = statusFor(student.id);
           const changed = canSave && shown !== stored;
-          return <tr key={student.id} className={changed ? "bg-gold-tint" : index % 2 ? "bg-wash" : "bg-white"}><td className="px-3 py-2 text-center font-mono">{String(index + 1).padStart(2, "0")}</td><td className="px-3 py-2 font-mono">{student.studentCode}</td><td className="px-3 py-2 font-medium">{student.fullName}{changed && <span className="ml-1 text-[11px] font-normal text-muted">· unsaved, was {statusWord(stored)}</span>}</td><td className="min-w-40 px-2 py-1.5">{canSave
-            ? <select aria-label={`Attendance for ${student.fullName}${changed ? `, changed from ${statusWord(stored)}` : ""}`} disabled={pending} value={shown} onChange={(event) => setStatusOverrides((current) => ({ ...current, [`${effectiveSessionId}:${student.id}`]: event.target.value as AttendanceStatus }))} className={`${control} border-[var(--color-pine)]/35`}><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="excused">Excused</option></select>
-            : <span className="px-1 font-semibold">{statusWord(stored)}</span>}</td></tr>;
-        })}</tbody></table></div>
+          return <li key={student.id} className={`grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 border-b border-[var(--color-line-soft)] px-4 py-2 sm:grid-cols-[2.2rem_7rem_minmax(0,1fr)_auto] ${changed ? "bg-gold-tint" : index % 2 ? "bg-wash" : "bg-white"}`}>
+            <span className="text-center font-mono text-[12px] text-muted">{String(index + 1).padStart(2, "0")}</span>
+            <span className="hidden font-mono text-[12.5px] sm:block">{student.studentCode}</span>
+            <span className="min-w-0 text-[12.5px] font-medium [overflow-wrap:anywhere]">{student.fullName}
+              <span className="block text-[11px] font-normal text-muted sm:hidden">{student.studentCode}{changed ? ` · unsaved, was ${statusWord(stored)}` : ""}</span>
+              {changed && <span className="hidden text-[11px] font-normal text-muted sm:block">unsaved, was {statusWord(stored)}</span>}</span>
+            <span className="col-span-2 sm:col-span-1">{canSave
+              ? <StatusButtons label={`Attendance for ${student.fullName}${changed ? `, changed from ${statusWord(stored)}` : ""}`} value={shown} disabled={pending}
+                onChange={(next) => setStatusOverrides((current) => ({ ...current, [`${effectiveSessionId}:${student.id}`]: next }))} />
+              : <span className="px-1 text-[12.5px] font-semibold">{statusWord(stored)}</span>}</span>
+          </li>;
+        })}{visible.length === 0 && <li className="px-4 py-6 text-center text-[12px] text-muted">No student matches “{search}”.</li>}</ul>}
+        {canSave && sessionRoster.length > 0 && <div className="sticky bottom-0 z-10 border-t-2 border-[var(--color-pine)] bg-sheet px-4 py-2.5 shadow-[0_-6px_14px_rgba(16,29,22,0.1)] sm:hidden">
+          <LiveTally counts={counts} unsaved={unsavedCount} compact />
+          <div className="mt-2 flex gap-2">
+            <button type="button" disabled={pending} onClick={() => saveMarks("save")} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-pine)] bg-white text-[13px] font-semibold text-[var(--color-pine)]"><Save size={14} aria-hidden="true" />{activeSession.status === "reopened" ? "Save correction" : "Save"}</button>
+            {commands.includes("submit") && <button type="button" disabled={pending} onClick={() => saveMarks("submit")} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md bg-[var(--color-pine)] text-[13px] font-semibold text-white"><Send size={14} aria-hidden="true" />{activeSession.status === "reopened" ? "Resubmit" : "Submit"}</button>}
+          </div>
+        </div>}
+        {!canSave && sessionRoster.length > 0 && <div className="px-4 py-2 sm:hidden"><LiveTally counts={counts} unsaved={0} compact /></div>}
         <SessionHistory sessionId={activeSession.id} revision={activeSession.revision} />
       </>}
     </section>

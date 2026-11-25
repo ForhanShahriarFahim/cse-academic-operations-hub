@@ -25,6 +25,9 @@ import { loadTermPolicy, recordedDate } from "./policy-store";
 import { evaluationDate, fromPaisa, manualAmount, toPaisa, versionOn, versionsUsed } from "./policy-versions";
 import { dhakaToday } from "./room-lifecycle";
 import { allocationTotals } from "./workload";
+import { basisLabel, weekdayOf, type RoutineSource } from "./attendance-schedule";
+import { routineSourceFor } from "./attendance-directory";
+import { readTermCalendar } from "./calendar-store";
 
 export interface TeachingGroupOption {
   id: number;
@@ -133,17 +136,19 @@ export async function getAttendanceData(selectedGroupId: number, portal?: { data
   const selectedGroup = canManageRosters || canTakeAttendance || canReviewAttendance ? candidate : undefined;
   if (!selectedGroup) {
     await assertTermContext(data.writeContext);
-    return { data, selectedGroup: null, canManageRosters, canTakeAttendance, canReviewAttendance: false, roster: [], sessions: [], summaries: [], maximum: null, maximumVersion: null, unsubmitted: 0 };
+    return { data, selectedGroup: null, canManageRosters, canTakeAttendance, canReviewAttendance: false, roster: [], sessions: [], summaries: [], maximum: null, maximumVersion: null, unsubmitted: 0, routine: null, termCalendar: null };
   }
 
-  const [view, roster, sessionRows] = await databaseReadBatch([
+  const [view, roster, calendar, sessionRows] = await databaseReadBatch([
     () => getTermPolicyView(data.term),
     () => currentRoster(data.term.id, selectedGroup.id),
+    () => readTermCalendar(db, data.term.id),
     () => db.select({ id: attendanceSessions.id, classDate: attendanceSessions.classDate, phase: attendanceSessions.phase,
       startMinutes: attendanceSessions.startMinutes, endMinutes: attendanceSessions.endMinutes, status: attendanceSessions.status, revision: attendanceSessions.revision,
       submittedAt: attendanceSessions.submittedAt, submittedByUserId: attendanceSessions.submittedByUserId, lockedAt: attendanceSessions.lockedAt,
       lockedByUserId: attendanceSessions.lockedByUserId, voidedAt: attendanceSessions.voidedAt, voidedByUserId: attendanceSessions.voidedByUserId,
-      voidReason: attendanceSessions.voidReason }).from(attendanceSessions).where(and(
+      voidReason: attendanceSessions.voidReason, meetingId: attendanceSessions.meetingId, scheduleBasis: attendanceSessions.scheduleBasis,
+      unscheduledKind: attendanceSessions.unscheduledKind, unscheduledReason: attendanceSessions.unscheduledReason }).from(attendanceSessions).where(and(
       eq(attendanceSessions.termId, data.term.id),
       eq(attendanceSessions.teachingGroupId, selectedGroup.id),
     )).orderBy(asc(attendanceSessions.classDate), asc(attendanceSessions.id)),
@@ -169,6 +174,9 @@ export async function getAttendanceData(selectedGroupId: number, portal?: { data
     submittedAt: at(submittedAt), submittedBy: name(submittedByUserId), lockedAt: at(lockedAt), lockedBy: name(lockedByUserId),
     voidedAt: at(voidedAt), voidedBy: name(voidedByUserId),
     reopenReason: (() => { const detail = reasons.find((row) => row.entityId === session.id)?.detail as { reason?: unknown } | undefined; return typeof detail?.reason === "string" ? detail.reason : null; })(),
+    weekday: weekdayOf(session.classDate),
+    basisLabel: basisLabel({ ...session, routine: session.startMinutes != null && session.endMinutes != null && weekdayOf(session.classDate) != null
+      ? { dayOfWeek: weekdayOf(session.classDate)!, startMinutes: session.startMinutes, endMinutes: session.endMinutes } : null }),
     records: recordRows.filter((record) => record.sessionId === session.id).map(({ studentId, status, studentCode, fullName }) => ({ studentId, status, studentCode, fullName })),
   }));
   // SET-01B D-2: the whole-term maximum in force on the evaluation date; no recorded policy, no marks.
@@ -179,5 +187,20 @@ export async function getAttendanceData(selectedGroupId: number, portal?: { data
   const summaries = roster.map((student) => summarizeAttendance(student.id, counted, maximum ?? 0));
   const unsubmitted = sessions.filter((session) => isUnsubmitted(session.status)).length;
   await assertTermContext(data.writeContext);
-  return { data, selectedGroup, canManageRosters, canTakeAttendance, canReviewAttendance, roster, sessions, summaries, maximum, maximumVersion, unsubmitted };
+  // ATT-03B: this group's routine (published and draft) and the term calendar, for suggestions on any date.
+  const full = routineSourceFor(data);
+  const slot = (meeting: PortalData["meetings"][number]): RoutineChoice => ({ id: meeting.id, teachingGroupId: meeting.teachingGroupId, dayOfWeek: meeting.dayOfWeek,
+    startMinutes: meeting.startMinutes, endMinutes: meeting.endMinutes, rooms: meeting.rooms.map((room) => room.code), teachers: meeting.teachers.map((teacher) => teacher.shortCode) });
+  const mine = (meeting: PortalData["meetings"][number]) => meeting.teachingGroupId === selectedGroup.id;
+  const routine: RoutineSource<RoutineChoice> = {
+    termStart: full.termStart, termEnd: full.termEnd, termEffectiveFrom: full.termEffectiveFrom,
+    published: full.published ? { from: full.published.from, to: full.published.to, meetings: full.published.meetings.filter(mine).map(slot) } : null,
+    draft: full.draft.filter(mine).map(slot),
+    draftDates: Object.fromEntries(full.draft.filter(mine).map((meeting) => [meeting.id, full.draftDates[meeting.id]]).filter(([, dates]) => dates)),
+  };
+  const termCalendar = { term: { id: data.term.id, name: data.term.name, status: data.term.status, startDate: data.term.startDate, endDate: data.term.endDate },
+    teaching: calendar?.teaching ? { start: calendar.teaching.start, end: calendar.teaching.end } : null, entries: calendar?.entries ?? [] };
+  return { data, selectedGroup, canManageRosters, canTakeAttendance, canReviewAttendance, roster, sessions, summaries, maximum, maximumVersion, unsubmitted, routine, termCalendar };
 }
+
+export interface RoutineChoice { id: number; teachingGroupId: number; dayOfWeek: number; startMinutes: number; endMinutes: number; rooms: string[]; teachers: string[] }

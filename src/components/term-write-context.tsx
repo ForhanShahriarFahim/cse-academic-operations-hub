@@ -52,6 +52,7 @@ export function useTermActions(){
   saveAttendanceAction: (sessionId: number, values: Parameters<typeof a1.saveAttendanceAction>[1], revision: number) => a1.saveAttendanceAction(sessionId, values, revision, context).then(report),
   deleteAttendanceSessionAction: (id: number, revision: number) => a1.deleteAttendanceSessionAction(id, revision, context).then(report),
   changeAttendanceSessionAction: (sessionId: number, input: Parameters<typeof a1.changeAttendanceSessionAction>[1]) => a1.changeAttendanceSessionAction(sessionId, input, context).then(report),
+  changeAttendanceDetailsAction: (sessionId: number, input: Parameters<typeof a1.changeAttendanceDetailsAction>[1]) => a1.changeAttendanceDetailsAction(sessionId, input, context).then(report),
   lockSubmittedAttendanceAction: (teachingGroupId: number, sessionIds: number[], note: string | null) => a1.lockSubmittedAttendanceAction(teachingGroupId, sessionIds, note, context).then(report),
   applyAutoScheduleAction: () => a1.applyAutoScheduleAction(context).then(report),
   savePatternAction: (input: Parameters<typeof a2.savePatternAction>[0]) => a2.savePatternAction(input, context).then(report),

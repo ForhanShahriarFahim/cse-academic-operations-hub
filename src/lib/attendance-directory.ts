@@ -4,7 +4,7 @@ import { attendanceSessions, courseOfferings, meetingTeachers, meetings, teachin
 import { hasCapability, ROLE_CAPABILITIES, type Actor } from "./auth/policy";
 import { type PortalData } from "./data";
 import { cohortName, offeringOffered } from "./offering-records";
-import { todayIndex } from "./teacher-routine-data";
+import { routineClassesOn, type RoutineSource } from "./attendance-schedule";
 import { dhakaToday } from "./room-lifecycle";
 import type { AttendanceGroup, BrowseBatch } from "./attendance-selection";
 
@@ -122,30 +122,33 @@ export async function attendanceDirectory(data: PortalData, actor: Actor, now: D
   };
 }
 
-export function attendanceToday(data: PortalData, teacherId: number | null, groups: AttendanceGroup[], now: Date) {
-  const date = dhakaToday(now);
+/** ATT-03B: the routine a date is read from (published while in force, otherwise the working draft). */
+export function routineSourceFor(data: PortalData): RoutineSource<PortalData["meetings"][number]> {
   const publication = data.versions.find(version => version.state === "published");
   const snapshot = data.publishedSnapshot;
-  const from = publication?.effectiveFrom ?? snapshot?.term.effectiveFrom;
-  const published = snapshot?.term.id === data.term.id && (!from || from <= date)
-    && (!publication?.effectiveTo || date <= publication.effectiveTo);
-  const weekday = todayIndex(now);
+  const current = snapshot?.term.id === data.term.id ? snapshot : null;
+  return {
+    termStart: data.term.startDate, termEnd: data.term.endDate, termEffectiveFrom: data.term.effectiveFrom ?? null,
+    published: current ? { from: publication?.effectiveFrom ?? current.term.effectiveFrom ?? null, to: publication?.effectiveTo ?? null,
+      meetings: current.meetings.filter(meeting => !!meeting && Array.isArray(meeting.rooms) && Array.isArray(meeting.teachers)) } : null,
+    draft: data.meetings,
+    draftDates: data.maintenance?.meetingDates ?? {},
+  };
+}
+
+export function attendanceToday(data: PortalData, teacherId: number | null, groups: AttendanceGroup[], now: Date) {
+  const date = dhakaToday(now);
   const eligible = new Set(groups.filter(group => group.assigned).map(group => group.id));
-  const slots = (published ? snapshot.meetings : data.meetings).filter(meeting => {
-    if (date < data.term.startDate || date > data.term.endDate || !meeting || !eligible.has(meeting.teachingGroupId)
-      || meeting.dayOfWeek !== weekday || !Array.isArray(meeting.rooms) || !Array.isArray(meeting.teachers)
-      || !meeting.teachers.some(teacher => teacher?.id === teacherId)) return false;
-    const bounds = published ? undefined : data.maintenance?.meetingDates[meeting.id];
-    const effectiveFrom = bounds?.effectiveFrom ?? (published ? undefined : data.term.effectiveFrom);
-    return (!effectiveFrom || effectiveFrom <= date) && (!bounds?.effectiveTo || date <= bounds.effectiveTo);
-  }).sort((a, b) => a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes || a.id - b.id);
+  const { published, classes } = routineClassesOn(routineSourceFor(data), date);
+  const slots = classes.filter(meeting => eligible.has(meeting.teachingGroupId)
+    && Array.isArray(meeting.rooms) && Array.isArray(meeting.teachers) && meeting.teachers.some(teacher => teacher?.id === teacherId));
   return { date, published, slots };
 }
 
 export async function todayAttendanceSessions(termId: number, date: string, groupIds: number[]) {
   if (!groupIds.length) return [];
   return db.select({ id: attendanceSessions.id, groupId: attendanceSessions.teachingGroupId,
-    startMinutes: attendanceSessions.startMinutes, endMinutes: attendanceSessions.endMinutes })
+    startMinutes: attendanceSessions.startMinutes, endMinutes: attendanceSessions.endMinutes, meetingId: attendanceSessions.meetingId, scheduleBasis: attendanceSessions.scheduleBasis })
     .from(attendanceSessions).where(and(eq(attendanceSessions.termId, termId),
       eq(attendanceSessions.classDate, date), inArray(attendanceSessions.teachingGroupId, groupIds), ne(attendanceSessions.status, "voided")));
 }

@@ -54,7 +54,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const findCourse = <Link className={linkStyle} href={attendanceHref({ view: "find", ...selection.filters })} prefetch={false}>
     {selected ? "Change group" : "Find a course"}<AttendanceLinkPending />
   </Link>;
-  const focusTarget = slot ? "attendance-sessions" : explicitSession && !sessionUnavailable ? "roll-call" : "attendance-group";
+  // ATT-03B: a Today slot prefills the form, so focus its Create button (the section if the form is not ready).
+  const focusTarget = slot ? (today && !sessionUnavailable ? ["attendance-create-submit", "attendance-sessions"] : "attendance-sessions") : explicitSession && !sessionUnavailable ? "roll-call" : "attendance-group";
 
   return <div className="min-w-0 space-y-4">
     <PageHeader context={`Classes · ${data.term.name}`} title="Attendance" />
@@ -74,7 +75,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         <p className="mt-1 text-sm text-muted">{data.term.name} · {selected.audience}</p>
       </div>
       {slot && !sessionUnavailable && <p role="status" className="ruled rounded-md p-3 text-sm">
-        Weekly routine slot · {fmtDate(today?.date)} · {fmtRange(slot.startMinutes, slot.endMinutes)}. Choose a dated session or create one.
+        Routine class today · {fmtDate(today?.date)} · {fmtRange(slot.startMinutes, slot.endMinutes)}. The form below is filled in. Check it, then press Create and open roll-call.
       </p>}
       {(sessionUnavailable || slotUnavailable) && <p role="status" className="ruled rounded-md p-3 text-sm">
         This attendance session or routine slot is unavailable. Choose a dated session.
@@ -88,6 +89,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           termStart={data.term.startDate} termEnd={data.term.endDate}
           canManageRosters={source.canManageRosters} canTakeAttendance={source.canTakeAttendance} canReviewAttendance={source.canReviewAttendance} unsubmitted={source.unsubmitted}
           initialSessionId={initialSessionId}
+          routine={source.routine} calendar={source.termCalendar}
+          prefill={slot && today && !sessionUnavailable ? { date: today.date, meetingId: slot.id, teacherId: actor.teacherId ?? null } : undefined}
           rollCallHref={source.canManageRosters || source.canTakeAttendance
             ? `/attendance/roster/print?${rosterOutputQuery(selected.id, data.writeContext)}` : undefined} />
       </TermWriteProvider>
@@ -105,7 +108,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
             const group = groups.find(group => group.id === item.teachingGroupId)!;
             const match = exactSlotSession(todaySessions, item);
             const time = fmtRange(item.startMinutes, item.endMinutes);
-            const label = match ? "Open roll-call" : "Open class";
+            const label = match ? "Open roll-call" : "Start roll-call";
             return <li key={item.id} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(8rem,auto)_1fr_auto] sm:items-center">
               <div className="text-sm">{time}{item.rooms.length > 0 && <p className="text-muted">{item.rooms.map(room => room.code).join(" / ")}</p>}</div>
               <GroupName group={group} />
