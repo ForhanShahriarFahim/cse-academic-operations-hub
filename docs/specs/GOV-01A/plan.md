@@ -44,6 +44,7 @@ Re-run the BUG-25, SET-01B, OD-01B and room-maintenance publication groups. Exte
 
 ## Current checkpoint and exact handoff
 
-T-03–T-05 are implemented and verified on `codex/gov-01a` ([verification](verification.md)). The delivery awaits owner inspection and acceptance.
+- **25 November — accepted by the owner.** "Accept and merge" covers delivery `8a5b626`; the branch is merged into local `main` next.
+- **25 November — delivered for owner inspection.** T-03–T-05 are implemented and verified on `codex/gov-01a` ([verification](verification.md)).
 
 > In the next owner-started session, ask the owner to inspect GOV-01A, for example with `npm run ux:review -- --fresh --publishable`, signing in as the reviewer and the approver. On acceptance, record it (T-06), merge `codex/gov-01a` into local `main` and keep #15 open for GOV-01B. Migrating the institutional database to `0022`–`0025` stays a separate, backed-up, owner-approved operation.
