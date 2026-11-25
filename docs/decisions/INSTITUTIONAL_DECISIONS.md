@@ -28,7 +28,7 @@ Status: unresolved. Confirm teacher codes `SI`, `AS`, `MNI`, `HUH`, NB-508/NB-60
 
 ## D-06 — Policy authority and separation of duties
 
-Status: unresolved. Identify approvers for timetable exceptions, attendance rounding/locked corrections and extra-load claims, and whether submitter and approver must differ for each workflow. The roadmap proposes two-person routine approval; it does not answer every authority question. Owner/approver and effective policy dates: pending. Affects SET-01 (#14), ATT-03/04 (#10/#11), GOV-01 (#15). Preserve current rules/history until reviewed effective changes exist.
+Status: partly resolved. **Routine publication (25 November 2026, owner, [GOV-01A D-2](../specs/GOV-01A/spec.md#owner-decisions-approved-as-recommended-on-25-november-2026)):** the person who submits a routine version and the person who approves it must differ, with no fallback; approvers are those assigned the department approver role (or system administrators). Policy changes follow SET-01B D-3. Still unresolved: identify approvers for timetable exceptions, attendance rounding/locked corrections and extra-load claims, and whether submitter and approver must differ for each workflow. The roadmap proposes two-person routine approval; it does not answer every authority question. Owner/approver and effective policy dates: pending. Affects SET-01 (#14), ATT-03/04 (#10/#11), GOV-01 (#15). Preserve current rules/history until reviewed effective changes exist.
 
 ## D-07 — Operational ownership
 

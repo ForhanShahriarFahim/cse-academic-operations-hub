@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Globe, ShieldAlert, FileCheck2 } from "lucide-react";
-import { getPortalData } from "@/lib/data";
+import { getPublicationReview, overviewNotice } from "@/lib/publication-review-data";
 import { analyzeSchedule } from "@/lib/conflicts";
 import { fmtDate, fmtRange, DAY_NAMES } from "@/lib/time";
 import { todayIndex } from "@/lib/teacher-routine-data";
@@ -12,7 +12,9 @@ export const dynamic = "force-dynamic";
 const linkClass = "inline-flex items-center gap-1 text-[13px] font-medium text-[var(--color-pine)] underline-offset-2 hover:underline";
 
 export default async function DashboardPage() {
-  const data = await getPortalData();
+  const review = await getPublicationReview();
+  const { data } = review;
+  const notice = overviewNotice(review);
   const issues = analyzeSchedule({
     meetings: data.meetings,
     externals: data.externals,
@@ -79,12 +81,26 @@ export default async function DashboardPage() {
               </Link>
             ) : (
               <Link href="/publications" className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-[var(--color-pine)] px-3.5 text-[13.5px] font-semibold text-white">
-                <FileCheck2 size={15} strokeWidth={1.8} aria-hidden="true" /> Review and publish
+                <FileCheck2 size={15} strokeWidth={1.8} aria-hidden="true" /> Submit or review
               </Link>
             )}
           </>
         }
       />
+
+      {notice && (
+        <div role="status" className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-l-[5px] px-4 py-3 ${notice.kind === "approve" ? "border-[var(--color-gold)] bg-gold-tint" : "border-[var(--color-pine)] bg-wash"}`}>
+          <div className="min-w-0">
+            <p className="text-[14px] font-semibold">{notice.kind === "approve" ? "Routine draft awaits your approval" : "Approved routine ready to publish"}</p>
+            <p className="text-[12.5px] text-ink-2">{notice.kind === "approve"
+              ? `Submitted by ${notice.request.submittedBy}: ${notice.request.changeSummary}`
+              : `Approved by ${notice.request.decidedBy}. Publishing makes it the public routine.`}</p>
+          </div>
+          <Link href="/publications" className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[var(--color-pine)] px-3.5 text-[13.5px] font-semibold text-white">
+            {notice.kind === "approve" ? "Review" : "Open"} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
+      )}
 
       <section aria-labelledby="readiness-heading" className="grid gap-6 rounded-lg border border-[var(--color-line)] bg-sheet px-5 py-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div>

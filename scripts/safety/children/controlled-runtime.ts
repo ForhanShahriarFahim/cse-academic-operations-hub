@@ -31,6 +31,11 @@ export function signInAs(email: string | null, method: "password" | "google" | n
   signedInMethod = method;
 }
 
+/** The current synthetic session, so a helper can restore it after acting as someone else. */
+export function currentSignIn(): { email: string | null; method: "password" | "google" | null } {
+  return { email: signedInEmail, method: signedInMethod };
+}
+
 function stub(request: string, exports: Record<string, unknown>): void {
   const filename = require.resolve(request, { paths: [AUTH_DIR] });
   const entry = new Module(filename);

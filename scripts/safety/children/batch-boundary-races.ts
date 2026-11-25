@@ -1,4 +1,5 @@
 /** Actual publication/lifecycle/deletion/activation requests, both adapter ordering models. */
+import { reviewedPublish } from "./reviewed-publish";
 import assert from "node:assert/strict";
 import { desc, eq } from "drizzle-orm";
 import { Pool } from "pg";
@@ -55,17 +56,17 @@ export async function batchBoundaryRaces(lines:string[]){
   try{
     let current=(await context.captureActiveContext()).writeContext;
     const a=await create("BOUND-PUB-FIRST"),deleteA=await lifecycle(a,"delete");
-    let results=await race("schedule_versions","insert",async()=>routine.publishAction("Synthetic publication first",current,await latest()),()=>call(deleteA));ok(results[0]);assert.equal(results[1].ok,false);assert.match(results[1].message,/retained/);
+    let results=await race("schedule_versions","insert",async()=>reviewedPublish("Synthetic publication first",current,await latest()),()=>call(deleteA));ok(results[0]);assert.equal(results[1].ok,false);assert.match(results[1].message,/retained/);
     const b=await create("BOUND-DELETE-FIRST"),deleteB=await lifecycle(b,"delete");
-    results=await race("batches","delete",()=>call(deleteB),async()=>routine.publishAction("Synthetic deletion first",current,await latest()));ok(results[0]);ok(results[1]);
+    results=await race("batches","delete",()=>call(deleteB),async()=>reviewedPublish("Synthetic deletion first",current,await latest()));ok(results[0]);ok(results[1]);
     let published=(await db.select().from(s.scheduleVersions).where(eq(s.scheduleVersions.termId,target))).find(v=>v.state==="published")!;
     assert.ok(!(published.snapshot as {batches:Array<{id:number}>}).batches.some(row=>row.id===b));
     const c=await create("BOUND-COUNT");ok(await call(await placement(c)));ok(await call(await count(c,20)));
     let change=await count(c,30);
-    results=await race("schedule_versions","insert",async()=>routine.publishAction("Synthetic frozen count first",current,await latest()),()=>call(change));ok(results[0]);ok(results[1]);
+    results=await race("schedule_versions","insert",async()=>reviewedPublish("Synthetic frozen count first",current,await latest()),()=>call(change));ok(results[0]);ok(results[1]);
     published=(await db.select().from(s.scheduleVersions).where(eq(s.scheduleVersions.termId,target))).find(v=>v.state==="published")!;
     assert.equal((published.snapshot as {batches:Array<{id:number;studentCount:number}>}).batches.find(row=>row.id===c)!.studentCount,20);
-    change=await count(c,40);results=await race("batch_term_placements","update",()=>call(change),async()=>routine.publishAction("Synthetic updated count first",current,await latest()));ok(results[0]);ok(results[1]);
+    change=await count(c,40);results=await race("batch_term_placements","update",()=>call(change),async()=>reviewedPublish("Synthetic updated count first",current,await latest()));ok(results[0]);ok(results[1]);
     published=(await db.select().from(s.scheduleVersions).where(eq(s.scheduleVersions.termId,target))).find(v=>v.state==="published")!;
     assert.equal((published.snapshot as {batches:Array<{id:number;studentCount:number}>}).batches.find(row=>row.id===c)!.studentCount,40);
     const d=await create("BOUND-PLACE-FIRST"),placeD=await placement(d),deleteD=await lifecycle(d,"delete");

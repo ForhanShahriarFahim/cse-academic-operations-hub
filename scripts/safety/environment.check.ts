@@ -199,7 +199,7 @@ Module._load = function(request, parent, ...rest) {
     assert.ok(!existsSync(path.dirname(directory)));
 
     // Review pinning overrides hostile parent targets and every synthetic mode file.
-    const review = reviewEnvironment(directory, { secret: "synthetic-secret", token: "t", cookie: "c", teacherToken: "u", teacherCookie: "d" });
+    const review = reviewEnvironment(directory, { secret: "synthetic-secret", token: "t", cookie: "c", teacherToken: "u", teacherCookie: "d", approverToken: "v", approverCookie: "e" });
     const reviewEnv = { ...cleanEnv(), ...Object.fromEntries(Object.entries(review).filter(([key]) => /^(DATABASE_URL|PGLITE_DATA_DIR|BETTER_AUTH_|GOOGLE_|VERCEL|npm_lifecycle_event)/.test(key))), NODE_ENV: "development" };
     writeFileSync(path.join(cwd, ".env.development.local"), "DATABASE_URL=postgresql://poison:poison@poison.invalid/fixture\nPGLITE_DATA_DIR=./poison\n");
     assert.equal(probe(cwd, reviewEnv).label, directory);

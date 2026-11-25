@@ -778,6 +778,35 @@ export const scheduleVersions = pgTable("schedule_versions", {
   uniqueIndex("schedule_versions_one_published_uq").on(t.termId).where(sql`${t.state} = 'published'`),
 ]);
 
+/**
+ * GOV-01A: a routine draft submitted for approval (migration 0025). The submitter
+ * and the decider must differ; only an approved, unchanged request is published.
+ * Rows are append-only and move forward only (guard trigger in 0025).
+ */
+export const routinePublicationRequests = pgTable("routine_publication_requests", {
+  id: serial("id").primaryKey(),
+  termId: integer("term_id").notNull().references(() => academicTerms.id),
+  status: text("status").notNull().default("submitted"), // submitted | approved | published | rejected | withdrawn | closed
+  contentFingerprint: text("content_fingerprint").notNull(),
+  changeSummary: text("change_summary").notNull(),
+  digest: jsonb("digest").notNull(),
+  submittedByUserId: integer("submitted_by_user_id").notNull().references(() => portalUsers.id),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedByUserId: integer("decided_by_user_id").references(() => portalUsers.id),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: text("decision_note"),
+  publishedVersionId: integer("published_version_id").references(() => scheduleVersions.id),
+  publishedByUserId: integer("published_by_user_id").references(() => portalUsers.id),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  closedByUserId: integer("closed_by_user_id").references(() => portalUsers.id),
+  closedAt: timestamp("closed_at", { withTimezone: true }),
+  closeNote: text("close_note"),
+}, (t) => [
+  index("routine_publication_requests_term_idx").on(t.termId, t.submittedAt),
+  uniqueIndex("routine_publication_requests_open_uq").on(t.termId).where(sql`${t.status} IN ('submitted', 'approved')`),
+  uniqueIndex("routine_publication_requests_version_uq").on(t.publishedVersionId),
+]);
+
 export const auditEvents = pgTable(
   "audit_events",
   {

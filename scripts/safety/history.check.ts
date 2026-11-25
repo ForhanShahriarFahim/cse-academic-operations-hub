@@ -53,7 +53,7 @@ function historyQueries(termId: number, auditMaxId: number): Record<string, stri
     ...Object.fromEntries([
       "academic_policies", "academic_policy_versions", "batch_term_placements", "class_representatives", "department_contacts",
       "routine_source_reconciliations", "course_offerings", "teaching_groups", "external_commitments",
-      "workload_allocations", "schedule_versions", "extra_load_classes", "extra_load_manual_summaries",
+      "workload_allocations", "schedule_versions", "routine_publication_requests", "extra_load_classes", "extra_load_manual_summaries",
       "course_enrollments", "attendance_sessions", "permitted_windows", "period_patterns", "day_plans",
     ].map((table) => [table, scoped(table)])),
     teaching_group_offerings: `select * from teaching_group_offerings where teaching_group_id in (${groups})`,

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reviewed routine publication sketches · GOV-01A</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light; --paper: #f4f1e8; --ink: #202923; --pine: #184b38; --wash: #eef3e9; --muted: #526059; --line: #c8cfc4; --gold: #a8712b; --clay: #8f3b25; --sheet: #fffefa; --goldtint: #f7efdf; --claytint: #f6e9e3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 70rem; margin: auto; padding: clamp(.85rem, 4vw, 2.8rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: 1rem; }
+    h1, h2, h3 { margin: 0; font-family: Georgia, serif; line-height: 1.15; }
+    h1 { font-size: clamp(2rem, 5vw, 3.1rem); }
+    h2 { font-size: clamp(1.35rem, 4vw, 1.85rem); }
+    h3 { font-size: 1.1rem; }
+    p { margin: .45rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid #8a5819; outline-offset: 3px; }
+    .context { margin: 0 0 .35rem; color: var(--pine); font-weight: 700; font-size: .9rem; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .micro { font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .toc { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .9rem; }
+    .panel { margin-top: 1.5rem; padding: clamp(.85rem, 3vw, 1.5rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel:target { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine); }
+    .caption { margin: 0 0 .9rem; padding-bottom: .6rem; border-bottom: 1px dashed var(--line); }
+    .caption h2 + p { color: var(--muted); }
+    .who { display: inline-block; margin-top: .4rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .8rem; font-weight: 650; color: var(--muted); background: white; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.75rem; padding: .4rem .8rem; border: 1px solid var(--pine); border-radius: .35rem; color: var(--pine); background: var(--sheet); font: inherit; font-size: .92rem; font-weight: 650; }
+    .button.primary { background: var(--pine); color: white; }
+    .button.quiet { border-color: var(--line); color: var(--ink); }
+    .button.danger { border-color: var(--clay); color: var(--clay); }
+    .button[disabled] { opacity: .5; cursor: not-allowed; }
+    .stats { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+    .stat { padding: .6rem .75rem; border: 1px solid var(--line); border-radius: .4rem; background: white; }
+    .stat b { display: block; font-size: 1.35rem; font-family: Georgia, serif; }
+    .card { margin-top: 1rem; border: 1px solid var(--line); border-radius: .5rem; background: white; overflow: hidden; }
+    .card > .head { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: baseline; justify-content: space-between; padding: .8rem 1rem; border-bottom: 1px solid var(--line); background: var(--wash); }
+    .card.gold > .head { background: var(--goldtint); }
+    .card.clay > .head { background: var(--claytint); }
+    .card > .body { padding: .9rem 1rem; }
+    .state { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; font-weight: 750; letter-spacing: .03em; text-transform: uppercase; }
+    .state::before { content: ""; width: .6rem; height: .6rem; border: 2px solid currentColor; border-radius: 50%; }
+    .state.pine { color: var(--pine); } .state.pine::before { background: currentColor; }
+    .state.gold { color: var(--gold); }
+    .state.clay { color: var(--clay); }
+    .state.muted { color: var(--muted); }
+    .trail { margin: .6rem 0 0; padding: 0; list-style: none; font-size: .88rem; }
+    .trail li { display: grid; grid-template-columns: 7.5rem 1fr; gap: .1rem .6rem; padding: .3rem 0; border-top: 1px dotted var(--line); }
+    .trail li:first-child { border-top: 0; }
+    .trail span:first-child { color: var(--muted); font-weight: 650; }
+    blockquote { margin: .6rem 0 0; padding: .5rem .75rem; border-left: 3px solid var(--line); background: var(--paper); font-size: .92rem; }
+    .changes { margin-top: .9rem; }
+    .changes h4 { margin: .9rem 0 .3rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .change { display: grid; grid-template-columns: 5.5rem 1fr; gap: .2rem .7rem; padding: .45rem 0; border-top: 1px solid #e3e7df; font-size: .9rem; }
+    .tag { font-size: .74rem; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+    .tag.add { color: var(--pine); } .tag.rem { color: var(--clay); } .tag.chg { color: var(--gold); }
+    del { color: var(--clay); } ins { color: var(--pine); text-decoration: none; font-weight: 650; }
+    .notice { margin-top: 1rem; padding: .65rem .85rem; border-left: 4px solid var(--pine); background: var(--wash); }
+    .notice.gold { border-color: var(--gold); background: var(--goldtint); }
+    .notice.clay { border-color: var(--clay); background: var(--claytint); }
+    .notice p { margin: 0; } .notice p + p { margin-top: .25rem; }
+    label.field { display: block; font-weight: 650; font-size: .9rem; margin-top: .8rem; }
+    textarea { display: block; width: 100%; min-height: 4.2rem; margin-top: .25rem; padding: .45rem .55rem; border: 1px solid #818f83; border-radius: .3rem; background: white; font: inherit; font-weight: 400; }
+    .hint { color: var(--muted); font-size: .84rem; margin-top: .2rem; font-weight: 400; }
+    .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td { text-align: left; vertical-align: top; padding: .45rem .5rem; border-bottom: 1px solid #e3e7df; }
+    th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .region { overflow-x: auto; }
+    .phone { width: min(100%, 390px); margin: 1rem auto 0; border: 10px solid #1e2420; border-radius: 1.6rem; background: var(--paper); overflow: hidden; }
+    .phone .screen { padding: .8rem; }
+    .phone .card > .head, .phone .card > .body { padding: .7rem .75rem; }
+    .phone .actions { position: sticky; bottom: 0; background: white; margin: 0 -.75rem -.7rem; padding: .7rem .75rem; }
+    .phone .actions .button { flex: 1 1 8rem; }
+    .phone .change { grid-template-columns: 1fr; }
+    .overview { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; padding: .8rem 1rem; border: 1px solid var(--gold); border-left-width: 5px; border-radius: .45rem; background: var(--goldtint); }
+    .flow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .9rem; font-weight: 650; font-size: .92rem; }
+    .flow span { padding: .3rem .6rem; border: 1px solid var(--line); border-radius: .3rem; background: white; }
+    .flow i { color: var(--muted); font-style: normal; }
+    footer { margin-top: 2rem; color: var(--muted); font-size: .85rem; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">GOV-01A · Issue #15 · Proposed sketches, 25 November 2026</p>
+    <h1>Reviewed routine publication</h1>
+    <p>A coordinator submits the draft, a different person approves it, and only then can it be published. These sketches show the Publications page in each state. They show layout and wording, not final styling.</p>
+    <div class="flow" aria-label="Workflow"><span>Submit</span><i>→</i><span>Approve or reject</span><i>→</i><span>Publish</span></div>
+    <nav class="toc" aria-label="Sketches">
+      <a href="#submit">1. Submit</a><a href="#review">2. Approver review</a><a href="#waiting">3. Submitter waiting</a><a href="#approved">4. Approved</a><a href="#changed">5. Changed since submission</a><a href="#rejected">6. Rejected</a><a href="#history">7. History</a><a href="#phone">8. Phone</a><a href="#overview">9. Overview notice</a>
+    </nav>
+  </header>
+
+  <section class="panel" id="submit" aria-labelledby="submit-h">
+    <div class="caption"><h2 id="submit-h">1. Coordinator submits the draft</h2><p>No open request. The draft has no blockers, so the coordinator can submit it.</p><span class="who">Viewer: routine coordinator</span></div>
+    <div class="stats">
+      <div class="stat"><span class="micro">Published</span><b>v3</b><span class="muted">142 classes</span></div>
+      <div class="stat"><span class="micro">Working draft</span><b>144 classes</b><span class="muted">5 changes from v3</span></div>
+      <div class="stat"><span class="micro">Blocking conflicts</span><b>0</b><span class="muted">Ready to submit</span></div>
+      <div class="stat"><span class="micro">Warnings</span><b>2</b><span class="muted">Published with the routine</span></div>
+    </div>
+    <div class="card">
+      <div class="head"><h3>Submit for approval</h3><span class="state muted">No open request</span></div>
+      <div class="body">
+        <p>A department approver will compare the draft with v3 before it can be published. Keep editing if you need to; any change after submitting means submitting again.</p>
+        <label class="field" for="s1">What changed and why <span class="hint">(required, 3–500 characters)</span>
+          <textarea id="s1">Move CSE-2203 26B to NB-304 after the projector fault; add a makeup lab for 28B on Sunday.</textarea>
+        </label>
+        <p class="hint">5 class changes and 2 warnings will be sent with this request.</p>
+        <div class="actions"><button class="button primary" type="button">Submit for approval</button><a class="button quiet" href="#review">See the changes</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="review" aria-labelledby="review-h">
+    <div class="caption"><h2 id="review-h">2. Approver reviews and decides</h2><p>The approver sees the summary, the class-level comparison with v3 and the warnings. A note is required to reject.</p><span class="who">Viewer: department approver (did not submit)</span></div>
+    <div class="card gold">
+      <div class="head"><h3>Draft awaiting your approval</h3><span class="state gold">Awaiting approval</span></div>
+      <div class="body">
+        <ul class="trail"><li><span>Submitted</span><span>Nusrat Jahan · 25 Nov 2026, 10:42</span></li></ul>
+        <blockquote>Move CSE-2203 26B to NB-304 after the projector fault; add a makeup lab for 28B on Sunday.</blockquote>
+        <div class="changes" aria-label="Changes compared with v3">
+          <p><strong>Compared with v3:</strong> 2 added · 0 removed · 3 changed · 2 warnings · 0 blockers</p>
+          <h4>Sunday</h4>
+          <div class="change"><span class="tag add">Added</span><span>CSE-2204 Lab · 28B · 14:00–16:30 · NB-608 · AB</span></div>
+          <div class="change"><span class="tag add">Added</span><span>CSE-2204 Lab · 28B · 16:30–17:20 · NB-608 · AB</span></div>
+          <h4>Monday</h4>
+          <div class="change"><span class="tag chg">Changed</span><span>CSE-2203 · 26B · 09:00–10:15 · Room <del>NB-302</del> → <ins>NB-304</ins></span></div>
+          <div class="change"><span class="tag chg">Changed</span><span>CSE-3101 · 25A · Teacher <del>CD</del> → <ins>EF</ins></span></div>
+          <h4>Wednesday</h4>
+          <div class="change"><span class="tag chg">Changed</span><span>MAT-1203 · 27B · Moved <del>Tue 11:30</del> → <ins>Wed 11:30</ins></span></div>
+          <p class="hint">Open the <a href="#review">routine</a>, <a href="#review">teacher</a> or <a href="#review">room</a> views to see the full draft. They show exactly what was submitted while it is unchanged.</p>
+        </div>
+        <label class="field" for="n2">Note <span class="hint">(required to reject, optional to approve, up to 500 characters)</span>
+          <textarea id="n2"></textarea>
+        </label>
+        <div class="actions"><button class="button primary" type="button">Approve</button><button class="button danger" type="button">Reject with note</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="waiting" aria-labelledby="waiting-h">
+    <div class="caption"><h2 id="waiting-h">3. The submitter cannot approve their own request</h2><p>A system administrator who submitted sees the same card without decision buttons.</p><span class="who">Viewer: the submitter (holds both capabilities)</span></div>
+    <div class="card gold">
+      <div class="head"><h3>Waiting for another approver</h3><span class="state gold">Awaiting approval</span></div>
+      <div class="body">
+        <p>You submitted this request, so someone else must approve it. People who can approve: 2 department approvers.</p>
+        <div class="notice clay"><p><strong>If nobody else can approve:</strong> "No one other than you can approve routine publication. Ask an administrator to assign the department approver role." Nothing can be approved until then.</p></div>
+        <div class="actions"><button class="button quiet" type="button">Withdraw request</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="approved" aria-labelledby="approved-h">
+    <div class="caption"><h2 id="approved-h">4. Approved and ready to publish</h2><p>A coordinator or approver publishes. Blockers and room maintenance are checked again; the public routine changes only now.</p><span class="who">Viewer: routine coordinator or department approver</span></div>
+    <div class="card">
+      <div class="head"><h3>Approved — ready to publish as v4</h3><span class="state pine">Approved</span></div>
+      <div class="body">
+        <ul class="trail">
+          <li><span>Submitted</span><span>Nusrat Jahan · 25 Nov 2026, 10:42</span></li>
+          <li><span>Approved</span><span>Dr. M. Rahman · 25 Nov 2026, 14:05 — "Fine; tell 28B about the Sunday lab."</span></li>
+        </ul>
+        <p>The draft is unchanged since submission.</p>
+        <div class="actions"><button class="button primary" type="button">Publish v4</button><button class="button quiet" type="button">Withdraw</button></div>
+        <p class="hint">Confirmation: "Publish v4? Students and teachers will see it on the public routine. v3 stays in the archive."</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="changed" aria-labelledby="changed-h">
+    <div class="caption"><h2 id="changed-h">5. The draft changed after submission</h2><p>Approval and publication are blocked. The next action closes the request; the coordinator submits again.</p><span class="who">Viewer: anyone who can act</span></div>
+    <div class="card clay">
+      <div class="head"><h3>Changed since submission</h3><span class="state clay">Cannot be approved</span></div>
+      <div class="body">
+        <p>The routine was edited after Nusrat Jahan submitted it on 25 Nov at 10:42, so this is no longer what was submitted. It cannot be approved or published.</p>
+        <p class="hint">Any change that would appear in the publication counts: classes, rooms, teachers, verified commitments, breaks, the time grid and publication contacts.</p>
+        <div class="actions"><a class="button primary" href="#submit">Submit the current draft</a><a class="button quiet" href="#changed">Open the routine</a></div>
+      </div>
+    </div>
+    <div class="notice gold"><p><strong>Stale page:</strong> "This request changed while the page was open. Nothing was saved. Refresh to see its current state."</p></div>
+  </section>
+
+  <section class="panel" id="rejected" aria-labelledby="rejected-h">
+    <div class="caption"><h2 id="rejected-h">6. Rejected</h2><p>The coordinator sees the reason and can submit again after making changes.</p><span class="who">Viewer: routine coordinator</span></div>
+    <div class="card clay">
+      <div class="head"><h3>Your last request was rejected</h3><span class="state clay">Rejected</span></div>
+      <div class="body">
+        <ul class="trail">
+          <li><span>Submitted</span><span>Nusrat Jahan · 24 Nov 2026, 16:10</span></li>
+          <li><span>Rejected</span><span>Dr. M. Rahman · 24 Nov 2026, 17:02</span></li>
+        </ul>
+        <blockquote>NB-304 is booked for the HSC practical exam on Mondays until 8 Dec. Please choose another room.</blockquote>
+        <div class="actions"><a class="button primary" href="#submit">Submit again</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="history" aria-labelledby="history-h">
+    <div class="caption"><h2 id="history-h">7. Version and request history</h2><p>Versions show the approval trail. Earlier versions read "Approval not recorded". Requests that were not published stay listed.</p></div>
+    <div class="region" role="region" aria-label="Version history" tabindex="0">
+      <table>
+        <thead><tr><th>Version</th><th>State</th><th>Submitted</th><th>Approved</th><th>Published</th><th>Summary</th></tr></thead>
+        <tbody>
+          <tr><td><b>v4</b></td><td><span class="state pine">Published</span></td><td>Nusrat Jahan<br><span class="muted">25 Nov, 10:42</span></td><td>Dr. M. Rahman<br><span class="muted">25 Nov, 14:05</span></td><td>Nusrat Jahan<br><span class="muted">25 Nov, 14:20</span></td><td>Move CSE-2203 26B to NB-304…</td></tr>
+          <tr><td><b>v3</b></td><td><span class="state muted">Superseded</span></td><td colspan="2" class="muted">Approval not recorded</td><td>Admin<br><span class="muted">2 Nov, 09:15</span></td><td>Lab room swap for 27A</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 style="margin-top:1.2rem">Requests not published</h3>
+    <div class="region" role="region" aria-label="Requests not published" tabindex="0">
+      <table>
+        <thead><tr><th>Submitted</th><th>Outcome</th><th>By</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>24 Nov, 16:10 · Nusrat Jahan</td><td><span class="state clay">Rejected</span></td><td>Dr. M. Rahman, 24 Nov 17:02</td><td>NB-304 is booked for the HSC practical…</td></tr>
+          <tr><td>22 Nov, 11:00 · Nusrat Jahan</td><td><span class="state muted">Closed: changed</span></td><td>—</td><td>Draft edited after submission</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="phone" aria-labelledby="phone-h">
+    <div class="caption"><h2 id="phone-h">8. Approver on a phone (390 px)</h2><p>Changes stack in one column; decision buttons stay pinned at the bottom of the card.</p></div>
+    <div class="phone" aria-label="Phone sketch">
+      <div class="screen">
+        <p class="micro">Routine · Publications</p>
+        <div class="card gold">
+          <div class="head"><h3>Awaiting your approval</h3><span class="state gold">Awaiting</span></div>
+          <div class="body">
+            <p class="muted">Nusrat Jahan · 25 Nov, 10:42</p>
+            <blockquote>Move CSE-2203 26B to NB-304; add a makeup lab for 28B on Sunday.</blockquote>
+            <p><strong>vs v3:</strong> 2 added · 3 changed · 2 warnings</p>
+            <div class="changes">
+              <h4>Monday</h4>
+              <div class="change"><span class="tag chg">Changed</span><span>CSE-2203 · 26B · 09:00 · Room <del>NB-302</del> → <ins>NB-304</ins></span></div>
+              <h4>Sunday</h4>
+              <div class="change"><span class="tag add">Added</span><span>CSE-2204 Lab · 28B · 14:00 · NB-608</span></div>
+              <p class="hint">+ 3 more · <a href="#phone">Show all</a></p>
+            </div>
+            <label class="field" for="n8">Note <span class="hint">(required to reject)</span><textarea id="n8"></textarea></label>
+            <div class="actions"><button class="button primary" type="button">Approve</button><button class="button danger" type="button">Reject</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="overview" aria-labelledby="overview-h">
+    <div class="caption"><h2 id="overview-h">9. Overview notice</h2><p>Shown only to people who can act: approvers who did not submit, or, once approved, anyone who can publish.</p></div>
+    <div class="overview"><div><strong>Routine draft awaits your approval</strong><p class="muted" style="margin:0">Submitted by Nusrat Jahan on 25 Nov · 5 changes from v3</p></div><a class="button primary" href="#review">Review</a></div>
+    <div class="overview" style="margin-top:.7rem;border-color:var(--pine);background:var(--wash)"><div><strong>Approved routine ready to publish</strong><p class="muted" style="margin:0">Approved by Dr. M. Rahman on 25 Nov</p></div><a class="button primary" href="#approved">Open</a></div>
+  </section>
+
+  <footer>Names and classes are illustrative, not institutional data. GOV-01A · <a href="../spec.md">Specification</a> · <a href="../plan.md">Plan</a></footer>
+</main>
+</body>
+</html>

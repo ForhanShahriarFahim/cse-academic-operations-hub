@@ -1,4 +1,5 @@
 import { freshTermActions } from "./fresh-term-actions";
+import { reviewedPublish } from "./reviewed-publish";
 import assert from "node:assert/strict";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
@@ -79,9 +80,9 @@ async function main() {
   const unknownUse = await commitments.createExternalAction(form({ kind: "unresolved_note", counterpartDepartment: "Unknown use can be recorded", roomId: r.id, notes: "Room use not yet confirmed" })); assert.ok(unknownUse.ok, unknownUse.message);
   assert.equal((await db.select().from(s.externalCommitments).where(eq(s.externalCommitments.id, (unknownUse.outcome as { entityId: number }).entityId)))[0].roomId, null);
   await db.update(s.meetings).set({ status: "cancelled" }).where(eq(s.meetings.id, meeting.id));
-  const blockedPublication = await actions.publishAction("Synthetic uncertainty gate"); assert.equal(blockedPublication.ok, false); assert.match(JSON.stringify(blockedPublication), /maintenance|Unverified room use/i);
+  const blockedPublication = await reviewedPublish("Synthetic uncertainty gate"); assert.equal(blockedPublication.ok, false); assert.match(JSON.stringify(blockedPublication), /maintenance|Unverified room use/i);
   assert.ok((await save(null, form(await command(r.id, { action: "cancel", entryId: String(entry.id), entryRevision: "1", correctionReason: "Outage ended", confirmCancellation: "on" })))).ok);
-  assert.ok((await actions.publishAction("Synthetic after cancellation")).ok);
+  assert.ok((await reviewedPublish("Synthetic after cancellation")).ok);
   assert.ok((await getPortalData()).maintenance);
   assert.equal((await lifecycleRoomAction(null, form({ roomId: r.id, revision: (await currentRoom(r.id)).revision, action: "delete", confirmation: r.code, reason: "History test" }))).ok, false);
   lines.push("Production actions: complete role/read/anonymous/expired/future authority matrix; duplicate/File fields; fresh all-term canonical/OD impact and changed uncertainty reconfirmation; exception/move/update/OD refusals; unknown-use recording and conservative publication gate; cancelled history and immutable snapshots.");
@@ -176,7 +177,7 @@ async function races(lines: string[], termId: number, courseId: number, teacherI
       const input = await command(r.id, { action: mutation, ...(entry ? { entryId: String(entry.id), entryRevision: String(entry.revision), correctionReason: "Publication race" } : {}), confirmCancellation: "on" });
       let acknowledged = input;
       if (mutation !== "cancel") { const review = await save(null, form(input)); assert.ok(review.fingerprint); acknowledged = { ...input, fingerprint: review.fingerprint, acknowledge: "on" }; }
-      const change = () => save(null, form(acknowledged)), publish = () => actions.publishAction("Synthetic maintenance ordering");
+      const change = () => save(null, form(acknowledged)), publish = () => reviewedPublish("Synthetic maintenance ordering");
       const priorVersions = JSON.stringify(await db.select().from(s.scheduleVersions));
       const result = await overlap(maintenanceFirst ? `room.maintenance.${mutation}` : "publish", maintenanceFirst ? change : publish, maintenanceFirst ? publish : change);
       assert.ok(result[0].ok, `${mutation}/publication/${maintenanceFirst}: ${result[0].message}`);

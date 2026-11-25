@@ -1,4 +1,5 @@
 import { freshTermActions } from "./fresh-term-actions";
+import { reviewedPublish } from "./reviewed-publish";
 /**
  * Production-path action probe: `action-probe.ts <email|-> <operation> [json]`.
  * Runs one real action or loader as the signed-in portal user (or anonymously)
@@ -25,7 +26,7 @@ async function run(operation: string, argument: unknown): Promise<unknown> {
     case "upsertStudent":
       return freshTermActions(loadApp<typeof AcademicActionsModule>("src/lib/academic-actions.ts")).upsertStudentAction(form(argument as Record<string, string>));
     case "publish":
-      return freshTermActions(loadApp<typeof ActionsModule>("src/lib/actions.ts")).publishAction(String(argument));
+      return reviewedPublish(String(argument));
     case "updateMeeting": {
       const { meetingId, update } = argument as { meetingId: number; update: Parameters<typeof ActionsModule.updateMeetingAction>[1] };
       return freshTermActions(loadApp<typeof ActionsModule>("src/lib/actions.ts")).updateMeetingAction(meetingId, update);
