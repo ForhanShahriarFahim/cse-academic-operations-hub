@@ -45,7 +45,7 @@ Re-run the BUG-ATT-MARKS, ATT-01, ATT-03A, ATT-04, ATT-05 and CAL-01 groups. Rev
 
 ## Current checkpoint and exact handoff
 
-- **25 November — accepted by the owner.** "Accept and merge" covers delivery `24eacc7`; the branch is merged into local `main` next.
+- **25 November — accepted and merged locally at `5c748bc`.** Acceptance `b21f805` covers delivery `24eacc7`. The merged tree is identical to the verified branch. **Next:** the owner starts GOV-01 / #15 (next in the delivery sequence) or chooses another item; its inspection and specification start from local `main`. Nothing new is authorized. Migrating the institutional database to `0022`–`0024` stays a separate, backed-up, owner-approved operation, and #10 closes at the next agreed GitHub synchronization.
 - **25 November — delivered for owner inspection.** T-03–T-06 are implemented and verified on `codex/att-03b`. The [verification record](verification.md#verification-25-november-2026-asiadhaka) maps the evidence to AC-01–AC-09 and gives the runnable owner review. The delivery awaits owner inspection and acceptance.
 
-> On owner acceptance, record it in this plan (T-07) and the brief, commit, merge `codex/att-03b` into local `main` with `--no-ff`, and point the brief to the next choice (GOV-01 / #15 in the delivery sequence). Close #10 only at the next agreed GitHub synchronization. If the owner asks for changes, make them on this branch and rerun the affected checks. Migrating the institutional database to `0022`–`0024` stays a separate, backed-up, owner-approved operation.
+> ATT-03B is complete locally. Start the next item (GOV-01 / #15 in the delivery sequence, or the owner's choice) from local `main` with inspection and specification only. Close #10 at the next agreed GitHub synchronization. Migrating the institutional database to `0022`–`0024` stays a separate, backed-up, owner-approved operation.
