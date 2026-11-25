@@ -1,6 +1,6 @@
 # GOV-01A — Reviewed routine publication
 
-[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Proposed · 25 November 2026, Asia/Dhaka
+[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Approved by the owner · 25 November 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Desktop and phone sketches](mockups/index.html) · Requirements: [GOV-01](../../PRODUCT_REQUIREMENTS.md#gov-01--publication-and-payment-approvals) · Open authority question: [D-06](../../decisions/INSTITUTIONAL_DECISIONS.md#d-06--policy-authority-and-separation-of-duties)
 
@@ -105,7 +105,7 @@ A system administrator holds both capabilities, but still cannot approve a reque
 | AC-08 | The states in "Screens" work at desktop, 390 px and 320 px with keyboard access, labels, focus, announcements and no page-wide overflow. | Compiled Edge review with axe |
 | AC-09 | Typecheck, lint, domain tests, the default build and the affected safety groups pass, or an unavailable check is recorded as pending. No institutional database is opened or migrated. | Recorded commands and results |
 
-## Decisions for the owner
+## Owner decisions (approved as recommended on 25 November 2026)
 
 | ID | Question | Recommendation |
 | --- | --- | --- |

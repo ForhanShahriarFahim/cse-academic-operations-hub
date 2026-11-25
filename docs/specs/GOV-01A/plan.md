@@ -1,6 +1,6 @@
 # GOV-01A — Implementation plan
 
-[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Proposed · 25 November 2026, Asia/Dhaka
+[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Approved · 25 November 2026, Asia/Dhaka
 
 Branch `codex/gov-01a` from local `main` at `bb242a9`. [Specification and decisions](spec.md) · [Workflow sketches](mockups/index.html)
 
@@ -20,11 +20,12 @@ Branch `codex/gov-01a` from local `main` at `bb242a9`. [Specification and decisi
 ## Approval record
 
 - 25 November 2026, owner: "Start GOV-01", in reply to the question of which item to inspect next. This starts GOV-01 inspection and specification from local `main`. It does not approve implementation.
+- 25 November 2026, owner: "Approve as recommended", in reply to "Approve D-1–D-7 as recommended?". D-1–D-7 are accepted unchanged and implementation of T-03–T-05 is authorized. Institutional migration and the out-of-scope items are not authorized.
 
 ## Tasks
 
 - [x] T-01 — Inspect issue #15, the GOV-01 requirements, D-06, BUG-25, SET-01B and the current publication code. Present this specification, its decisions and the sketches.
-- [ ] T-02 — Record and commit the owner's decisions and implementation approval. Update D-06 in the decision register for routine publication only.
+- [x] T-02 — Record and commit the owner's decisions and implementation approval. Update D-06 in the decision register for routine publication only.
 - [ ] T-03 — Add migration `0025`, the fingerprint, comparison and transition rules with domain tests, and the five audited actions. Remove direct publishing. Covers AC-01–AC-05 and AC-07.
 - [ ] T-04 — Add the request card, the review comparison, the version-history approval trail and the Overview notice. Covers AC-06 and AC-08.
 - [ ] T-05 — Verify on disposable data: both adapters, migration recovery, output fingerprints, a new safety group, the affected safety groups and compiled Edge review at desktop, 390 px and 320 px with two review users (coordinator and approver). Record the evidence and a runnable owner review. Covers AC-01–AC-09.
@@ -43,6 +44,6 @@ Re-run the BUG-25, SET-01B, OD-01B and room-maintenance publication groups. Exte
 
 ## Current checkpoint and exact handoff
 
-Specification, plan and sketches are drafted on `codex/gov-01a` and await owner decisions D-1–D-7. Nothing is implemented.
+Approval of D-1–D-7 is recorded. Implementation of T-03–T-05 is in progress on `codex/gov-01a`.
 
 > In the next owner-started session, if D-1–D-7 are not yet decided, present them from [spec.md](spec.md). Once the owner approves, record the approval (T-02), commit it, and implement T-03–T-05 on `codex/gov-01a`. Migrating the institutional database to `0022`–`0025` stays a separate, backed-up, owner-approved operation.
