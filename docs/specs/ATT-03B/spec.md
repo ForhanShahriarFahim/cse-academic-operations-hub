@@ -1,6 +1,6 @@
 # ATT-03B — Routine-linked sessions and a faster roll-call
 
-[Issue #10](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/10) · Proposed for owner approval · 25 November 2026, Asia/Dhaka
+[Issue #10](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/10) · Approved by the owner · 25 November 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection evidence](verification.md) · [Desktop and phone sketches](mockups/index.html) · Builds on [ATT-03A](../ATT-03A/spec.md)
 
@@ -89,7 +89,7 @@ Every new session records one **schedule basis**:
 | AC-08 | At desktop, 390 px and 320 px, the form, status buttons and pinned bar are keyboard-operable and labelled, announce results and state status in words. There is no page-wide overflow and no axe violations. | Compiled Edge review with keyboard checks and axe. |
 | AC-09 | Typecheck, lint, domain tests, the default build and the affected safety groups pass, or an unavailable check is recorded as pending. No institutional database is opened or migrated. | Recorded command results and diff review. |
 
-## Owner decisions (proposed)
+## Owner decisions (approved as proposed on 25 November 2026)
 
 | ID | Proposed decision |
 | --- | --- |

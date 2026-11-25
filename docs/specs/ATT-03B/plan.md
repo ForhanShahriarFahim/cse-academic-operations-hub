@@ -1,6 +1,6 @@
 # ATT-03B — Implementation plan
 
-[Issue #10](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/10) · Proposed · 25 November 2026, Asia/Dhaka
+[Issue #10](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/10) · Approved · 25 November 2026, Asia/Dhaka
 
 Branch `codex/att-03b` from local `main` at `47560d0`. [Specification and decisions](spec.md) · [Inspection evidence](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -20,11 +20,12 @@ Branch `codex/att-03b` from local `main` at `47560d0`. [Specification and decisi
 ## Approval record
 
 - 25 November 2026, owner: "ATT-03B / #10", in reply to the choice between ATT-03B and GOV-01. This starts ATT-03B inspection and specification from local `main`. It does not approve implementation.
+- 25 November 2026, owner: "Approve D-1–D-8". D-1–D-8 are accepted unchanged and implementation of T-03–T-06 is authorized. Institutional migration and the out-of-scope items are not authorized.
 
 ## Tasks
 
 - [x] T-01 — Inspect issue #10, the owner's 30 September notes, the ATT-03A records and the current session, routine and calendar code. Present this specification, its decisions and the sketches.
-- [ ] T-02 — Record and commit the owner's decisions and implementation approval.
+- [x] T-02 — Record and commit the owner's decisions and implementation approval.
 - [ ] T-03 — Add migration `0024`, the routine-for-date, calendar and basis rules, the create changes (basis, confirmation, Present default) and the audited `details` command. Covers AC-01–AC-03, AC-06 and AC-07.
 - [ ] T-04 — Add the create form, the Today prefill, opening the roll-call after creation, and Edit details. Covers AC-01–AC-04 and AC-08.
 - [ ] T-05 — Add the status buttons, search, live counts, the pinned phone bar and the unsaved-changes guard. Covers AC-05 and AC-08.
@@ -44,6 +45,6 @@ Re-run the BUG-ATT-MARKS, ATT-01, ATT-03A, ATT-04, ATT-05 and CAL-01 groups. Rev
 
 ## Current checkpoint and exact handoff
 
-Specification, plan and sketches are drafted on `codex/att-03b` and await owner decisions D-1–D-8. Nothing is implemented.
+Approval of D-1–D-8 is recorded. Implementation of T-03–T-06 is in progress on `codex/att-03b`.
 
-> In the next owner-started session, if D-1–D-8 are not yet decided, present them from [spec.md](spec.md). Once the owner approves, record the approval (T-02), commit it, and implement T-03–T-06 on `codex/att-03b`. Migrating the institutional database to `0022`–`0024` stays a separate, backed-up, owner-approved operation.
+> Resume T-03–T-06 on `codex/att-03b` from the task list above; inspect `git log` and the working tree first. Migrating the institutional database to `0022`–`0024` stays a separate, backed-up, owner-approved operation.
