@@ -627,6 +627,10 @@ export const attendanceSessions = pgTable(
     voidedAt: timestamp("voided_at", { withTimezone: true }),
     voidedByUserId: integer("voided_by_user_id").references(() => portalUsers.id),
     voidReason: text("void_reason"),
+    // ATT-03B schedule basis (0024): routine (meeting_id) | unscheduled (kind + reason) | unrecorded (pre-ATT-03B rows).
+    scheduleBasis: text("schedule_basis").notNull().default("unrecorded"),
+    unscheduledKind: text("unscheduled_kind"), // makeup | extra | moved | other
+    unscheduledReason: text("unscheduled_reason"),
   },
   (t) => [index("attendance_sessions_group_date_idx").on(t.teachingGroupId, t.classDate)],
 );

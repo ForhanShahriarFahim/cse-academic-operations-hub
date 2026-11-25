@@ -64,11 +64,14 @@ export function attendanceMarksHref(term: number, group?: number, phase?: string
   return `/attendance/marks${attendanceQueryString({ term, group, phase, student })}`;
 }
 
-export function exactSlotSession<T extends { groupId: number; startMinutes: number | null; endMinutes: number | null }>(
-  sessions: T[], slot: { teachingGroupId: number; startMinutes: number; endMinutes: number },
+export function exactSlotSession<T extends { groupId: number; startMinutes: number | null; endMinutes: number | null; meetingId?: number | null; scheduleBasis?: string }>(
+  sessions: T[], slot: { id?: number; teachingGroupId: number; startMinutes: number; endMinutes: number },
 ) {
+  // ATT-03B: a session recorded as this routine class matches even if the class was later moved.
+  // Sessions from before ATT-03B keep the exact-time rule.
   const matches = sessions.filter(session => session.groupId === slot.teachingGroupId
-    && session.startMinutes === slot.startMinutes && session.endMinutes === slot.endMinutes);
+    && ((slot.id !== undefined && session.scheduleBasis === "routine" && session.meetingId === slot.id)
+      || (session.startMinutes === slot.startMinutes && session.endMinutes === slot.endMinutes)));
   return matches.length === 1 ? matches[0] : undefined;
 }
 

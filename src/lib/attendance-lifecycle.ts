@@ -80,6 +80,7 @@ export const SESSION_ACTION_LABELS: Record<string, string> = {
   "attendance.void": "Voided",
   "attendance.restore": "Restored",
   "attendance.session.delete": "Draft deleted",
+  "attendance.details": "Details changed",
 };
 export const sessionActionLabel = (action: string, from?: unknown) =>
   action === "attendance.submit" && from === "reopened" ? "Resubmitted" : SESSION_ACTION_LABELS[action] ?? action;

@@ -24,10 +24,13 @@ import { ATTENDANCE_STATUSES, type RosterImportReceipt } from "./attendance";
 import { getAttendanceData, getExtraLoadData, getTermPolicyView } from "./academic-operations";
 import { lockTermPolicy } from "./policy-store";
 import { versionOn } from "./policy-versions";
-import { getActiveTerm } from "./data";
+import { getActiveTerm, getPortalData } from "./data";
 import { isExtraLoadEligible } from "./extra-load";
 import { formatWorkloadUnits } from "./workload";
 import { fmtRange, parseTimeToMinutes } from "./time";
+import { basisLabel, calendarCheck, parseBasis, routineClassesOn, weekdayOf } from "./attendance-schedule";
+import { routineSourceFor } from "./attendance-directory";
+import { readTermCalendar } from "./calendar-store";
 import type { ActionResult } from "./actions";
 import { buildAutoSchedulePlan } from "./schedule-automation";
 import { auditedChange } from "./auth/audit";
@@ -206,14 +209,18 @@ async function createAttendanceSessionActionInTerm(formData: FormData): Promise<
   if (denied) return denied;
   const classDate = String(formData.get("classDate") ?? "");
   const phase = String(formData.get("phase") ?? "midterm");
-  const startMinutes = formData.get("startTime") ? parseTimeToMinutes(String(formData.get("startTime"))) : null;
-  const endMinutes = formData.get("endTime") ? parseTimeToMinutes(String(formData.get("endTime"))) : null;
   const teacherId = numberField(formData, "teacherId");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(classDate) || !["midterm", "final"].includes(phase)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(classDate) || weekdayOf(classDate) == null || !["midterm", "final"].includes(phase)) {
     const message = "Choose a valid date and assessment phase.";
-    return invalid(message, { [!/^\d{4}-\d{2}-\d{2}$/.test(classDate) ? "classDate" : "phase"]: [message] });
+    return invalid(message, { [weekdayOf(classDate) == null ? "classDate" : "phase"]: [message] });
   }
-  if ((startMinutes == null) !== (endMinutes == null) || (startMinutes != null && endMinutes != null && endMinutes <= startMinutes)) {
+  // ATT-03B D-1: every new session is a routine class or an unscheduled class with a kind and reason.
+  const basis = parseBasis({ basis: formData.get("basis"), meetingId: formData.get("meetingId") || undefined,
+    kind: formData.get("unscheduledKind") || undefined, reason: formData.get("unscheduledReason") || undefined });
+  if (!basis.ok) return invalid(basis.message, { [basis.field]: [basis.message] });
+  let startMinutes = formData.get("startTime") ? parseTimeToMinutes(String(formData.get("startTime"))) : null;
+  let endMinutes = formData.get("endTime") ? parseTimeToMinutes(String(formData.get("endTime"))) : null;
+  if (basis.value.basis === "unscheduled" && ((startMinutes == null) !== (endMinutes == null) || (startMinutes != null && endMinutes != null && endMinutes <= startMinutes))) {
     const message = "Enter both times, with end after start, or leave both blank.";
     return invalid(message, { [startMinutes == null ? "startTime" : "endTime"]: [message] });
   }
@@ -234,6 +241,28 @@ async function createAttendanceSessionActionInTerm(formData: FormData): Promise<
     const message = "Choose a teacher assigned to this course group.";
     return invalid(message, { teacherId: [message] });
   }
+  let meetingId: number | null = null, routine: { dayOfWeek: number; startMinutes: number; endMinutes: number } | null = null;
+  if (basis.value.basis === "routine") {
+    // The link is re-derived from the routine in force on that date; a stale, foreign or wrong-weekday class writes nothing.
+    const wanted = basis.value.meetingId;
+    const slot = routineClassesOn(routineSourceFor(source.data), classDate, teachingGroupId).classes.find(item => item.id === wanted);
+    const [stored] = slot ? await db.select({ id: meetings.id }).from(meetings)
+      .where(and(eq(meetings.id, wanted), eq(meetings.teachingGroupId, teachingGroupId))).limit(1) : [];
+    if (!slot || !stored) {
+      const message = "That routine class does not apply to this group on this date. Reload and choose again; nothing was created.";
+      return invalid(message, { meetingId: [message] });
+    }
+    meetingId = slot.id; startMinutes = slot.startMinutes; endMinutes = slot.endMinutes;
+    routine = { dayOfWeek: slot.dayOfWeek, startMinutes: slot.startMinutes, endMinutes: slot.endMinutes };
+  }
+  // D-8: closures and dates outside teaching dates need an explicit "Hold this class anyway".
+  const calendar = await readTermCalendar(db, term.id);
+  const check = calendarCheck(classDate, source.data.term, calendar?.teaching ?? null, calendar?.entries ?? []);
+  const heldAnyway = String(formData.get("holdAnyway") ?? "") === "yes";
+  if (check.needsConfirmation && !heldAnyway) {
+    const message = `${check.label} on ${classDate}. Confirm "Hold this class anyway" to create this session.`;
+    return invalid(message, { holdAnyway: [message] });
+  }
   const [duplicate] = await db.select({ id: attendanceSessions.id }).from(attendanceSessions).where(and(
     eq(attendanceSessions.termId, source.data.term.id),
     eq(attendanceSessions.teachingGroupId, teachingGroupId),
@@ -247,16 +276,21 @@ async function createAttendanceSessionActionInTerm(formData: FormData): Promise<
     const message = `An attendance session already exists on ${classDate} (${time}). Open that session to take attendance; nothing was created.`;
     return conflicted(message, [{ severity: "blocker", title: "Attendance session already exists", detail: message }]);
   }
-  await auditedChange("attendance.session.create", "attendance_session", async (tx) => {
+  const unscheduled = basis.value.basis === "unscheduled" ? basis.value : null;
+  const label = basisLabel({ scheduleBasis: basis.value.basis, unscheduledKind: unscheduled?.kind ?? null, unscheduledReason: unscheduled?.reason ?? null, routine });
+  const id = await auditedChange("attendance.session.create", "attendance_session", async (tx) => {
     const [session] = await tx.insert(attendanceSessions).values({
       termId: source.data.term.id, teachingGroupId, classDate, phase,
-      startMinutes, endMinutes, teacherId,
+      startMinutes, endMinutes, teacherId, meetingId,
+      scheduleBasis: basis.value.basis, unscheduledKind: unscheduled?.kind ?? null, unscheduledReason: unscheduled?.reason ?? null,
     }).returning();
-    await tx.insert(attendanceRecords).values(source.roster.map((student) => ({ sessionId: session.id, studentId: student.id, status: "absent" })));
-    return { result: null, entityId: session.id, after: { ...session, studentCount: source.roster.length } };
+    // ATT-03B D-4: everyone starts Present; the teacher marks exceptions.
+    await tx.insert(attendanceRecords).values(source.roster.map((student) => ({ sessionId: session.id, studentId: student.id, status: "present" })));
+    return { result: session.id, entityId: session.id, after: { ...session, studentCount: source.roster.length },
+      detail: { basis: label, calendar: check.label, heldAnyway: check.needsConfirmation ? true : null } };
   });
   refresh();
-  return { ok: true, message: "Attendance session created with every student initially marked absent." };
+  return succeeded("Attendance session created with every student marked present. Mark the exceptions, then submit.", { entityId: id });
 }
 
 type AttendanceValue = { studentId: number; status: string };
@@ -381,6 +415,82 @@ async function changeAttendanceSessionInTerm(sessionId: number, input: SessionCo
   return succeeded(command === "save" ? `Attendance saved for ${changes.length} changed student(s).` : COMMAND_MESSAGES[command], { entityId: sessionId });
 }
 
+export interface SessionDetailsInput { revision: number; basis: string; meetingId?: number | null; unscheduledKind?: string | null; unscheduledReason?: string | null; startTime?: string | null; endTime?: string | null }
+/** ATT-03B: change the schedule basis (and unscheduled time) of a draft or reopened session the user saw at `revision`. */
+export async function changeAttendanceDetailsAction(sessionId: number, input: SessionDetailsInput, context?: TermWriteContext): Promise<ActionResult> {
+  return withTermContext(() => changeAttendanceDetailsInTerm(sessionId, input), context);
+}
+async function changeAttendanceDetailsInTerm(sessionId: number, input: SessionDetailsInput): Promise<ActionResult> {
+  if (!Number.isInteger(sessionId) || sessionId <= 0 || !input || !Number.isInteger(input.revision) || input.revision < 0) return { ok: false, message: "Attendance request is invalid." };
+  const roles = await sessionRoles(sessionId);
+  if ("ok" in roles) return roles;
+  const basis = parseBasis({ basis: input.basis, meetingId: input.meetingId ?? undefined, kind: input.unscheduledKind || undefined, reason: input.unscheduledReason || undefined });
+  if (!basis.ok) return invalid(basis.message, { [basis.field]: [basis.message] });
+  let startMinutes = input.startTime ? parseTimeToMinutes(String(input.startTime)) : null;
+  let endMinutes = input.endTime ? parseTimeToMinutes(String(input.endTime)) : null;
+  if (basis.value.basis === "unscheduled" && ((startMinutes == null) !== (endMinutes == null) || (startMinutes != null && endMinutes != null && endMinutes <= startMinutes))) {
+    const message = "Enter both times, with end after start, or leave both blank.";
+    return invalid(message, { [startMinutes == null ? "startTime" : "endTime"]: [message] });
+  }
+  if (!await isInActiveTerm("attendance_session", sessionId)) return { ...OUTSIDE_ACTIVE_TERM };
+  const term = await getActiveTerm();
+  const [target] = await db.select({ teachingGroupId: attendanceSessions.teachingGroupId }).from(attendanceSessions).where(eq(attendanceSessions.id, sessionId)).limit(1);
+  if (target) await db.execute(sql`select pg_advisory_xact_lock(${ATTENDANCE_CREATE_LOCK}::integer, ${target.teachingGroupId}::integer)`);
+  const [session] = await db.select().from(attendanceSessions).where(eq(attendanceSessions.id, sessionId)).for("update");
+  if (!session || session.termId !== term.id) return stale("The attendance session no longer exists. Reload the page.", "missing");
+  if (session.revision !== input.revision) return stale(STALE_SESSION_MESSAGE);
+  // Details follow the same authority as saving marks: draft for takers, reopened for takers or reviewers.
+  const decision = decideSession("save", session.status, roles);
+  if (!decision.ok) {
+    if (decision.reason === "role") return ATTENDANCE_DENIED();
+    const message = `The details of a ${stateLabel(session.status).toLowerCase()} session cannot be changed.`;
+    return conflicted(message, [{ severity: "blocker", title: "This session's state does not allow that", detail: message }]);
+  }
+  const data = await getPortalData();
+  let meetingId: number | null = null, routine: { dayOfWeek: number; startMinutes: number; endMinutes: number } | null = null;
+  if (basis.value.basis === "routine") {
+    const wanted = basis.value.meetingId;
+    const slot = routineClassesOn(routineSourceFor(data), session.classDate, session.teachingGroupId).classes.find(item => item.id === wanted);
+    const [stored] = slot ? await db.select({ id: meetings.id }).from(meetings)
+      .where(and(eq(meetings.id, wanted), eq(meetings.teachingGroupId, session.teachingGroupId))).limit(1) : [];
+    if (!slot || !stored) {
+      const message = "That routine class does not apply to this group on this date. Reload and choose again; nothing was changed.";
+      return invalid(message, { meetingId: [message] });
+    }
+    meetingId = slot.id; startMinutes = slot.startMinutes; endMinutes = slot.endMinutes;
+    routine = { dayOfWeek: slot.dayOfWeek, startMinutes: slot.startMinutes, endMinutes: slot.endMinutes };
+  }
+  const unscheduled = basis.value.basis === "unscheduled" ? basis.value : null;
+  const next = { scheduleBasis: basis.value.basis, meetingId, unscheduledKind: unscheduled?.kind ?? null, unscheduledReason: unscheduled?.reason ?? null, startMinutes, endMinutes };
+  const details = (row: typeof session) => ({ scheduleBasis: row.scheduleBasis, meetingId: row.meetingId, unscheduledKind: row.unscheduledKind, unscheduledReason: row.unscheduledReason, startMinutes: row.startMinutes, endMinutes: row.endMinutes });
+  const before = details(session);
+  if (JSON.stringify(before) === JSON.stringify(next)) return succeeded("No details changed.", { entityId: sessionId });
+  if (startMinutes !== session.startMinutes || endMinutes !== session.endMinutes) {
+    const [duplicate] = await db.select({ id: attendanceSessions.id }).from(attendanceSessions).where(and(
+      eq(attendanceSessions.termId, session.termId), eq(attendanceSessions.teachingGroupId, session.teachingGroupId),
+      eq(attendanceSessions.classDate, session.classDate), ne(attendanceSessions.status, "voided"), ne(attendanceSessions.id, session.id),
+      startMinutes == null ? isNull(attendanceSessions.startMinutes) : eq(attendanceSessions.startMinutes, startMinutes),
+      endMinutes == null ? isNull(attendanceSessions.endMinutes) : eq(attendanceSessions.endMinutes, endMinutes),
+    )).limit(1);
+    if (duplicate) {
+      const time = startMinutes != null && endMinutes != null ? fmtRange(startMinutes, endMinutes) : "time not specified";
+      const message = `Another active session already exists on ${session.classDate} (${time}). Nothing was changed.`;
+      return conflicted(message, [{ severity: "blocker", title: "Attendance session already exists", detail: message }]);
+    }
+  }
+  const weekday = weekdayOf(session.classDate);
+  const held = weekday != null && session.startMinutes != null && session.endMinutes != null ? { dayOfWeek: weekday, startMinutes: session.startMinutes, endMinutes: session.endMinutes } : null;
+  const fromLabel = basisLabel({ scheduleBasis: session.scheduleBasis, unscheduledKind: session.unscheduledKind, unscheduledReason: session.unscheduledReason, routine: held });
+  const toLabel = basisLabel({ scheduleBasis: next.scheduleBasis, unscheduledKind: next.unscheduledKind, unscheduledReason: next.unscheduledReason, routine });
+  await auditedChange("attendance.details", "attendance_session", async (tx) => {
+    const [after] = await tx.update(attendanceSessions).set({ ...next, revision: session.revision + 1 }).where(eq(attendanceSessions.id, sessionId)).returning();
+    return { result: null, entityId: sessionId, before: { ...before, revision: session.revision }, after: { ...details(after), revision: after.revision },
+      detail: { from: session.status, to: after.status, basisChange: { from: fromLabel, to: toLabel } } };
+  });
+  refresh();
+  return succeeded("Session details saved.", { entityId: sessionId });
+}
+
 /** Reviewer: lock every currently submitted session in one group. `sessionIds` is what the confirmation showed. */
 export async function lockSubmittedAttendanceAction(teachingGroupId: number, sessionIds: number[], note: string | null, context?: TermWriteContext): Promise<ActionResult> {
   return withTermContext(() => lockSubmittedAttendanceInTerm(teachingGroupId, sessionIds, note), context);
@@ -416,7 +526,7 @@ async function lockSubmittedAttendanceInTerm(teachingGroupId: number, sessionIds
   return succeeded(`${rows.length} submitted session(s) locked.`);
 }
 
-export interface SessionHistoryEvent { id: number; at: string; actor: string; label: string; reason: string | null; note: string | null; changes: StatusChange[]; captured: number | null }
+export interface SessionHistoryEvent { id: number; at: string; actor: string; label: string; reason: string | null; note: string | null; changes: StatusChange[]; captured: number | null; schedule: string | null; calendar: string | null }
 /** Read-only: newest events for one session the user may open (take or review attendance). */
 export async function attendanceSessionHistoryAction(sessionId: number, before?: number): Promise<{ ok: true; events: SessionHistoryEvent[]; next: number | null } | { ok: false; message: string }> {
   if (!Number.isInteger(sessionId) || (before !== undefined && !Number.isInteger(before))) return { ok: false, message: "History request is invalid." };
@@ -430,7 +540,9 @@ export async function attendanceSessionHistoryAction(sessionId: number, before?:
     const after = (row.after ?? {}) as Record<string, unknown>;
     const changes = Array.isArray(detail.changes) ? (detail.changes as StatusChange[]).filter((change) => change && typeof change.studentCode === "string") : [];
     return { id: row.id, at: row.at.toISOString(), actor: row.actorDisplayName ?? row.actor, label: sessionActionLabel(row.action, detail.from),
-      reason: text(detail.reason), note: text(detail.note), changes, captured: typeof after.studentCount === "number" ? after.studentCount : null };
+      reason: text(detail.reason), note: text(detail.note), changes, captured: typeof after.studentCount === "number" ? after.studentCount : null,
+      schedule: (() => { const change = detail.basisChange as { from?: unknown; to?: unknown } | undefined; return change && typeof change.from === "string" && typeof change.to === "string" ? `${change.from} → ${change.to}` : text(detail.basis); })(),
+      calendar: detail.heldAnyway === true && typeof detail.calendar === "string" ? `Held anyway: ${detail.calendar}` : null };
   });
   return { ok: true, events, next: rows.length > 30 ? rows[29].id : null };
 }

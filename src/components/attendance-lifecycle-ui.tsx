@@ -134,6 +134,8 @@ export function SessionHistory({ sessionId, revision }: { sessionId: number; rev
             <strong>{event.label}</strong> · {event.actor} · <time dateTime={event.at}>{dhakaStamp(event.at)}</time>
             {event.reason && <p className="mt-0.5 border-l-2 border-[var(--color-gold)] pl-2 italic">Reason: {event.reason}</p>}
             {event.note && <p className="mt-0.5 border-l-2 border-[var(--color-line)] pl-2 italic">Note: {event.note}</p>}
+            {event.schedule && <p className="mt-0.5 border-l-2 border-[var(--color-pine)] pl-2">Schedule: {event.schedule}</p>}
+            {event.calendar && <p className="mt-0.5 border-l-2 border-[var(--color-gold)] pl-2">{event.calendar}</p>}
             {event.captured != null && <p className="mt-0.5 text-[11.5px] text-muted">{event.captured} student(s) captured</p>}
             {event.changes.length > 0 && <p className="mt-0.5 font-mono text-[11.5px] text-muted [overflow-wrap:anywhere]">
               {event.changes.map((change) => `${change.studentCode} ${statusWord(change.from)} → ${statusWord(change.to)}`).join(" · ")}</p>}

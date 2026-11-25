@@ -36,6 +36,7 @@ import { checkOfferings, checkOfferingsPostgres } from "./safety/offering.check"
 import { checkClassGroups, checkClassGroupsPostgres, checkClassGroupStart, checkClassGroupStartPostgres } from "./safety/class-group.check";
 import { checkCalendar, checkCalendarPostgres } from "./safety/calendar.check";
 import { checkAttendanceLifecycle, checkAttendanceLifecyclePostgres } from "./safety/attendance-lifecycle.check";
+import { checkAttendanceSchedule, checkAttendanceSchedulePostgres } from "./safety/attendance-schedule.check";
 import { checkPolicyVersions, checkPolicyVersionsPostgres } from "./safety/policy-versions.check";
 import { checkCommitments, checkCommitmentsPostgres, checkCommitmentContinuity, checkCommitmentContinuityPostgres } from "./safety/commitments.check";
 import { checkAttendanceMarks, checkAttendanceMarksPostgres } from "./safety/attendance-marks.check";
@@ -82,6 +83,8 @@ async function main() {
     ["BUG-ATT-MARKS attendance (PostgreSQL)", () => checkAttendancePostgres(process.env.SAFE01_PG_BIN), true],
     ["ATT-03A attendance lifecycle (PGlite)", checkAttendanceLifecycle],
     ["ATT-03A attendance lifecycle (PostgreSQL)", () => checkAttendanceLifecyclePostgres(process.env.SAFE01_PG_BIN), true],
+    ["ATT-03B attendance schedule (PGlite)", checkAttendanceSchedule],
+    ["ATT-03B attendance schedule (PostgreSQL)", () => checkAttendanceSchedulePostgres(process.env.SAFE01_PG_BIN), true],
     ["SET-01B policy versions (PGlite)", checkPolicyVersions],
     ["SET-01B policy versions (PostgreSQL)", () => checkPolicyVersionsPostgres(process.env.SAFE01_PG_BIN), true],
     ["OD-01A commitments (PGlite)", checkCommitments],
