@@ -30,7 +30,7 @@ Branch `codex/att-03b` from local `main` at `47560d0`. [Specification and decisi
 - [x] T-04 — Add the create form, the Today prefill, opening the roll-call after creation, and Edit details. Covers AC-01–AC-04 and AC-08.
 - [x] T-05 — Add the status buttons, search, live counts, the pinned phone bar and the unsaved-changes guard. Covers AC-05 and AC-08.
 - [x] T-06 — Verify on disposable data: both adapters, migration recovery, summary fingerprints, the affected safety groups and compiled Edge review at desktop, 390 px and 320 px. Record the evidence and a runnable owner review. Covers AC-01–AC-09.
-- [ ] T-07 — Record owner acceptance and merge into local `main`. Close #10 at the next agreed GitHub synchronization.
+- [x] T-07 — Record owner acceptance and merge into local `main`. Close #10 at the next agreed GitHub synchronization. On 25 November 2026 the owner replied "Accept and merge" in the Claude Code session to delivery `24eacc7`. This authorizes the local merge into `main`. It does not authorize pushing, closing #10 on GitHub or migrating the institutional database.
 
 ## Verification and delivery
 
@@ -45,6 +45,7 @@ Re-run the BUG-ATT-MARKS, ATT-01, ATT-03A, ATT-04, ATT-05 and CAL-01 groups. Rev
 
 ## Current checkpoint and exact handoff
 
-T-03–T-06 are implemented and verified on `codex/att-03b` (25 November). The [verification record](verification.md#verification-25-november-2026-asiadhaka) maps the evidence to AC-01–AC-09 and gives the runnable owner review. The delivery awaits owner inspection and acceptance.
+- **25 November — accepted by the owner.** "Accept and merge" covers delivery `24eacc7`; the branch is merged into local `main` next.
+- **25 November — delivered for owner inspection.** T-03–T-06 are implemented and verified on `codex/att-03b`. The [verification record](verification.md#verification-25-november-2026-asiadhaka) maps the evidence to AC-01–AC-09 and gives the runnable owner review. The delivery awaits owner inspection and acceptance.
 
 > On owner acceptance, record it in this plan (T-07) and the brief, commit, merge `codex/att-03b` into local `main` with `--no-ff`, and point the brief to the next choice (GOV-01 / #15 in the delivery sequence). Close #10 only at the next agreed GitHub synchronization. If the owner asks for changes, make them on this branch and rerun the affected checks. Migrating the institutional database to `0022`–`0024` stays a separate, backed-up, owner-approved operation.
