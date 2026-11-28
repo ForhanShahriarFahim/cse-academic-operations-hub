@@ -44,6 +44,7 @@ const ADDED_AFTER_BUG29 = new Set([
   "external_commitments.effective_from", "external_commitments.effective_to", // 0023 (OD-01B)
   "routine_publication_requests.submitted_at", "routine_publication_requests.decided_at", // 0025 (GOV-01A)
   "routine_publication_requests.published_at", "routine_publication_requests.closed_at",
+  "class_changes.class_date", "class_changes.recorded_at", "class_changes.withdrawn_at", // 0026 (RUT-05A)
 ]);
 const JOURNAL_LENGTH = (JSON.parse(readFileSync(path.join(MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")) as { entries: unknown[] }).entries.length;
 

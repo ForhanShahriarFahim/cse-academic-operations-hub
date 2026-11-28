@@ -183,6 +183,13 @@
       "when": 1795305600000,
       "tag": "0025_routine-publication-requests",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795392000000,
+      "tag": "0026_class-changes",
+      "breakpoints": true
     }
   ]
 }

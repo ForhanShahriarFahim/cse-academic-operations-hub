@@ -127,11 +127,12 @@ export function scheduleState(facts: GroupFacts): ScheduleState {
   return "scheduled";
 }
 
-export interface GroupUsage { meetings: number; enrollments: number; sessions: number; claims: number }
-export const groupUsed = (usage: GroupUsage) => usage.meetings + usage.enrollments + usage.sessions + usage.claims > 0;
+/** `changes` (RUT-05A) is optional so earlier callers keep their meaning. */
+export interface GroupUsage { meetings: number; enrollments: number; sessions: number; claims: number; changes?: number }
+export const groupUsed = (usage: GroupUsage) => usage.meetings + usage.enrollments + usage.sessions + usage.claims + (usage.changes ?? 0) > 0;
 export function usageText(usage: GroupUsage): string {
   const part = (count: number, one: string, many: string) => count ? [`${count} ${count === 1 ? one : many}`] : [];
-  return [...part(usage.meetings, "scheduled class", "scheduled classes"), ...part(usage.enrollments, "enrollment", "enrollments"), ...part(usage.sessions, "attendance session", "attendance sessions"), ...part(usage.claims, "extra-load record", "extra-load records")].join(", ");
+  return [...part(usage.meetings, "scheduled class", "scheduled classes"), ...part(usage.enrollments, "enrollment", "enrollments"), ...part(usage.sessions, "attendance session", "attendance sessions"), ...part(usage.claims, "extra-load record", "extra-load records"), ...part(usage.changes ?? 0, "dated class change", "dated class changes")].join(", ");
 }
 
 export const CLASS_GROUP_COMMANDS = ["create", "update", "remove"] as const;
