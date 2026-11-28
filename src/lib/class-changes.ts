@@ -702,7 +702,7 @@ export function makeupSlots(ctx: ScheduleContext, schedule: DaySchedule, env: Pl
       bestNeedsConfirmation: best?.status === "confirm", complete: freeTeachers.length > 0 && best != null });
   }
   slots.sort((a, b) => Number(b.complete) - Number(a.complete) || a.startMinutes - b.startMinutes);
-  return { slots, skipped, closure, message: slots.length ? null : `No start fits ${label}'s class hours on this date.` };
+  return { slots, skipped, closure, message: slots.length ? null : `No ${q.durationMinutes}-minute start fits ${label}'s day on this date. Try a shorter length or another date.` };
 }
 
 // Change notices (D-4) -------------------------------------------------------

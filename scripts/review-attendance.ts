@@ -20,12 +20,14 @@ const att03a = process.argv.includes("--att-03a");
 const att03b = process.argv.includes("--att-03b");
 const att05 = process.argv.includes("--att-05");
 // RUT-05A: class changes by a coordinator, seen by the assigned teacher and a substitute.
-const rut05a = process.argv.includes("--rut-05a");
+// RUT-05B reuses that fixture: Find free, suggested times, the change notice and extra-load links.
+const rut05b = process.argv.includes("--rut-05b");
+const rut05a = process.argv.includes("--rut-05a") || rut05b;
 // ATT-05 reuses the ATT-04 completed/active term fixture on its own ports.
 const att04 = process.argv.includes("--att-04") || att05;
 // ATT-03A reuses the ATT-01 teacher and Today setup on its own ports.
 const att01 = process.argv.includes("--att-01") || att03a || att03b;
-const appPort = rut05a ? 3200 : att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
+const appPort = rut05b ? 3210 : rut05a ? 3200 : att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
 const controlPort = appPort + 1;
 const origin = `http://localhost:${appPort}`;
 const controlOrigin = `http://localhost:${controlPort}`;
@@ -86,6 +88,8 @@ async function main() {
           ('att01-teacher','Synthetic Teacher A','teacher-a@example.invalid',true,now(),now()), ('rut05a-substitute','Synthetic Teacher B','teacher-b@example.invalid',true,now(),now())`);
         await handle.client.query("insert into auth_session(id,expires_at,token,user_id) values('att01-teacher',now()+interval '1 day',$1,'att01-teacher'), ('rut05a-substitute',now()+interval '1 day',$2,'rut05a-substitute')",
           [session.teacherToken, session.approverToken]);
+        // RUT-05B: SYB above the extra-load threshold, so the covered class can be recorded as extra load.
+        if (rut05b) await handle.client.query("update workload_allocations set units = '16.00' where teacher_id = (select id from teachers where short_code = 'SYB') and teaching_group_id is not null");
       }
       if (att01) {
         const now = new Date();
@@ -151,7 +155,8 @@ async function main() {
       }
       assert.ok(ready, "Synthetic preview did not start.");
       console.log(`Student roster synthetic review: ${controlOrigin}/sign-in`);
-      if (process.argv.includes("--check") && rut05a) await checkClassChangeReview();
+      if (process.argv.includes("--check") && rut05b) await checkFreeSearchReview();
+      else if (process.argv.includes("--check") && rut05a) await checkClassChangeReview();
       else if (process.argv.includes("--check") && att05) await checkLedger(group);
       else if (process.argv.includes("--check") && att04) await checkMarks();
       else if (process.argv.includes("--check") && att03b) await checkSchedule(group);
@@ -706,7 +711,7 @@ async function checkClassChangeReview() {
     await admin.getByRole("button", { name: /^Substitute for SYN-4101 at / }).click();
     await dialog.getByRole("heading", { name: /^Substitute for SYN-4101 on / }).waitFor();
     assert.equal(await dialog.getByRole("button", { name: "Save change" }).isDisabled(), true, "Save waits for a substitute");
-    await dialog.getByLabel("Substitute teacher").selectOption({ label: "SYB · Synthetic Teacher B" });
+    await dialog.getByRole("radio", { name: /SYB Synthetic Teacher B/ }).check();
     await dialog.getByRole("textbox", { name: /^Note/ }).fill("SYA at a synthetic exam board");
     recorded.substituteCheck = await settleChecks(admin);
     await axeAt(admin, "substitute dialog");
@@ -787,6 +792,200 @@ async function checkClassChangeReview() {
     await admin.goto(`${origin}/routine/changes?date=${today}`);
     await admin.getByRole("button", { name: "Add make-up for SYN-4102" }).waitFor();
     console.log(JSON.stringify({ rut05a: "passed", today, nextWeek, recorded }, null, 2));
+  } finally {
+    await browser.close();
+  }
+}
+
+/** RUT-05B: Find free, the ranked substitute list, suggested make-up times, the change notice (screen, A4, CSV) and recording a covered class as extra load. */
+async function checkFreeSearchReview() {
+  const output = ".tmp/rut-05b/browser";
+  await mkdir(output, { recursive: true });
+  const browser = await chromium.launch({ channel: "msedge" });
+  type Page = import("playwright").Page;
+  const axeAt = async (page: Page, label: string) => {
+    await page.addScriptTag({ path: requireFromRepo.resolve("axe-core/axe.min.js") });
+    const violations = await page.evaluate(async () => {
+      const axe = (window as Window & { axe?: { run: (node: Document, options: unknown) => Promise<{ violations: Array<{ id: string; nodes: Array<{ target: unknown; failureSummary?: string }> }> }> } }).axe!;
+      return (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] })).violations
+        .map(item => ({ id: item.id, nodes: item.nodes.map(node => `${JSON.stringify(node.target)} ${node.failureSummary ?? ""}`) }));
+    });
+    assert.deepEqual(violations, [], `${label} accessibility: ${JSON.stringify(violations)}`);
+  };
+  const fits = async (page: Page, name: string, shot: () => Promise<unknown>, list = [390, 320]) => {
+    for (const width of list) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} overflows at ${width}px`);
+      await axeAt(page, `${name} ${width}px`);
+      await shot();
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+  const widths = async (page: Page, name: string) => {
+    for (const width of [1440, 390, 320]) await fits(page, name, () => page.screenshot({ path: `${output}/${name}-${width}.png`, fullPage: true }), [width]);
+  };
+  const notice = async (page: Page) => {
+    await page.locator('p[role="status"]').first().waitFor();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("role") === "status", undefined, { timeout: 5000 });
+  };
+  const settleChecks = async (page: Page) => {
+    const checks = page.getByRole("dialog").locator('section[aria-live="polite"]');
+    await page.waitForFunction(() => { const s = document.querySelector('dialog section[aria-live="polite"]'); return !!s && s.getAttribute("aria-busy") === "false" && !/Checking…|Complete the/.test(s.textContent ?? ""); });
+    for (const box of await checks.getByRole("checkbox").all()) await box.check();
+    await page.waitForFunction(() => !(document.querySelector('dialog button[type="submit"]') as HTMLButtonElement | null)?.disabled);
+    return ((await checks.textContent()) ?? "").replace(/\s+/g, " ").slice(0, 300);
+  };
+  const text = async (locator: import("playwright").Locator) => ((await locator.textContent()) ?? "").replace(/\s+/g, " ").trim().slice(0, 400);
+  const today = dhakaToday(), nextWeek = daysAfter(today, 7);
+  // A day this week with HSC class hours (fixture windows: Saturday and Sunday) and no routine classes (they all meet today).
+  const appDay = (iso: string) => (new Date(`${iso}T00:00:00Z`).getUTCDay() + 1) % 7;
+  const openDay = [1, 2, 3, 4, 5, 6].map(n => daysAfter(today, n)).find(d => [0, 1].includes(appDay(d)) && appDay(d) !== appDay(today))!;
+  const recorded: Record<string, string> = {};
+  try {
+    // 1. Find free from Class changes: teachers and rooms at the theory class time, with reasons; a bad time shows an alert.
+    const admin = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await admin.goto(`${controlOrigin}/sign-in`);
+    await admin.getByRole("heading", { name: "Class changes", exact: true }).waitFor();
+    await admin.getByRole("link", { name: "Find free", exact: true }).click();
+    await admin.getByRole("heading", { name: "Find free", exact: true }).waitFor();
+    await admin.getByLabel("End").fill("08:00");
+    await admin.getByLabel("Start").fill("09:00");
+    await admin.getByRole("button", { name: "Search", exact: true }).click();
+    await admin.locator("#free-end-error").waitFor();
+    recorded.findFreeError = await text(admin.locator("#free-end-error"));
+    await axeAt(admin, "find free with error");
+    await admin.getByLabel("End").fill("10:15");
+    await admin.getByRole("button", { name: "Search", exact: true }).click();
+    await admin.getByRole("heading", { name: "Teachers", exact: true }).waitFor();
+    recorded.findFreeTeachers = await text(admin.locator("section[aria-labelledby=free-teachers]"));
+    recorded.findFreeRooms = await text(admin.locator("section[aria-labelledby=free-rooms]"));
+    await widths(admin, "find-free-busy");
+    await admin.getByLabel("Start").fill("16:00");
+    await admin.getByLabel("End").fill("17:00");
+    await admin.getByRole("button", { name: "Search", exact: true }).click();
+    await admin.waitForURL(/start=16/);
+    await admin.getByRole("link", { name: /^Add make-up in / }).first().waitFor();
+    recorded.findFreeLater = await text(admin.locator("section[aria-labelledby=free-teachers]")) + " || " + await text(admin.locator("section[aria-labelledby=free-rooms]"));
+    await widths(admin, "find-free");
+
+    // 2. Add make-up here opens the make-up form filled in with the time.
+    await admin.getByRole("link", { name: /^Add make-up in / }).first().click();
+    const dialog = admin.getByRole("dialog");
+    await dialog.getByRole("heading", { name: "Add a make-up class" }).waitFor();
+    assert.equal(await dialog.getByLabel("Start").inputValue(), "16:00", "start carried over");
+    assert.equal(await dialog.getByLabel("End").inputValue(), "17:00", "end carried over");
+    await admin.keyboard.press("Escape");
+
+    // 3. With SYB busy on the lab, the substitute list says no teacher is free and lists both as busy with reasons.
+    await admin.goto(`${origin}/routine/changes?date=${today}`);
+    await admin.getByRole("button", { name: /^Substitute for SYN-4101 at / }).click();
+    await dialog.getByRole("heading", { name: /^Substitute for SYN-4101 on / }).waitFor();
+    await dialog.getByText("No teacher is free at this time.").waitFor();
+    assert.equal(await dialog.getByRole("radio").count(), 0, "busy teachers cannot be chosen");
+    recorded.substituteNoneFree = await text(dialog.locator("fieldset"));
+    await dialog.screenshot({ path: `${output}/substitute-none-free.png` });
+    await admin.keyboard.press("Escape");
+
+    // 4. Cancel the lab; SYB is now free and listed first. Then Suggest times for the lab's make-up next week.
+    await admin.getByRole("button", { name: /^Cancel SYN-4102 at / }).click();
+    await dialog.getByRole("radio", { name: "Teacher unavailable" }).check();
+    await dialog.getByRole("textbox", { name: /^Note/ }).fill("Both lab teachers at a synthetic workshop");
+    await dialog.getByRole("button", { name: "Cancel this class" }).click();
+    await notice(admin);
+    await admin.getByRole("button", { name: /^Substitute for SYN-4101 at / }).click();
+    await dialog.getByRole("radio").first().waitFor();
+    recorded.substituteList = await text(dialog.locator("fieldset"));
+    await dialog.getByRole("radio", { name: /SYB Synthetic Teacher B/ }).check();
+    await dialog.getByRole("textbox", { name: /^Note/ }).fill("SYA at a synthetic exam board");
+    await settleChecks(admin);
+    await fits(admin, "substitute dialog", () => dialog.screenshot({ path: `${output}/substitute-dialog-${admin.viewportSize()?.width}.png` }));
+    await dialog.getByRole("button", { name: "Save change" }).click();
+    await notice(admin);
+    await admin.getByRole("button", { name: "Add make-up for SYN-4102" }).click();
+    await dialog.getByRole("heading", { name: "Add a make-up class" }).waitFor();
+    await dialog.getByLabel("Date").fill(nextWeek);
+    await dialog.getByRole("button", { name: "Suggest times" }).click();
+    // The full 150-minute lab does not fit around the routine and the break; the skipped starts say why.
+    await dialog.getByText(/^No 150-minute start fits/).waitFor();
+    recorded.noFit = await text(dialog.getByText(/^No 150-minute start fits/));
+    await dialog.getByText(/^Not offered/).click();
+    recorded.notOffered = await text(dialog.locator("details"));
+    await dialog.screenshot({ path: `${output}/suggested-none.png` });
+    await dialog.getByLabel("Date").fill(openDay);
+    const use = dialog.getByRole("button", { name: /^Use / }).first();
+    await use.waitFor();
+    recorded.firstSlot = (await use.getAttribute("aria-label")) ?? "";
+    recorded.suggestions = await text(dialog.getByRole("region", { name: "Suggested times" }));
+    await fits(admin, "suggested times", () => dialog.screenshot({ path: `${output}/suggested-times-${admin.viewportSize()?.width}.png` }));
+    await use.click();
+    assert.ok((await dialog.getByLabel("Start").inputValue()).length > 0, "Use fills the start time");
+    recorded.makeupStart = await dialog.getByLabel("Start").inputValue();
+    recorded.makeupCheck = await settleChecks(admin);
+    await dialog.getByRole("button", { name: "Save change" }).click();
+    await notice(admin);
+
+    // 5. Change notice: screen, A4 print and CSV, then one page per batch.
+    await admin.getByRole("link", { name: "Change notice", exact: true }).click();
+    await admin.getByRole("heading", { name: "Change notice", exact: true }).waitFor();
+    await admin.getByLabel(/^To/).fill(nextWeek);
+    await admin.getByRole("button", { name: "Show", exact: true }).click();
+    await admin.waitForURL(/to=/);
+    const table = admin.getByRole("region", { name: "Changes" }).first();
+    for (const kind of ["Substitute", "Cancelled", "Make-up"]) await table.getByText(kind, { exact: true }).first().waitFor();
+    await widths(admin, "notice");
+    await admin.emulateMedia({ media: "print" });
+    await admin.screenshot({ path: `${output}/notice-print.png`, fullPage: true });
+    await admin.pdf({ path: `${output}/notice-a4.pdf`, format: "A4", preferCSSPageSize: true, printBackground: true });
+    await admin.emulateMedia({ media: "screen" });
+    const csvHref = await admin.getByRole("link", { name: "Download CSV" }).getAttribute("href");
+    const csv = await admin.request.get(`${origin}${csvHref}`);
+    assert.equal(csv.status(), 200);
+    assert.match(csv.headers()["content-disposition"] ?? "", /attachment/);
+    recorded.csv = (await csv.text()).split("\n").slice(0, 4).join(" | ");
+    await admin.getByLabel("One page per batch").check();
+    await admin.getByRole("button", { name: "Show", exact: true }).click();
+    await admin.waitForURL(/pages=batch/);
+    recorded.batchSheets = String(await admin.locator("section[aria-label^='Class change notice, ']").count());
+    assert.ok(Number(recorded.batchSheets) >= 2, "one sheet per batch");
+    await admin.emulateMedia({ media: "print" });
+    await admin.pdf({ path: `${output}/notice-per-batch-a4.pdf`, format: "A4", preferCSSPageSize: true, printBackground: true });
+    await admin.emulateMedia({ media: "screen" });
+
+    // 6. The substitute records today's covered class as extra load from My routine.
+    const substitute = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await substitute.goto(`${controlOrigin}/substitute`);
+    await substitute.goto(`${origin}/my-routine`);
+    const past = substitute.getByRole("region", { name: /Make-ups and covered classes, past 14 days/ });
+    await past.getByText("SYN-4101", { exact: false }).first().waitFor();
+    await widths(substitute, "my-routine-past");
+    await past.getByRole("link", { name: "Record as extra load" }).first().click();
+    await substitute.getByRole("heading", { name: "Record a class change as extra load" }).waitFor();
+    recorded.claimPanel = await text(substitute.getByRole("region", { name: "Record a class change as extra load" }));
+    await widths(substitute, "extra-load-claim");
+    await substitute.getByRole("button", { name: "Record as extra load" }).click();
+    await substitute.locator('p[role="status"]').first().waitFor();
+    recorded.claim = await text(substitute.locator('p[role="status"]').first());
+    await substitute.getByRole("region", { name: "Recorded extra classes" }).getByText("Substitute", { exact: true }).waitFor();
+    await substitute.goto(`${origin}/my-routine`);
+    await past.getByText("Recorded as extra load.").first().waitFor();
+    await substitute.goto(`${origin}/extra-load?change=999999`);
+    await substitute.getByText(/cannot be recorded as extra load/).waitFor();
+    recorded.claimRefused = await text(substitute.getByText(/cannot be recorded as extra load/).locator(".."));
+    await axeAt(substitute, "claim refused");
+
+    // 7. Withdrawing the claimed substitute is refused.
+    await admin.goto(`${origin}/routine/changes?date=${today}`);
+    await admin.getByRole("button", { name: /^Withdraw substitute for SYN-4101/ }).click();
+    await dialog.getByRole("textbox", { name: /^Reason for withdrawing/ }).fill("Testing the extra-load guard");
+    await dialog.getByRole("button", { name: "Withdraw change" }).click();
+    await admin.getByText(/is recorded as extra load/).first().waitFor();
+    recorded.withdrawRefused = await text(admin.getByText(/is recorded as extra load/).first());
+    console.log(JSON.stringify({ rut05b: "passed", today, nextWeek, openDay, recorded }, null, 2));
+  } catch (error) {
+    // Keep the state that failed for diagnosis.
+    for (const [index, page] of browser.contexts().flatMap(c => c.pages()).entries()) await page.screenshot({ path: `${output}/failure-${index}.png`, fullPage: true }).catch(() => {});
+    console.log(JSON.stringify({ rut05b: "failed", recorded }, null, 2));
+    throw error;
   } finally {
     await browser.close();
   }

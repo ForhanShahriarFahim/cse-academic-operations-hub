@@ -38,6 +38,7 @@ async function main() {
   await db.update(s.portalUsers).set({ status: "active" }).where(eq(s.portalUsers.email, "teacher-a@example.invalid"));
   const [teacherB] = await db.insert(s.portalUsers).values({ email: "teacher-b@example.invalid", displayName: "Synthetic Teacher B", teacherId: syb.id, status: "active" }).returning();
   await db.insert(s.roleAssignments).values({ userId: teacherB.id, role: "teacher", grantedByUserId: admin.id, activeFrom: new Date("2026-05-02T00:00:00Z") });
+  await db.insert(s.portalUsers).values({ email: "no-role@example.invalid", displayName: "Synthetic No Role", status: "active" });
   // Both teachers above the 15 credit-hour threshold.
   const allocations = await db.select().from(s.workloadAllocations).orderBy(asc(s.workloadAllocations.id));
   const bAllocation = allocations.find(a => a.teacherId === syb.id && a.teachingGroupId != null)!;
@@ -123,6 +124,11 @@ async function main() {
   assert.equal((await search.availabilityAction({ classDate: "2026-06-27", startTime: "09:00", endTime: "10:15" })).ok, false);
   assert.equal((await search.makeupSlotsAction({ classDate: "2026-06-27", teachingGroupId: group.id })).ok, false);
   assert.equal((await csv.GET(new Request("http://safe01.invalid/routine/changes/notice/export?from=2026-06-20&to=2026-06-27"))).status, 401);
+  // A signed-in account with no active role has no view_internal_portal (every role holds it).
+  signInAs("no-role@example.invalid");
+  assert.equal((await search.availabilityAction({ classDate: "2026-06-27", startTime: "09:00", endTime: "10:15" })).ok, false);
+  assert.equal((await search.makeupSlotsAction({ classDate: "2026-06-27", teachingGroupId: group.id })).ok, false);
+  assert.ok([401, 403].includes((await csv.GET(new Request("http://safe01.invalid/routine/changes/notice/export?from=2026-06-20&to=2026-06-27"))).status));
   signInAs("teacher-b@example.invalid");
   const found = await search.availabilityAction({ classDate: "2026-06-27", startTime: "09:00", endTime: "10:15", teachingGroupId: group.id });
   assert.ok(found.ok && found.found.teachers.some(t => t.teacher.id === syb.id && t.status === "busy"), "the substitute is busy covering the class");
@@ -136,7 +142,7 @@ async function main() {
   assert.equal(kind(await changes.recordClassChangeAction({ kind: "cancel", classDate: "2026-07-04", meetingId: theory.id, reasonCategory: "other", note: "Not allowed" }, token)), "permission", "search access gives no write");
   assert.deepEqual(await fingerprintDatabase(raw), quiet, "search, notice and CSV write nothing");
   signInAs("admin@example.invalid");
-  lines.push("Find free, suggested times and the notice CSV refuse anonymous callers (401 for the CSV) and serve any internal user, including a teacher who cannot record changes; the CSV is private, no-store and an attachment, includes the substitute but no withdrawn change, reason or recorder, refuses a range over 14 days, and none of these reads writes anything.");
+  lines.push("Find free, suggested times and the notice CSV refuse anonymous callers (401 for the CSV) and a signed-in account with no active role, and serve any internal user, including a teacher who cannot record changes; the CSV is private, no-store and an attachment, includes the substitute but no withdrawn change, reason or recorder, refuses a range over 14 days, and none of these reads writes anything.");
 
   const after = await fingerprintDatabase(raw);
   for (const [name, value] of Object.entries(before.tables)) if (!CHANGING.has(name)) assert.deepEqual(after.tables[name], value, `${name} unchanged`);

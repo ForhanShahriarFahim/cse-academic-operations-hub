@@ -40,7 +40,7 @@ Branch `codex/rut-05b` from local `main` at `8649b25`. [Specification and decisi
 - [ ] T-04 — Build Find free, the substitute and make-up dialog changes and Suggest times. Covers AC-03 and part of AC-09.
 - [ ] T-05 — Build the change notice screen, A4 print and CSV. Covers AC-04 and part of AC-09.
 - [ ] T-06 — (D-6) Add migration `0027`, the linked extra-load action, the withdraw refusal, the My routine "Past 14 days" tab and the labels on extra-load outputs. Covers AC-05 and AC-06.
-- [ ] T-07 — Verify on disposable data:
+- [x] T-07 — Verify on disposable data:
   - both adapters and migration recovery;
   - output fingerprints;
   - a new safety group;
@@ -64,6 +64,7 @@ Extend the UX review fixture with a busy day: a substitute candidate list, a no-
 
 ## Current checkpoint and exact handoff
 
+- **28 November — delivered for review.** T-03–T-07 are done and verified on `codex/rut-05b` ([verification](verification.md)). **Next:** the owner inspects and accepts it (T-08), then the branch merges into local `main`. #39 can close at the next agreed GitHub synchronization. To look at it on synthetic data, run `npm run build`, then `npx tsx scripts/review-attendance.ts --rut-05b` and open the printed sign-in link (port 3211).
 - **28 November — approved.** The owner approved D-1–D-6 as recommended. T-03 starts on `codex/rut-05b`.
 - **28 November — specification presented.** T-01 is done on `codex/rut-05b`. The specification, D-1–D-6 and the sketches await the owner's decisions. No code, schema or database has changed. **Next:** the owner approves or amends D-1–D-6 (notably D-6: extra-load links now with migration `0027`, or later with GOV-01B). Record the actual approval (T-02) before any code.
 

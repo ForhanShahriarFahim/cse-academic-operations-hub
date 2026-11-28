@@ -6,14 +6,22 @@ Read [WORKFLOW.md](WORKFLOW.md) for delivery/Git rules, [ROADMAP.md](ROADMAP.md)
 
 ## Current work
 
-**RUT-05B / #39 — approved on 28 November; implementation in progress.** The owner chose RUT-05B ("Start RUT-05B"). It is the last planned slice of #39:
+**RUT-05B / #39 — implemented and verified on 28 November; awaiting owner acceptance.** The owner chose RUT-05B ("Start RUT-05B"). It is the last planned slice of #39:
 
 - who is free and which rooms are free at a time on a date, with reasons;
 - suggested make-up times;
 - A4 and CSV change notices;
 - extra-load links from make-ups and covered classes.
 
-The specification, decisions D-1–D-6, plan and sketches are on `codex/rut-05b` from local `main` at `8649b25`. The owner approved D-1–D-6 as recommended, including extra-load links now with migration `0027`, which authorizes T-03–T-07. **Next:** implementation and verification on the branch. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation. [Specification](specs/RUT-05B/spec.md) · [Plan and handoff](specs/RUT-05B/plan.md#current-checkpoint-and-exact-handoff) · [Sketches](specs/RUT-05B/mockups/index.html)
+The specification, decisions D-1–D-6, plan and sketches are on `codex/rut-05b` from local `main` at `8649b25`. The owner approved D-1–D-6 as recommended, including extra-load links now with migration `0027`, which authorizes T-03–T-07. T-03–T-07 are done:
+
+- Find free;
+- ranked substitute and make-up choices;
+- suggested times;
+- the A4 and CSV change notice;
+- extra-load links (migration `0027`).
+
+Typecheck, lint, domain tests, the build, the full safety suite (70 groups) and a compiled Edge review passed. **Next:** the owner inspects and accepts it (T-08), then it merges into local `main`. [Verification](specs/RUT-05B/verification.md). Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation. [Specification](specs/RUT-05B/spec.md) · [Plan and handoff](specs/RUT-05B/plan.md#current-checkpoint-and-exact-handoff) · [Sketches](specs/RUT-05B/mockups/index.html)
 
 **RUT-05A / #39 — accepted and merged locally on 28 November at `ffc09a9`.** Acceptance `4e28b8a` covers delivery `68b61ba`. The owner chose RUT-05 ("Start RUT-05"). RUT-05A, the first slice of #39, lets a routine coordinator cancel one class on one date, add a make-up class, or give one class a substitute teacher, with clash checks and history. The weekly routine and its published versions never change. One schedule for a date (routine, then calendar, then changes) feeds Today, attendance, My routine and the room date check. Free-teacher and free-room search, printed notices and extra-load links are RUT-05B, so #39 stays open. The specification, decisions D-1–D-8, plan and sketches are on `codex/rut-05a` from local `main` at `a8e5aa4`. The owner approved D-1–D-8 as recommended, authorizing T-03–T-06, which are done and verified (migration `0026`, Class changes page, Today/attendance/substitute cover mode, My routine changes, room date check; both-adapter safety group and compiled Edge review). **Next:** the owner starts RUT-05B (free-teacher and free-room search by date, printed notices and extra-load links; the rest of #39) or LEAVE-01 / #40 (next in the delivery sequence), or chooses another item, from local `main` with inspection and specification only. Nothing new is authorized. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation. [Specification](specs/RUT-05A/spec.md) · [Plan and handoff](specs/RUT-05A/plan.md#current-checkpoint-and-exact-handoff) · [Verification](specs/RUT-05A/verification.md) · [Sketches](specs/RUT-05A/mockups/index.html)
 
