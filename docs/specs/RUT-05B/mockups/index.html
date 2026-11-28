@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Free teachers, rooms and notices · RUT-05B</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light; --paper: #f4f1e8; --ink: #202923; --pine: #184b38; --wash: #eef3e9; --muted: #526059; --line: #c8cfc4; --gold: #a8712b; --clay: #8f3b25; --sheet: #fffefa; --goldtint: #f7efdf; --claytint: #f6e9e3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 70rem; margin: auto; padding: clamp(.85rem, 4vw, 2.8rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: 1rem; }
+    h1, h2, h3 { margin: 0; font-family: Georgia, serif; line-height: 1.15; }
+    h1 { font-size: clamp(2rem, 5vw, 3.1rem); }
+    h2 { font-size: clamp(1.35rem, 4vw, 1.85rem); }
+    h3 { font-size: 1.1rem; }
+    p { margin: .45rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid #8a5819; outline-offset: 3px; }
+    .context { margin: 0 0 .35rem; color: var(--pine); font-weight: 700; font-size: .9rem; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .micro { font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .toc { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .9rem; }
+    .panel { margin-top: 1.5rem; padding: clamp(.85rem, 3vw, 1.5rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel:target { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine); }
+    .caption { margin: 0 0 .9rem; padding-bottom: .6rem; border-bottom: 1px dashed var(--line); }
+    .caption h2 + p { color: var(--muted); }
+    .who { display: inline-block; margin-top: .4rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .8rem; font-weight: 650; color: var(--muted); background: white; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.75rem; padding: .4rem .8rem; border: 1px solid var(--pine); border-radius: .35rem; color: var(--pine); background: var(--sheet); font: inherit; font-size: .92rem; font-weight: 650; }
+    .button.small { min-height: 2.2rem; padding: .2rem .6rem; font-size: .84rem; }
+    .button.primary { background: var(--pine); color: white; }
+    .button.quiet { border-color: var(--line); color: var(--ink); }
+    .button.danger { border-color: var(--clay); color: var(--clay); }
+    .button[disabled] { opacity: .5; cursor: not-allowed; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .45rem; background: white; }
+    .toolbar label { font-size: .8rem; font-weight: 650; color: var(--muted); display: grid; gap: .15rem; }
+    .input { min-height: 2.5rem; padding: .35rem .55rem; border: 1px solid #818f83; border-radius: .3rem; background: white; font: inherit; font-size: .92rem; color: var(--ink); }
+    .daybar { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: baseline; justify-content: space-between; margin-top: 1rem; }
+    .grid2 { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); margin-top: 1rem; }
+    @media (max-width: 52rem) { .grid2 { grid-template-columns: 1fr; } }
+    .row { display: grid; grid-template-columns: 7.2rem 1fr auto; gap: .2rem .9rem; align-items: start; padding: .65rem .8rem; border-top: 1px solid #e3e7df; background: white; }
+    .row:first-child { border-top: 0; }
+    .list { border: 1px solid var(--line); border-radius: .45rem; overflow: hidden; }
+    .time { font-weight: 700; font-variant-numeric: tabular-nums; font-size: .92rem; }
+    .what b { font-weight: 700; }
+    .what .muted { display: block; }
+    .row.cancelled .what b { text-decoration: line-through; color: var(--muted); }
+    .row.cancelled { background: var(--claytint); }
+    .row.makeup { background: var(--wash); }
+    .row.closed { background: #eceae3; }
+    .row .acts { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: end; }
+    .tag { display: inline-block; margin-right: .35rem; padding: 0 .4rem; border: 1px solid currentColor; border-radius: .25rem; font-size: .7rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; vertical-align: .1em; }
+    .tag.pine { color: var(--pine); } .tag.clay { color: var(--clay); } .tag.gold { color: var(--gold); } .tag.muted { color: var(--muted); }
+    .side h3 { font-size: 1rem; }
+    .side ul { margin: .5rem 0 0; padding: 0; list-style: none; font-size: .88rem; }
+    .side li { padding: .45rem 0; border-top: 1px dotted var(--line); }
+    .notice { margin-top: 1rem; padding: .65rem .85rem; border-left: 4px solid var(--pine); background: var(--wash); }
+    .notice.gold { border-color: var(--gold); background: var(--goldtint); }
+    .notice.clay { border-color: var(--clay); background: var(--claytint); }
+    .notice p { margin: 0; } .notice p + p { margin-top: .25rem; }
+    .dialog { max-width: 36rem; margin: 1rem auto 0; border: 1px solid var(--line); border-radius: .55rem; background: white; box-shadow: 0 .6rem 1.6rem rgb(0 0 0 / .12); }
+    .dialog > .head { padding: .85rem 1rem; border-bottom: 1px solid var(--line); background: var(--wash); }
+    .dialog > .body { padding: .9rem 1rem; }
+    label.field { display: block; font-weight: 650; font-size: .9rem; margin-top: .8rem; }
+    label.field:first-child { margin-top: 0; }
+    textarea, select.field-input, input.field-input { display: block; width: 100%; margin-top: .25rem; padding: .45rem .55rem; border: 1px solid #818f83; border-radius: .3rem; background: white; font: inherit; font-weight: 400; }
+    textarea { min-height: 3.6rem; }
+    .pair { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+    .hint { color: var(--muted); font-size: .84rem; margin-top: .2rem; font-weight: 400; }
+    .radio { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .3rem; }
+    .radio span { padding: .3rem .6rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .86rem; background: white; }
+    .radio span.on { border-color: var(--pine); background: var(--wash); font-weight: 650; }
+    .check { margin-top: .9rem; border: 1px solid var(--line); border-radius: .45rem; }
+    .check h4 { margin: 0; padding: .5rem .75rem; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--paper); }
+    .check ul { margin: 0; padding: .3rem .75rem .5rem; list-style: none; font-size: .88rem; }
+    .check li { padding: .3rem 0; display: grid; grid-template-columns: 6.6rem 1fr; gap: .5rem; }
+    .check li + li { border-top: 1px dotted var(--line); }
+    .ok { color: var(--pine); font-weight: 700; } .block { color: var(--clay); font-weight: 700; } .confirm { color: var(--gold); font-weight: 700; }
+    .confirmbox { display: flex; gap: .5rem; align-items: flex-start; margin-top: .7rem; padding: .55rem .7rem; border: 1px solid var(--gold); border-radius: .35rem; background: var(--goldtint); font-size: .9rem; }
+    .box { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin-top: .15rem; border: 2px solid var(--ink); border-radius: .2rem; background: white; }
+    .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+    .phones { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+    .phone { width: min(100%, 390px); margin: 1rem auto 0; border: 10px solid #1e2420; border-radius: 1.6rem; background: var(--paper); overflow: hidden; }
+    .phone .screen { padding: .8rem; }
+    .phone .row { grid-template-columns: 1fr; padding: .6rem .7rem; }
+    .phone .row .acts { justify-content: start; }
+    .phone .button { min-height: 2.75rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td { text-align: left; vertical-align: top; padding: .45rem .5rem; border-bottom: 1px solid #e3e7df; }
+    th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .region { overflow-x: auto; }
+    .flow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .9rem; font-weight: 650; font-size: .92rem; }
+    .flow span { padding: .3rem .6rem; border: 1px solid var(--line); border-radius: .3rem; background: white; }
+    .verdict { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: .2rem .8rem; align-items: start; padding: .55rem .8rem; border-top: 1px solid #e3e7df; background: white; font-size: .9rem; }
+    .verdict:first-child { border-top: 0; }
+    .verdict.busy { background: #f3f2ee; color: var(--muted); }
+    .verdict.fit { background: var(--goldtint); }
+    .tier { font-size: .74rem; color: var(--pine); font-weight: 700; }
+    .slot { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: .2rem .8rem; padding: .55rem .8rem; border-top: 1px solid #e3e7df; background: white; font-size: .9rem; }
+    .slot:first-child { border-top: 0; }
+    .slot.partial { background: #f3f2ee; }
+    .sheet { max-width: 210mm; margin: 1rem auto 0; padding: 14mm 14mm 12mm; background: white; border: 1px solid #999; box-shadow: 0 .4rem 1rem rgb(0 0 0 / .1); font-family: Georgia, serif; color: #000; font-size: 10pt; }
+    .sheet .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; border-bottom: 1.5px solid #000; padding-bottom: 3mm; }
+    .sheet table { font-size: 9pt; font-family: system-ui, sans-serif; margin-top: 4mm; }
+    .sheet th { color: #000; border-bottom: 1px solid #000; }
+    .sheet td { border-bottom: 1px solid #bbb; }
+    .sign { margin-top: 10mm; display: flex; justify-content: end; }
+    .sign div { width: 60mm; border-top: 1px solid #000; padding-top: 1mm; text-align: center; font-size: 9pt; }
+    .tabs { display: flex; gap: .3rem; margin-top: .6rem; }
+    .tabs span { padding: .35rem .7rem; border: 1px solid var(--line); border-radius: .3rem .3rem 0 0; font-size: .86rem; background: white; }
+    .tabs span.on { border-color: var(--pine); font-weight: 700; color: var(--pine); }
+    @media (max-width: 40rem) { .verdict, .slot { grid-template-columns: 1fr; } .sheet { padding: 6mm; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">RUT-05B · Issue #39 · Sketches for owner review · 28 November 2026</p>
+    <h1>Free teachers, free rooms and change notices</h1>
+    <p class="muted">These use the RUT-05A schedule for a date. "Free" follows the same rules as the save check, so a suggestion never fails for a reason the search already knew. Names, codes and rooms are synthetic examples.</p>
+    <div class="flow" aria-label="Where the answers come from"><span>Schedule for the date</span>+<span>Maintenance and verified commitments</span>=<span>Free or busy, with reasons</span></div>
+    <nav class="toc" aria-label="Sketches">
+      <a href="#free">1 · Find free</a>
+      <a href="#substitute">2 · Substitute list</a>
+      <a href="#slots">3 · Suggest make-up times</a>
+      <a href="#notice">4 · Change notice and A4 print</a>
+      <a href="#phone">5 · Phone: Find free and Past 14 days</a>
+      <a href="#extra">6 · Record as extra load</a>
+    </nav>
+  </header>
+
+  <section class="panel" id="free" aria-labelledby="free-h">
+    <div class="caption"><h2 id="free-h">1 · Routine › Class changes › Find free</h2><p>Desktop. Anyone with internal access can search. Choosing a class group ranks the teachers and checks whether rooms fit.</p><span class="who">Coordinator view</span></div>
+    <form class="toolbar" aria-label="Search">
+      <label>Date<input class="input" value="2026-12-02"></label>
+      <label>Start<input class="input" value="11:00" size="5"></label>
+      <label>End<input class="input" value="12:15" size="5"></label>
+      <label>Class group (optional)<select class="input"><option>CSE 3101 · CSE 31A</option></select></label>
+      <button class="button primary" type="button">Search</button>
+    </form>
+    <div class="daybar"><h3>Wednesday 2 December · 11:00–12:15</h3><span class="muted">Teaching day · Routine version 4 · Leave is not recorded in the portal yet</span></div>
+    <div class="grid2">
+      <div>
+        <h3>Teachers <span class="muted">· 3 free and 2 busy shown, of 14</span></h3>
+        <div class="list" style="margin-top:.5rem">
+          <div class="verdict"><span class="ok">Free</span><span><b>MKH</b> · Dr M. Khan<br><span class="tier">Assigned to this group</span> <span class="muted">· 1 class that day · next 14:00 CSE 3203</span></span><span></span></div>
+          <div class="verdict"><span class="ok">Free</span><span><b>SRA</b> · S. Rahman<br><span class="tier">Teaches CSE 3101 (31B)</span> <span class="muted">· 2 classes · ends 10:50 before this</span></span><span></span></div>
+          <div class="verdict"><span class="ok">Free</span><span><b>NJT</b> · N. Jahan<br><span class="muted">0 classes that day</span></span><span></span></div>
+          <div class="verdict busy"><span class="block">Busy</span><span><b>TCR</b> · teaching CSE 2201 · CSE 22A, 11:00–12:15, room 402</span><span><a href="#">Open</a></span></div>
+          <div class="verdict busy"><span class="block">Busy</span><span><b>FHA</b> · verified EEE commitment, 10:30–12:00</span><span></span></div>
+        </div>
+      </div>
+      <div class="side">
+        <h3>Rooms <span class="muted">· for 48 students, theory</span></h3>
+        <div class="list" style="margin-top:.5rem">
+          <div class="verdict"><span class="ok">Free</span><span><b>305</b> · 50 seats</span><span><a class="button small" href="#slots">Add make-up here</a></span></div>
+          <div class="verdict fit"><span class="confirm">Confirm</span><span><b>207</b> · 40 seats, fewer than 48</span><span></span></div>
+          <div class="verdict busy"><span class="block">Unavailable</span><span><b>402</b> · booked: CSE 2201 · CSE 22A</span><span></span></div>
+          <div class="verdict busy"><span class="block">Unavailable</span><span><b>Lab 2</b> · maintenance 09:00–13:00: projector repair</span><span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="notice"><p>Cancelled classes free their teacher and room. Make-ups and substitutes take theirs. Saving still runs the full check.</p></div>
+  </section>
+
+  <section class="panel" id="substitute" aria-labelledby="sub-h">
+    <div class="caption"><h2 id="sub-h">2 · Substitute dialog with a ranked list</h2><p>This replaces the plain menu. Busy teachers stay visible but cannot be chosen.</p></div>
+    <div class="dialog" role="group" aria-label="Substitute sketch">
+      <div class="head"><h3>Substitute · CSE 3101 · CSE 31A</h3><p class="muted">Wed 2 Dec · 11:00–12:15 · room 305 · TCR</p></div>
+      <div class="body">
+        <label class="field">Find a teacher<input class="field-input" placeholder="Type a code or name"></label>
+        <div class="list" style="margin-top:.6rem" role="radiogroup" aria-label="Substitute teacher">
+          <div class="verdict"><span class="ok">Free</span><span><b>MKH</b> <span class="tier">Assigned to this group</span><br><span class="muted">1 class that day</span></span><span class="radio"><span class="on">Chosen</span></span></div>
+          <div class="verdict"><span class="ok">Free</span><span><b>SRA</b> <span class="tier">Teaches this course</span><br><span class="muted">2 classes that day</span></span><span class="radio"><span>Choose</span></span></div>
+          <div class="verdict busy"><span class="block">Busy</span><span><b>FHA</b> · verified EEE commitment, 10:30–12:00</span><span class="muted">Not available</span></div>
+        </div>
+        <div class="check"><h4>Checks</h4><ul><li><span class="ok">Clear</span><span>MKH is free.</span></li></ul></div>
+        <label class="field">Note<textarea>TCR at a faculty meeting.</textarea></label>
+        <div class="actions"><button class="button primary" type="button">Save change</button><button class="button quiet" type="button">Cancel</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="slots" aria-labelledby="slots-h">
+    <div class="caption"><h2 id="slots-h">3 · Make-up dialog › Suggest times</h2><p>For one class group on one date. Start times come from the batch's periods. Choosing one fills in the start, end, teachers and best room, then the live check runs.</p></div>
+    <div class="dialog" role="group" aria-label="Suggest times sketch">
+      <div class="head"><h3>Add make-up · CSE 3101 · CSE 31A</h3><p class="muted">Replaces Sun 30 Nov 09:00–10:15 (cancelled)</p></div>
+      <div class="body">
+        <div class="pair"><label class="field">Date<input class="field-input" value="2026-12-02"></label><label class="field">Length<input class="field-input" value="75 minutes"></label></div>
+        <h4 class="micro" style="margin-top:1rem">Suggested times · Wednesday 2 December</h4>
+        <div class="list" style="margin-top:.4rem">
+          <div class="slot"><span class="time">11:00–12:15</span><span>2 of 2 teachers free (TCR, MKH) · 3 rooms fit · best 305</span><span><button class="button small primary" type="button">Use</button></span></div>
+          <div class="slot"><span class="time">14:00–15:15</span><span>2 of 2 teachers free · 1 room fits · best 207 <span class="confirm">(needs confirmation)</span></span><span><button class="button small" type="button">Use</button></span></div>
+          <div class="slot partial"><span class="time">12:15–13:30</span><span><span class="block">No teacher free</span> · TCR teaching CSE 2201, MKH teaching CSE 3203</span><span></span></div>
+        </div>
+        <p class="hint">Not offered: 09:00 and 10:15, because CSE 31A has CSE 3105 then. 13:30, because it crosses the prayer break.</p>
+        <div class="notice gold"><p>Choosing a suggestion does not save it. Save change runs every RUT-05A check and asks for any confirmation.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="notice" aria-labelledby="notice-h">
+    <div class="caption"><h2 id="notice-h">4 · Change notice: screen and A4 print</h2><p>The screen, print and CSV hold the same rows. Notes and changes that need review are never printed.</p></div>
+    <form class="toolbar" aria-label="Notice choices">
+      <label>From<input class="input" value="2026-12-01"></label>
+      <label>To (up to 14 days)<input class="input" value="2026-12-03"></label>
+      <label>Show<select class="input"><option>Batch: CSE 31A</option></select></label>
+      <label><span><input type="checkbox" checked> One page per batch</span></label>
+      <button class="button primary" type="button">Print</button><button class="button" type="button">Download CSV</button>
+    </form>
+    <div class="notice gold"><p>1 change in this range needs review and is not on this notice. <a href="#">Review it</a></p></div>
+    <div class="sheet" aria-label="A4 print sketch">
+      <div class="top"><div><b style="font-size:13pt">Pundra University of Science &amp; Technology</b><br>Department of Computer Science &amp; Engineering</div><div style="text-align:right;font-size:8.5pt">Class change notice · Spring 2027<br>1–3 December 2026 · CSE 31A<br>Printed 28 Nov 2026, 4:10 pm (Asia/Dhaka)</div></div>
+      <div class="region"><table>
+        <thead><tr><th>Date</th><th>Change</th><th>Class</th><th>Routine</th><th>Now</th><th>Reason</th></tr></thead>
+        <tbody>
+          <tr><td>Mon 1 Dec</td><td>Cancelled</td><td>CSE 3105 · Compiler Design</td><td>09:00–10:15 · 305</td><td>Not held</td><td>Department event</td></tr>
+          <tr><td>Tue 2 Dec</td><td>Substitute</td><td>CSE 3101 · Software Engineering</td><td>11:00–12:15 · 305 · TCR</td><td>Taught by MKH</td><td>Teacher unavailable</td></tr>
+          <tr><td>Wed 3 Dec</td><td>Make-up</td><td>CSE 3105 · Compiler Design</td><td>Replaces Mon 1 Dec</td><td>11:00–12:15 · 305</td><td>—</td></tr>
+        </tbody>
+      </table></div>
+      <p style="font-size:8pt;margin-top:3mm">Reference: 3 changes, latest #57. The weekly routine is unchanged.</p>
+      <div class="sign"><div>Routine coordinator</div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="phone" aria-labelledby="phone-h">
+    <div class="caption"><h2 id="phone-h">5 · Phone, 390 px: Find free and My routine › Past 14 days</h2><p>Lists stack. Buttons and choices stay at least 44 px high. Nothing scrolls sideways.</p></div>
+    <div class="phones">
+      <div class="phone"><div class="screen">
+        <p class="micro">Find free · Wed 2 Dec · 11:00–12:15</p>
+        <div class="list" style="margin-top:.4rem">
+          <div class="verdict"><span class="ok">Free</span><span><b>MKH</b> <span class="tier">Assigned</span><br><span class="muted">1 class that day</span></span></div>
+          <div class="verdict busy"><span class="block">Busy</span><span><b>TCR</b> · CSE 2201, 11:00–12:15</span></div>
+        </div>
+        <p class="micro" style="margin-top:.8rem">Rooms</p>
+        <div class="list" style="margin-top:.4rem"><div class="verdict"><span class="ok">Free</span><span><b>305</b> · 50 seats</span><span><a class="button small" href="#">Add make-up here</a></span></div></div>
+      </div></div>
+      <div class="phone"><div class="screen">
+        <p class="micro">My routine · MKH</p>
+        <div class="tabs"><span>Next 14 days</span><span class="on">Past 14 days</span></div>
+        <div class="list">
+          <div class="row"><span class="time">Tue 25 Nov</span><span class="what"><span class="tag pine">Covering</span><b>CSE 3101 · CSE 31A</b><span class="muted">11:00–12:15 · 305 · for TCR</span></span><span class="acts"><a class="button small primary" href="#extra">Record as extra load</a></span></div>
+          <div class="row"><span class="time">Mon 24 Nov</span><span class="what"><span class="tag pine">Make-up</span><b>CSE 3203 · CSE 32A</b><span class="muted">14:00–15:15 · 207</span></span><span class="acts"><span class="muted">Recorded as extra load</span></span></div>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="extra" aria-labelledby="extra-h">
+    <div class="caption"><h2 id="extra-h">6 · Record as extra load (D-6, if approved)</h2><p>The existing form, filled in from the change. The class fields cannot be edited. The existing threshold rule decides whether it can be saved.</p><span class="who">Teacher view</span></div>
+    <div class="dialog" role="group" aria-label="Extra load sketch">
+      <div class="head"><h3>Record extra class</h3><p class="muted">From a covered class · Covering CSE 3101 for TCR</p></div>
+      <div class="body">
+        <div class="pair"><label class="field">Class<input class="field-input" value="CSE 3101 · CSE 31A" disabled></label><label class="field">Date<input class="field-input" value="2026-11-25" disabled></label></div>
+        <div class="pair"><label class="field">Start<input class="field-input" value="11:00" disabled></label><label class="field">End<input class="field-input" value="12:15" disabled></label></div>
+        <label class="field">Notes (optional)<textarea></textarea></label>
+        <div class="notice clay"><p><b>Refused example:</b> Extra load on 2026-11-25 starts above 15 workload credit-hours. This teacher currently has 13.5. Nothing was saved.</p></div>
+        <div class="actions"><button class="button primary" type="button">Record extra class</button><button class="button quiet" type="button">Cancel</button></div>
+        <p class="hint">After it is recorded, the change cannot be withdrawn until this extra-load record is removed.</p>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
