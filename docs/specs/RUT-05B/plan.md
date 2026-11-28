@@ -36,10 +36,10 @@ Branch `codex/rut-05b` from local `main` at `8649b25`. [Specification and decisi
 
 - [x] T-01 — Inspect issue #39, the RUT-05A code, the room gap search, the time grid and the extra-load flow. Present this specification, D-1–D-6 and the sketches.
 - [x] T-02 — Record and commit the owner's decisions and implementation approval.
-- [ ] T-03 — Add `availabilityAt`, `makeupSlots` and `noticeRows` with domain tests and the parity test. Covers AC-01, AC-02 and the rules of AC-04.
-- [ ] T-04 — Build Find free, the substitute and make-up dialog changes and Suggest times. Covers AC-03 and part of AC-09.
-- [ ] T-05 — Build the change notice screen, A4 print and CSV. Covers AC-04 and part of AC-09.
-- [ ] T-06 — (D-6) Add migration `0027`, the linked extra-load action, the withdraw refusal, the My routine "Past 14 days" tab and the labels on extra-load outputs. Covers AC-05 and AC-06.
+- [x] T-03 — Add `availabilityAt`, `makeupSlots` and `noticeRows` with domain tests and the parity test. Covers AC-01, AC-02 and the rules of AC-04.
+- [x] T-04 — Build Find free, the substitute and make-up dialog changes and Suggest times. Covers AC-03 and part of AC-09.
+- [x] T-05 — Build the change notice screen, A4 print and CSV. Covers AC-04 and part of AC-09.
+- [x] T-06 — (D-6) Add migration `0027`, the linked extra-load action, the withdraw refusal, the My routine "Past 14 days" tab and the labels on extra-load outputs. Covers AC-05 and AC-06.
 - [x] T-07 — Verify on disposable data:
   - both adapters and migration recovery;
   - output fingerprints;
