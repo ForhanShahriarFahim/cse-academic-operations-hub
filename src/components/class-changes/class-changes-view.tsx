@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTermActions } from "@/components/term-write-context";
 import { checkClassChangeAction, type CheckResult } from "@/lib/class-change-actions";
+import { SlotSuggestions, SubstitutePicker, clockOf, useAvailability } from "./free-pickers";
 import {
   CONFIRMATION_LABELS, NOTE_HINT, NOTE_MAX, REASON_CATEGORIES, REASON_LABELS, addDays, clock,
   type ClassChange, type Confirmation, type ReasonCategory, type ScheduleEntry, type TeacherBrief,
@@ -37,20 +38,23 @@ function Tag({ tone, children }: { tone: string; children: ReactNode }) {
   return <span className={`mr-1.5 inline-block rounded border border-current px-1.5 align-[0.1em] text-[10.5px] font-bold uppercase tracking-[0.05em] ${tone}`}>{children}</span>;
 }
 
+export interface MakeupPrefill { groupId?: number; replacesChangeId?: number | null; classDate?: string; startMinutes?: number; endMinutes?: number; roomIds?: number[]; teacherIds?: number[] }
 type DialogMode =
   | { kind: "cancel"; entry: ScheduleEntry }
   | { kind: "substitute"; entry: ScheduleEntry }
-  | { kind: "makeup"; prefill: { groupId?: number; replacesChangeId?: number | null; startMinutes?: number; endMinutes?: number; roomIds?: number[]; teacherIds?: number[] } }
+  | { kind: "makeup"; prefill: MakeupPrefill }
   | { kind: "withdraw"; change: ChangeRow };
 
-export function ClassChangesView({ date, today, badDate, term, day, published, publishedVersion, entries, dayReview, upcoming, needsReview, history, groups, teachers, rooms, canEdit }: {
+export function ClassChangesView({ date, today, badDate, term, day, published, publishedVersion, entries, dayReview, upcoming, needsReview, history, groups, teachers, rooms, canEdit, openMakeup = null }: {
   date: string; today: string; badDate: boolean; term: { name: string; startDate: string; endDate: string }; day: DayInfo;
   published: boolean; publishedVersion: number | null; entries: ScheduleEntry[]; dayReview: ChangeRow[];
   upcoming: ChangeRow[]; needsReview: ChangeRow[]; history: ChangeRow[];
   groups: GroupChoice[]; teachers: TeacherBrief[]; rooms: RoomChoice[]; canEdit: boolean;
+  /** RUT-05B: "Add make-up here" from Find free opens the make-up form filled in. */
+  openMakeup?: MakeupPrefill | null;
 }) {
   const [teacher, setTeacher] = useState(""), [audience, setAudience] = useState(""), [room, setRoom] = useState("");
-  const [mode, setMode] = useState<DialogMode | null>(null);
+  const [mode, setMode] = useState<DialogMode | null>(() => canEdit && openMakeup ? { kind: "makeup", prefill: openMakeup } : null);
   const [notice, setNotice] = useState<string | null>(null);
   const status = useRef<HTMLParagraphElement>(null);
   const options = useMemo(() => ({
@@ -88,7 +92,11 @@ export function ClassChangesView({ date, today, badDate, term, day, published, p
       <label className="text-[12px] font-semibold text-muted">Room
         <select value={room} onChange={e => setRoom(e.target.value)} className={`${control} w-auto`}><option value="">All rooms</option>
           {options.rooms.map(r => <option key={r.id} value={r.id}>{r.code}</option>)}</select></label>
-      {canEdit && <button type="button" onClick={() => setMode({ kind: "makeup", prefill: {} })} className={`${button} ml-auto border-[var(--color-pine)] bg-[var(--color-pine)] text-white`}>Add make-up</button>}
+      <div className="ml-auto flex flex-wrap gap-2">
+        <Link prefetch={false} href={`/routine/changes/free?date=${date}`} className={`${button} border-[var(--color-pine)] bg-white text-[var(--color-pine)]`}>Find free</Link>
+        <Link prefetch={false} href={`/routine/changes/notice?from=${date}`} className={`${button} border-[var(--color-pine)] bg-white text-[var(--color-pine)]`}>Change notice</Link>
+        {canEdit && <button type="button" onClick={() => setMode({ kind: "makeup", prefill: {} })} className={`${button} border-[var(--color-pine)] bg-[var(--color-pine)] text-white`}>Add make-up</button>}
+      </div>
     </div>
 
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -189,7 +197,7 @@ function ChangeDialog({ mode, date, groups, teachers, rooms, onClose, onDone }: 
   const pre = mode.kind === "makeup" ? mode.prefill : {};
   const [groupId, setGroupId] = useState(pre.groupId ? String(pre.groupId) : "");
   const [replaces, setReplaces] = useState(pre.replacesChangeId ? String(pre.replacesChangeId) : "");
-  const [classDate, setClassDate] = useState(date);
+  const [classDate, setClassDate] = useState(pre.classDate ?? date);
   const [start, setStart] = useState(pre.startMinutes != null ? clock(pre.startMinutes) : "");
   const [end, setEnd] = useState(pre.endMinutes != null ? clock(pre.endMinutes) : "");
   const [roomIds, setRoomIds] = useState<string[]>(() => [pre.roomIds?.[0] ? String(pre.roomIds[0]) : "", pre.roomIds?.[1] ? String(pre.roomIds[1]) : ""]);
@@ -198,6 +206,25 @@ function ChangeDialog({ mode, date, groups, teachers, rooms, onClose, onDone }: 
   const [confirmed, setConfirmed] = useState<Confirmation[]>([]);
   const [checked, setChecked] = useState<{ key: string; result: CheckResult } | null>(null);
   const group = groups.find(g => String(g.id) === groupId);
+  // RUT-05B: verdicts for the make-up's time, so busy rooms and teachers cannot be chosen.
+  const free = useAvailability(mode.kind === "makeup" && groupId && classDate && start && end && end > start ? { classDate, startTime: start, endTime: end, teachingGroupId: groupId } : null);
+  const roomVerdict = (roomId: number) => free?.ok ? free.found.rooms.find(r => r.room.id === roomId) : undefined;
+  const teacherVerdict = (teacherId: number) => free?.ok ? free.found.teachers.find(t => t.teacher.id === teacherId) : undefined;
+  const useSlot = (slot: { startMinutes: number; endMinutes: number; freeTeachers: TeacherBrief[]; bestRoom: { id: number } | null }) => {
+    setStart(clockOf(slot.startMinutes)); setEnd(clockOf(slot.endMinutes));
+    setTeacherIds(slot.freeTeachers.map(t => t.id)); setExtraTeacher("");
+    setRoomIds([slot.bestRoom ? String(slot.bestRoom.id) : "", ""]);
+  };
+  // Rooms in verdict order (free, needs confirmation, unavailable); busy rooms stay visible but cannot be chosen.
+  const roomChoices = free?.ok
+    ? [...free.found.rooms.map(v => v.room), ...rooms.filter(r => roomIds.includes(String(r.id)) && !free.found.rooms.some(v => v.room.id === r.id))]
+    : rooms.filter(r => r.isActive || roomIds.includes(String(r.id)));
+  const roomLabel = (roomId: number) => {
+    const v = roomVerdict(roomId);
+    if (!v) return "";
+    const why = (v.reason ?? "").replace(/^[^:]*?(is |: )/, "").replace(/\.$/, "");
+    return v.status === "free" ? " · free" : v.status === "confirm" ? ` · needs confirmation: ${why}` : ` · unavailable: ${why}`;
+  };
 
   useEffect(() => { returnFocus.current = document.activeElement as HTMLElement | null; dialog.current?.showModal(); }, []);
   const close = useCallback(() => { dialog.current?.close(); onClose(); const target = returnFocus.current; if (target?.isConnected) target.focus(); }, [onClose]);
@@ -269,11 +296,7 @@ function ChangeDialog({ mode, date, groups, teachers, rooms, onClose, onDone }: 
       </fieldset>}
 
       {mode.kind === "substitute" && <>
-        <label className="mt-3 block text-[13px] font-semibold">Substitute teacher
-          <select name="substituteTeacherId" value={substituteId} onChange={e => setSubstituteId(e.target.value)} className={control} aria-invalid={error("substituteTeacherId") ? true : undefined}>
-            <option value="">Choose a teacher</option>
-            {teachers.filter(t => t.status === "active" && !mode.entry.routineTeachers.some(r => r.id === t.id)).map(t => <option key={t.id} value={t.id}>{t.shortCode} · {t.fullName}</option>)}
-          </select>{error("substituteTeacherId") && <span className="mt-1 block text-[12px] text-[var(--color-clay)]">{error("substituteTeacherId")}</span>}</label>
+        <SubstitutePicker entry={mode.entry} date={date} value={substituteId} onChange={setSubstituteId} error={error("substituteTeacherId")} />
         {mode.entry.routineTeachers.length > 1 && <fieldset className="mt-3"><legend className="text-[13px] font-semibold">Replaces</legend>
           <div className="mt-1 flex flex-wrap gap-3">{mode.entry.routineTeachers.map(t => <label key={t.id} className="inline-flex min-h-11 items-center gap-2 text-[13px]">
             <input type="checkbox" checked={replaced.includes(t.id)} onChange={e => setReplaced(cur => e.target.checked ? [...cur, t.id] : cur.filter(x => x !== t.id))} className="h-5 w-5 accent-[var(--color-pine)]" />{t.shortCode}</label>)}</div>
@@ -295,17 +318,19 @@ function ChangeDialog({ mode, date, groups, teachers, rooms, onClose, onDone }: 
           <label className="text-[13px] font-semibold">End<input name="endTime" type="time" step={300} value={end} onChange={e => setEnd(e.target.value)} className={control} aria-invalid={error("endTime") ? true : undefined} /></label>
         </div>
         {(error("startTime") || error("endTime") || error("classDate")) && <p className="mt-1 text-[12px] text-[var(--color-clay)]">{error("classDate") ?? error("startTime") ?? error("endTime")}</p>}
+        <SlotSuggestions classDate={classDate} groupId={groupId} replaces={replaces} onUse={useSlot} />
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {[0, 1].map(i => <label key={i} className="text-[13px] font-semibold">{i === 0 ? "Room" : "Second room (optional)"}
             <select name={i === 0 ? "roomIds" : undefined} value={roomIds[i]} onChange={e => setRoomIds(cur => cur.map((v, j) => j === i ? e.target.value : v))} className={control} aria-invalid={i === 0 && error("roomIds") ? true : undefined}>
-              <option value="">{i === 0 ? "Choose a room" : "None"}</option>{rooms.filter(r => r.isActive || roomIds.includes(String(r.id))).map(r => <option key={r.id} value={r.id}>{r.code}</option>)}</select></label>)}
+              <option value="">{i === 0 ? "Choose a room" : "None"}</option>{roomChoices.map(r => <option key={r.id} value={r.id} disabled={roomVerdict(r.id)?.status === "unavailable" && !roomIds.includes(String(r.id))}>{r.code}{roomLabel(r.id)}</option>)}</select></label>)}
         </div>
         {group && <fieldset className="mt-3"><legend className="text-[13px] font-semibold">Teachers</legend>
           <div className="mt-1 flex flex-wrap gap-x-4">{group.teacherIds.map(tid => teachers.find(t => t.id === tid)).filter((t): t is TeacherBrief => !!t).map(t => <label key={t.id} className="inline-flex min-h-11 items-center gap-2 text-[13px]">
-            <input type="checkbox" checked={teacherIds.includes(t.id)} onChange={e => setTeacherIds(cur => e.target.checked ? [...cur, t.id] : cur.filter(x => x !== t.id))} className="h-5 w-5 accent-[var(--color-pine)]" />{t.shortCode} (assigned)</label>)}</div>
+            <input type="checkbox" checked={teacherIds.includes(t.id)} onChange={e => setTeacherIds(cur => e.target.checked ? [...cur, t.id] : cur.filter(x => x !== t.id))} className="h-5 w-5 accent-[var(--color-pine)]" />{t.shortCode} (assigned){teacherVerdict(t.id) ? teacherVerdict(t.id)!.status === "free" ? " · free" : " · busy" : ""}</label>)}</div>
           <label className="mt-1 block text-[12.5px] font-semibold">Or another teacher
             <select value={extraTeacher} onChange={e => setExtraTeacher(e.target.value)} className={control}><option value="">None</option>
-              {teachers.filter(t => t.status === "active" && !group.teacherIds.includes(t.id)).map(t => <option key={t.id} value={t.id}>{t.shortCode} · {t.fullName}</option>)}</select></label>
+              {teachers.filter(t => t.status === "active" && !group.teacherIds.includes(t.id) && (!free?.ok || teacherVerdict(t.id)?.status === "free" || String(t.id) === extraTeacher)).map(t => <option key={t.id} value={t.id}>{t.shortCode} · {t.fullName}{free?.ok ? " · free" : ""}</option>)}</select></label>
+          {free?.ok && <p className="mt-1 text-[11.5px] text-muted">Only teachers free at this time are listed.</p>}
           {error("teacherIds") && <p className="mt-1 text-[12px] text-[var(--color-clay)]">{error("teacherIds")}</p>}
         </fieldset>}
       </>}

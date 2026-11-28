@@ -1,13 +1,25 @@
 import { TermWriteProvider } from "@/components/term-write-context";
 import { PageHeader } from "@/components/ui";
-import { ClassChangesView, type ChangeRow, type GroupChoice } from "@/components/class-changes/class-changes-view";
+import { ClassChangesView, type ChangeRow, type GroupChoice, type MakeupPrefill } from "@/components/class-changes/class-changes-view";
 import { can, requireActor } from "@/lib/auth";
 import { getPortalData } from "@/lib/data";
 import { loadClassChangeState } from "@/lib/class-change-store";
-import { audienceLabel, changeSummary, parseClassDate, scheduleOn, upcomingChanges, type ClassChange } from "@/lib/class-changes";
+import { audienceLabel, changeSummary, parseClassDate, parseClock, scheduleOn, upcomingChanges, type ClassChange } from "@/lib/class-changes";
 import { assertTermContext } from "@/lib/term-context";
 
 export const dynamic = "force-dynamic";
+
+/** RUT-05B: Find free links here with ?makeup=1 and the date, time, group and room to fill the make-up form. The form still runs every check. */
+function makeupPrefill(query: Record<string, string | string[] | undefined>, date: string, groupIds: number[], roomIds: number[]): MakeupPrefill | null {
+  if (query.makeup !== "1") return null;
+  const num = (v: unknown) => typeof v === "string" && /^\d{1,9}$/.test(v) ? Number(v) : null;
+  const start = parseClock(query.start), end = parseClock(query.end), group = num(query.group), room = num(query.room);
+  return {
+    classDate: date, ...(group != null && groupIds.includes(group) ? { groupId: group } : {}),
+    ...(start != null && end != null && end > start ? { startMinutes: start, endMinutes: end } : {}),
+    ...(room != null && roomIds.includes(room) ? { roomIds: [room] } : {}),
+  };
+}
 
 /** RUT-05A: the schedule for one date with its class changes, upcoming changes, Needs review and history. */
 export default async function ClassChangesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -45,6 +57,6 @@ export default async function ClassChangesPage({ searchParams }: { searchParams:
       upcoming={upcoming.map(row)} needsReview={needsReview.map(row)}
       history={ctx.changes.filter(c => c.status === "withdrawn").sort((a, b) => (b.withdrawnAt ?? "").localeCompare(a.withdrawnAt ?? "")).map(row)}
       groups={groups} teachers={ctx.teachers.map(t => ({ ...t }))} rooms={ctx.rooms.map(r => ({ id: r.id, code: r.code, isActive: r.isActive }))}
-      canEdit={canEdit} />
+      canEdit={canEdit} openMakeup={makeupPrefill(query, date, ctx.groups.map(g => g.id), ctx.rooms.map(r => r.id))} />
   </TermWriteProvider>;
 }

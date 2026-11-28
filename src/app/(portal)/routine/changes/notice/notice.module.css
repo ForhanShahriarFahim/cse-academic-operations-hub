@@ -1,0 +1,52 @@
+/* RUT-05B change notice: the same sheet on screen and on A4 portrait paper. */
+.sheet {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  border: 1px solid var(--color-line);
+  padding: clamp(0.75rem, 3vw, 2rem);
+  background: white;
+  color: #111;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  border-bottom: 1.5px solid #000;
+  padding-bottom: 0.6rem;
+}
+.head p { margin: 0; }
+.university { font-size: 1.05rem; font-weight: 700; }
+.meta { text-align: right; font-size: 0.78rem; line-height: 1.45; }
+
+.region { overflow-x: auto; margin-top: 0.9rem; }
+.region:focus-visible { outline: 3px solid #8a5819; outline-offset: 2px; }
+.table { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 0.8125rem; }
+.table th, .table td { border-bottom: 1px solid #bbb; padding: 0.35rem 0.4rem; text-align: left; vertical-align: top; }
+.table thead th { border-bottom: 1px solid #000; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.table caption { caption-side: top; text-align: left; font-weight: 700; padding: 0 0 0.35rem; }
+.kind { font-weight: 700; white-space: nowrap; }
+.date { white-space: nowrap; }
+.sheet + .sheet { margin-top: 1.5rem; }
+
+.reference { margin-top: 0.8rem; font-size: 0.75rem; }
+.sign { display: flex; justify-content: flex-end; margin-top: 2.5rem; }
+.sign span { width: 15rem; border-top: 1px solid #000; padding-top: 0.25rem; text-align: center; font-size: 0.8rem; }
+.empty { margin-top: 1.5rem; text-align: center; }
+
+@page class-change-notice {
+  size: A4 portrait;
+  margin: 14mm 12mm;
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt Arial, sans-serif; }
+}
+
+@media print {
+  .sheet { page: class-change-notice; width: auto; max-width: none; margin: 0; border: 0; padding: 0; }
+  .region { overflow: visible; }
+  .table { min-width: 0; font: 8.5pt/1.3 Arial, sans-serif; }
+  .table thead { display: table-header-group; }
+  .table tr { break-inside: avoid; }
+  .sheet + .sheet { margin-top: 0; break-before: page; }
+  .head, .reference, .sign { font-family: Arial, sans-serif; }
+}
