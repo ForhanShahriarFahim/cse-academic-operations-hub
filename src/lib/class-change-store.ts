@@ -1,5 +1,5 @@
 /** RUT-05A: reads of class changes and the context the schedule for a date is computed from. */
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db, databaseReadBatch } from "@/db";
 import { classChangeRooms, classChangeTeachers, classChanges, courseOfferings, courses, portalUsers, teachingGroupOfferings, teachingGroups } from "@/db/schema";
 import type { PortalData } from "./data";
@@ -81,3 +81,7 @@ export async function loadClassChangeState(data: PortalData, now = new Date()): 
   const env: PlacementEnv = { maintenance: data.maintenance?.entries ?? [], externals: data.externals, timeGrid: data.timeGrid, windows: data.windows, today };
   return { ctx, env, today };
 }
+
+const CLASS_CHANGE_LOCK = 61051;
+/** The per-term class-change lock (RUT-05A). RUT-05B extra-load links take it too, so a claim and a withdrawal cannot cross. */
+export const lockClassChanges = (termId: number) => db.execute(sql`select pg_advisory_xact_lock(${CLASS_CHANGE_LOCK}::integer, ${termId}::integer)`);

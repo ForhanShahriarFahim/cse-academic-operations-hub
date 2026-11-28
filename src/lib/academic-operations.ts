@@ -8,6 +8,7 @@ import {
   attendanceRecords,
   attendanceSessions,
   auditEvents,
+  classChanges,
   extraLoadClasses,
   extraLoadManualSummaries,
   portalUsers,
@@ -87,6 +88,11 @@ export async function getExtraLoadData(from?: string, to?: string) {
     db.select().from(extraLoadClasses).where(where).orderBy(asc(extraLoadClasses.classDate), asc(extraLoadClasses.startMinutes)),
     db.select().from(extraLoadManualSummaries).where(eq(extraLoadManualSummaries.termId, data.term.id)).orderBy(asc(extraLoadManualSummaries.teacherName)),
   ]);
+  // RUT-05B: label records that came from a make-up or a covered class.
+  const linkedIds = [...new Set(classRows.flatMap((row) => row.classChangeId == null ? [] : [row.classChangeId]))];
+  const linkedKinds = new Map(linkedIds.length
+    ? (await db.select({ id: classChanges.id, kind: classChanges.kind }).from(classChanges).where(inArray(classChanges.id, linkedIds))).map((row) => [row.id, row.kind])
+    : []);
   const classes = classRows.filter((row) => canReview || row.teacherId === actor.teacherId).map((row) => {
     const teacher = data.teachers.find((item) => item.id === row.teacherId);
     // SET-01B D-2: each class is paid at the rate in force on its own date.
@@ -98,6 +104,7 @@ export async function getExtraLoadData(from?: string, to?: string) {
       teacherName: teacher?.fullName ?? "Unknown teacher",
       teacherDesignation: teacher?.designation ?? null,
       teacherShortCode: teacher?.shortCode ?? "—",
+      changeKind: row.classChangeId == null ? null : linkedKinds.get(row.classChangeId) === "makeup" ? "Make-up" as const : "Substitute" as const,
     };
   });
   const teacherSummaries = data.teachers.filter((teacher) => canReview || teacher.id === actor.teacherId).map((teacher) => {

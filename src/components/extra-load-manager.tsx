@@ -19,14 +19,19 @@ interface Entry {
   id: number; teacherId: number; teacherName: string; teacherShortCode: string;
   classDate: string; startMinutes: number; endMinutes: number;
   courseCodeSnapshot: string; batchLabelSnapshot: string; rate: number | null; policyVersion: number | null;
+  changeKind?: "Make-up" | "Substitute" | null;
 }
+/** RUT-05B D-6: a make-up or covered class offered for extra load, or the reason it cannot be. */
+export type ChangeClaim =
+  | { ok: true; changeId: number; teacherId: number; teacherName: string; role: "Make-up" | "Substitute"; classDate: string; startMinutes: number; endMinutes: number; classLabel: string }
+  | { ok: false; changeId: number; reason: string };
 interface Summary { teacher: Teacher; assignedWorkloadUnits: number; hasUnverifiedExternal: boolean; classCount: number; amount: number | null; rates: number[] }
 interface Manual { id: number; teacherName: string; classCount: number; amount: number | null; rate: number | null; policyVersion: number | null; notes: string | null }
 
 const control = "w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 py-2 text-[12.5px]";
 
 export function ExtraLoadManager({
-  groups, entries, summaries, manualRows, threshold, rate, multipleRates = false, termStart, termEnd, canReview, canSubmit,
+  groups, entries, summaries, manualRows, threshold, rate, multipleRates = false, termStart, termEnd, canReview, canSubmit, claim = null,
 }: {
   groups: Group[];
   entries: Entry[];
@@ -39,6 +44,7 @@ export function ExtraLoadManager({
   termEnd: string;
   canReview: boolean;
   canSubmit: boolean;
+  claim?: ChangeClaim | null;
 }) {
   const { createExtraLoadClassAction, createManualTopSheetRowAction, deleteExtraLoadClassAction, deleteManualTopSheetRowAction } = useTermActions();
   const [ask, confirmDialog] = useConfirm();
@@ -52,6 +58,7 @@ export function ExtraLoadManager({
   const [pending, startTransition] = useTransition();
   const classForm = useRef<HTMLFormElement>(null);
   const manualForm = useRef<HTMLFormElement>(null);
+  const claimForm = useRef<HTMLFormElement>(null);
   const assignedGroups = useMemo(() => groups.filter((group) => group.teacherIds.includes(teacherId)), [groups, teacherId]);
 
   const submit = (form: HTMLFormElement, action: (data: FormData) => Promise<ActionResult>) => {
@@ -68,6 +75,27 @@ export function ExtraLoadManager({
 
       <p className="text-[12.5px] text-ink-2">Eligibility uses recorded workload allocations, including recorded external work. A sole one-credit sessional normally counts as 2; shared teaching follows its recorded allocation.</p>
       {summaries.some((row) => row.hasUnverifiedExternal) && <p className="text-[12px] text-muted">External teaching is pending verification for the teachers marked below. Their recorded total is a known minimum, not a confirmed university-wide figure.</p>}
+
+      {claim && <section className="ruled rounded-lg border-l-4 border-l-[var(--color-pine)]" aria-labelledby="claim-heading">
+        <header className="border-b border-[var(--color-line-soft)] px-4 py-3">
+          <h2 id="claim-heading" className="font-display text-[15px] font-semibold">Record a class change as extra load</h2>
+          <p className="mt-0.5 text-[11.5px] text-muted">The class, date and time come from the recorded change and cannot be edited here. The threshold in force on the class date is checked when saving.</p>
+        </header>
+        {claim.ok ? <form ref={claimForm} className="grid gap-3 p-4 sm:grid-cols-[1fr_auto] sm:items-end" onSubmit={(event) => { event.preventDefault(); submit(claimForm.current!, createExtraLoadClassAction); }}>
+          <input type="hidden" name="classChangeId" value={claim.changeId} />
+          <input type="hidden" name="teacherId" value={claim.teacherId} />
+          <dl className="grid gap-x-4 gap-y-1 text-[12.5px] sm:grid-cols-[auto_1fr]">
+            <dt className="micro-label">{claim.role}</dt><dd className="font-semibold">{claim.classLabel}</dd>
+            <dt className="micro-label">Date and time</dt><dd className="font-mono">{claim.classDate} · {fmtRange(claim.startMinutes, claim.endMinutes)}</dd>
+            <dt className="micro-label">Teacher</dt><dd>{claim.teacherName}</dd>
+            <dt className="micro-label">Change</dt><dd className="font-mono">#{claim.changeId}</dd>
+          </dl>
+          <div className="grid gap-2">
+            <label><span className="micro-label mb-1 block">Notes (optional)</span><input name="notes" className={control} /></label>
+            <button disabled={pending || (result?.ok ?? false)} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-[var(--color-pine)] px-4 text-[12.5px] font-semibold text-white disabled:opacity-50"><Plus size={14} />{pending ? "Saving…" : "Record as extra load"}</button>
+          </div>
+        </form> : <p role="status" className="px-4 py-3 text-[12.5px]"><strong>Change #{claim.changeId} cannot be recorded as extra load.</strong> {claim.reason}</p>}
+      </section>}
 
       <div className={canSubmit ? "grid gap-4 xl:grid-cols-[1.05fr_1.35fr]" : "grid gap-4"}>
         {canSubmit && <section className="ruled rounded-lg">
@@ -132,7 +160,7 @@ export function ExtraLoadManager({
         <div role="region" aria-label="Recorded extra classes" tabIndex={0} className="table-region overflow-x-auto p-4">
           <table className="routine-table text-[12px]"><thead><tr>{["Date", "Teacher", "Course", "Batch / audience", "Time", "Rate", ""].map((h) => <th key={h} className="px-2.5 py-2 text-left"><span className="micro-label">{h}</span></th>)}</tr></thead>
             <tbody>{entries.length === 0 ? <tr><td colSpan={7} className="px-3 py-6 text-center text-muted">No extra classes recorded yet.</td></tr> : entries.map((entry) => <tr key={entry.id}>
-              <td className="px-2.5 py-2 font-mono">{entry.classDate}</td><td className="px-2.5 py-2">{entry.teacherShortCode} · {entry.teacherName}</td><td className="px-2.5 py-2 font-mono font-semibold">{entry.courseCodeSnapshot}</td><td className="px-2.5 py-2">{entry.batchLabelSnapshot}</td><td className="px-2.5 py-2 font-mono">{fmtRange(entry.startMinutes, entry.endMinutes)}</td><td className="whitespace-nowrap px-2.5 py-2 font-mono">{entry.rate == null ? "—" : `৳${formatTaka(entry.rate)}`}{entry.policyVersion != null && <span className="ml-1 text-[10.5px] text-muted">{versionLabel(entry.policyVersion)}</span>}</td>
+              <td className="px-2.5 py-2 font-mono">{entry.classDate}</td><td className="px-2.5 py-2">{entry.teacherShortCode} · {entry.teacherName}</td><td className="px-2.5 py-2 font-mono font-semibold">{entry.courseCodeSnapshot}{entry.changeKind && <span className="ml-1.5 rounded-sm bg-[var(--color-pine)]/10 px-1 py-0.5 font-sans text-[10.5px] font-semibold text-[var(--color-pine)]">{entry.changeKind}</span>}</td><td className="px-2.5 py-2">{entry.batchLabelSnapshot}</td><td className="px-2.5 py-2 font-mono">{fmtRange(entry.startMinutes, entry.endMinutes)}</td><td className="whitespace-nowrap px-2.5 py-2 font-mono">{entry.rate == null ? "—" : `৳${formatTaka(entry.rate)}`}{entry.policyVersion != null && <span className="ml-1 text-[10.5px] text-muted">{versionLabel(entry.policyVersion)}</span>}</td>
               <td className="px-2.5 py-2 text-right">{canSubmit && <button type="button" aria-label={`Remove extra class ${entry.courseCodeSnapshot} on ${entry.classDate}`} title="Remove" disabled={pending} onClick={async () => { if (await ask({ title: `Remove ${entry.courseCodeSnapshot} on ${entry.classDate}?`, body: `This extra class will no longer count toward ${entry.teacherName}'s claim or appear on printed sheets.`, confirmLabel: "Remove extra class" })) startTransition(async () => setResult(await deleteExtraLoadClassAction(entry.id))); }} className="rounded p-1 text-[var(--color-clay)] hover:bg-[var(--color-clay)]/10"><Trash2 size={13} aria-hidden="true" /></button>}</td>
             </tr>)}</tbody>
           </table>

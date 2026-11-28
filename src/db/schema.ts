@@ -676,10 +676,13 @@ export const extraLoadClasses = pgTable(
     batchLabelSnapshot: text("batch_label_snapshot").notNull(),
     notes: text("notes"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // RUT-05B (0027): the make-up or covered class this record came from; null for records entered by hand.
+    classChangeId: integer("class_change_id").references((): AnyPgColumn => classChanges.id),
   },
   (t) => [
     index("extra_load_classes_teacher_date_idx").on(t.teacherId, t.classDate),
     index("extra_load_classes_term_idx").on(t.termId),
+    uniqueIndex("extra_load_classes_change_teacher_uq").on(t.classChangeId, t.teacherId).where(sql`${t.classChangeId} is not null`),
   ],
 );
 
