@@ -1,6 +1,6 @@
 # RUT-05B — Implementation plan
 
-[Issue #39](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/39) · Proposed · awaiting the owner's decisions · 28 November 2026, Asia/Dhaka
+[Issue #39](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/39) · Approved · 28 November 2026, Asia/Dhaka
 
 Branch `codex/rut-05b` from local `main` at `8649b25`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -30,11 +30,12 @@ Branch `codex/rut-05b` from local `main` at `8649b25`. [Specification and decisi
 ## Approval record
 
 - 28 November 2026, owner: "Start RUT-05B", in reply to the question of which item to inspect and specify next. This starts RUT-05B inspection and specification from local `main`. It does not approve implementation.
+- 28 November 2026, owner: "Approve as recommended", in reply to "Approve D-1–D-6 as recommended?". D-1–D-6 are accepted unchanged, including D-6 (extra-load links now, with migration `0027`). Implementation of T-03–T-07 is authorized. Institutional migration and the out-of-scope items are not authorized.
 
 ## Tasks
 
 - [x] T-01 — Inspect issue #39, the RUT-05A code, the room gap search, the time grid and the extra-load flow. Present this specification, D-1–D-6 and the sketches.
-- [ ] T-02 — Record and commit the owner's decisions and implementation approval.
+- [x] T-02 — Record and commit the owner's decisions and implementation approval.
 - [ ] T-03 — Add `availabilityAt`, `makeupSlots` and `noticeRows` with domain tests and the parity test. Covers AC-01, AC-02 and the rules of AC-04.
 - [ ] T-04 — Build Find free, the substitute and make-up dialog changes and Suggest times. Covers AC-03 and part of AC-09.
 - [ ] T-05 — Build the change notice screen, A4 print and CSV. Covers AC-04 and part of AC-09.
@@ -63,6 +64,7 @@ Extend the UX review fixture with a busy day: a substitute candidate list, a no-
 
 ## Current checkpoint and exact handoff
 
+- **28 November — approved.** The owner approved D-1–D-6 as recommended. T-03 starts on `codex/rut-05b`.
 - **28 November — specification presented.** T-01 is done on `codex/rut-05b`. The specification, D-1–D-6 and the sketches await the owner's decisions. No code, schema or database has changed. **Next:** the owner approves or amends D-1–D-6 (notably D-6: extra-load links now with migration `0027`, or later with GOV-01B). Record the actual approval (T-02) before any code.
 
-> RUT-05B is at the specification stage. Nothing is authorized beyond inspection and specification. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation.
+> RUT-05B is approved (D-1–D-6 as recommended). T-03–T-07 are authorized on `codex/rut-05b`. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation.

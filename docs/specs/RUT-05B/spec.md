@@ -1,6 +1,6 @@
 # RUT-05B — Free teachers and rooms by date, change notices and extra-load links
 
-[Issue #39](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/39) · Proposed · awaiting the owner's decisions · 28 November 2026, Asia/Dhaka
+[Issue #39](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/39) · Approved by the owner · 28 November 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop, phone and print sketches](mockups/index.html) · Previous slice: [RUT-05A](../RUT-05A/spec.md) · Delivery sequence: [row 23](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
@@ -183,9 +183,7 @@ Every screen covers these states at desktop, 390 px and 320 px, with keyboard ac
 | AC-09 | The listed states work at desktop, 390 px and 320 px with keyboard access, labels, focus, announcements and no page-wide overflow. | Compiled Edge review with axe |
 | AC-10 | Typecheck, lint, domain tests, the default build and the affected safety groups pass, or an unavailable check is recorded as pending. No institutional database is opened or migrated. | Recorded commands and results |
 
-## Owner decisions
-
-The owner approves or amends each decision before implementation.
+## Owner decisions (approved as recommended on 28 November 2026)
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
