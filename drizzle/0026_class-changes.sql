@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS "class_changes" (
     OR ("status" = 'withdrawn' AND "withdrawn_at" IS NOT NULL AND "withdrawn_by_user_id" IS NOT NULL AND "withdraw_reason" IS NOT NULL)),
   CONSTRAINT "class_changes_kind_fields_ck" CHECK (
     ("kind" = 'cancel' AND "meeting_id" IS NOT NULL AND "routine_copy" IS NOT NULL AND "substitute_teacher_id" IS NULL AND "replaces_change_id" IS NULL
-      AND "reason_category" IN ('teacher_unavailable', 'department_event', 'room_unavailable', 'other') AND "note" IS NOT NULL)
+      AND "reason_category" IS NOT NULL AND "reason_category" IN ('teacher_unavailable', 'department_event', 'room_unavailable', 'other') AND "note" IS NOT NULL)
     OR ("kind" = 'substitute' AND "meeting_id" IS NOT NULL AND "routine_copy" IS NOT NULL AND "substitute_teacher_id" IS NOT NULL AND "replaces_change_id" IS NULL
       AND "reason_category" IS NULL AND "note" IS NOT NULL)
     OR ("kind" = 'makeup' AND "meeting_id" IS NULL AND "routine_copy" IS NULL AND "substitute_teacher_id" IS NULL AND "reason_category" IS NULL
