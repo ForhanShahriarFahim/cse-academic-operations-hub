@@ -27,6 +27,7 @@ Branch `codex/rut-05a` from local `main` at `a8e5aa4`. [Specification and decisi
 
 - 28 November 2026, owner: "Start RUT-05", in reply to the question of which item to inspect next. This starts RUT-05 inspection and specification from local `main`. It does not approve implementation.
 - 28 November 2026, owner: "Approve as recommended", in reply to "Approve D-1–D-8 as recommended?". D-1–D-8 are accepted unchanged and implementation of T-03–T-06 is authorized. Institutional migration and the out-of-scope items are not authorized.
+- 28 November 2026, owner: "Accept and merge", in reply to "Do you accept RUT-05A for merging into local main?". This accepts delivery `68b61ba` and authorizes T-07. #39 stays open for RUT-05B.
 
 ## Tasks
 
@@ -36,7 +37,7 @@ Branch `codex/rut-05a` from local `main` at `a8e5aa4`. [Specification and decisi
 - [x] T-04 — Connect Today, attendance session creation, the substitute permission and the live-session refusals. Covers AC-04.
 - [x] T-05 — Build Class changes, its forms and history, the My routine list and the room date check. Covers AC-05 and AC-08.
 - [x] T-06 — Verify on disposable data: both adapters, migration recovery, output fingerprints, a new safety group, the affected safety groups (ATT-03B, ROM-01C, CAL-01, GOV-01A) and compiled Edge review at desktop, 390 px and 320 px with a coordinator, a teacher and a substitute. Record the evidence and a runnable owner review. Covers AC-01–AC-09.
-- [ ] T-07 — Record owner acceptance and merge into local `main`. #39 stays open for RUT-05B.
+- [x] T-07 — Record owner acceptance and merge into local `main`. #39 stays open for RUT-05B.
 
 ## Verification and delivery
 
@@ -54,8 +55,9 @@ Extend the UX review fixture with dated changes and a substitute teacher account
 
 ## Current checkpoint and exact handoff
 
+- **28 November — accepted by the owner.** "Accept and merge" covers delivery `68b61ba`; the branch is merged into local `main` next.
 - **28 November — delivered for inspection.** T-03–T-06 are done on `codex/rut-05a`. The [verification record](verification.md) covers the checks, both new safety groups, the affected groups on both adapters and the compiled Edge review. No institutional database was opened. **Next:** owner inspection, then T-07 (record acceptance and merge into local `main`). #39 stays open for RUT-05B.
 - **28 November — approved.** The owner approved D-1–D-8 as recommended. T-03 starts on `codex/rut-05a`.
 - **28 November — specification presented.** T-01 is done on `codex/rut-05a`. The specification, D-1–D-8 and the sketches await the owner's decisions. No code, schema or database has changed.
 
-> Resume on `codex/rut-05a` at T-07 once the owner accepts the delivery. D-1–D-8 are approved; T-03–T-06 are done. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation.
+> RUT-05A is complete. The next session starts from local `main`: RUT-05B (free-teacher and free-room search by date, printed notices, extra-load links; the rest of #39) or another owner-chosen item, with inspection and specification only. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation.
