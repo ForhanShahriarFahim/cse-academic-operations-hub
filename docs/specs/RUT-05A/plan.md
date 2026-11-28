@@ -35,7 +35,7 @@ Branch `codex/rut-05a` from local `main` at `a8e5aa4`. [Specification and decisi
 - [x] T-03 — Add migration `0026`, `class-changes.ts` with domain tests, and the audited record and withdraw actions with the class-change lock. Covers AC-01–AC-03 and AC-07.
 - [x] T-04 — Connect Today, attendance session creation, the substitute permission and the live-session refusals. Covers AC-04.
 - [x] T-05 — Build Class changes, its forms and history, the My routine list and the room date check. Covers AC-05 and AC-08.
-- [ ] T-06 — Verify on disposable data: both adapters, migration recovery, output fingerprints, a new safety group, the affected safety groups (ATT-03B, ROM-01C, CAL-01, GOV-01A) and compiled Edge review at desktop, 390 px and 320 px with a coordinator, a teacher and a substitute. Record the evidence and a runnable owner review. Covers AC-01–AC-09.
+- [x] T-06 — Verify on disposable data: both adapters, migration recovery, output fingerprints, a new safety group, the affected safety groups (ATT-03B, ROM-01C, CAL-01, GOV-01A) and compiled Edge review at desktop, 390 px and 320 px with a coordinator, a teacher and a substitute. Record the evidence and a runnable owner review. Covers AC-01–AC-09.
 - [ ] T-07 — Record owner acceptance and merge into local `main`. #39 stays open for RUT-05B.
 
 ## Verification and delivery
@@ -54,7 +54,8 @@ Extend the UX review fixture with dated changes and a substitute teacher account
 
 ## Current checkpoint and exact handoff
 
+- **28 November — delivered for inspection.** T-03–T-06 are done on `codex/rut-05a`. The [verification record](verification.md) covers the checks, both new safety groups, the affected groups on both adapters and the compiled Edge review. No institutional database was opened. **Next:** owner inspection, then T-07 (record acceptance and merge into local `main`). #39 stays open for RUT-05B.
 - **28 November — approved.** The owner approved D-1–D-8 as recommended. T-03 starts on `codex/rut-05a`.
 - **28 November — specification presented.** T-01 is done on `codex/rut-05a`. The specification, D-1–D-8 and the sketches await the owner's decisions. No code, schema or database has changed.
 
-> Resume on `codex/rut-05a` at the first unchecked task. D-1–D-8 are approved and T-03–T-06 are authorized. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation.
+> Resume on `codex/rut-05a` at T-07 once the owner accepts the delivery. D-1–D-8 are approved; T-03–T-06 are done. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation.

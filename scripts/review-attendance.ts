@@ -19,11 +19,13 @@ const stu01b = process.argv.includes("--stu-01b");
 const att03a = process.argv.includes("--att-03a");
 const att03b = process.argv.includes("--att-03b");
 const att05 = process.argv.includes("--att-05");
+// RUT-05A: class changes by a coordinator, seen by the assigned teacher and a substitute.
+const rut05a = process.argv.includes("--rut-05a");
 // ATT-05 reuses the ATT-04 completed/active term fixture on its own ports.
 const att04 = process.argv.includes("--att-04") || att05;
 // ATT-03A reuses the ATT-01 teacher and Today setup on its own ports.
 const att01 = process.argv.includes("--att-01") || att03a || att03b;
-const appPort = att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
+const appPort = rut05a ? 3200 : att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
 const controlPort = appPort + 1;
 const origin = `http://localhost:${appPort}`;
 const controlOrigin = `http://localhost:${controlPort}`;
@@ -68,6 +70,23 @@ async function main() {
         "insert into teaching_groups(term_id, course_id) select term_id, course_id from teaching_groups where id = $1 returning id", [group],
       )).rows[0].id);
       let matchedSession = 0;
+      if (rut05a) {
+        // Every class meets today; the term and a teaching calendar run two more weeks; SYA and SYB (not on the theory group) can sign in.
+        const date = dhakaToday(), end = daysAfter(date, 14);
+        await handle.client.query("update academic_terms set end_date = $1 where status = 'active'", [end]);
+        await handle.client.query("update meetings set day_of_week = $1", [todayIndex(new Date())]);
+        await handle.client.query("insert into term_calendars(term_id, teaching_start, teaching_end, teaching_source) select id, '2026-06-07'::date, $1::date, 'Synthetic calendar' from academic_terms where status = 'active'", [end]);
+        rutLabRoom = Number((await handle.client.query<{ id: number }>("select id from rooms where code = 'SX-406'")).rows[0].id);
+        await handle.client.query("update portal_users set status = 'active' where email = 'teacher-a@example.invalid'");
+        await handle.client.query(`with b as (insert into portal_users(email, display_name, teacher_id, status, created_at, updated_at)
+            select 'teacher-b@example.invalid', 'Synthetic Teacher B', id, 'active', now(), now() from teachers where short_code = 'SYB' returning id)
+          insert into role_assignments(user_id, role, granted_by_user_id, active_from, granted_at)
+            select b.id, 'teacher', (select id from portal_users where email = 'admin@example.invalid'), '2026-05-02', now() from b`);
+        await handle.client.query(`insert into auth_user(id,name,email,email_verified,created_at,updated_at) values
+          ('att01-teacher','Synthetic Teacher A','teacher-a@example.invalid',true,now(),now()), ('rut05a-substitute','Synthetic Teacher B','teacher-b@example.invalid',true,now(),now())`);
+        await handle.client.query("insert into auth_session(id,expires_at,token,user_id) values('att01-teacher',now()+interval '1 day',$1,'att01-teacher'), ('rut05a-substitute',now()+interval '1 day',$2,'rut05a-substitute')",
+          [session.teacherToken, session.approverToken]);
+      }
       if (att01) {
         const now = new Date();
         const date = dhakaToday(now);
@@ -101,11 +120,11 @@ async function main() {
       return { group, emptyGroup, matchedSession, archivedTerm: 0 };
     });
     const control = createServer((request, response) => {
-      if (request.url === "/sign-in" || (att04 && request.url === "/completed") || (att01 && request.url === "/teacher")) {
-        const teacher = request.url === "/teacher";
+      if (request.url === "/sign-in" || (att04 && request.url === "/completed") || ((att01 || rut05a) && request.url === "/teacher") || (rut05a && request.url === "/substitute")) {
+        const teacher = request.url === "/teacher", substitute = request.url === "/substitute";
         response.writeHead(302, {
-          "Set-Cookie": `better-auth.session_token=${teacher ? session.teacherCookie : session.cookie}; Path=/; HttpOnly; SameSite=Lax`,
-          Location: request.url === "/completed" ? `${origin}/terms/${archivedTerm}` : `${origin}/attendance${att01 ? "" : `?group=${group}`}`,
+          "Set-Cookie": `better-auth.session_token=${substitute ? session.approverCookie : teacher ? session.teacherCookie : session.cookie}; Path=/; HttpOnly; SameSite=Lax`,
+          Location: request.url === "/completed" ? `${origin}/terms/${archivedTerm}` : rut05a && !teacher && !substitute ? `${origin}/routine/changes` : `${origin}/attendance${att01 || rut05a ? "" : `?group=${group}`}`,
         }).end();
         return;
       }
@@ -132,12 +151,13 @@ async function main() {
       }
       assert.ok(ready, "Synthetic preview did not start.");
       console.log(`Student roster synthetic review: ${controlOrigin}/sign-in`);
-      if (process.argv.includes("--check") && att05) await checkLedger(group);
+      if (process.argv.includes("--check") && rut05a) await checkClassChangeReview();
+      else if (process.argv.includes("--check") && att05) await checkLedger(group);
       else if (process.argv.includes("--check") && att04) await checkMarks();
       else if (process.argv.includes("--check") && att03b) await checkSchedule(group);
       else if (process.argv.includes("--check") && att03a) await checkLifecycle(group, matchedSession);
       else if (process.argv.includes("--check") && att01) await checkSelection(group, emptyGroup, matchedSession);
-      if (process.argv.includes("--check") && !att01 && !att04) await checkBrowser(emptyGroup, async () => {
+      if (process.argv.includes("--check") && !att01 && !att04 && !rut05a) await checkBrowser(emptyGroup, async () => {
         await withHandle(database, async handle => {
           await handle.client.query(`with added as (
               insert into students(student_code, full_name)
@@ -616,6 +636,162 @@ async function checkBrowser(emptyGroup: number, addPrintRoster: () => Promise<vo
 }
 
 /** ATT-03A compiled review: teacher submit/reopen/resubmit, reviewer lock/void/restore/lock-all, history, keyboard, axe and three widths. */
+const daysAfter = (iso: string, days: number) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10); };
+let rutLabRoom = 0;
+
+/** RUT-05A: coordinator cancels, substitutes, adds and withdraws a make-up; the teacher and the substitute see the result. */
+async function checkClassChangeReview() {
+  const output = ".tmp/rut-05a/browser";
+  await mkdir(output, { recursive: true });
+  const browser = await chromium.launch({ channel: "msedge" });
+  type Page = import("playwright").Page;
+  const axeAt = async (page: Page, label: string) => {
+    await page.addScriptTag({ path: requireFromRepo.resolve("axe-core/axe.min.js") });
+    const violations = await page.evaluate(async () => {
+      const axe = (window as Window & { axe?: { run: (node: Document, options: unknown) => Promise<{ violations: Array<{ id: string; nodes: Array<{ target: unknown; failureSummary?: string }> }> }> } }).axe!;
+      return (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] })).violations
+        .map(item => ({ id: item.id, nodes: item.nodes.map(node => `${JSON.stringify(node.target)} ${node.failureSummary ?? ""}`) }));
+    });
+    assert.deepEqual(violations, [], `${label} accessibility: ${JSON.stringify(violations)}`);
+  };
+  const widths = async (page: Page, name: string, full = true) => {
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} overflows at ${width}px`);
+      await axeAt(page, `${name} ${width}px`);
+      await page.screenshot({ path: `${output}/${name}-${width}.png`, fullPage: full });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+  const notice = async (page: Page, text: RegExp) => {
+    await page.locator('p[role="status"]').filter({ hasText: text }).first().waitFor();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("role") === "status", undefined, { timeout: 5000 });
+  };
+  // Waits for the live check, ticks any confirmation it asks for, and returns the check text.
+  const settleChecks = async (page: Page) => {
+    const dialog = page.getByRole("dialog"), checks = dialog.locator('section[aria-live="polite"]');
+    await page.waitForFunction(() => { const s = document.querySelector('dialog section[aria-live="polite"]'); return !!s && s.getAttribute("aria-busy") === "false" && !/Checking…|Complete the/.test(s.textContent ?? ""); });
+    for (const box of await checks.getByRole("checkbox").all()) await box.check();
+    await page.waitForFunction(() => !(document.querySelector('dialog button[type="submit"]') as HTMLButtonElement | null)?.disabled);
+    return (await checks.textContent()) ?? "";
+  };
+  const today = dhakaToday(), nextWeek = daysAfter(today, 7);
+  const recorded: Record<string, string> = {};
+  try {
+    // 1. Coordinator: the day's classes with filters, then a cancellation with validation.
+    const admin = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await admin.goto(`${controlOrigin}/sign-in`);
+    await admin.getByRole("heading", { name: "Class changes", exact: true }).waitFor();
+    const classes = admin.getByRole("list", { name: /^Classes on / });
+    await classes.getByText("SYN-4101", { exact: true }).waitFor();
+    await classes.getByText("SYN-4102", { exact: true }).waitFor();
+    await widths(admin, "day");
+    await admin.getByRole("button", { name: /^Cancel SYN-4102 at / }).click();
+    const dialog = admin.getByRole("dialog");
+    await dialog.getByRole("heading", { name: /^Cancel SYN-4102 on / }).waitFor();
+    await dialog.getByRole("button", { name: "Cancel this class" }).click();
+    await dialog.getByRole("alert").waitFor();
+    recorded.cancelError = (await dialog.getByRole("alert").textContent()) ?? "";
+    await axeAt(admin, "cancel dialog with error");
+    await dialog.screenshot({ path: `${output}/cancel-error.png` });
+    await dialog.getByRole("radio", { name: "Teacher unavailable" }).check();
+    await dialog.getByRole("textbox", { name: /^Note/ }).fill("Both lab teachers at a synthetic workshop");
+    await dialog.getByRole("button", { name: "Cancel this class" }).click();
+    await notice(admin, /./);
+    recorded.cancelled = (await admin.locator('p[role="status"]').first().textContent()) ?? "";
+    await classes.locator("li", { hasText: "SYN-4102" }).getByText("Cancelled", { exact: true }).waitFor();
+    await admin.getByRole("button", { name: "Add make-up for SYN-4102" }).waitFor();
+
+    // 2. Substitute SYB for SYA on the theory class, with the live check.
+    await admin.getByRole("button", { name: /^Substitute for SYN-4101 at / }).click();
+    await dialog.getByRole("heading", { name: /^Substitute for SYN-4101 on / }).waitFor();
+    assert.equal(await dialog.getByRole("button", { name: "Save change" }).isDisabled(), true, "Save waits for a substitute");
+    await dialog.getByLabel("Substitute teacher").selectOption({ label: "SYB · Synthetic Teacher B" });
+    await dialog.getByRole("textbox", { name: /^Note/ }).fill("SYA at a synthetic exam board");
+    recorded.substituteCheck = await settleChecks(admin);
+    await axeAt(admin, "substitute dialog");
+    await dialog.screenshot({ path: `${output}/substitute-dialog.png` });
+    await dialog.getByRole("button", { name: "Save change" }).click();
+    await notice(admin, /./);
+    await classes.locator("li", { hasText: "SYN-4101" }).getByText("SYB for SYA", { exact: false }).waitFor();
+
+    // 3. Make-up for the cancelled lab next week, prefilled from the cancellation; a later-hours slot asks to confirm.
+    await admin.getByRole("button", { name: "Add make-up for SYN-4102" }).click();
+    await dialog.getByRole("heading", { name: "Add a make-up class" }).waitFor();
+    assert.match(await dialog.getByLabel("Replaces").locator("option:checked").textContent() ?? "", /cancelled/, "the cancellation is preselected");
+    await dialog.getByLabel("Date").fill(nextWeek);
+    await dialog.getByLabel("Start").fill("14:00");
+    await dialog.getByLabel("End").fill("16:30");
+    recorded.makeupCheck = await settleChecks(admin);
+    for (const width of [390, 320]) {
+      await admin.setViewportSize({ width, height: 900 });
+      assert.equal(await admin.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `make-up dialog overflows at ${width}px`);
+      await axeAt(admin, `make-up dialog ${width}px`);
+      await dialog.screenshot({ path: `${output}/makeup-dialog-${width}.png` });
+    }
+    await admin.setViewportSize({ width: 1440, height: 900 });
+    await dialog.getByRole("button", { name: "Save change" }).click();
+    await notice(admin, /./);
+    await classes.locator("li", { hasText: "SYN-4102" }).getByText(/make-up on /).waitFor();
+    const aside = admin.getByRole("complementary", { name: "Upcoming changes and history" });
+    for (const tag of ["Cancelled", "Substitute", "Make-up"]) await aside.getByText(tag, { exact: true }).first().waitFor();
+    await widths(admin, "day-with-changes");
+
+    // 4. The room date check: the make-up occupies SX-406 next week.
+    await admin.goto(`${origin}/rooms/${rutLabRoom}/occupancy?basis=date&date=${nextWeek}`);
+    await admin.getByText(/Make-up · class change #/).first().waitFor();
+    await admin.goto(`${origin}/rooms/${rutLabRoom}/occupancy?basis=date&date=${today}`);
+    await admin.getByText(/cancelled on this date by a class change/).first().waitFor();
+    await widths(admin, "room-date");
+
+    // 5. Assigned teacher: Today shows the class as covered and the lab as cancelled; My routine lists the changes.
+    const teacher = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await teacher.goto(`${controlOrigin}/teacher`);
+    await teacher.getByRole("heading", { name: "Today's classes" }).waitFor();
+    await teacher.getByText(/Covered by SYB · no roll-call for you/).waitFor();
+    await teacher.getByText(/^Cancelled · /).first().waitFor();
+    assert.equal(await teacher.getByRole("link", { name: /^(Start|Open) roll-call for/ }).count(), 0, "no roll-call for covered or cancelled classes");
+    await widths(teacher, "teacher-today");
+    await teacher.goto(`${origin}/my-routine`);
+    const mine = teacher.getByRole("region", { name: /Changes in the next 14 days/ });
+    for (const text of ["SYN-4101", "SYN-4102"]) await mine.getByText(text, { exact: false }).first().waitFor();
+    await widths(teacher, "teacher-my-routine");
+
+    // 6. Substitute: Today offers the covered class; the roll-call opens in cover mode only.
+    const substitute = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await substitute.goto(`${controlOrigin}/substitute`);
+    await substitute.getByText(/Substitute · covering SYA/).waitFor();
+    await widths(substitute, "substitute-today");
+    await substitute.getByRole("link", { name: /^Start roll-call for .* at / }).click();
+    await substitute.getByRole("button", { name: "Create and open roll-call" }).click();
+    await substitute.getByRole("status").filter({ hasText: /every student marked present/ }).first().waitFor();
+    await substitute.getByRole("status").filter({ hasText: /You are covering this group on a recorded class change/ }).first().waitFor();
+    assert.equal(await substitute.locator('a[href*="/attendance/ledger"], a[href*="/attendance/marks"]').count(), 0, "no ledger or marks links in cover mode");
+    assert.equal(await substitute.getByRole("button", { name: "Edit details" }).count(), 0, "a class-change session has no Edit details");
+    await widths(substitute, "substitute-roll-call");
+
+    // 7. Coordinator withdraws the make-up with a reason; it moves to history and the cancellation can be made up again.
+    await admin.goto(`${origin}/routine/changes?date=${nextWeek}`);
+    await admin.getByRole("button", { name: "Withdraw make-up for SYN-4102" }).click();
+    await dialog.getByRole("heading", { name: "Withdraw this make-up?" }).waitFor();
+    await dialog.getByRole("button", { name: "Withdraw change" }).click();
+    await dialog.getByRole("alert").waitFor();
+    await dialog.getByRole("textbox", { name: /^Reason for withdrawing/ }).fill("Lab teachers back early; synthetic");
+    await axeAt(admin, "withdraw dialog");
+    await dialog.screenshot({ path: `${output}/withdraw-dialog.png` });
+    await dialog.getByRole("button", { name: "Withdraw change" }).click();
+    await notice(admin, /./);
+    await admin.getByText("History of withdrawn changes (1)").click();
+    await admin.getByText(/Withdrawn by .*Lab teachers back early/).waitFor();
+    await widths(admin, "withdrawn-history");
+    await admin.goto(`${origin}/routine/changes?date=${today}`);
+    await admin.getByRole("button", { name: "Add make-up for SYN-4102" }).waitFor();
+    console.log(JSON.stringify({ rut05a: "passed", today, nextWeek, recorded }, null, 2));
+  } finally {
+    await browser.close();
+  }
+}
+
 const weekBefore = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d - 7)).toISOString().slice(0, 10); };
 
 async function checkSchedule(group: number) {
