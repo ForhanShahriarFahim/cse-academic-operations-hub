@@ -7,6 +7,7 @@ import { cohortName, offeringOffered } from "./offering-records";
 import { routineClassesOn, type RoutineSource } from "./attendance-schedule";
 import { dhakaToday } from "./room-lifecycle";
 import type { AttendanceGroup, BrowseBatch } from "./attendance-selection";
+import { scheduleOn, teacherDay, type ScheduleContext, type ScheduleEntry } from "./class-changes";
 
 export function attendanceEntry(actor: Actor, now: Date) {
   const current = actor.assignments.filter(assignment => assignment.activeFrom <= now
@@ -18,7 +19,15 @@ export function attendanceEntry(actor: Actor, now: Date) {
   };
 }
 
-export async function attendanceDirectory(data: PortalData, actor: Actor, now: Date) {
+/** RUT-05A D-6: class groups a teacher covers through an active substitute or make-up. */
+export function coveredGroupIds(ctx: Pick<ScheduleContext, "changes">, teacherId: number | null): Set<number> {
+  if (teacherId == null) return new Set();
+  return new Set(ctx.changes.filter(change => change.status === "active"
+    && (change.kind === "substitute" ? change.substituteTeacherId === teacherId : change.kind === "makeup" && change.teacherIds.includes(teacherId)))
+    .map(change => change.teachingGroupId));
+}
+
+export async function attendanceDirectory(data: PortalData, actor: Actor, now: Date, covering: ReadonlySet<number> = new Set()) {
   const termId = data.term.id;
   const teacherId = actor.teacherId;
   const [groupRows, offerings, links, scheduled, allocated] = await databaseReadBatch([
@@ -88,8 +97,11 @@ export async function attendanceDirectory(data: PortalData, actor: Actor, now: D
     const departmentId = owner?.id ?? null;
     const department = owner ? String(owner.id) : "unassigned";
     const assigned = assignedIds.has(group.id) && hasCapability(actor, "take_attendance", departmentId, now);
-    if (!assigned && !hasCapability(actor, "manage_rosters", departmentId, now)) continue;
-    authorizedDepartments.set(department, owner?.code ?? "Unassigned department");
+    const manages = hasCapability(actor, "manage_rosters", departmentId, now);
+    // A covering teacher sees the group for its covered sessions only; it adds no browse filters.
+    const covers = !assigned && !manages && covering.has(group.id) && actor.teacherId != null;
+    if (!assigned && !manages && !covers) continue;
+    if (!covers) authorizedDepartments.set(department, owner?.code ?? "Unassigned department");
     const audiences = new Set<string>();
     const batches = new Set<string>();
     for (const id of offeringsByGroup.get(group.id) ?? []) {
@@ -100,7 +112,7 @@ export async function attendanceDirectory(data: PortalData, actor: Actor, now: D
       const placement = placements.get(offering.batchId);
       if (!placement || !offeringOffered(offering.status)) continue;
       batches.add(String(placement.id));
-      savePlacement(department, placement, true);
+      if (!covers) savePlacement(department, placement, true);
     }
     const external = group.externalAudienceLabel?.trim();
     if (external) audiences.add(external);
@@ -110,10 +122,10 @@ export async function attendanceDirectory(data: PortalData, actor: Actor, now: D
       const value = external ? externalKeys.get(key) ?? `external-${group.id}` : "unlinked";
       externalKeys.set(key, value);
       batches.add(value);
-      saveBatch(department, "other", value, label, true);
+      if (!covers) saveBatch(department, "other", value, label, true);
     }
     groups.push({ id: group.id, courseCode: course.code, courseTitle: course.title,
-      audience: [...audiences].join(" + ") || "No batch linked", department, assigned, batches: [...batches] });
+      audience: [...audiences].join(" + ") || "No batch linked", department, assigned, batches: covers ? [] : [...batches], ...(covers ? { covering: true } : {}) });
   }
   return {
     groups: groups.sort((a, b) => a.courseCode.localeCompare(b.courseCode) || a.audience.localeCompare(b.audience) || a.id - b.id),
@@ -145,10 +157,29 @@ export function attendanceToday(data: PortalData, teacherId: number | null, grou
   return { date, published, slots };
 }
 
+export interface AgendaItem {
+  entry: ScheduleEntry;
+  role: "teaching" | "covering" | "covered";
+  slotKey: string;
+  /** A roll-call can start from Today: not cancelled, not on a closure, not handed to a substitute. */
+  startable: boolean;
+}
+
+/** RUT-05A: the teacher's classes on a date from the schedule (routine, calendar, class changes). */
+export function attendanceAgenda(ctx: ScheduleContext, date: string, teacherId: number | null, groups: AttendanceGroup[]) {
+  const schedule = scheduleOn(ctx, date);
+  const visible = new Set(groups.filter(group => group.assigned || group.covering).map(group => group.id));
+  const items: AgendaItem[] = teacherId == null ? [] : teacherDay(schedule, teacherId).filter(({ entry }) => visible.has(entry.teachingGroupId))
+    .map(({ entry, role }) => ({ entry, role, slotKey: `${date}.${entry.key}.${entry.startMinutes}.${entry.endMinutes}`,
+      startable: role !== "covered" && entry.status === "scheduled" }));
+  return { date, published: schedule.published, items };
+}
+
 export async function todayAttendanceSessions(termId: number, date: string, groupIds: number[]) {
   if (!groupIds.length) return [];
   return db.select({ id: attendanceSessions.id, groupId: attendanceSessions.teachingGroupId,
-    startMinutes: attendanceSessions.startMinutes, endMinutes: attendanceSessions.endMinutes, meetingId: attendanceSessions.meetingId, scheduleBasis: attendanceSessions.scheduleBasis })
+    startMinutes: attendanceSessions.startMinutes, endMinutes: attendanceSessions.endMinutes, meetingId: attendanceSessions.meetingId, scheduleBasis: attendanceSessions.scheduleBasis,
+    classChangeId: attendanceSessions.classChangeId })
     .from(attendanceSessions).where(and(eq(attendanceSessions.termId, termId),
       eq(attendanceSessions.classDate, date), inArray(attendanceSessions.teachingGroupId, groupIds), ne(attendanceSessions.status, "voided")));
 }

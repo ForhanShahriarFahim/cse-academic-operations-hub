@@ -32,8 +32,8 @@ Branch `codex/rut-05a` from local `main` at `a8e5aa4`. [Specification and decisi
 
 - [x] T-01 — Inspect issue #39, CAL-01, ATT-03B, ROM-01C, GOV-01A and the routine, attendance, room and calendar code. Present this specification, D-1–D-8 and the sketches.
 - [x] T-02 — Record and commit the owner's decisions and implementation approval.
-- [ ] T-03 — Add migration `0026`, `class-changes.ts` with domain tests, and the audited record and withdraw actions with the class-change lock. Covers AC-01–AC-03 and AC-07.
-- [ ] T-04 — Connect Today, attendance session creation, the substitute permission and the live-session refusals. Covers AC-04.
+- [x] T-03 — Add migration `0026`, `class-changes.ts` with domain tests, and the audited record and withdraw actions with the class-change lock. Covers AC-01–AC-03 and AC-07.
+- [x] T-04 — Connect Today, attendance session creation, the substitute permission and the live-session refusals. Covers AC-04.
 - [ ] T-05 — Build Class changes, its forms and history, the My routine list and the room date check. Covers AC-05 and AC-08.
 - [ ] T-06 — Verify on disposable data: both adapters, migration recovery, output fingerprints, a new safety group, the affected safety groups (ATT-03B, ROM-01C, CAL-01, GOV-01A) and compiled Edge review at desktop, 390 px and 320 px with a coordinator, a teacher and a substitute. Record the evidence and a runnable owner review. Covers AC-01–AC-09.
 - [ ] T-07 — Record owner acceptance and merge into local `main`. #39 stays open for RUT-05B.

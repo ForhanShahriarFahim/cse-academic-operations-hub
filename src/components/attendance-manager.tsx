@@ -9,7 +9,7 @@ import { CheckCheck, Lock, Pencil, Save, Send, Trash2 } from "lucide-react";
 import type { ActionResult } from "@/lib/actions";
 
 import type { AttendanceStatus } from "@/lib/attendance";
-import type { RoutineChoice } from "@/lib/academic-operations";
+import type { DatedChanges, RoutineChoice } from "@/lib/academic-operations";
 import { matchesStudent, tally, type RoutineSource } from "@/lib/attendance-schedule";
 import { fmtRange } from "@/lib/time";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -28,7 +28,7 @@ interface SessionRow {
   id: number; classDate: string; phase: string; startMinutes: number | null; endMinutes: number | null;
   status: string; revision: number; submittedAt: string | null; submittedBy: string | null; lockedAt: string | null; lockedBy: string | null;
   voidedAt: string | null; voidedBy: string | null; voidReason: string | null; reopenReason: string | null;
-  meetingId?: number | null; scheduleBasis?: string; unscheduledKind?: string | null; unscheduledReason?: string | null; basisLabel?: string;
+  meetingId?: number | null; scheduleBasis?: string; unscheduledKind?: string | null; unscheduledReason?: string | null; basisLabel?: string; classChangeId?: number | null;
   records: Array<{ studentId: number; status: string; studentCode: string; fullName: string }>;
 }
 interface SummaryRow {
@@ -45,7 +45,8 @@ const labels: Record<FeedbackArea, string> = { create: "Creating session…", ma
 const shortDay = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return y && m && d ? new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) : iso; };
 const sessionLabel = (session: Pick<SessionRow, "classDate" | "phase" | "startMinutes" | "endMinutes">) =>
   `${shortDay(session.classDate)} · ${session.phase}${session.startMinutes != null && session.endMinutes != null ? ` · ${fmtRange(session.startMinutes, session.endMinutes)}` : ""}`;
-const basisTone = (basis?: string) => basis === "routine" ? "text-[var(--color-pine)]" : basis === "unscheduled" ? "text-[var(--color-gold-text)]" : "text-muted";
+const basisTone = (basis?: string) => basis === "routine" || basis === "class_change" ? "text-[var(--color-pine)]" : basis === "unscheduled" ? "text-[var(--color-gold-text)]" : "text-muted";
+const basisWord = (basis?: string) => basis === "routine" ? "Routine" : basis === "class_change" ? "Make-up" : basis === "unscheduled" ? "Unscheduled" : "Not recorded";
 
 function AttendanceFeedback({ area, result, pending }: { area: FeedbackArea; result?: FeedbackResult; pending: boolean }) {
   return <div data-feedback={area} className="min-w-0 px-4 empty:p-0">
@@ -56,7 +57,7 @@ function AttendanceFeedback({ area, result, pending }: { area: FeedbackArea; res
   </div>;
 }
 
-export function AttendanceManager({ selectedGroup, teachers, roster, sessions, summaries, canManageRosters, canTakeAttendance, canReviewAttendance = false, unsubmitted = 0, rollCallHref, initialSessionId, maximum, maximumVersion = null, routine = null, calendar = null, prefill }: {
+export function AttendanceManager({ selectedGroup, teachers, roster, sessions, summaries, canManageRosters, canTakeAttendance, canReviewAttendance = false, unsubmitted = 0, rollCallHref, initialSessionId, maximum, maximumVersion = null, routine = null, calendar = null, prefill, dated = null, coverMode = false }: {
   selectedGroup: Group;
   teachers: Teacher[];
   roster: StudentRow[];
@@ -75,11 +76,14 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
   routine?: RoutineSource<RoutineChoice> | null;
   calendar?: TermCalendarData | null;
   prefill?: CreatePrefill;
+  dated?: DatedChanges | null;
+  /** RUT-05A D-6: a covering teacher sees only the covered sessions; no roster summary. */
+  coverMode?: boolean;
 }) {
   const { createAttendanceSessionAction, deleteAttendanceSessionAction, saveAttendanceAction, changeAttendanceSessionAction, changeAttendanceDetailsAction, lockSubmittedAttendanceAction } = useTermActions();
   const [ask, confirmDialog] = useConfirm();
   const [askReason, reasonDialog] = useReasonDialog();
-  const [askDetails, detailsDialog] = useDetailsDialog(routine);
+  const [askDetails, detailsDialog] = useDetailsDialog(routine, dated);
   const reasonDrafts = useRef<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const [results, setResults] = useState<Partial<Record<FeedbackArea, FeedbackResult>>>({});
@@ -245,8 +249,8 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
 
     {canTakeAttendance && <section id="attendance-sessions" tabIndex={-1} className="ruled scroll-mt-20 rounded-lg" aria-labelledby="attendance-create-heading">
       <header className="border-b border-[var(--color-line-soft)] px-4 py-3"><h2 id="attendance-create-heading" className="font-display text-[15px] font-semibold">Create attendance session</h2>
-        <p className="mt-0.5 text-[11.5px] text-muted">Choose the date, then the routine class it belongs to. Anything else is an unscheduled class with a reason.</p></header>
-      <AttendanceCreateForm groupId={selectedGroup.id} teachers={groupTeachers} routine={routine} calendar={calendar} rosterCount={roster.length} prefill={prefill}
+        <p className="mt-0.5 text-[11.5px] text-muted">{coverMode ? "You are covering this group on a recorded class change. Choose that date and class." : "Choose the date, then the routine class or make-up it belongs to. Anything else is an unscheduled class with a reason."}</p></header>
+      <AttendanceCreateForm groupId={selectedGroup.id} teachers={groupTeachers} routine={routine} dated={dated} calendar={calendar} rosterCount={roster.length} prefill={prefill}
         pending={pendingArea === "create"} disabled={pending} errors={createErrors} feedback={feedback("create")}
         onSubmit={(data, reset) => run("create", () => createAttendanceSessionAction(data), (response) => {
           reset();
@@ -262,7 +266,7 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
       </header>
       {sessions.length > 0 && <ul aria-label="Dated sessions" className="flex flex-wrap gap-1.5 border-b border-[var(--color-line-soft)] px-4 py-2.5">{sessions.map((session) => <li key={session.id} className="min-w-0 max-w-full"><button type="button" disabled={pending} aria-pressed={session.id === effectiveSessionId} onClick={() => selectSession(session.id)} className={`flex min-h-11 max-w-full flex-col items-start rounded-md border px-2.5 py-1 text-left text-[11px] ${session.id === effectiveSessionId ? "border-[var(--color-pine)] bg-wash shadow-[inset_0_-3px_0_var(--color-pine)]" : "border-[var(--color-line)] bg-white"}`}>
         <span className={`font-semibold ${session.status === "voided" ? "line-through" : ""}`}>{sessionLabel(session)}</span>
-        <span className="flex flex-wrap items-center gap-x-2"><StateBadge state={session.status} /><span className={`text-[10.5px] font-semibold ${basisTone(session.scheduleBasis)}`}>{session.scheduleBasis === "routine" ? "Routine" : session.scheduleBasis === "unscheduled" ? "Unscheduled" : "Not recorded"}</span></span>
+        <span className="flex flex-wrap items-center gap-x-2"><StateBadge state={session.status} /><span className={`text-[10.5px] font-semibold ${basisTone(session.scheduleBasis)}`}>{basisWord(session.scheduleBasis)}{session.scheduleBasis === "routine" && session.classChangeId != null ? " · substitute" : ""}</span></span>
       </button></li>)}</ul>}
       {feedback("delete")}
       {!activeSession ? <p className="p-8 text-center text-[12px] text-muted">{sessions.length ? "Choose a dated session to see its attendance." : "Create a session to take attendance."}</p> : <>
@@ -279,7 +283,7 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
             </div>
           </div>
           {commands.length > 0 && <div className="flex flex-wrap items-center gap-2">
-            {canSave && <button type="button" disabled={pending} onClick={editDetails} className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[11.5px] font-semibold"><Pencil size={12} aria-hidden="true" />Edit details</button>}
+            {canSave && activeSession.classChangeId == null && <button type="button" disabled={pending} onClick={editDetails} className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[11.5px] font-semibold"><Pencil size={12} aria-hidden="true" />Edit details</button>}
             {canSave && <button type="button" disabled={pending || sessionRoster.length === 0} onClick={() => setStatusOverrides((current) => ({ ...current, ...Object.fromEntries(sessionRoster.map((student) => [`${effectiveSessionId}:${student.id}`, "present" as AttendanceStatus])) }))} className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[var(--color-pine)] px-2.5 text-[11.5px] font-semibold text-[var(--color-pine)]"><CheckCheck size={12} aria-hidden="true" />Mark all present</button>}
             {canSave && <button type="button" disabled={pending || sessionRoster.length === 0} onClick={() => saveMarks("save")} className="hidden min-h-9 items-center gap-1 rounded-md border border-[var(--color-pine)] bg-white px-3 text-[11.5px] font-semibold text-[var(--color-pine)] sm:inline-flex"><Save size={12} aria-hidden="true" />{activeSession.status === "reopened" ? "Save correction" : "Save draft"}</button>}
             {commands.includes("submit") && <button type="button" disabled={pending || sessionRoster.length === 0} onClick={() => saveMarks("submit")} className="hidden min-h-9 items-center gap-1 rounded-md bg-[var(--color-pine)] px-3 text-[11.5px] font-semibold text-white sm:inline-flex"><Send size={12} aria-hidden="true" />{activeSession.status === "reopened" ? "Resubmit" : "Submit roll-call"}</button>}
@@ -331,9 +335,9 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
       </>}
     </section>
 
-    <section className="ruled rounded-lg">
+    {!coverMode && <section className="ruled rounded-lg">
       <header className="border-b border-[var(--color-line-soft)] px-4 py-3"><h2 className="font-display text-[15px] font-semibold">Student roster & semester summary</h2><p className="mt-0.5 text-[11.5px] text-muted">Removing an enrollment does not delete historical attendance. Every session except voided ones counts here.{unsubmitted > 0 ? ` ${unsubmitted} session(s) not yet submitted.` : ""}</p></header>
       <div role="region" aria-label="Student roster and semester summary" tabIndex={0} className="table-region overflow-x-auto p-4"><table className="routine-table text-[12px]"><thead><tr>{["Student", "Audience", "Midterm", "Final", "Semester", "Attendance mark"].map((h) => <th key={h} className="px-2.5 py-2 text-left"><span className="micro-label">{h}</span></th>)}</tr></thead><tbody>{roster.length === 0 ? <tr><td colSpan={6} className="p-8 text-center text-muted">Import a CSV or add a student to start.</td></tr> : roster.map((student) => { const summary = summaryByStudent.get(student.id); return <tr key={student.id}><td className="px-2.5 py-2"><strong>{student.fullName}</strong><div className="font-mono text-[10.5px] text-muted">{student.studentCode}</div></td><td className="px-2.5 py-2 capitalize">{student.enrollment.audienceType}</td><td className="px-2.5 py-2 font-mono">{summary?.midterm.attended ?? 0}/{summary?.midterm.total ?? 0}</td><td className="px-2.5 py-2 font-mono">{summary?.final.attended ?? 0}/{summary?.final.total ?? 0}</td><td className="px-2.5 py-2 font-mono">{summary?.semester.percentage ?? 0}%</td><td className="px-2.5 py-2 font-mono font-bold text-[var(--color-pine)]">{maximum == null ? "—" : `${summary?.mark ?? 0}/${maximum}`}</td></tr>; })}</tbody></table></div>
-    </section>
+    </section>}
   </div>;
 }

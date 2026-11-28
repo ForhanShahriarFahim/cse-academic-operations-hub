@@ -15,7 +15,7 @@ import {
 } from "@/db/schema";
 import { getPortalData, type PortalData } from "./data";
 import { assertTermContext } from "./term-context";
-import { can, requireActor } from "./auth";
+import { attendanceCoverage, can, requireActor } from "./auth";
 import type { Actor } from "./auth/policy";
 import { redirect } from "next/navigation";
 import { summarizeAttendance } from "./attendance";
@@ -28,6 +28,8 @@ import { allocationTotals } from "./workload";
 import { basisLabel, weekdayOf, type RoutineSource } from "./attendance-schedule";
 import { routineSourceFor } from "./attendance-directory";
 import { readTermCalendar } from "./calendar-store";
+import { loadClassChangeState } from "./class-change-store";
+import type { ScheduleContext } from "./class-changes";
 
 export interface TeachingGroupOption {
   id: number;
@@ -131,28 +133,34 @@ export async function getAttendanceData(selectedGroupId: number, portal?: { data
   const candidate = groupOptions(data).find(group => group.id === selectedGroupId);
   const target = { kind: "teaching_group", teachingGroupId: selectedGroupId } as const;
   const canManageRosters = !!candidate && await can(actor, "manage_rosters", target);
-  const canTakeAttendance = !!candidate && await can(actor, "take_attendance", target);
+  const groupAccess = !!candidate && await can(actor, "take_attendance", target);
   const canReviewAttendance = !!candidate && await can(actor, "review_attendance", target);
+  // RUT-05A D-6: a teacher covering a substitute or make-up sees only those sessions, no marks or ledger.
+  const cover = candidate && !canManageRosters && !groupAccess && !canReviewAttendance ? await attendanceCoverage(actor, selectedGroupId) : [];
+  const coverMode = cover.length > 0;
+  const canTakeAttendance = groupAccess || coverMode;
   const selectedGroup = canManageRosters || canTakeAttendance || canReviewAttendance ? candidate : undefined;
   if (!selectedGroup) {
     await assertTermContext(data.writeContext);
-    return { data, selectedGroup: null, canManageRosters, canTakeAttendance, canReviewAttendance: false, roster: [], sessions: [], summaries: [], maximum: null, maximumVersion: null, unsubmitted: 0, routine: null, termCalendar: null };
+    return { data, selectedGroup: null, canManageRosters, canTakeAttendance, canReviewAttendance: false, roster: [], sessions: [], summaries: [], maximum: null, maximumVersion: null, unsubmitted: 0, routine: null, termCalendar: null, dated: null, coverMode: false };
   }
 
-  const [view, roster, calendar, sessionRows] = await databaseReadBatch([
+  const [view, roster, calendar, changeState, allSessionRows] = await databaseReadBatch([
     () => getTermPolicyView(data.term),
     () => currentRoster(data.term.id, selectedGroup.id),
     () => readTermCalendar(db, data.term.id),
+    () => loadClassChangeState(data),
     () => db.select({ id: attendanceSessions.id, classDate: attendanceSessions.classDate, phase: attendanceSessions.phase,
       startMinutes: attendanceSessions.startMinutes, endMinutes: attendanceSessions.endMinutes, status: attendanceSessions.status, revision: attendanceSessions.revision,
       submittedAt: attendanceSessions.submittedAt, submittedByUserId: attendanceSessions.submittedByUserId, lockedAt: attendanceSessions.lockedAt,
       lockedByUserId: attendanceSessions.lockedByUserId, voidedAt: attendanceSessions.voidedAt, voidedByUserId: attendanceSessions.voidedByUserId,
-      voidReason: attendanceSessions.voidReason, meetingId: attendanceSessions.meetingId, scheduleBasis: attendanceSessions.scheduleBasis,
+      voidReason: attendanceSessions.voidReason, meetingId: attendanceSessions.meetingId, scheduleBasis: attendanceSessions.scheduleBasis, classChangeId: attendanceSessions.classChangeId,
       unscheduledKind: attendanceSessions.unscheduledKind, unscheduledReason: attendanceSessions.unscheduledReason }).from(attendanceSessions).where(and(
       eq(attendanceSessions.termId, data.term.id),
       eq(attendanceSessions.teachingGroupId, selectedGroup.id),
     )).orderBy(asc(attendanceSessions.classDate), asc(attendanceSessions.id)),
   ]);
+  const sessionRows = coverMode ? allSessionRows.filter((row) => row.classChangeId != null && cover.includes(row.classChangeId)) : allSessionRows;
   const sessionIds = sessionRows.map((row) => row.id);
   const recordRows = sessionIds.length
     ? await db.select({ sessionId: attendanceRecords.sessionId, studentId: attendanceRecords.studentId, status: attendanceRecords.status,
@@ -184,7 +192,7 @@ export async function getAttendanceData(selectedGroupId: number, portal?: { data
   const maximumVersion = view.current?.version ?? null;
   // ATT-03A D-4: every non-voided session counts, whatever its state.
   const counted = sessions.filter((session) => countsInSummary(session.status));
-  const summaries = roster.map((student) => summarizeAttendance(student.id, counted, maximum ?? 0));
+  const summaries = coverMode ? [] : roster.map((student) => summarizeAttendance(student.id, counted, maximum ?? 0));
   const unsubmitted = sessions.filter((session) => isUnsubmitted(session.status)).length;
   await assertTermContext(data.writeContext);
   // ATT-03B: this group's routine (published and draft) and the term calendar, for suggestions on any date.
@@ -200,7 +208,32 @@ export async function getAttendanceData(selectedGroupId: number, portal?: { data
   };
   const termCalendar = { term: { id: data.term.id, name: data.term.name, status: data.term.status, startDate: data.term.startDate, endDate: data.term.endDate },
     teaching: calendar?.teaching ? { start: calendar.teaching.start, end: calendar.teaching.end } : null, entries: calendar?.entries ?? [] };
-  return { data, selectedGroup, canManageRosters, canTakeAttendance, canReviewAttendance, roster, sessions, summaries, maximum, maximumVersion, unsubmitted, routine, termCalendar };
+  const dated = datedChanges(changeState.ctx, selectedGroup.id, coverMode ? cover : null);
+  return { data, selectedGroup, canManageRosters, canTakeAttendance, canReviewAttendance, roster, sessions, summaries, maximum, maximumVersion, unsubmitted, routine, termCalendar, dated, coverMode };
+}
+
+export interface MakeupChoice { changeId: number; classDate: string; startMinutes: number; endMinutes: number; rooms: string[]; teachers: string[] }
+/** RUT-05A: the active class changes of one group, for the create form. `cover` limits choices to a covering teacher's changes. */
+export interface DatedChanges {
+  cancelled: Array<{ meetingId: number; classDate: string; note: string }>;
+  substitutes: Array<{ meetingId: number; classDate: string; changeId: number; teacher: string }>;
+  makeups: MakeupChoice[];
+  teacherIds: number[];
+  cover: number[] | null;
+}
+function datedChanges(ctx: ScheduleContext, groupId: number, cover: number[] | null): DatedChanges {
+  const active = ctx.changes.filter((change) => change.status === "active" && change.teachingGroupId === groupId);
+  const teacher = (id: number | null) => ctx.teachers.find((row) => row.id === id)?.shortCode ?? "Unknown teacher";
+  return {
+    cancelled: active.filter((change) => change.kind === "cancel" && change.meetingId != null).map((change) => ({ meetingId: change.meetingId!, classDate: change.classDate, note: change.note ?? "" })),
+    substitutes: active.filter((change) => change.kind === "substitute" && change.meetingId != null)
+      .map((change) => ({ meetingId: change.meetingId!, classDate: change.classDate, changeId: change.id, teacher: teacher(change.substituteTeacherId) })),
+    makeups: active.filter((change) => change.kind === "makeup" && change.startMinutes != null && change.endMinutes != null).map((change) => ({
+      changeId: change.id, classDate: change.classDate, startMinutes: change.startMinutes!, endMinutes: change.endMinutes!,
+      rooms: change.roomIds.map((id) => ctx.rooms.find((room) => room.id === id)?.code ?? "Unknown room"), teachers: change.teacherIds.map(teacher) })),
+    teacherIds: [...new Set(active.flatMap((change) => change.kind === "substitute" ? [change.substituteTeacherId!] : change.kind === "makeup" ? change.teacherIds : []))],
+    cover,
+  };
 }
 
 export interface RoutineChoice { id: number; teachingGroupId: number; dayOfWeek: number; startMinutes: number; endMinutes: number; rooms: string[]; teachers: string[] }

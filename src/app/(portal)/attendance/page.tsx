@@ -5,7 +5,9 @@ import { AttendanceManager } from "@/components/attendance-manager";
 import { AttendanceFilters, AttendanceFocus, AttendanceLinkPending } from "@/components/attendance-navigation";
 import { PageHeader } from "@/components/ui";
 import { getAttendanceData } from "@/lib/academic-operations";
-import { attendanceDirectory, attendanceEntry, attendanceSlotKey, attendanceToday, todayAttendanceSessions } from "@/lib/attendance-directory";
+import { attendanceAgenda, attendanceDirectory, attendanceEntry, coveredGroupIds, todayAttendanceSessions, type AgendaItem } from "@/lib/attendance-directory";
+import { loadClassChangeState } from "@/lib/class-change-store";
+import { REASON_LABELS } from "@/lib/class-changes";
 import { attendanceHref, attendanceId, attendanceLedgerHref, attendanceMarksHref, exactSlotSession, resolveAttendance, type AttendanceGroup, type AttendanceQuery } from "@/lib/attendance-selection";
 import { requireActor } from "@/lib/auth";
 import { getPortalData } from "@/lib/data";
@@ -26,6 +28,16 @@ function GroupName({ group }: { group: AttendanceGroup }) {
   </div>;
 }
 
+function agendaNote(item: AgendaItem) {
+  const { entry } = item;
+  if (item.role === "covered") return `Covered by ${entry.teachers.map(teacher => teacher.shortCode).join(", ") || "a substitute"} · no roll-call for you`;
+  if (entry.status === "cancelled") return `Cancelled${entry.cancellation?.reasonCategory ? ` · ${REASON_LABELS[entry.cancellation.reasonCategory]}` : ""}${entry.cancellation?.note ? ` · ${entry.cancellation.note}` : ""}`;
+  if (entry.status === "closed") return `${entry.closed ?? "Closed on the calendar"} · no roll-call`;
+  if (entry.basis === "makeup") return `Make-up${entry.replaces ? " for a cancelled class" : ""}${entry.makeup?.note ? ` · ${entry.makeup.note}` : ""}`;
+  if (item.role === "covering") return `Substitute · covering ${entry.routineTeachers.map(teacher => teacher.shortCode).join(", ")}`;
+  return null;
+}
+
 export default async function AttendancePage({ searchParams }: { searchParams: Promise<AttendanceQuery> }) {
   const query = await searchParams;
   const data = await getPortalData();
@@ -33,21 +45,26 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const now = new Date();
   const access = attendanceEntry(actor, now);
   if (!access.teacher && !access.administrator) redirect("/forbidden");
-  const { departments, batches, groups } = await attendanceDirectory(data, actor, now);
+  // RUT-05A: Today and covered groups follow the schedule for the date (routine, calendar, class changes).
+  const changes = access.teacher ? await loadClassChangeState(data, now) : null;
+  const { departments, batches, groups } = await attendanceDirectory(data, actor, now, changes ? coveredGroupIds(changes.ctx, actor.teacherId) : undefined);
   const selection = resolveAttendance(query, access.teacher, departments, batches, groups);
   const source = selection.selected ? await getAttendanceData(selection.selected.id, { data, actor }) : null;
   const selected = source?.selectedGroup ? selection.selected : undefined;
-  const today = access.teacher && ((!selected && selection.view === "mine") || query.slot !== undefined)
-    ? attendanceToday(data, actor.teacherId, groups, now) : null;
-  const slot = today?.slots.find(item => item.teachingGroupId === selected?.id
-    && attendanceSlotKey(today.date, item) === query.slot);
+  const today = changes && ((!selected && selection.view === "mine") || query.slot !== undefined)
+    ? attendanceAgenda(changes.ctx, changes.today, actor.teacherId, groups) : null;
+  const slot = today?.items.find(item => item.startable && item.entry.teachingGroupId === selected?.id && item.slotKey === query.slot)?.entry;
+  const slotMatch = (entry: AgendaItem["entry"]) => ({ id: entry.meetingId ?? undefined, teachingGroupId: entry.teachingGroupId,
+    startMinutes: entry.startMinutes, endMinutes: entry.endMinutes, changeId: entry.basis === "makeup" ? entry.makeup?.id : undefined });
   const sessionId = attendanceId(query.session);
   const explicitSession = source?.sessions.find(session => session.id === sessionId);
   const sessionUnavailable = query.session !== undefined && (!explicitSession || query.slot !== undefined);
   const slotUnavailable = query.slot !== undefined && !slot;
   const initialSessionId = sessionUnavailable || query.slot !== undefined ? 0 : explicitSession?.id;
   const todaySessions = today && !selected && selection.view === "mine"
-    ? await todayAttendanceSessions(data.term.id, today.date, [...new Set(today.slots.map(item => item.teachingGroupId))]) : [];
+    ? await todayAttendanceSessions(data.term.id, today.date, [...new Set(today.items.map(item => item.entry.teachingGroupId))]) : [];
+  const coverMode = !!source?.coverMode;
+  const groupTeacherIds = new Set([...(source?.selectedGroup?.teacherIds ?? []), ...(source?.dated?.teacherIds ?? [])]);
   await assertTermContext(data.writeContext);
 
   const myClasses = <Link className={linkStyle} href="/attendance?view=mine" prefetch={false}>My classes<AttendanceLinkPending /></Link>;
@@ -67,15 +84,18 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     {selected && source?.selectedGroup ? <>
       <nav aria-label="Attendance views" className="flex flex-wrap gap-4">
         {access.teacher && myClasses}{findCourse}
-        <Link className={linkStyle} prefetch={false} href={attendanceMarksHref(data.term.id, selected.id)}>Attendance marks</Link>
-        <Link className={linkStyle} prefetch={false} href={attendanceLedgerHref(data.term.id, selected.id)}>Attendance ledger</Link>
+        {!coverMode && <Link className={linkStyle} prefetch={false} href={attendanceMarksHref(data.term.id, selected.id)}>Attendance marks</Link>}
+        {!coverMode && <Link className={linkStyle} prefetch={false} href={attendanceLedgerHref(data.term.id, selected.id)}>Attendance ledger</Link>}
       </nav>
       <div id="attendance-group" tabIndex={-1} className="min-w-0 scroll-mt-20 [overflow-wrap:anywhere]">
         <h2 className="font-display text-2xl font-semibold">{groupLabel(selected)}</h2>
         <p className="mt-1 text-sm text-muted">{data.term.name} · {selected.audience}</p>
       </div>
+      {coverMode && <p role="status" className="ruled rounded-md p-3 text-sm">
+        You are covering this group on a recorded class change. Only the sessions for the classes you cover are shown; marks, the ledger and the roster stay with the assigned teachers.
+      </p>}
       {slot && !sessionUnavailable && <p role="status" className="ruled rounded-md p-3 text-sm">
-        Routine class today · {fmtDate(today?.date)} · {fmtRange(slot.startMinutes, slot.endMinutes)}. The form below is filled in. Check it, then press Create and open roll-call.
+        {slot.basis === "makeup" ? "Make-up class today" : slot.substitute ? "Substitute class today" : "Routine class today"} · {fmtDate(today?.date)} · {fmtRange(slot.startMinutes, slot.endMinutes)}. The form below is filled in. Check it, then press Create and open roll-call.
       </p>}
       {(sessionUnavailable || slotUnavailable) && <p role="status" className="ruled rounded-md p-3 text-sm">
         This attendance session or routine slot is unavailable. Choose a dated session.
@@ -83,15 +103,15 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       <TermWriteProvider value={data.writeContext}>
         <AttendanceManager key={`${data.writeContext.generation}:${selected.id}:${query.session ?? ""}:${query.slot ?? ""}`}
           selectedGroup={source.selectedGroup}
-          teachers={data.teachers.filter(teacher => source.selectedGroup?.teacherIds.includes(teacher.id))
+          teachers={data.teachers.filter(teacher => groupTeacherIds.has(teacher.id))
             .map(({ id, shortCode, fullName }) => ({ id, shortCode, fullName }))}
           roster={source.roster} sessions={source.sessions} summaries={source.summaries} maximum={source.maximum} maximumVersion={source.maximumVersion}
           termStart={data.term.startDate} termEnd={data.term.endDate}
           canManageRosters={source.canManageRosters} canTakeAttendance={source.canTakeAttendance} canReviewAttendance={source.canReviewAttendance} unsubmitted={source.unsubmitted}
           initialSessionId={initialSessionId}
-          routine={source.routine} calendar={source.termCalendar}
-          prefill={slot && today && !sessionUnavailable ? { date: today.date, meetingId: slot.id, teacherId: actor.teacherId ?? null } : undefined}
-          rollCallHref={source.canManageRosters || source.canTakeAttendance
+          routine={source.routine} calendar={source.termCalendar} dated={source.dated} coverMode={coverMode}
+          prefill={slot && today && !sessionUnavailable ? { date: today.date, meetingId: slot.meetingId, changeId: slot.makeup?.id ?? null, teacherId: actor.teacherId ?? null } : undefined}
+          rollCallHref={!coverMode && (source.canManageRosters || source.canTakeAttendance)
             ? `/attendance/roster/print?${rosterOutputQuery(selected.id, data.writeContext)}` : undefined} />
       </TermWriteProvider>
       <AttendanceFocus key={`${selected.id}:${query.session ?? ""}:${query.slot ?? ""}`} target={focusTarget} />
@@ -101,34 +121,37 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       </div>
       <div>
         <h3 className="font-display text-lg font-semibold">Today&apos;s classes</h3>
-        <p className="text-sm text-muted">{fmtDate(today.date)} · Dhaka · {today.published ? "Published weekly routine" : "Working draft · Weekly routine"}</p>
-        <p className="text-sm text-muted">Check for holidays and timetable changes before taking attendance.</p>
-        {today.slots.length ? <ul className="divide-y divide-[var(--color-line)]">
-          {today.slots.map(item => {
-            const group = groups.find(group => group.id === item.teachingGroupId)!;
-            const match = exactSlotSession(todaySessions, item);
-            const time = fmtRange(item.startMinutes, item.endMinutes);
+        <p className="text-sm text-muted">{fmtDate(today.date)} · Dhaka · {today.published ? "Published weekly routine" : "Working draft · Weekly routine"} with the calendar and recorded class changes</p>
+        {today.items.length ? <ul className="divide-y divide-[var(--color-line)]">
+          {today.items.map(item => {
+            const { entry } = item;
+            const group = groups.find(group => group.id === entry.teachingGroupId)!;
+            const match = item.startable ? exactSlotSession(todaySessions, slotMatch(entry)) : undefined;
+            const time = fmtRange(entry.startMinutes, entry.endMinutes);
             const label = match ? "Open roll-call" : "Start roll-call";
-            return <li key={item.id} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(8rem,auto)_1fr_auto] sm:items-center">
-              <div className="text-sm">{time}{item.rooms.length > 0 && <p className="text-muted">{item.rooms.map(room => room.code).join(" / ")}</p>}</div>
-              <GroupName group={group} />
-              <Link className={`${openStyle} justify-self-start`} prefetch={false}
+            const note = agendaNote(item);
+            const tone = !item.startable ? "text-muted" : entry.basis === "makeup" || item.role === "covering" ? "text-[var(--color-pine)]" : "text-muted";
+            return <li key={entry.key} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(8rem,auto)_1fr_auto] sm:items-center">
+              <div className={`text-sm ${item.startable ? "" : "text-muted"}`}>{time}{entry.rooms.length > 0 && <p className="text-muted">{entry.rooms.map(room => room.code).join(" / ")}</p>}</div>
+              <div className="min-w-0"><GroupName group={group} />{note && <p className={`text-sm font-semibold [overflow-wrap:anywhere] ${tone}`}>{note}</p>}</div>
+              {item.startable ? <Link className={`${openStyle} justify-self-start`} prefetch={false}
                 aria-label={`${label} for ${groupLabel(group)} at ${time}`}
                 href={match ? attendanceHref({ group: group.id, session: match.id }, "roll-call")
-                  : attendanceHref({ group: group.id, slot: attendanceSlotKey(today.date, item) }, "attendance-sessions")}>
+                  : attendanceHref({ group: group.id, slot: item.slotKey }, "attendance-sessions")}>
                 {label}<AttendanceLinkPending />
-              </Link>
+              </Link> : <span className="text-sm text-muted">No roll-call</span>}
             </li>;
           })}
-        </ul> : <p className="mt-2 text-sm">No classes on today&apos;s weekly routine. Check All my classes below.</p>}
+        </ul> : <p className="mt-2 text-sm">No classes for you today. Check All my classes below.</p>}
       </div>
       <div>
         <h3 className="font-display text-lg font-semibold">All my classes</h3>
-        {groups.some(group => group.assigned) ? <ul className="divide-y divide-[var(--color-line)]">
-          {groups.filter(group => group.assigned).map(group => <li key={group.id} className="py-2">
+        {groups.some(group => group.assigned || group.covering) ? <ul className="divide-y divide-[var(--color-line)]">
+          {groups.filter(group => group.assigned || group.covering).map(group => <li key={group.id} className="py-2">
             <Link className={linkStyle} prefetch={false} href={attendanceHref({ group: group.id })}>
               <GroupName group={group} /><AttendanceLinkPending />
             </Link>
+            {group.covering && <p className="text-sm text-muted">Covering a recorded class change</p>}
           </li>)}
         </ul> : <p className="mt-2 text-sm">You have no assigned teaching groups with attendance access in this term.</p>}
       </div>
