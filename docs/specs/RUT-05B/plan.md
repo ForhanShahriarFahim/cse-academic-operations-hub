@@ -31,6 +31,7 @@ Branch `codex/rut-05b` from local `main` at `8649b25`. [Specification and decisi
 
 - 28 November 2026, owner: "Start RUT-05B", in reply to the question of which item to inspect and specify next. This starts RUT-05B inspection and specification from local `main`. It does not approve implementation.
 - 28 November 2026, owner: "Approve as recommended", in reply to "Approve D-1–D-6 as recommended?". D-1–D-6 are accepted unchanged, including D-6 (extra-load links now, with migration `0027`). Implementation of T-03–T-07 is authorized. Institutional migration and the out-of-scope items are not authorized.
+- 28 November 2026, owner: "Accept and merge", in reply to "Accept RUT-05B and merge it into local main?". This accepts delivery `b792e89` (T-03–T-07) and authorizes T-08. With D-6 delivered, #39 can close at the next agreed GitHub synchronization.
 
 ## Tasks
 
@@ -48,7 +49,7 @@ Branch `codex/rut-05b` from local `main` at `8649b25`. [Specification and decisi
   - compiled Edge review at desktop, 390 px and 320 px, plus A4 captures, as a coordinator, a teacher and a substitute.
 
   Record the evidence and a runnable owner review. Covers AC-01–AC-10.
-- [ ] T-08 — Record owner acceptance and merge into local `main`. If D-6 is approved, #39 can then close at the next agreed GitHub synchronization. Otherwise #39 stays open for the extra-load links.
+- [x] T-08 — Record owner acceptance and merge into local `main`. If D-6 is approved, #39 can then close at the next agreed GitHub synchronization. Otherwise #39 stays open for the extra-load links.
 
 ## Verification and delivery
 
@@ -64,8 +65,9 @@ Extend the UX review fixture with a busy day: a substitute candidate list, a no-
 
 ## Current checkpoint and exact handoff
 
+- **28 November — accepted by the owner.** "Accept and merge" covers delivery `b792e89`. The branch is merged into local `main` next.
 - **28 November — delivered for review.** T-03–T-07 are done and verified on `codex/rut-05b` ([verification](verification.md)). **Next:** the owner inspects and accepts it (T-08), then the branch merges into local `main`. #39 can close at the next agreed GitHub synchronization. To look at it on synthetic data, run `npm run build`, then `npx tsx scripts/review-attendance.ts --rut-05b` and open the printed sign-in link (port 3211).
 - **28 November — approved.** The owner approved D-1–D-6 as recommended. T-03 starts on `codex/rut-05b`.
 - **28 November — specification presented.** T-01 is done on `codex/rut-05b`. The specification, D-1–D-6 and the sketches await the owner's decisions. No code, schema or database has changed. **Next:** the owner approves or amends D-1–D-6 (notably D-6: extra-load links now with migration `0027`, or later with GOV-01B). Record the actual approval (T-02) before any code.
 
-> RUT-05B is approved (D-1–D-6 as recommended). T-03–T-07 are authorized on `codex/rut-05b`. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation.
+> RUT-05B is complete. The next session starts from local `main`. The owner chooses LEAVE-01 / #40 (next in the delivery sequence: private leave decisions, balances and affected classes) or another item, with inspection and specification only. Nothing new is authorized. Migrating the institutional database to `0022`–`0027` remains a separate, backed-up, owner-approved operation.
