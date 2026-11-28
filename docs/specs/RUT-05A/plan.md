@@ -1,6 +1,6 @@
 # RUT-05A — Implementation plan
 
-[Issue #39](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/39) · Proposed · 28 November 2026, Asia/Dhaka
+[Issue #39](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/39) · Approved · 28 November 2026, Asia/Dhaka
 
 Branch `codex/rut-05a` from local `main` at `a8e5aa4`. [Specification and decisions](spec.md) · [Workflow sketches](mockups/index.html)
 
@@ -26,11 +26,12 @@ Branch `codex/rut-05a` from local `main` at `a8e5aa4`. [Specification and decisi
 ## Approval record
 
 - 28 November 2026, owner: "Start RUT-05", in reply to the question of which item to inspect next. This starts RUT-05 inspection and specification from local `main`. It does not approve implementation.
+- 28 November 2026, owner: "Approve as recommended", in reply to "Approve D-1–D-8 as recommended?". D-1–D-8 are accepted unchanged and implementation of T-03–T-06 is authorized. Institutional migration and the out-of-scope items are not authorized.
 
 ## Tasks
 
 - [x] T-01 — Inspect issue #39, CAL-01, ATT-03B, ROM-01C, GOV-01A and the routine, attendance, room and calendar code. Present this specification, D-1–D-8 and the sketches.
-- [ ] T-02 — Record and commit the owner's decisions and implementation approval.
+- [x] T-02 — Record and commit the owner's decisions and implementation approval.
 - [ ] T-03 — Add migration `0026`, `class-changes.ts` with domain tests, and the audited record and withdraw actions with the class-change lock. Covers AC-01–AC-03 and AC-07.
 - [ ] T-04 — Connect Today, attendance session creation, the substitute permission and the live-session refusals. Covers AC-04.
 - [ ] T-05 — Build Class changes, its forms and history, the My routine list and the room date check. Covers AC-05 and AC-08.
@@ -53,6 +54,7 @@ Extend the UX review fixture with dated changes and a substitute teacher account
 
 ## Current checkpoint and exact handoff
 
+- **28 November — approved.** The owner approved D-1–D-8 as recommended. T-03 starts on `codex/rut-05a`.
 - **28 November — specification presented.** T-01 is done on `codex/rut-05a`. The specification, D-1–D-8 and the sketches await the owner's decisions. No code, schema or database has changed.
 
-> Resume on `codex/rut-05a`. Ask the owner to decide D-1–D-8, record the actual answer in the approval record, commit it, then begin T-03. Do not implement before approval. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation.
+> Resume on `codex/rut-05a` at the first unchecked task. D-1–D-8 are approved and T-03–T-06 are authorized. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation.
