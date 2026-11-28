@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {
   blockers, cancelRefusal, checkMakeup, checkSubstitute, copyOf, makeupRefusal, missingConfirmations, neededConfirmations, parseChange, parseClock,
-  scheduleOn, substituteRefusal, teacherDay, upcomingChanges, withdrawRefusal,
+  scheduleOn, substituteRefusal, teacherChanges, teacherDay, upcomingChanges, withdrawRefusal,
   type ClassChange, type GroupInfo, type PlacementEnv, type ScheduleContext,
 } from "../src/lib/class-changes";
 import type { MeetingView } from "../src/lib/serialize";
@@ -81,6 +81,12 @@ assert.deepEqual(scheduleOn(ctx, NEXT_TUE).entries.map(e => e.status), ["schedul
 // teacherDay: ARH is covered on r3; MKS teaches the make-up and covers r3, and r2 is cancelled for MKS.
 assert.deepEqual(teacherDay(day, 1).map(x => [x.entry.key, x.role]), [["r1", "teaching"], ["r3", "covered"]]);
 assert.deepEqual(teacherDay(day, 2).map(x => [x.entry.key, x.role]), [["r2", "teaching"], ["r3", "covering"], [`m${mk.id}`, "teaching"]]);
+// AC-05 My routine: the same schedule, limited to the window and to changed classes.
+assert.deepEqual(teacherChanges(ctx, 2, "2027-01-10").map(x => [x.date, x.kind, x.entry.key]), [[TUE, "cancelled", "r2"], [TUE, "covering", "r3"], [TUE, "makeup", `m${mk.id}`]]);
+assert.deepEqual(teacherChanges(ctx, 1, "2027-01-10").map(x => [x.kind, x.entry.key]), [["covered", "r3"]], "the routine class ARH still teaches is not a change");
+assert.deepEqual(teacherChanges(ctx, 2, "2027-01-13"), [], "outside the window");
+assert.deepEqual(teacherChanges(ctx, 2, "2026-12-31", 13).map(x => x.date), [TUE, TUE, TUE], "the last day of the window is included");
+assert.deepEqual(teacherChanges(ctx, 2, "2026-12-31", 12), [], "the day after the window is excluded");
 
 // D-3 Needs review: the routine class moved after the change was recorded, or disappeared.
 const moved = { ...m1, startMinutes: 660, endMinutes: 735 };

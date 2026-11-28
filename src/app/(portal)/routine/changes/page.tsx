@@ -1,0 +1,50 @@
+import { TermWriteProvider } from "@/components/term-write-context";
+import { PageHeader } from "@/components/ui";
+import { ClassChangesView, type ChangeRow, type GroupChoice } from "@/components/class-changes/class-changes-view";
+import { can, requireActor } from "@/lib/auth";
+import { getPortalData } from "@/lib/data";
+import { loadClassChangeState } from "@/lib/class-change-store";
+import { audienceLabel, changeSummary, parseClassDate, scheduleOn, upcomingChanges, type ClassChange } from "@/lib/class-changes";
+import { assertTermContext } from "@/lib/term-context";
+
+export const dynamic = "force-dynamic";
+
+/** RUT-05A: the schedule for one date with its class changes, upcoming changes, Needs review and history. */
+export default async function ClassChangesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const query = await searchParams;
+  const data = await getPortalData();
+  const actor = await requireActor();
+  const state = await loadClassChangeState(data);
+  const { ctx, today } = state;
+  const asked = typeof query.date === "string" ? parseClassDate(query.date) : null;
+  // Outside the term, open on the nearest term date rather than an empty day.
+  const date = asked ?? (today < data.term.startDate ? data.term.startDate : today > data.term.endDate ? data.term.endDate : today);
+  const schedule = scheduleOn(ctx, date);
+  const { upcoming, needsReview } = upcomingChanges(ctx, today);
+  const canEdit = data.term.status === "active" && await can(actor, "manage_routine");
+  await assertTermContext(data.writeContext);
+
+  const row = (change: ClassChange): ChangeRow => ({ ...change, summary: changeSummary(ctx, change),
+    substitute: ctx.teachers.find(t => t.id === change.substituteTeacherId)?.shortCode ?? null });
+  const activeMakeupFor = new Set(ctx.changes.filter(c => c.status === "active" && c.kind === "makeup" && c.replacesChangeId != null).map(c => c.replacesChangeId!));
+  const groups: GroupChoice[] = ctx.groups.map(group => ({
+    id: group.id, label: `${group.courseCode} · ${audienceLabel(group.audiences, group.externalAudienceLabel)}`, title: group.courseTitle, teacherIds: group.teacherIds,
+    cancellations: ctx.changes.filter(c => c.status === "active" && c.kind === "cancel" && c.teachingGroupId === group.id && !activeMakeupFor.has(c.id))
+      .map(c => ({ id: c.id, classDate: c.classDate, startMinutes: c.startMinutes, endMinutes: c.endMinutes })),
+  }));
+
+  return <TermWriteProvider value={data.writeContext}>
+    <PageHeader context={`Routine · ${data.term.name}`} title="Class changes"
+      description="Cancel one class, add a make-up or give one class a substitute on a date. The weekly routine and published versions stay as they are." />
+    <ClassChangesView key={`${data.writeContext.generation}:${date}`} date={date} today={today} badDate={typeof query.date === "string" && !asked}
+      term={{ name: data.term.name, startDate: data.term.startDate, endDate: data.term.endDate }}
+      day={{ weekday: schedule.weekday, label: schedule.lookup?.label ?? null, status: schedule.lookup?.status ?? null,
+        entries: (schedule.lookup?.closures.length ? schedule.lookup.closures : schedule.lookup?.entries ?? []).map(e => ({ id: e.id, title: e.title, source: e.source ?? null })) }}
+      published={schedule.published} publishedVersion={ctx.publishedVersion}
+      entries={schedule.entries} dayReview={schedule.needsReview.map(row)}
+      upcoming={upcoming.map(row)} needsReview={needsReview.map(row)}
+      history={ctx.changes.filter(c => c.status === "withdrawn").sort((a, b) => (b.withdrawnAt ?? "").localeCompare(a.withdrawnAt ?? "")).map(row)}
+      groups={groups} teachers={ctx.teachers.map(t => ({ ...t }))} rooms={ctx.rooms.map(r => ({ id: r.id, code: r.code, isActive: r.isActive }))}
+      canEdit={canEdit} />
+  </TermWriteProvider>;
+}

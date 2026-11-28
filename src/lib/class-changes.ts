@@ -509,6 +509,23 @@ export function upcomingChanges(ctx: ScheduleContext, from: string, days = UPCOM
   return { from, to, upcoming, needsReview: ctx.changes.filter(c => review.has(c.id)).sort((a, b) => a.classDate.localeCompare(b.classDate) || a.id - b.id) };
 }
 
+export type TeacherChangeKind = "cancelled" | "makeup" | "covering" | "covered";
+export interface TeacherChange { date: string; kind: TeacherChangeKind; entry: ScheduleEntry }
+/** RUT-05A My routine: a teacher's cancelled classes, make-ups and covered or covering classes from `from` for `days` days. */
+export function teacherChanges(ctx: ScheduleContext, teacherId: number, from: string, days = UPCOMING_DAYS): TeacherChange[] {
+  const dates = new Set(ctx.changes.filter(c => c.status === "active").map(c => c.classDate));
+  const result: TeacherChange[] = [];
+  for (let i = 0; i < days; i++) {
+    const date = addDays(from, i);
+    if (!dates.has(date)) continue;
+    for (const { entry, role } of teacherDay(scheduleOn(ctx, date), teacherId)) {
+      const kind: TeacherChangeKind | null = entry.status === "cancelled" ? "cancelled" : role === "covered" ? "covered" : role === "covering" ? "covering" : entry.basis === "makeup" ? "makeup" : null;
+      if (kind) result.push({ date, kind, entry });
+    }
+  }
+  return result;
+}
+
 /** A short description of a change for lists and audit details. */
 export function changeSummary(ctx: Pick<ScheduleContext, "groups" | "teachers">, change: ClassChange): string {
   const group = ctx.groups.find(g => g.id === change.teachingGroupId);

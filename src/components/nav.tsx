@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CalendarCheck,
   Clock3,
+  CalendarX2,
   ShieldAlert,
   Users,
   Scale,
@@ -45,6 +46,7 @@ export const navGroups: { label: string | null; items: NavItem[] }[] = [
     items: [
       { href: "/routine", label: "Routine builder", icon: CalendarDays },
       { href: "/routine/periods", label: "Days & periods", icon: Clock3 },
+      { href: "/routine/changes", label: "Class changes", icon: CalendarX2 },
       { href: "/conflicts", label: "Validation", icon: ShieldAlert },
       { href: "/publications", label: "Publications", icon: ScrollText, required: ["approve_publication", "manage_routine"] },
     ],
