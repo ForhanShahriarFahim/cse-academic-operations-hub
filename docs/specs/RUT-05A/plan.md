@@ -55,7 +55,8 @@ Extend the UX review fixture with dated changes and a substitute teacher account
 
 ## Current checkpoint and exact handoff
 
-- **28 November — accepted by the owner.** "Accept and merge" covers delivery `68b61ba`; the branch is merged into local `main` next.
+- **28 November — accepted and merged locally at `ffc09a9`.** Acceptance `4e28b8a` covers delivery `68b61ba`. The merged tree is identical to the verified branch. **Next:** the owner starts RUT-05B (free-teacher and free-room search by date, printed notices and extra-load links; the rest of #39) or LEAVE-01 / #40 (next in the delivery sequence), or chooses another item, from local `main` with inspection and specification only. Nothing new is authorized. Migrating the institutional database to `0022`–`0026` remains a separate, backed-up, owner-approved operation.
+- **28 November — accepted by the owner.** "Accept and merge" covers delivery `68b61ba`.
 - **28 November — delivered for inspection.** T-03–T-06 are done on `codex/rut-05a`. The [verification record](verification.md) covers the checks, both new safety groups, the affected groups on both adapters and the compiled Edge review. No institutional database was opened. **Next:** owner inspection, then T-07 (record acceptance and merge into local `main`). #39 stays open for RUT-05B.
 - **28 November — approved.** The owner approved D-1–D-8 as recommended. T-03 starts on `codex/rut-05a`.
 - **28 November — specification presented.** T-01 is done on `codex/rut-05a`. The specification, D-1–D-8 and the sketches await the owner's decisions. No code, schema or database has changed.
