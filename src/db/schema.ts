@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   index,
   check,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -631,8 +632,13 @@ export const attendanceSessions = pgTable(
     scheduleBasis: text("schedule_basis").notNull().default("unrecorded"),
     unscheduledKind: text("unscheduled_kind"), // makeup | extra | moved | other
     unscheduledReason: text("unscheduled_reason"),
+    // RUT-05A (0026): the make-up (basis class_change) or covering substitute (basis routine) this session was held under.
+    classChangeId: integer("class_change_id").references((): AnyPgColumn => classChanges.id),
   },
-  (t) => [index("attendance_sessions_group_date_idx").on(t.teachingGroupId, t.classDate)],
+  (t) => [
+    index("attendance_sessions_group_date_idx").on(t.teachingGroupId, t.classDate),
+    index("attendance_sessions_class_change_idx").on(t.classChangeId),
+  ],
 );
 
 export const attendanceRecords = pgTable(
@@ -867,3 +873,48 @@ export const termCalendarEntries = pgTable("term_calendar_entries", {
   check("term_calendar_entries_source_ck", sql.raw("char_length(source) >= 1 AND char_length(source) <= 300 AND source = btrim(source)")),
   check("term_calendar_entries_url_ck", sql.raw("source_url IS NULL OR (char_length(source_url) <= 500 AND source_url ~ '^https?://[^[:space:]]+$')")),
 ]);
+
+/**
+ * RUT-05A dated class changes (migration 0026): cancel or substitute one routine
+ * occurrence (meeting id + date, with a copy of the class as recorded), or add a
+ * make-up. Rows are never edited or deleted; they are withdrawn (guard trigger).
+ * meeting_id is not a foreign key so a change never blocks routine editing.
+ */
+export const classChanges = pgTable("class_changes", {
+  id: serial("id").primaryKey(),
+  termId: integer("term_id").notNull().references(() => academicTerms.id),
+  kind: text("kind").notNull(), // cancel | makeup | substitute
+  status: text("status").notNull().default("active"), // active | withdrawn
+  classDate: date("class_date").notNull(),
+  teachingGroupId: integer("teaching_group_id").notNull().references(() => teachingGroups.id),
+  meetingId: integer("meeting_id"),
+  startMinutes: integer("start_minutes").notNull(),
+  endMinutes: integer("end_minutes").notNull(),
+  routineCopy: jsonb("routine_copy"),
+  substituteTeacherId: integer("substitute_teacher_id").references(() => teachers.id),
+  replacesChangeId: integer("replaces_change_id").references((): AnyPgColumn => classChanges.id),
+  reasonCategory: text("reason_category"),
+  note: text("note"),
+  recordedByUserId: integer("recorded_by_user_id").notNull().references(() => portalUsers.id),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+  withdrawnByUserId: integer("withdrawn_by_user_id").references(() => portalUsers.id),
+  withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+  withdrawReason: text("withdraw_reason"),
+}, (t) => [
+  index("class_changes_term_date_idx").on(t.termId, t.classDate),
+  uniqueIndex("class_changes_active_cancel_uq").on(t.meetingId, t.classDate).where(sql`${t.status} = 'active' AND ${t.kind} = 'cancel'`),
+  uniqueIndex("class_changes_active_substitute_uq").on(t.meetingId, t.classDate).where(sql`${t.status} = 'active' AND ${t.kind} = 'substitute'`),
+  uniqueIndex("class_changes_active_replacement_uq").on(t.replacesChangeId).where(sql`${t.status} = 'active' AND ${t.kind} = 'makeup'`),
+]);
+
+export const classChangeRooms = pgTable("class_change_rooms", {
+  id: serial("id").primaryKey(),
+  changeId: integer("change_id").notNull().references(() => classChanges.id),
+  roomId: integer("room_id").notNull().references(() => rooms.id),
+}, (t) => [uniqueIndex("class_change_rooms_uq").on(t.changeId, t.roomId), index("class_change_rooms_room_idx").on(t.roomId)]);
+
+export const classChangeTeachers = pgTable("class_change_teachers", {
+  id: serial("id").primaryKey(),
+  changeId: integer("change_id").notNull().references(() => classChanges.id),
+  teacherId: integer("teacher_id").notNull().references(() => teachers.id),
+}, (t) => [uniqueIndex("class_change_teachers_uq").on(t.changeId, t.teacherId), index("class_change_teachers_teacher_idx").on(t.teacherId)]);

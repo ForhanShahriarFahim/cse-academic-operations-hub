@@ -4,6 +4,8 @@ export type BrowseBatch = Choice & { department: string; stream: string; offered
 export type AttendanceGroup = {
   id: number; courseCode: string; courseTitle: string; audience: string;
   department: string; assigned: boolean; batches: string[];
+  /** RUT-05A D-6: listed only because the teacher covers a dated class of it. */
+  covering?: boolean;
 };
 
 const streams: Choice[] = [
@@ -64,9 +66,14 @@ export function attendanceMarksHref(term: number, group?: number, phase?: string
   return `/attendance/marks${attendanceQueryString({ term, group, phase, student })}`;
 }
 
-export function exactSlotSession<T extends { groupId: number; startMinutes: number | null; endMinutes: number | null; meetingId?: number | null; scheduleBasis?: string }>(
-  sessions: T[], slot: { id?: number; teachingGroupId: number; startMinutes: number; endMinutes: number },
+export function exactSlotSession<T extends { groupId: number; startMinutes: number | null; endMinutes: number | null; meetingId?: number | null; scheduleBasis?: string; classChangeId?: number | null }>(
+  sessions: T[], slot: { id?: number; teachingGroupId: number; startMinutes: number; endMinutes: number; changeId?: number },
 ) {
+  // RUT-05A: a make-up matches only the session created for it.
+  if (slot.changeId !== undefined) {
+    const linked = sessions.filter(session => session.groupId === slot.teachingGroupId && session.scheduleBasis === "class_change" && session.classChangeId === slot.changeId);
+    return linked.length === 1 ? linked[0] : undefined;
+  }
   // ATT-03B: a session recorded as this routine class matches even if the class was later moved.
   // Sessions from before ATT-03B keep the exact-time rule.
   const matches = sessions.filter(session => session.groupId === slot.teachingGroupId

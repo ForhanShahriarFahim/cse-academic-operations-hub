@@ -28,8 +28,7 @@ import { getActiveTerm, getPortalData } from "./data";
 import { isExtraLoadEligible } from "./extra-load";
 import { formatWorkloadUnits } from "./workload";
 import { fmtRange, parseTimeToMinutes } from "./time";
-import { basisLabel, calendarCheck, parseBasis, routineClassesOn, weekdayOf } from "./attendance-schedule";
-import { routineSourceFor } from "./attendance-directory";
+import { basisLabel, calendarCheck, parseBasis, weekdayOf } from "./attendance-schedule";
 import { readTermCalendar } from "./calendar-store";
 import type { ActionResult } from "./actions";
 import { buildAutoSchedulePlan } from "./schedule-automation";
@@ -38,7 +37,9 @@ import { lockRooms, roomAssignmentGuard, validateRoomAssignment } from "./room-t
 import { retainAssignedRooms } from "./room-lifecycle-transaction";
 import { assertGroupMaintenanceClear } from "./room-maintenance-transaction";
 import { actionActor, guardAction, type ActionDenied } from "./auth/action-guard";
-import { can } from "./auth";
+import { attendanceCoverage, can, requireActor } from "./auth";
+import { loadClassChangeState } from "./class-change-store";
+import { scheduleOn } from "./class-changes";
 import {
   COMMAND_MESSAGES, REASON_MAX, REASON_MIN, REASON_REQUIRED, STALE_SESSION_MESSAGE, decideSession, isSessionCommand, parseReason,
   sessionActionLabel, stateLabel, statusChanges, type SessionCommand, type SessionRoles, type StatusChange,
@@ -206,7 +207,9 @@ const ATTENDANCE_CREATE_LOCK = 61027;
 async function createAttendanceSessionActionInTerm(formData: FormData): Promise<ActionResult> {
   const teachingGroupId = Number(formData.get("teachingGroupId"));
   const denied = await guardAction("take_attendance", { kind: "teaching_group", teachingGroupId });
-  if (denied) return denied;
+  // RUT-05A D-6: a teacher covering a make-up or substitute may create that occurrence's session only.
+  const coverage = denied?.outcome?.kind === "permission" && denied.outcome.reason === "forbidden" ? await attendanceCoverage(await requireActor(), teachingGroupId) : [];
+  if (denied && !coverage.length) return denied;
   const classDate = String(formData.get("classDate") ?? "");
   const phase = String(formData.get("phase") ?? "midterm");
   const teacherId = numberField(formData, "teacherId");
@@ -215,9 +218,10 @@ async function createAttendanceSessionActionInTerm(formData: FormData): Promise<
     return invalid(message, { [weekdayOf(classDate) == null ? "classDate" : "phase"]: [message] });
   }
   // ATT-03B D-1: every new session is a routine class or an unscheduled class with a kind and reason.
-  const basis = parseBasis({ basis: formData.get("basis"), meetingId: formData.get("meetingId") || undefined,
+  const basis = parseBasis({ basis: formData.get("basis"), meetingId: formData.get("meetingId") || undefined, changeId: formData.get("changeId") || undefined,
     kind: formData.get("unscheduledKind") || undefined, reason: formData.get("unscheduledReason") || undefined });
   if (!basis.ok) return invalid(basis.message, { [basis.field]: [basis.message] });
+  if (coverage.length && basis.value.basis === "unscheduled") return deniedResult("You can take attendance only for the class you are covering.", "forbidden");
   let startMinutes = formData.get("startTime") ? parseTimeToMinutes(String(formData.get("startTime"))) : null;
   let endMinutes = formData.get("endTime") ? parseTimeToMinutes(String(formData.get("endTime"))) : null;
   if (basis.value.basis === "unscheduled" && ((startMinutes == null) !== (endMinutes == null) || (startMinutes != null && endMinutes != null && endMinutes <= startMinutes))) {
@@ -237,29 +241,49 @@ async function createAttendanceSessionActionInTerm(formData: FormData): Promise<
     return invalid(message, { classDate: [message] });
   }
   if (source.roster.length === 0) return { ok: false, message: "Add or import students before creating an attendance session." };
-  if (teacherId != null && !source.selectedGroup.teacherIds.includes(teacherId)) {
-    const message = "Choose a teacher assigned to this course group.";
-    return invalid(message, { teacherId: [message] });
-  }
-  let meetingId: number | null = null, routine: { dayOfWeek: number; startMinutes: number; endMinutes: number } | null = null;
+  let meetingId: number | null = null, classChangeId: number | null = null, occurrenceTeachers: number[] = [];
+  let routine: { dayOfWeek: number; startMinutes: number; endMinutes: number } | null = null;
+  // RUT-05A: the occurrence is read from the schedule for that date (routine, calendar, class changes).
+  const day = basis.value.basis === "unscheduled" ? null : scheduleOn((await loadClassChangeState(source.data)).ctx, classDate);
   if (basis.value.basis === "routine") {
     // The link is re-derived from the routine in force on that date; a stale, foreign or wrong-weekday class writes nothing.
     const wanted = basis.value.meetingId;
-    const slot = routineClassesOn(routineSourceFor(source.data), classDate, teachingGroupId).classes.find(item => item.id === wanted);
+    const slot = day!.entries.find(item => item.basis === "routine" && item.meetingId === wanted && item.teachingGroupId === teachingGroupId);
     const [stored] = slot ? await db.select({ id: meetings.id }).from(meetings)
       .where(and(eq(meetings.id, wanted), eq(meetings.teachingGroupId, teachingGroupId))).limit(1) : [];
     if (!slot || !stored) {
       const message = "That routine class does not apply to this group on this date. Reload and choose again; nothing was created.";
       return invalid(message, { meetingId: [message] });
     }
-    meetingId = slot.id; startMinutes = slot.startMinutes; endMinutes = slot.endMinutes;
-    routine = { dayOfWeek: slot.dayOfWeek, startMinutes: slot.startMinutes, endMinutes: slot.endMinutes };
+    if (slot.status === "cancelled") {
+      const message = `This class is cancelled on ${classDate}${slot.cancellation?.note ? ` (${slot.cancellation.note})` : ""}. Nothing was created.`;
+      return invalid(message, { meetingId: [message] });
+    }
+    meetingId = wanted; startMinutes = slot.startMinutes; endMinutes = slot.endMinutes; classChangeId = slot.substitute?.id ?? null;
+    occurrenceTeachers = slot.teachers.map(teacher => teacher.id);
+    routine = { dayOfWeek: day!.weekday!, startMinutes: slot.startMinutes, endMinutes: slot.endMinutes };
+  } else if (basis.value.basis === "class_change") {
+    const wanted = basis.value.changeId;
+    const slot = day!.entries.find(item => item.basis === "makeup" && item.makeup?.id === wanted && item.teachingGroupId === teachingGroupId);
+    if (!slot) {
+      const message = "That make-up is not scheduled for this group on this date. Reload and choose again; nothing was created.";
+      return invalid(message, { changeId: [message] });
+    }
+    classChangeId = wanted; startMinutes = slot.startMinutes; endMinutes = slot.endMinutes;
+    occurrenceTeachers = slot.teachers.map(teacher => teacher.id);
+    routine = { dayOfWeek: day!.weekday!, startMinutes: slot.startMinutes, endMinutes: slot.endMinutes };
+  }
+  if (coverage.length && (classChangeId == null || !coverage.includes(classChangeId))) return deniedResult("You can take attendance only for the class you are covering.", "forbidden");
+  if (teacherId != null && !source.selectedGroup.teacherIds.includes(teacherId) && !occurrenceTeachers.includes(teacherId)) {
+    const message = "Choose a teacher assigned to this course group.";
+    return invalid(message, { teacherId: [message] });
   }
   // D-8: closures and dates outside teaching dates need an explicit "Hold this class anyway".
   const calendar = await readTermCalendar(db, term.id);
   const check = calendarCheck(classDate, source.data.term, calendar?.teaching ?? null, calendar?.entries ?? []);
   const heldAnyway = String(formData.get("holdAnyway") ?? "") === "yes";
-  if (check.needsConfirmation && !heldAnyway) {
+  // A make-up on a closure was confirmed when it was recorded (RUT-05A D-5).
+  if (check.needsConfirmation && !heldAnyway && basis.value.basis !== "class_change") {
     const message = `${check.label} on ${classDate}. Confirm "Hold this class anyway" to create this session.`;
     return invalid(message, { holdAnyway: [message] });
   }
@@ -281,7 +305,7 @@ async function createAttendanceSessionActionInTerm(formData: FormData): Promise<
   const id = await auditedChange("attendance.session.create", "attendance_session", async (tx) => {
     const [session] = await tx.insert(attendanceSessions).values({
       termId: source.data.term.id, teachingGroupId, classDate, phase,
-      startMinutes, endMinutes, teacherId, meetingId,
+      startMinutes, endMinutes, teacherId, meetingId, classChangeId,
       scheduleBasis: basis.value.basis, unscheduledKind: unscheduled?.kind ?? null, unscheduledReason: unscheduled?.reason ?? null,
     }).returning();
     // ATT-03B D-4: everyone starts Present; the teacher marks exceptions.
@@ -446,19 +470,30 @@ async function changeAttendanceDetailsInTerm(sessionId: number, input: SessionDe
     const message = `The details of a ${stateLabel(session.status).toLowerCase()} session cannot be changed.`;
     return conflicted(message, [{ severity: "blocker", title: "This session's state does not allow that", detail: message }]);
   }
+  // RUT-05A: a session held for a make-up or substitute keeps its occurrence; void it to start again.
+  if (session.classChangeId != null || basis.value.basis === "class_change") {
+    const message = "This session belongs to a dated class change, so its schedule basis cannot be changed. Void it and start again if it is wrong.";
+    return conflicted(message, [{ severity: "blocker", title: "Linked to a class change", detail: message }]);
+  }
   const data = await getPortalData();
   let meetingId: number | null = null, routine: { dayOfWeek: number; startMinutes: number; endMinutes: number } | null = null;
   if (basis.value.basis === "routine") {
     const wanted = basis.value.meetingId;
-    const slot = routineClassesOn(routineSourceFor(data), session.classDate, session.teachingGroupId).classes.find(item => item.id === wanted);
+    const day = scheduleOn((await loadClassChangeState(data)).ctx, session.classDate);
+    const slot = day.entries.find(item => item.basis === "routine" && item.meetingId === wanted && item.teachingGroupId === session.teachingGroupId);
     const [stored] = slot ? await db.select({ id: meetings.id }).from(meetings)
       .where(and(eq(meetings.id, wanted), eq(meetings.teachingGroupId, session.teachingGroupId))).limit(1) : [];
     if (!slot || !stored) {
       const message = "That routine class does not apply to this group on this date. Reload and choose again; nothing was changed.";
       return invalid(message, { meetingId: [message] });
     }
-    meetingId = slot.id; startMinutes = slot.startMinutes; endMinutes = slot.endMinutes;
-    routine = { dayOfWeek: slot.dayOfWeek, startMinutes: slot.startMinutes, endMinutes: slot.endMinutes };
+    if (slot.status === "cancelled" || slot.substitute) {
+      const message = slot.substitute ? "That class has a substitute on this date. Start a new roll-call from Today for it; nothing was changed."
+        : `That class is cancelled on ${session.classDate}. Nothing was changed.`;
+      return invalid(message, { meetingId: [message] });
+    }
+    meetingId = wanted; startMinutes = slot.startMinutes; endMinutes = slot.endMinutes;
+    routine = { dayOfWeek: day.weekday!, startMinutes: slot.startMinutes, endMinutes: slot.endMinutes };
   }
   const unscheduled = basis.value.basis === "unscheduled" ? basis.value : null;
   const next = { scheduleBasis: basis.value.basis, meetingId, unscheduledKind: unscheduled?.kind ?? null, unscheduledReason: unscheduled?.reason ?? null, startMinutes, endMinutes };

@@ -5,6 +5,7 @@ import { validInterval, validWeekday } from "./room-lifecycle";
 import { knownAudienceSize,knownAudienceSubtotal } from "./serialize";
 import { STREAMS, streamPlan } from "./time-grid";
 import { academicWeekday, civilDay, dateBounds, maintenanceOnDate } from "./room-maintenance";
+import type { DaySchedule } from "./class-changes";
 export type Interval = { start: number; end: number };
 export const roomPlanningStamp = (now = new Date()) => `${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).format(now)} (Asia/Dhaka)`;
 export function unionIntervals(intervals: Interval[]): Interval[] {
@@ -51,8 +52,10 @@ export function commonRoomWindows(data: Pick<Basis, "term" | "timeGrid" | "windo
   }
   return { windows: unionIntervals(usable), warnings };
 }
-export function projectRoomOccupancy(data: Basis, room: Pick<RoomRow, "id" | "isActive" | "roomType" | "capabilities" | "capacity">, date?: string) {
+/** `schedule` (RUT-05A) is the schedule for `date`: a cancelled class frees the room and a make-up occupies it. */
+export function projectRoomOccupancy(data: Basis, room: Pick<RoomRow, "id" | "isActive" | "roomType" | "capabilities" | "capacity">, date?: string, schedule?: DaySchedule) {
   if (date && parseOccupancyBasis({ basis: "date", date }, data.term).error) throw new Error("Occupancy date must be within the active term.");
+  if (schedule && schedule.date !== date) throw new Error("The schedule must be for the occupancy date.");
   const selectedDay = date ? academicWeekday(civilDay(date)!) : null;
   const bookings: Array<RoomBooking & { day: number }> = [], uncertainty: RoomUncertainty[] = [], information: string[] = [];
   const seen = new Set<number>();
@@ -65,6 +68,8 @@ export function projectRoomOccupancy(data: Basis, room: Pick<RoomRow, "id" | "is
       const bounds = context ? dateBounds({ termStart: data.term.startDate, termEnd: data.term.endDate, ...context }) : null;
       if (!bounds) { uncertainty.push({ key: `m${meeting.id}`, day: validWeekday(meeting.dayOfWeek) ? meeting.dayOfWeek : null, label: `Class #${meeting.id}: date bounds unverified` }); continue; }
       if (meeting.dayOfWeek !== selectedDay || civilDay(date)! < bounds.start || civilDay(date)! > bounds.end) continue;
+      const cancelled = schedule?.entries.find((entry) => entry.meetingId === meeting.id && entry.status === "cancelled");
+      if (cancelled) { information.push(`${meeting.courseCode} · Class #${meeting.id}: cancelled on this date by a class change; the room is free.`); continue; }
     }
     const label = `${meeting.courseCode} · ${[...new Map(meeting.audiences.map((a) => [a.batchId, `${a.stream}-${a.batchLabel}`])).values(), meeting.externalAudienceLabel].filter(Boolean).join(" + ") || "Audience unknown"}`;
     if (!validWeekday(meeting.dayOfWeek) || !validInterval(meeting.startMinutes, meeting.endMinutes)) { uncertainty.push({ key: `m${meeting.id}`, day: validWeekday(meeting.dayOfWeek) ? meeting.dayOfWeek : null, label: `${label}: invalid weekday/time` }); continue; }
@@ -74,6 +79,13 @@ export function projectRoomOccupancy(data: Basis, room: Pick<RoomRow, "id" | "is
     if (audienceSize == null || unverified || room.capacity == null) alerts.push(`Fit unverified: ${audienceSize == null ? "audience unknown" : unverified?"count estimate not confirmed":"seats unknown"}`);
     const dates = data.maintenance?.meetingDates[meeting.id] ?? data.meetings.find((m) => m.id === meeting.id) as typeof meeting & { effectiveFrom?: string | null; effectiveTo?: string | null };
     bookings.push({ key: `m${meeting.id}`, day: meeting.dayOfWeek, start: meeting.startMinutes, end: meeting.endMinutes, label, detail: `Class #${meeting.id} · full stored interval for every room role`, effective: dates.effectiveFrom || dates.effectiveTo ? `${dates.effectiveFrom ?? "Term start"} – ${dates.effectiveTo ?? "Term end"}` : null, alerts });
+  }
+  for (const entry of date && selectedDay != null ? schedule?.entries ?? [] : []) {
+    if (entry.basis !== "makeup" || !entry.makeup || !entry.rooms.some((r) => r.id === room.id)) continue;
+    const alerts = roomFit(room, { courseType: entry.courseType, requiredRoomCapability: entry.requiredRoomCapability, audienceSize: entry.audienceSize, audienceKnownSubtotal: entry.audienceKnownSubtotal });
+    if (entry.audienceSize == null || room.capacity == null) alerts.push(`Fit unverified: ${entry.audienceSize == null ? "audience unknown" : "seats unknown"}`);
+    bookings.push({ key: `c${entry.makeup.id}`, day: selectedDay!, start: entry.startMinutes, end: entry.endMinutes, label: `${entry.courseCode} · ${entry.audience}`,
+      detail: `Make-up · class change #${entry.makeup.id}`, effective: date ?? null, alerts });
   }
   for (const external of data.externals.filter((e) => e.roomId === room.id)) {
     const label = `OD #${external.id} · ${external.counterpartDepartment} · ${external.courseLabel ?? external.kind}`;
@@ -122,5 +134,5 @@ export function roomGapResults(projection: ReturnType<typeof projectRoomOccupanc
   if ((values.seats && room.capacity! < Number(values.seats)) || (values.capability && !room.capabilities.includes(values.capability))) return { reason: "This room does not match the requested seats/capability.", gaps: [] };
   const days = projection.days.filter((d) => values.day === "all" || d.day === Number(values.day));
   const gaps = days.flatMap((d) => d.gaps.filter((gap) => gap.end - gap.start >= Number(values.duration)).map((gap) => ({ ...gap, day: d.day, uncertain: d.uncertain })));
-  return { reason: gaps.length ? projection.date ? "Potential gaps against recorded data for the selected date, after maintenance. Holidays and single-date class changes are not modeled." : "Potential gaps against recorded weekly data; check a date to resolve dated maintenance." : days.every((d) => !d.usable) ? days.some((d) => d.commonUsable > 0) ? "Closed by maintenance for the configured day." : "No common usable windows are configured for these days." : "No potential gap meets the minimum duration; windows are booked, closed or too short.", gaps };
+  return { reason: gaps.length ? projection.date ? "Potential gaps against recorded data for the selected date, after maintenance and dated class changes. Holidays are not modeled." : "Potential gaps against recorded weekly data; check a date to resolve dated maintenance." : days.every((d) => !d.usable) ? days.some((d) => d.commonUsable > 0) ? "Closed by maintenance for the configured day." : "No common usable windows are configured for these days." : "No potential gap meets the minimum duration; windows are booked, closed or too short.", gaps };
 }

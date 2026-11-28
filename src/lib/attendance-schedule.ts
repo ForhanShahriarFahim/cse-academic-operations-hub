@@ -7,7 +7,7 @@ import { lookupDate, type CalendarEntry, type CalendarTerm, type Lookup, type Te
 import { parseReason, REASON_MAX, REASON_MIN } from "./attendance-lifecycle";
 import { fmtRange } from "./time";
 
-export const SCHEDULE_BASES = ["routine", "unscheduled", "unrecorded"] as const;
+export const SCHEDULE_BASES = ["routine", "unscheduled", "unrecorded", "class_change"] as const;
 export type ScheduleBasis = typeof SCHEDULE_BASES[number];
 export const UNSCHEDULED_KINDS = ["makeup", "extra", "moved", "other"] as const;
 export type UnscheduledKind = typeof UNSCHEDULED_KINDS[number];
@@ -79,10 +79,17 @@ export function suggestPhase(date: string, entries: readonly Pick<CalendarEntry,
   return null;
 }
 
-export type BasisInput = { basis: "routine"; meetingId: number } | { basis: "unscheduled"; kind: UnscheduledKind; reason: string };
-export type BasisParse = { ok: true; value: BasisInput } | { ok: false; field: "basis" | "meetingId" | "unscheduledKind" | "unscheduledReason"; message: string };
+export type BasisInput = { basis: "routine"; meetingId: number } | { basis: "unscheduled"; kind: UnscheduledKind; reason: string } | { basis: "class_change"; changeId: number };
+export type BasisParse = { ok: true; value: BasisInput } | { ok: false; field: "basis" | "meetingId" | "changeId" | "unscheduledKind" | "unscheduledReason"; message: string };
 /** D-1: every new session is a routine class or unscheduled with a kind and reason. */
-export function parseBasis(raw: { basis?: unknown; meetingId?: unknown; kind?: unknown; reason?: unknown }): BasisParse {
+export function parseBasis(raw: { basis?: unknown; meetingId?: unknown; changeId?: unknown; kind?: unknown; reason?: unknown }): BasisParse {
+  // RUT-05A: a make-up recorded on Class changes.
+  if (raw.basis === "class_change") {
+    const id = typeof raw.changeId === "string" && /^\d+$/.test(raw.changeId) ? Number(raw.changeId) : raw.changeId;
+    if (!Number.isSafeInteger(id) || (id as number) <= 0) return { ok: false, field: "changeId", message: "Choose the make-up class." };
+    if (raw.kind || raw.reason || raw.meetingId) return { ok: false, field: "basis", message: "A make-up takes no routine class, kind or reason." };
+    return { ok: true, value: { basis: "class_change", changeId: id as number } };
+  }
   if (raw.basis === "routine") {
     const id = typeof raw.meetingId === "string" && /^\d+$/.test(raw.meetingId) ? Number(raw.meetingId) : raw.meetingId;
     if (!Number.isSafeInteger(id) || (id as number) <= 0) return { ok: false, field: "meetingId", message: "Choose a routine class, or choose Unscheduled class." };
@@ -95,7 +102,7 @@ export function parseBasis(raw: { basis?: unknown; meetingId?: unknown; kind?: u
     if (!reason) return { ok: false, field: "unscheduledReason", message: `Enter a reason of ${REASON_MIN}–${REASON_MAX} characters.` };
     return { ok: true, value: { basis: "unscheduled", kind: raw.kind, reason } };
   }
-  return { ok: false, field: "basis", message: "Choose a routine class or Unscheduled class." };
+  return { ok: false, field: "basis", message: "Choose a routine class, a make-up or Unscheduled class." };
 }
 
 export interface BasisView { scheduleBasis: string; unscheduledKind: string | null; unscheduledReason: string | null; routine: Pick<RoutineSlot, "dayOfWeek" | "startMinutes" | "endMinutes"> | null }
@@ -106,6 +113,7 @@ export function basisLabel(view: BasisView): string {
     const kind = isUnscheduledKind(view.unscheduledKind) ? KIND_SHORT[view.unscheduledKind] : "Other";
     return `Unscheduled · ${kind}${view.unscheduledReason ? ` — ${view.unscheduledReason}` : ""}`;
   }
+  if (view.scheduleBasis === "class_change") return view.routine ? `Make-up · ${WEEKDAY_SHORT[view.routine.dayOfWeek] ?? "?"} ${fmtRange(view.routine.startMinutes, view.routine.endMinutes)}` : "Make-up";
   return "Schedule not recorded";
 }
 

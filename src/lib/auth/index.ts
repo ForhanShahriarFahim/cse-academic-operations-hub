@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  attendanceSessions, auditEvents, courses, departments, extraLoadClasses, meetingTeachers,
+  attendanceSessions, auditEvents, classChangeTeachers, classChanges, courses, departments, extraLoadClasses, meetingTeachers,
   meetings, portalUsers, teachers, teachingGroups, workloadAllocations,
 } from "@/db/schema";
 import { selectActiveAssignments } from "./assignments";
@@ -135,6 +135,27 @@ async function assignedTeacher(teacherId: number, teachingGroupId: number): Prom
   return Boolean(meeting);
 }
 
+/**
+ * RUT-05A D-6: active class changes that put a teacher in front of a group:
+ * substitutes for one routine occurrence and make-ups they teach. Coverage
+ * opens only those occurrences' sessions, never the group's other attendance.
+ */
+async function coveringChangeIds(teacherId: number, teachingGroupId: number): Promise<number[]> {
+  const substitutes = await db.select({ id: classChanges.id }).from(classChanges).where(and(eq(classChanges.teachingGroupId, teachingGroupId),
+    eq(classChanges.status, "active"), eq(classChanges.kind, "substitute"), eq(classChanges.substituteTeacherId, teacherId)));
+  const makeups = await db.select({ id: classChanges.id }).from(classChanges).innerJoin(classChangeTeachers, eq(classChangeTeachers.changeId, classChanges.id))
+    .where(and(eq(classChanges.teachingGroupId, teachingGroupId), eq(classChanges.status, "active"), eq(classChanges.kind, "makeup"), eq(classChangeTeachers.teacherId, teacherId)));
+  return [...new Set([...substitutes, ...makeups].map((row) => row.id))].sort((a, b) => a - b);
+}
+
+/** The class changes through which this actor may take attendance for a group they are not otherwise allowed to (empty when not covering). */
+export async function attendanceCoverage(actor: Actor, teachingGroupId: number): Promise<number[]> {
+  if (actor.teacherId == null || !Number.isSafeInteger(teachingGroupId) || teachingGroupId <= 0) return [];
+  const context = await resourceContext({ kind: "teaching_group", teachingGroupId });
+  if (!context || !hasCapability(actor, "take_attendance", context.departmentId)) return [];
+  return coveringChangeIds(actor.teacherId, teachingGroupId);
+}
+
 export async function can(actor: Actor, capability: Capability, resource?: Resource): Promise<boolean> {
   if (capability === "manage_students") return hasCapability(actor, capability, null);
   const context = await resourceContext(resource);
@@ -144,8 +165,11 @@ export async function can(actor: Actor, capability: Capability, resource?: Resou
     && hasCapability({ ...actor, assignments: [assignment] }, capability, context.departmentId));
   if (privileged) return true;
   if (capability === "take_attendance") {
-    return actor.teacherId != null && context.teachingGroupId != null
-      && await assignedTeacher(actor.teacherId, context.teachingGroupId);
+    if (actor.teacherId == null || context.teachingGroupId == null) return false;
+    if (await assignedTeacher(actor.teacherId, context.teachingGroupId)) return true;
+    if (resource?.kind !== "attendance_session") return false;
+    const [session] = await db.select({ classChangeId: attendanceSessions.classChangeId }).from(attendanceSessions).where(eq(attendanceSessions.id, resource.sessionId)).limit(1);
+    return session?.classChangeId != null && (await coveringChangeIds(actor.teacherId, context.teachingGroupId)).includes(session.classChangeId);
   }
   if (capability === "submit_extra_load") {
     return actor.teacherId != null && context.teacherId === actor.teacherId

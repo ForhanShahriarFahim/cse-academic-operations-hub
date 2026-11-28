@@ -66,6 +66,8 @@ assert.equal(scheduleState(facts({ scheduledMeetings: 1, scheduledMinutes: 75, r
 assert.equal(groupUsed({ meetings: 0, enrollments: 0, sessions: 0, claims: 0 }), false);
 for (const key of ["meetings", "enrollments", "sessions", "claims"] as const) assert.equal(groupUsed({ meetings: 0, enrollments: 0, sessions: 0, claims: 0, [key]: 1 }), true);
 assert.equal(usageText({ meetings: 2, enrollments: 0, sessions: 1, claims: 0 }), "2 scheduled classes, 1 attendance session");
+assert.equal(groupUsed({ meetings: 0, enrollments: 0, sessions: 0, claims: 0, changes: 1 }), true, "RUT-05A: a dated class change uses the group");
+assert.equal(usageText({ meetings: 0, enrollments: 0, sessions: 0, claims: 0, changes: 2 }), "2 dated class changes");
 
 // Filters never pass unknown values on.
 assert.deepEqual(classGroupFilters({ q: "cse", stream: "HSC", state: "vacancy", cohort: "4", teacher: "9" }), { q: "cse", stream: "HSC", state: "vacancy", cohort: 4, teacher: 9 });

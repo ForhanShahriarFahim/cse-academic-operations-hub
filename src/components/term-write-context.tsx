@@ -10,6 +10,7 @@ import * as a2 from "@/lib/time-grid-actions";
 import * as a3 from "@/lib/policy-actions";
 import * as a4 from "@/lib/commitment-actions";
 import * as a5 from "@/lib/publication-review-actions";
+import * as a6 from "@/lib/class-change-actions";
 import { setTeacherStatusAction as teacherStatus } from "@/lib/teacher-actions";
 
 const TermScope = createContext<{ value: TermWriteContext; report: (r: ActionResult) => ActionResult } | null>(null);
@@ -63,6 +64,8 @@ export function useTermActions(){
   setDayPlanAction: (input: Parameters<typeof a2.setDayPlanAction>[0]) => a2.setDayPlanAction(input, context).then(report),
   removeExceptionAction: (planId: Parameters<typeof a2.removeExceptionAction>[0], expectedUpdatedAt: Parameters<typeof a2.removeExceptionAction>[1]) => a2.removeExceptionAction(planId, expectedUpdatedAt, context).then(report),
   copyGridFromTermAction: (sourceTermId: Parameters<typeof a2.copyGridFromTermAction>[0], expectedPatternCount: Parameters<typeof a2.copyGridFromTermAction>[1]) => a2.copyGridFromTermAction(sourceTermId, expectedPatternCount, context).then(report),
+  recordClassChangeAction: (raw: Record<string, unknown>) => a6.recordClassChangeAction(raw, context).then(report),
+  withdrawClassChangeAction: (changeId: number, reason: string) => a6.withdrawClassChangeAction(changeId, reason, context).then(report),
   setTeacherStatusAction: (previous:ActionResult|null,form:FormData)=>teacherStatus(previous,context?appendTermContext(form,context):form).then(report),
  };
 }

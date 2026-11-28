@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { and, count, eq, inArray } from "drizzle-orm";
 import type { db } from "@/db";
-import { academicTerms, attendanceSessions, auditEvents, batches, batchTermPlacements, courseEnrollments, courseOfferings, courses, departments, externalCommitments, extraLoadClasses, meetingTeachers, meetings, teachers, teachingGroupOfferings, teachingGroups, teachingRequirements, workloadAllocations } from "@/db/schema";
+import { academicTerms, attendanceSessions, auditEvents, classChanges, batches, batchTermPlacements, courseEnrollments, courseOfferings, courses, departments, externalCommitments, extraLoadClasses, meetingTeachers, meetings, teachers, teachingGroupOfferings, teachingGroups, teachingRequirements, workloadAllocations } from "@/db/schema";
 import { hasCapability, type Actor } from "./auth/policy";
 import { conflicted, denied, invalid, stale, succeeded, type ActionResult } from "./action-result";
 import { WORKLOAD_ADVISORY_UNITS } from "./constants";
@@ -71,6 +71,7 @@ export async function termClassGroups(reader: ClassGroupReader, termId: number):
   const enrollments = tally(groupIds.length ? await reader.select({ groupId: courseEnrollments.teachingGroupId, total: count() }).from(courseEnrollments).where(inArray(courseEnrollments.teachingGroupId, groupIds)).groupBy(courseEnrollments.teachingGroupId) : []);
   const sessions = tally(groupIds.length ? await reader.select({ groupId: attendanceSessions.teachingGroupId, total: count() }).from(attendanceSessions).where(inArray(attendanceSessions.teachingGroupId, groupIds)).groupBy(attendanceSessions.teachingGroupId) : []);
   const claimRows = groupIds.length ? await reader.select({ groupId: extraLoadClasses.teachingGroupId, total: count() }).from(extraLoadClasses).where(inArray(extraLoadClasses.teachingGroupId, groupIds)).groupBy(extraLoadClasses.teachingGroupId) : [];
+  const changeCounts = tally(groupIds.length ? await reader.select({ groupId: classChanges.teachingGroupId, total: count() }).from(classChanges).where(inArray(classChanges.teachingGroupId, groupIds)).groupBy(classChanges.teachingGroupId) : []);
   const claims = tally(claimRows.flatMap(row => row.groupId == null ? [] : [{ groupId: row.groupId, total: row.total }]));
 
   const groupsOfOffering = new Map<number, number[]>();
@@ -99,7 +100,7 @@ export async function termClassGroups(reader: ClassGroupReader, termId: number):
     const method = !teacherViews.length ? null : teacherViews.length === 1 ? "sole" : methods.length === 1 ? methods[0] : null;
     const requirement = requirements[0] ? { meetings: requirements[0].requiredMeetingsPerWeek, minutes: requirements[0].expectedWeeklyMinutes, provisional: requirements[0].status === "provisional" } : null;
     const scheduled = meetingRows.filter(row => row.groupId === group.id), lockedTeacherIds = [...new Set(meetingTeacherRows.filter(row => meetingGroup.get(row.meetingId) === group.id).map(row => row.teacherId))].sort((a, b) => a - b);
-    const usage: GroupUsage = { meetings: scheduled.length, enrollments: enrollments.get(group.id) ?? 0, sessions: sessions.get(group.id) ?? 0, claims: claims.get(group.id) ?? 0 };
+    const usage: GroupUsage = { meetings: scheduled.length, enrollments: enrollments.get(group.id) ?? 0, sessions: sessions.get(group.id) ?? 0, claims: claims.get(group.id) ?? 0, changes: changeCounts.get(group.id) ?? 0 };
     const scheduledMinutes = scheduled.reduce((total, row) => total + row.end - row.start, 0);
     const facts = { deliveryMode: group.deliveryMode, teacherCount: teacherViews.length, hasMeetingTeacher: lockedTeacherIds.length > 0, requirement, scheduledMeetings: scheduled.length, scheduledMinutes, problems: problems.length };
     return {
@@ -250,7 +251,7 @@ export async function changeClassGroupInTransaction(tx: ClassGroupTx, actor: Act
   const course = current ? current.course : addedRows[0]?.course;
   if (!course) return invalid("Choose a course.", { courseId: ["Choose a course."] });
   if (!current && !course.isActive) return invalid(`${course.code} is inactive. Reactivate it in the catalog before creating a class group.`, { courseId: ["This course is inactive."] });
-  if (current && delivery !== current.deliveryMode && current.usage.meetings) return conflicted("The delivery of this class group is fixed.", [{ severity: "blocker", title: "Already scheduled", detail: `It has ${usageText({ ...current.usage, enrollments: 0, sessions: 0, claims: 0 })}. Remove them from the routine before changing how it is delivered.` }]);
+  if (current && delivery !== current.deliveryMode && current.usage.meetings) return conflicted("The delivery of this class group is fixed.", [{ severity: "blocker", title: "Already scheduled", detail: `It has ${usageText({ ...current.usage, enrollments: 0, sessions: 0, claims: 0, changes: 0 })}. Remove them from the routine before changing how it is delivered.` }]);
 
   // Teachers: lock the rows, then decide. Newly added teachers must be active.
   const ids = parsedTeachers.rows.map(row => row.teacherId).sort((a, b) => a - b);
