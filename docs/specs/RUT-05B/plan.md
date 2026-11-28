@@ -65,6 +65,7 @@ Extend the UX review fixture with a busy day: a substitute candidate list, a no-
 
 ## Current checkpoint and exact handoff
 
+- **28 November — merged.** Local `main` has RUT-05B at `bd7c815`. Nothing was pushed.
 - **28 November — accepted by the owner.** "Accept and merge" covers delivery `b792e89`. The branch is merged into local `main` next.
 - **28 November — delivered for review.** T-03–T-07 are done and verified on `codex/rut-05b` ([verification](verification.md)). **Next:** the owner inspects and accepts it (T-08), then the branch merges into local `main`. #39 can close at the next agreed GitHub synchronization. To look at it on synthetic data, run `npm run build`, then `npx tsx scripts/review-attendance.ts --rut-05b` and open the printed sign-in link (port 3211).
 - **28 November — approved.** The owner approved D-1–D-6 as recommended. T-03 starts on `codex/rut-05b`.
