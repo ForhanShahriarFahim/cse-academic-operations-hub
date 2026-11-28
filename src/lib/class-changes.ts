@@ -782,3 +782,33 @@ export const NOTICE_CSV_HEADERS = ["date", "weekday", "change", "course_code", "
 export function noticeCsvRows(notice: Notice): (string | number)[][] {
   return notice.rows.map(r => [r.date, shortDate(r.date).split(" ")[0], CHANGE_KIND_LABELS[r.kind], r.courseCode, r.courseTitle, r.batch, r.routine, r.now, r.reason, r.changeId]);
 }
+
+// Extra-load links (D-6) ------------------------------------------------------
+
+export type ClaimCheck = { ok: true; change: ClassChange; entry: ScheduleEntry; role: "makeup" | "covering" } | { ok: false; reason: string };
+
+/**
+ * RUT-05B D-6: may this teacher record this class change as extra load? Only an
+ * active make-up they taught, or a class they covered as substitute, on or before
+ * today, that is applied on its date (not Needs review) and not already recorded.
+ * The extra-load threshold is checked separately, as for any extra class.
+ */
+export function claimableChange(ctx: ScheduleContext, changeId: number, teacherId: number, today: string, alreadyRecorded: boolean): ClaimCheck {
+  const change = ctx.changes.find(c => c.id === changeId);
+  if (!change) return { ok: false, reason: "That class change is not part of this term." };
+  if (change.status !== "active") return { ok: false, reason: "This class change was withdrawn." };
+  if (change.kind === "cancel") return { ok: false, reason: "A cancelled class cannot be recorded as extra load." };
+  if (change.classDate > today) return { ok: false, reason: "Available after the class date." };
+  const entry = scheduleOn(ctx, change.classDate).entries.find(e => (change.kind === "makeup" ? e.makeup : e.substitute)?.id === change.id);
+  if (!entry) return { ok: false, reason: "This change needs review, so it cannot be recorded as extra load." };
+  const taught = change.kind === "makeup" ? entry.teachers.some(t => t.id === teacherId) : change.substituteTeacherId === teacherId;
+  if (!taught) return { ok: false, reason: change.kind === "makeup" ? "This teacher did not teach this make-up." : "This teacher did not cover this class." };
+  if (alreadyRecorded) return { ok: false, reason: "Recorded as extra load." };
+  return { ok: true, change, entry, role: change.kind === "makeup" ? "makeup" : "covering" };
+}
+
+/** RUT-05B My routine: this teacher's make-ups and covered classes from `from` back `days` days, newest first. */
+export function pastTeacherChanges(ctx: ScheduleContext, teacherId: number, today: string, days = UPCOMING_DAYS): TeacherChange[] {
+  const from = addDays(today, -(days - 1));
+  return teacherChanges(ctx, teacherId, from, days).filter(c => c.kind === "makeup" || c.kind === "covering").reverse();
+}

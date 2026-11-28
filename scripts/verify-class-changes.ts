@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   blockers, cancelRefusal, checkMakeup, checkSubstitute, copyOf, makeupRefusal, missingConfirmations, neededConfirmations, parseChange, parseClock,
   scheduleOn, substituteRefusal, teacherChanges, teacherDay, upcomingChanges, withdrawRefusal,
-  availabilityAt, defaultLength, makeupSlots, noticeCsvRows, noticeRows, parseLength, parseNoticeQuery, NOTICE_CSV_HEADERS, type NoticeQuery,
+  availabilityAt, claimableChange, defaultLength, pastTeacherChanges, makeupSlots, noticeCsvRows, noticeRows, parseLength, parseNoticeQuery, NOTICE_CSV_HEADERS, type NoticeQuery,
   type ClassChange, type GroupInfo, type PlacementEnv, type ScheduleContext,
 } from "../src/lib/class-changes";
 import type { MeetingView } from "../src/lib/serialize";
@@ -327,3 +327,38 @@ for (const [label, raw, field] of [
 }
 
 console.log("RUT-05B search rules: free teachers and rooms with reasons and order, parity with the save checks, make-up slots and change notices pass.");
+
+// RUT-05B D-6: which make-ups and covered classes can be recorded as extra load.
+{
+  const claimCtx = ctxWith([c1, sub, mk, gone]);
+  const after = "2027-01-13";
+  const okMk = claimableChange(claimCtx, mk.id, 2, after, false);
+  assert.ok(okMk.ok && okMk.role === "makeup" && okMk.entry.startMinutes === 840 && okMk.entry.teachingGroupId === 22, "make-up teacher can claim");
+  const okSub = claimableChange(claimCtx, sub.id, 2, after, false);
+  assert.ok(okSub.ok && okSub.role === "covering" && okSub.entry.teachingGroupId === 23, "substitute can claim the covered class");
+  assert.ok(claimableChange(claimCtx, mk.id, 2, TUE, false).ok, "claimable on the class date itself");
+  const reason = (id: number, teacherId: number, today = after, recorded = false, c = claimCtx) => { const r = claimableChange(c, id, teacherId, today, recorded); return r.ok ? null : r.reason; };
+  assert.equal(reason(mk.id, 2, "2027-01-11"), "Available after the class date.");
+  assert.equal(reason(c1.id, 2), "A cancelled class cannot be recorded as extra load.");
+  assert.equal(reason(gone.id, 1), "This class change was withdrawn.");
+  assert.equal(reason(9999, 2), "That class change is not part of this term.");
+  assert.equal(reason(mk.id, 1), "This teacher did not teach this make-up.");
+  assert.equal(reason(sub.id, 3), "This teacher did not cover this class.", "the co-teacher who stayed did not cover");
+  assert.equal(reason(sub.id, 1), "This teacher did not cover this class.", "the replaced teacher cannot claim");
+  assert.equal(reason(mk.id, 2, after, true), "Recorded as extra load.");
+  const movedLab = { ...m3, startMinutes: 720, endMinutes: 795 };
+  assert.match(reason(sub.id, 2, after, false, ctxWith([c1, sub, mk], [m1, m2, movedLab])) ?? "", /needs review/, "a substitute left behind by a routine change cannot be claimed");
+  // Past 14 days for My routine: newest first, only make-ups taught and classes covered.
+  const lateMk = change({ kind: "makeup", classDate: NEXT_TUE, teachingGroupId: 22, startMinutes: 840, endMinutes: 915, roomIds: [11], teacherIds: [2], replacesChangeId: null, note: "Extra revision" });
+  const pastCtx = ctxWith([c1, sub, mk, lateMk]);
+  const past = pastTeacherChanges(pastCtx, 2, "2027-01-20");
+  assert.equal(past[0].date, NEXT_TUE, "newest first");
+  assert.deepEqual(past.filter(c => c.date === TUE).map(c => c.kind).sort(), ["covering", "makeup"]);
+  assert.ok(past.every(c => c.kind === "makeup" || c.kind === "covering"), "no cancelled or covered-for entries");
+  assert.deepEqual(pastTeacherChanges(pastCtx, 1, "2027-01-20").map(c => c.kind), [], "the replaced teacher has nothing to claim");
+  assert.equal(pastTeacherChanges(pastCtx, 2, "2027-02-10").length, 0, "older than 14 days drops off");
+  assert.equal(pastTeacherChanges(pastCtx, 2, "2027-01-26").map(c => c.date).join(), NEXT_TUE, "window is today and the 13 days before");
+  assert.equal(pastTeacherChanges(pastCtx, 2, "2027-01-25").filter(c => c.date === TUE).length, 2, "13 days back is still inside");
+}
+
+console.log("RUT-05B extra-load links: make-up and covered classes claimable only after the date, by the teacher who taught them, once, and not when needing review; past 14 days list passes.");

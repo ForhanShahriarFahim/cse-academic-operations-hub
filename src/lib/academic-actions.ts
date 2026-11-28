@@ -21,7 +21,7 @@ import {
   students,
 } from "@/db/schema";
 import { ATTENDANCE_STATUSES, type RosterImportReceipt } from "./attendance";
-import { getAttendanceData, getExtraLoadData, getTermPolicyView } from "./academic-operations";
+import { getAttendanceData, getExtraLoadData, getTermPolicyView, groupOptions } from "./academic-operations";
 import { lockTermPolicy } from "./policy-store";
 import { versionOn } from "./policy-versions";
 import { getActiveTerm, getPortalData } from "./data";
@@ -38,8 +38,8 @@ import { retainAssignedRooms } from "./room-lifecycle-transaction";
 import { assertGroupMaintenanceClear } from "./room-maintenance-transaction";
 import { actionActor, guardAction, type ActionDenied } from "./auth/action-guard";
 import { attendanceCoverage, can, requireActor } from "./auth";
-import { loadClassChangeState } from "./class-change-store";
-import { scheduleOn } from "./class-changes";
+import { loadClassChangeState, lockClassChanges } from "./class-change-store";
+import { claimableChange, scheduleOn } from "./class-changes";
 import {
   COMMAND_MESSAGES, REASON_MAX, REASON_MIN, REASON_REQUIRED, STALE_SESSION_MESSAGE, decideSession, isSessionCommand, parseReason,
   sessionActionLabel, stateLabel, statusChanges, type SessionCommand, type SessionRoles, type StatusChange,
@@ -76,18 +76,35 @@ export async function createExtraLoadClassAction(formData: FormData, context?: T
 }
 async function createExtraLoadClassActionInTerm(formData: FormData): Promise<ActionResult> {
   const teacherId = Number(formData.get("teacherId"));
-  const teachingGroupId = Number(formData.get("teachingGroupId"));
+  let teachingGroupId = Number(formData.get("teachingGroupId"));
   const denied = await guardAction("submit_extra_load", { kind: "teacher", teacherId });
   if (denied) return denied;
-  const classDate = String(formData.get("classDate") ?? "");
-  const startMinutes = parseTimeToMinutes(String(formData.get("startTime") ?? ""));
-  const endMinutes = parseTimeToMinutes(String(formData.get("endTime") ?? ""));
+  let classDate = String(formData.get("classDate") ?? "");
+  let startMinutes = parseTimeToMinutes(String(formData.get("startTime") ?? ""));
+  let endMinutes = parseTimeToMinutes(String(formData.get("endTime") ?? ""));
   const notes = String(formData.get("notes") ?? "").trim() || null;
-  await lockTermPolicy((await getActiveTerm()).id, "share");
+  const linkRaw = formData.get("classChangeId");
+  const classChangeId = linkRaw == null || linkRaw === "" ? null : positiveId(linkRaw);
+  if (linkRaw != null && linkRaw !== "" && classChangeId == null) return invalid("That class change is invalid; nothing was saved.");
+  const term = await getActiveTerm();
+  await lockTermPolicy(term.id, "share");
+  // RUT-05B D-6: a claim from a make-up or covered class takes its class, date and time from the change, under the class-change lock.
+  if (classChangeId != null) {
+    await lockClassChanges(term.id);
+    const state = await loadClassChangeState(await getPortalData());
+    const [existing] = await db.select({ id: extraLoadClasses.id }).from(extraLoadClasses)
+      .where(and(eq(extraLoadClasses.classChangeId, classChangeId), eq(extraLoadClasses.teacherId, teacherId))).limit(1);
+    const claim = claimableChange(state.ctx, classChangeId, teacherId, state.today, !!existing);
+    if (!claim.ok) return conflicted(`${claim.reason} Nothing was saved.`, [{ severity: "blocker", title: "Not recorded", detail: claim.reason }]);
+    teachingGroupId = claim.entry.teachingGroupId; classDate = claim.change.classDate;
+    startMinutes = claim.entry.startMinutes; endMinutes = claim.entry.endMinutes;
+  }
   const source = await getExtraLoadData();
-  const group = source.groups.find((row) => row.id === teachingGroupId);
+  // A teacher sees only their assigned groups; a linked change may be a covered class of another group of this term.
+  const group = (classChangeId == null ? source.groups : groupOptions(source.data)).find((row) => row.id === teachingGroupId);
   const assignedWorkloadUnits = source.loads.get(teacherId) ?? 0;
-  if (!Number.isInteger(teacherId) || !group || !group.teacherIds.includes(teacherId)) {
+  // A linked change proves the teacher taught it, so a substitute or added make-up teacher need not be assigned to the group.
+  if (!Number.isInteger(teacherId) || !group || (classChangeId == null && !group.teacherIds.includes(teacherId))) {
     return { ok: false, message: "Choose a course assigned to that teacher." };
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(classDate) || classDate < source.data.term.startDate || classDate > source.data.term.endDate) {
@@ -105,7 +122,7 @@ async function createExtraLoadClassActionInTerm(formData: FormData): Promise<Act
     const [row] = await tx.insert(extraLoadClasses).values({
       termId: source.data.term.id, teacherId, teachingGroupId, classDate,
       startMinutes, endMinutes, courseCodeSnapshot: group.courseCode,
-      courseTitleSnapshot: group.courseTitle, batchLabelSnapshot: group.audience, notes,
+      courseTitleSnapshot: group.courseTitle, batchLabelSnapshot: group.audience, notes, classChangeId,
     }).returning();
     return { result: null, entityId: row.id, after: row };
   });

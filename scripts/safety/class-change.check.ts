@@ -13,7 +13,9 @@ import { createColdBackup, newBackupLocation, removeBackup, restoreColdBackup } 
 import { createEncryptedBackup, createKeyFile, restoreEncryptedBackup } from "./pg-backup";
 
 // The exact 0025 state: 0026's tables, column, trigger function and widened basis check removed.
-const DEMIGRATE = `alter table attendance_sessions drop constraint attendance_sessions_basis_ck; alter table attendance_sessions drop column class_change_id;
+// RUT-05B's 0027 link to class_changes is removed first, so the 0025 state stays exact as later migrations are added.
+const DEMIGRATE = `drop index if exists extra_load_classes_change_teacher_uq; alter table extra_load_classes drop column if exists class_change_id;
+  alter table attendance_sessions drop constraint attendance_sessions_basis_ck; alter table attendance_sessions drop column class_change_id;
   drop table class_change_teachers; drop table class_change_rooms; drop table class_changes; drop function class_changes_guard();
   alter table attendance_sessions add constraint attendance_sessions_basis_ck check ((schedule_basis = 'routine' and meeting_id is not null and unscheduled_kind is null and unscheduled_reason is null)
     or (schedule_basis = 'unscheduled' and meeting_id is null and unscheduled_kind in ('makeup', 'extra', 'moved', 'other') and unscheduled_reason is not null)
@@ -42,9 +44,11 @@ async function exercise(factory: DatabaseFactory) {
       await h.exec(DEMIGRATE);
       const before = await fingerprintDatabase(h.client), originalRows = (await h.client.query(ORIGINAL)).rows;
       await database.migrate(h); const after = await fingerprintDatabase(h.client);
-      for (const [name, value] of Object.entries(before.tables)) if (!["drizzle.__drizzle_migrations", "public.attendance_sessions"].includes(name)) assert.deepEqual(after.tables[name], value, name);
+      for (const [name, value] of Object.entries(before.tables)) if (!["drizzle.__drizzle_migrations", "public.attendance_sessions", "public.extra_load_classes"].includes(name)) assert.deepEqual(after.tables[name], value, name);
       assert.deepEqual((await h.client.query(ORIGINAL)).rows, originalRows, "existing session values are unchanged");
       assert.ok(originalRows.length > 0, "the fixture has attendance sessions");
+      // 0027 (re-applied here) only adds an empty link column to extra-load records; RUT-05B checks it in full.
+      assert.deepEqual((await h.client.query("select count(*)::int as n from extra_load_classes where class_change_id is not null")).rows[0], { n: 0 });
       assert.deepEqual((await h.client.query("select count(*)::int as n from attendance_sessions where class_change_id is not null")).rows[0], { n: 0 });
       assert.deepEqual((await h.client.query("select count(*)::int as n from class_changes")).rows[0], { n: 0 }, "the migration writes no change rows");
       await database.migrate(h); assert.deepEqual(await fingerprintDatabase(h.client), after, "repeat migration is identical");

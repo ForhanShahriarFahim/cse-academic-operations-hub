@@ -5,7 +5,10 @@ import { getOptionalActor } from "@/lib/auth";
 import { getPortalData } from "@/lib/data";
 import { chooseRoutineSource, draftChangesFor, teacherRoutineFor, todayIndex } from "@/lib/teacher-routine-data";
 import { loadClassChangeState } from "@/lib/class-change-store";
-import { REASON_LABELS, UPCOMING_DAYS, teacherChanges, type TeacherChange } from "@/lib/class-changes";
+import { REASON_LABELS, UPCOMING_DAYS, claimableChange, pastTeacherChanges, teacherChanges, type TeacherChange } from "@/lib/class-changes";
+import { db } from "@/db";
+import { extraLoadClasses } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { fmtRange } from "@/lib/time";
 
 const KIND: Record<TeacherChange["kind"], { label: string; tone: string }> = {
@@ -28,6 +31,23 @@ function UpcomingChanges({ changes, from }: { changes: TeacherChange[]; from: st
         : kind === "covered" ? `Covered by ${who(entry.teachers.filter(t => !entry.routineTeachers.some(x => x.id === t.id)))}`
         : `${entry.rooms.map(r => r.code).join(" / ")}${entry.replaces ? ` · replaces ${shortDay(entry.replaces.classDate)}` : ""}`}</span>
     </li>)}</ul> : <p className="mt-2 text-[13px]">No dated changes to your classes.</p>}
+  </section>;
+}
+
+interface PastChange { change: TeacherChange; changeId: number | null; claimable: boolean; reason: string | null }
+
+/** RUT-05B D-6: make-ups taught and classes covered in the last 14 days, each with a link to record it as extra load or the reason it cannot be. */
+function PastChanges({ rows }: { rows: PastChange[] }) {
+  return <section aria-labelledby="my-past-changes" className="no-print ruled mt-4 min-w-0 rounded-lg bg-white p-4">
+    <h2 id="my-past-changes" className="font-display text-lg font-semibold">Make-ups and covered classes, past {UPCOMING_DAYS} days</h2>
+    <p className="text-[12.5px] text-muted">Classes you taught outside your routine. If you are above the extra-load threshold, you can record them as extra load.</p>
+    {rows.length ? <ul className="mt-2 text-[13px]">{rows.map(({ change: { date, kind, entry }, changeId, claimable, reason }) => <li key={`${date}-${entry.key}`} className="flex flex-wrap items-center justify-between gap-2 border-t border-dotted border-[var(--color-line)] py-2 first:border-t-0 [overflow-wrap:anywhere]">
+      <span className="min-w-0"><span className={`mr-1.5 inline-block rounded border border-current px-1.5 text-[10.5px] font-bold uppercase tracking-[0.05em] ${KIND[kind].tone}`}>{KIND[kind].label}</span>
+        <strong>{shortDay(date)}</strong> · {fmtRange(entry.startMinutes, entry.endMinutes)} · {entry.courseCode} · {entry.audience}</span>
+      {claimable && changeId != null
+        ? <Link href={`/extra-load?change=${changeId}`} className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-pine)] px-3 text-[12.5px] font-semibold text-[var(--color-pine)]">Record as extra load</Link>
+        : <span className="text-[12.5px] text-muted">{reason}</span>}
+    </li>)}</ul> : <p className="mt-2 text-[13px]">No make-ups or covered classes in this period.</p>}
   </section>;
 }
 
@@ -56,6 +76,13 @@ export default async function MyRoutinePage({ searchParams }: {
   const routine = teacherRoutineFor(data, chosen.source, teacher);
   const { ctx, today } = await loadClassChangeState(data);
   const changes = teacherChanges(ctx, teacher.id, today);
+  const claimed = new Set((await db.select({ changeId: extraLoadClasses.classChangeId }).from(extraLoadClasses)
+    .where(eq(extraLoadClasses.teacherId, teacher.id))).flatMap((row) => row.changeId == null ? [] : [row.changeId]));
+  const past: PastChange[] = pastTeacherChanges(ctx, teacher.id, today).map((change) => {
+    const changeId = (change.kind === "makeup" ? change.entry.makeup?.id : change.entry.substitute?.id) ?? null;
+    const check = changeId == null ? null : claimableChange(ctx, changeId, teacher.id, today, claimed.has(changeId));
+    return { change, changeId, claimable: !!check?.ok, reason: check && !check.ok ? check.reason : null };
+  });
   return (<>
     <TeacherRoutineScreen
       routine={routine}
@@ -69,5 +96,6 @@ export default async function MyRoutinePage({ searchParams }: {
       intro={`${[teacher.designation, teacher.shortCode].filter(Boolean).join(" · ")}. ${chosen.kind === "published" ? "Your classes from the published routine." : "Your classes in the working draft."}`}
     />
     <UpcomingChanges changes={changes} from={today} />
+    <PastChanges rows={past} />
   </>);
 }

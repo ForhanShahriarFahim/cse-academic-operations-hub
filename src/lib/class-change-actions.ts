@@ -7,26 +7,24 @@
  * writes the row and one audit event atomically. The weekly routine and its
  * published versions are never touched (D-8).
  */
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { attendanceSessions, classChangeRooms, classChangeTeachers, classChanges } from "@/db/schema";
+import { attendanceSessions, classChangeRooms, classChangeTeachers, classChanges, extraLoadClasses } from "@/db/schema";
 import { withActiveTermContext } from "./active-term";
 import { auditedChange } from "./auth/audit";
 import { actionActor, guardAction } from "./auth/action-guard";
 import { conflicted, invalid, stale, succeeded, type ActionResult } from "./action-result";
 import type { TermWriteContext } from "./term-context-value";
 import { getActiveTerm, getPortalData } from "./data";
-import { loadClassChangeState, type ClassChangeState } from "./class-change-store";
+import { loadClassChangeState, lockClassChanges, type ClassChangeState } from "./class-change-store";
 import {
   CONFIRMATION_LABELS, NOTE_MAX, NOTE_MIN, blockers, cancelRefusal, changeSummary, checkMakeup, checkSubstitute, makeupRefusal, missingConfirmations,
   parseChange, parseNote, routineTarget, scheduleOn, substituteRefusal, withdrawRefusal,
   type ChangeInput, type CheckItem, type ClassChange, type Confirmation, type DaySchedule, type RoutineCopy, type ScheduleEntry,
 } from "./class-changes";
 
-const CLASS_CHANGE_LOCK = 61051;
 const refresh = () => revalidatePath("/", "layout");
-const lockClassChanges = (termId: number) => db.execute(sql`select pg_advisory_xact_lock(${CLASS_CHANGE_LOCK}::integer, ${termId}::integer)`);
 const fieldErrors = (errors: Record<string, string>) => Object.fromEntries(Object.entries(errors).map(([key, value]) => [key, [value]]));
 
 function copyFromEntry(schedule: DaySchedule, entry: ScheduleEntry, version: number | null, replacedTeacherIds?: number[]): RoutineCopy {
@@ -166,6 +164,12 @@ async function withdrawInTerm(changeId: unknown, reasonRaw: unknown): Promise<Ac
   if (session) {
     const message = "An attendance session was held under this change. Void that session first; nothing was changed.";
     return conflicted(message, [{ severity: "blocker", title: "Attendance recorded", detail: message }]);
+  }
+  // RUT-05B D-6: a change recorded as extra load stays until that record is removed.
+  const [claim] = await db.select({ id: extraLoadClasses.id }).from(extraLoadClasses).where(eq(extraLoadClasses.classChangeId, change!.id)).limit(1);
+  if (claim) {
+    const message = "This change is recorded as extra load. Remove the extra-load record first; nothing was changed.";
+    return conflicted(message, [{ severity: "blocker", title: "Extra load recorded", detail: message }]);
   }
   const replacement = state.ctx.changes.find(c => c.kind === "makeup" && c.status === "active" && c.replacesChangeId === change!.id);
   if (replacement) {

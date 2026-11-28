@@ -51,7 +51,7 @@ export default async function TeacherExtraLoadPrintPage({ params, searchParams }
         <colgroup><col className="w-[8%]" /><col className="w-[19%]" /><col className="w-[19%]" /><col className="w-[15%]" /><col className="w-[18%]" /><col /></colgroup>
         <thead><tr><th>S.N</th><th>Date</th><th>Course Code</th><th>Batch</th><th>Time</th><th>Signature</th></tr></thead>
         <tbody>
-          {entries.map((entry, index) => <tr key={entry.id}><td>{index + 1}</td><td>{displayDate(entry.classDate)}</td><td>{entry.courseCodeSnapshot}</td><td>{entry.batchLabelSnapshot}</td><td>{fmtTime(entry.startMinutes)}–{fmtTime(entry.endMinutes)}</td><td>&nbsp;</td></tr>)}
+          {entries.map((entry, index) => <tr key={entry.id}><td>{index + 1}</td><td>{displayDate(entry.classDate)}</td><td>{entry.courseCodeSnapshot}{entry.changeKind && ` (${entry.changeKind})`}</td><td>{entry.batchLabelSnapshot}</td><td>{fmtTime(entry.startMinutes)}–{fmtTime(entry.endMinutes)}</td><td>&nbsp;</td></tr>)}
           {Array.from({ length: blankCount }, (_, index) => <tr key={`blank-${index}`}><td>{entries.length + index + 1}</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>)}
         </tbody>
       </table>
