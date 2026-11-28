@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   blockers, cancelRefusal, checkMakeup, checkSubstitute, copyOf, makeupRefusal, missingConfirmations, neededConfirmations, parseChange, parseClock,
   scheduleOn, substituteRefusal, teacherChanges, teacherDay, upcomingChanges, withdrawRefusal,
+  availabilityAt, defaultLength, makeupSlots, noticeCsvRows, noticeRows, parseLength, parseNoticeQuery, NOTICE_CSV_HEADERS, type NoticeQuery,
   type ClassChange, type GroupInfo, type PlacementEnv, type ScheduleContext,
 } from "../src/lib/class-changes";
 import type { MeetingView } from "../src/lib/serialize";
@@ -200,3 +201,129 @@ assert.deepEqual(blockers(checkSubstitute(base, plain, env, plain.entries[0], 2)
 assert.deepEqual(blockers(checkSubstitute(base, plain, env, plain.entries[1], 3)).map(i => i.code), ["teacher_overlap"], "NHR teaches the lab at 10:30");
 
 console.log("RUT-05A class change rules: schedule for a date (routine, closures, cancel, substitute, make-up), Needs review, teacher views, parsing, refusals and placement checks pass.");
+
+// ---------------------------------------------------------------------------
+// RUT-05B: availability (AC-01), make-up slots (AC-02) and notices (AC-04)
+// ---------------------------------------------------------------------------
+
+// AC-01 teachers: busy reasons, ignore keys, tiers, order and neighbours.
+let found = availabilityAt(base, plain, env, { classDate: TUE, startMinutes: 630, endMinutes: 705, teachingGroupId: 22 });
+assert.deepEqual(found.teachers.map(t => [t.teacher.shortCode, t.status]), [["ARH", "busy"], ["MKS", "busy"], ["NHR", "busy"]], "everyone teaches at 10:30; inactive OLD is not listed");
+assert.match(found.teachers[1].reason!, /MKS is teaching CSE 22/);
+found = availabilityAt(base, plain, env, { classDate: TUE, startMinutes: 630, endMinutes: 705, teachingGroupId: 22, ignoreKeys: ["r2"] });
+assert.deepEqual(found.teachers.filter(t => t.status === "free").map(t => [t.teacher.shortCode, t.tier]), [["MKS", "assigned"]], "the class itself does not make its teacher busy");
+const sameCourse: GroupInfo = { ...groups[1], id: 24, audiences: [audience(103, "24")], teacherIds: [3] };
+const tiered: ScheduleContext = { ...base, groups: [...groups, sameCourse] };
+found = availabilityAt(tiered, scheduleOn(tiered, TUE), env, { classDate: TUE, startMinutes: 840, endMinutes: 900, teachingGroupId: 22 });
+assert.deepEqual(found.teachers.map(t => [t.teacher.shortCode, t.status, t.tier, t.classesThatDay]),
+  [["MKS", "free", "assigned", 1], ["NHR", "free", "course", 1], ["ARH", "free", "other", 2]], "assigned, then same course, then others");
+assert.deepEqual(found.teachers[2].before, { courseCode: "CSE 23", startMinutes: 630, endMinutes: 705 }); assert.equal(found.teachers[2].after, null);
+found = availabilityAt(base, plain, env, { classDate: TUE, startMinutes: 480, endMinutes: 540 });
+assert.deepEqual(found.teachers.map(t => [t.teacher.shortCode, t.classesThatDay]), [["MKS", 1], ["NHR", 1], ["ARH", 2]], "without a group: fewer classes first");
+assert.deepEqual(found.teachers[2].after, { courseCode: "CSE 21", startMinutes: 540, endMinutes: 615 });
+// A cancellation frees its teacher and room; a make-up and a substitute occupy theirs.
+const changed = ctxWith([c1, sub, mk]);
+found = availabilityAt(changed, scheduleOn(changed, TUE), env, { classDate: TUE, startMinutes: 630, endMinutes: 705 });
+assert.deepEqual(found.teachers.map(t => [t.teacher.shortCode, t.status]), [["ARH", "free"], ["MKS", "busy"], ["NHR", "busy"]], "ARH covered, MKS substitutes");
+assert.equal(found.rooms.find(r => r.room.code === "R-405")?.status, "free", "the cancelled class frees R-405");
+found = availabilityAt(changed, scheduleOn(changed, TUE), env, { classDate: TUE, startMinutes: 840, endMinutes: 900 });
+assert.equal(found.rooms.find(r => r.room.code === "R-302")?.status, "unavailable", "the make-up books R-302");
+assert.equal(found.teachers.find(t => t.teacher.shortCode === "MKS")?.status, "busy");
+// AC-01 rooms: verdicts, order, filters, maintenance and external reservations.
+found = availabilityAt(base, plain, env, { classDate: TUE, startMinutes: 540, endMinutes: 615, teachingGroupId: 21 });
+assert.deepEqual(found.rooms.map(r => [r.room.code, r.status]), [["LAB-2", "free"], ["R-405", "confirm"], ["R-302", "unavailable"]], "inactive R-999 is not listed");
+assert.match(found.rooms[1].reason!, /exceeds 20 seats/);
+found = availabilityAt(base, plain, env, { classDate: TUE, startMinutes: 900, endMinutes: 960, seats: 25 });
+assert.deepEqual(found.rooms.map(r => r.room.code), ["LAB-2", "R-302"], "seat filter without a group; smallest adequate room first");
+assert.deepEqual(availabilityAt(base, plain, env, { classDate: TUE, startMinutes: 900, endMinutes: 960, capability: "computer" }).rooms.map(r => r.room.code), ["LAB-2"]);
+assert.match(availabilityAt(base, plain, envMaint, { classDate: TUE, startMinutes: 900, endMinutes: 960 }).rooms.find(r => r.room.code === "R-302")!.reason!, /maintenance .*Painting/);
+assert.equal(availabilityAt(base, plain, envMaint, { classDate: TUE, startMinutes: 900, endMinutes: 960 }).rooms.find(r => r.room.code === "R-302")?.status, "unavailable", "maintenance");
+assert.equal(availabilityAt(base, scheduleOn(base, NEXT_TUE), envExt, { classDate: NEXT_TUE, startMinutes: 900, endMinutes: 960 }).rooms.find(r => r.room.code === "R-302")?.status, "unavailable", "verified reservation");
+// Dates.
+found = availabilityAt(base, scheduleOn(base, "2027-05-04"), env, { classDate: "2027-05-04", startMinutes: 540, endMinutes: 600 });
+assert.equal(found.outsideTerm, true); assert.deepEqual([found.teachers, found.rooms], [[], []]);
+found = availabilityAt(base, closedDay, env, { classDate: "2027-01-26", startMinutes: 540, endMinutes: 600 });
+assert.match(found.closure!, /Synthetic Day/); assert.ok(found.teachers.every(t => t.status === "free"), "closed classes do not occupy");
+
+// AC-01 parity: whatever search reports free passes the matching save-check item, at every quarter hour.
+for (const [c, d] of [[base, plain], [changed, scheduleOn(changed, TUE)]] as const) {
+  for (let start = 480; start + 60 <= 1020; start += 15) {
+    for (const groupId of [21, 22, 23]) {
+      const result = availabilityAt(c, d, envMaint, { classDate: TUE, startMinutes: start, endMinutes: start + 60, teachingGroupId: groupId });
+      for (const t of result.teachers) {
+        const item = checkMakeup(c, d, envMaint, place({ teachingGroupId: groupId, startMinutes: start, endMinutes: start + 60, teacherIds: [t.teacher.id], roomIds: [11] }))
+          .find(i => i.code.startsWith("teacher_"))!;
+        assert.equal(item.level === "clear", t.status === "free", `teacher ${t.teacher.shortCode} at ${start}`);
+      }
+      for (const r of result.rooms) {
+        const item = checkMakeup(c, d, envMaint, place({ teachingGroupId: groupId, startMinutes: start, endMinutes: start + 60, teacherIds: [1], roomIds: [r.room.id] }))
+          .find(i => i.code.startsWith("room_"))!;
+        assert.equal(item.level, r.status === "free" ? "clear" : r.status === "confirm" ? "confirm" : "blocker", `room ${r.room.code} at ${start}`);
+      }
+    }
+  }
+}
+
+// AC-02 make-up slots. Without periods: 30-minute steps inside class hours.
+let slots = makeupSlots(base, plain, env, { classDate: TUE, teachingGroupId: 22, durationMinutes: 75 });
+const overlapsAny = (s: { startMinutes: number; endMinutes: number }, a: number, b: number) => s.startMinutes < b && a < s.endMinutes;
+assert.ok(slots.slots.length > 0 && slots.slots.every(s => s.startMinutes % 30 === 0 && s.startMinutes >= 480 && s.endMinutes <= 1020));
+assert.ok(slots.slots.every(s => !overlapsAny(s, 630, 705) && !overlapsAny(s, 780, 840)), "no batch clash and no lunch");
+assert.match(slots.skipped.find(s => s.startMinutes === 630)!.reason, /HSC 23 has CSE 22/);
+assert.match(slots.skipped.find(s => s.startMinutes === 750)!.reason, /Lunch/);
+assert.deepEqual(slots.slots[0], { startMinutes: 480, endMinutes: 555, freeTeachers: [teachers[1]], assignedCount: 1, freeRooms: 2,
+  bestRoom: rooms[1], bestNeedsConfirmation: false, complete: true }, "R-405 seats 18; R-302 is booked from 09:00");
+// A start where the batch is free but its only teacher is busy is listed last as incomplete.
+slots = makeupSlots(base, plain, env, { classDate: TUE, teachingGroupId: 21, durationMinutes: 60 });
+const busySlot = slots.slots.find(s => s.startMinutes === 630)!;
+assert.equal(busySlot.complete, false); assert.deepEqual(busySlot.freeTeachers, []);
+assert.ok(slots.slots.findIndex(s => !s.complete) > slots.slots.findLastIndex(s => s.complete), "complete starts first");
+// With periods: only period starts.
+const periodGrid: TimeGrid = { ...grid, patterns: [{ ...grid.patterns[0], periods: [{ start: 540, end: 615 }, { start: 630, end: 705 }, { start: 840, end: 915 }] }] };
+slots = makeupSlots(base, plain, { ...env, timeGrid: periodGrid }, { classDate: TUE, teachingGroupId: 22, durationMinutes: 75 });
+assert.deepEqual(slots.slots.map(s => s.startMinutes), [540, 840]); assert.deepEqual(slots.skipped.map(s => s.startMinutes), [630]);
+assert.match(makeupSlots(base, scheduleOn(base, "2027-05-04"), env, { classDate: "2027-05-04", teachingGroupId: 22, durationMinutes: 75 }).message!, /within Spring 2027/);
+assert.match(makeupSlots(base, plain, env, { classDate: TUE, teachingGroupId: 99, durationMinutes: 75 }).message!, /class group/);
+assert.match(makeupSlots(base, closedDay, env, { classDate: "2027-01-26", teachingGroupId: 22, durationMinutes: 75 }).closure!, /Synthetic Day/);
+assert.equal(parseLength("75"), 75); assert.equal(parseLength("25"), null); assert.equal(parseLength("245"), null); assert.equal(parseLength("77"), null);
+assert.equal(defaultLength(base, 22, null), 75);
+assert.equal(defaultLength(ctxWith([change({ kind: "cancel", classDate: TUE, teachingGroupId: 22, startMinutes: 600, endMinutes: 690 })]), 22, nextId - 1), 90);
+assert.equal(defaultLength(base, 99, null), 75, "no routine class: 75 minutes");
+
+// AC-04 notices: same rows for screen, print and CSV; notes, withdrawn and Needs review left out.
+const noticeCtx = ctxWith([c1, sub, mk, c2, gone], [moved, m2, m3]);
+const q = (values: Partial<NoticeQuery>): NoticeQuery => ({ from: TUE, to: TUE, batchId: null, teacherId: null, pagePerBatch: false, ...values });
+let notice = noticeRows(noticeCtx, q({}));
+assert.deepEqual(notice.rows.map(r => [r.kind, r.courseCode, r.batch]), [["substitute", "CSE 23", "DIP 14"], ["cancel", "CSE 22", "HSC 23"], ["makeup", "CSE 22", "HSC 23"]], "by date, then batch, then time");
+assert.equal(notice.rows[0].now, "Taught by MKS");
+assert.match(notice.rows[1].now, /^Not held · make-up Tue 12 Jan /); assert.equal(notice.rows[1].reason, "Teacher unavailable");
+assert.match(notice.rows[2].routine, /^Replaces Tue 12 Jan /); assert.match(notice.rows[2].now, /R-302 · MKS$/);
+assert.ok(notice.rows.every(r => !JSON.stringify(r).includes("Exam duty") && !JSON.stringify(r).includes("Synthetic note")), "notes never appear");
+assert.equal(notice.needsReview, 1); assert.equal(notice.changeCount, 3); assert.equal(notice.latestChangeId, Math.max(c1.id, sub.id, mk.id));
+notice = noticeRows(noticeCtx, q({ batchId: 101 }));
+assert.deepEqual(notice.rows.map(r => r.kind), ["cancel", "makeup"]); assert.equal(notice.needsReview, 0, "the review change is another batch");
+notice = noticeRows(noticeCtx, q({ teacherId: 1 }));
+assert.deepEqual(notice.rows.map(r => r.kind), ["substitute"], "ARH is the covered teacher"); assert.equal(notice.needsReview, 1);
+notice = noticeRows(noticeCtx, q({ from: "2027-01-13", to: "2027-01-18" }));
+assert.deepEqual([notice.rows, notice.changeCount, notice.latestChangeId], [[], 0, null], "empty range");
+const twoDays = ctxWith([c1, cancel(m1, NEXT_TUE)]);
+assert.deepEqual(noticeRows(twoDays, q({ to: NEXT_TUE })).rows.map(r => [r.date, r.batch]), [[TUE, "HSC 23"], [NEXT_TUE, "HSC 22"]], "by date, then batch");
+assert.deepEqual(noticeRows(twoDays, q({ to: NEXT_TUE, pagePerBatch: true })).rows.map(r => [r.date, r.batch]), [[NEXT_TUE, "HSC 22"], [TUE, "HSC 23"]], "by batch for one page per batch");
+const csv = noticeCsvRows(noticeRows(noticeCtx, q({})));
+assert.equal(csv.length, 3); assert.equal(csv[0].length, NOTICE_CSV_HEADERS.length); assert.deepEqual(csv[1].slice(0, 3), [TUE, "Tue", "Cancelled"]);
+// Notice query parsing.
+assert.deepEqual(parseNoticeQuery({}, term, TUE), { ok: true, value: { from: TUE, to: TUE, batchId: null, teacherId: null, pagePerBatch: false } });
+assert.deepEqual(parseNoticeQuery({ from: TUE, to: "2027-01-25", batch: "101", pages: "batch" }, term, TUE), { ok: true, value: { from: TUE, to: "2027-01-25", batchId: 101, teacherId: null, pagePerBatch: true } });
+for (const [label, raw, field] of [
+  ["15 days", { from: TUE, to: "2027-01-26" }, "to"],
+  ["reversed", { from: TUE, to: "2027-01-11" }, "to"],
+  ["outside term", { from: "2027-04-28", to: "2027-05-02" }, "from"],
+  ["bad date", { from: "2027-02-30" }, "from"],
+  ["both filters", { batch: "101", teacher: "1" }, "teacher"],
+  ["bad batch", { batch: "x" }, "batch"],
+] as const) {
+  const parsed = parseNoticeQuery(raw, term, TUE);
+  assert.ok(!parsed.ok && field in parsed.errors, `${label}: ${JSON.stringify(parsed)}`);
+}
+
+console.log("RUT-05B search rules: free teachers and rooms with reasons and order, parity with the save checks, make-up slots and change notices pass.");
