@@ -6,6 +6,7 @@ import type { PortalData } from "./data";
 import { routineSourceFor } from "./attendance-directory";
 import { readTermCalendar } from "./calendar-store";
 import { dhakaToday } from "./calendar-records";
+import { loadLeaveSpans } from "./leave-store";
 import { CHANGE_KINDS, REASON_CATEGORIES, type ClassChange, type GroupInfo, type PlacementEnv, type ReasonCategory, type RoutineCopy, type ScheduleContext } from "./class-changes";
 
 const isCopy = (value: unknown): value is RoutineCopy => {
@@ -35,6 +36,7 @@ export async function loadChanges(termId: number): Promise<ClassChange[]> {
     roomIds: roomRows.filter(x => x.changeId === r.id).map(x => x.roomId), teacherIds: teacherRows.filter(x => x.changeId === r.id).map(x => x.teacherId),
     recordedBy: name(r.recordedByUserId)!, recordedAt: r.recordedAt.toISOString(),
     withdrawnBy: name(r.withdrawnByUserId), withdrawnAt: r.withdrawnAt?.toISOString() ?? null, withdrawReason: r.withdrawReason,
+    leaveRequestId: r.leaveRequestId ?? null,
   }));
 }
 
@@ -68,7 +70,8 @@ export interface ClassChangeState { ctx: ScheduleContext; env: PlacementEnv; tod
 
 /** Everything the schedule for a date and the placement checks need, read in one place for pages and actions. */
 export async function loadClassChangeState(data: PortalData, now = new Date()): Promise<ClassChangeState> {
-  const [calendar, changes, groups] = await databaseReadBatch([() => readTermCalendar(db, data.term.id), () => loadChanges(data.term.id), () => loadGroupInfos(data)]);
+  const [calendar, changes, groups, leave] = await databaseReadBatch([() => readTermCalendar(db, data.term.id), () => loadChanges(data.term.id), () => loadGroupInfos(data),
+    () => loadLeaveSpans(data.term.startDate, data.term.endDate)]);
   const published = data.versions.find(v => v.state === "published");
   const today = dhakaToday(now);
   const ctx: ScheduleContext = {
@@ -77,6 +80,7 @@ export async function loadClassChangeState(data: PortalData, now = new Date()): 
     teaching: calendar?.teaching ?? null, calendarEntries: calendar?.entries ?? [], changes, groups,
     teachers: data.teachers.map(({ id, shortCode, fullName, status }) => ({ id, shortCode, fullName, status })),
     rooms: data.rooms.map(({ id, code, building, roomType, capabilities, capacity, isActive }) => ({ id, code, building, roomType, capabilities, capacity, isActive })),
+    leave,
   };
   const env: PlacementEnv = { maintenance: data.maintenance?.entries ?? [], externals: data.externals, timeGrid: data.timeGrid, windows: data.windows, today };
   return { ctx, env, today };

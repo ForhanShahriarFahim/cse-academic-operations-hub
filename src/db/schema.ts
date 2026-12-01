@@ -816,6 +816,53 @@ export const routinePublicationRequests = pgTable("routine_publication_requests"
   uniqueIndex("routine_publication_requests_version_uq").on(t.publishedVersionId),
 ]);
 
+// LEAVE-01A (0028): leave types with yearly allowances (D-1, D-2) and leave applications. Check constraints live in the migration.
+export const leaveTypes = pgTable("leave_types", {
+  id: serial("id").primaryKey(),
+  departmentId: integer("department_id").notNull().references(() => departments.id),
+  name: text("name").notNull(),
+  halfDays: boolean("half_days").notNull().default(false),
+  status: text("status").notNull().default("active"), // active | retired
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("leave_types_department_name_uq").on(t.departmentId, sql`lower(${t.name})`)]);
+
+export const leaveAllowances = pgTable("leave_allowances", {
+  id: serial("id").primaryKey(),
+  leaveTypeId: integer("leave_type_id").notNull().references(() => leaveTypes.id),
+  year: integer("year").notNull(),
+  days: numeric("days", { precision: 4, scale: 1 }), // null = no limit
+  setByUserId: integer("set_by_user_id").notNull().references(() => portalUsers.id),
+  setAt: timestamp("set_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("leave_allowances_type_year_uq").on(t.leaveTypeId, t.year)]);
+
+export const leaveRequests = pgTable("leave_requests", {
+  id: serial("id").primaryKey(),
+  teacherId: integer("teacher_id").notNull().references(() => teachers.id),
+  departmentId: integer("department_id").references(() => departments.id),
+  leaveTypeId: integer("leave_type_id").notNull().references(() => leaveTypes.id),
+  firstDate: date("first_date").notNull(),
+  lastDate: date("last_date").notNull(),
+  half: text("half"), // null | first | second
+  days: numeric("days", { precision: 4, scale: 1 }).notNull(),
+  reason: text("reason").notNull(),
+  arrangements: text("arrangements"),
+  status: text("status").notNull().default("pending"), // pending | approved | rejected | withdrawn | cancelled
+  applicantUserId: integer("applicant_user_id").references(() => portalUsers.id),
+  recordedByUserId: integer("recorded_by_user_id").notNull().references(() => portalUsers.id),
+  decidedByUserId: integer("decided_by_user_id").references(() => portalUsers.id),
+  decisionComment: text("decision_comment"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  cancelReason: text("cancel_reason"),
+  cancelledByUserId: integer("cancelled_by_user_id").references(() => portalUsers.id),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("leave_requests_teacher_dates_idx").on(t.teacherId, t.firstDate),
+  index("leave_requests_status_idx").on(t.status, t.firstDate),
+]);
+
 export const auditEvents = pgTable(
   "audit_events",
   {
@@ -903,6 +950,8 @@ export const classChanges = pgTable("class_changes", {
   withdrawnByUserId: integer("withdrawn_by_user_id").references(() => portalUsers.id),
   withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
   withdrawReason: text("withdraw_reason"),
+  // LEAVE-01A (0028): the leave this change was made for (D-7); null for changes made without one.
+  leaveRequestId: integer("leave_request_id").references((): AnyPgColumn => leaveRequests.id),
 }, (t) => [
   index("class_changes_term_date_idx").on(t.termId, t.classDate),
   uniqueIndex("class_changes_active_cancel_uq").on(t.meetingId, t.classDate).where(sql`${t.status} = 'active' AND ${t.kind} = 'cancel'`),
