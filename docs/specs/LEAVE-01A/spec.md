@@ -120,8 +120,8 @@ Inspected on `codex/leave-01` at local `main` `29d39b5`. Issue #40 was read on 1
 
 - **For each teacher, type and leave year:**
   - allowance in force;
-  - taken (approved, dates before today);
-  - approved upcoming;
+  - taken (approved leave that has started);
+  - approved upcoming (approved, not started);
   - pending;
   - remaining (allowance − taken − approved upcoming).
 
