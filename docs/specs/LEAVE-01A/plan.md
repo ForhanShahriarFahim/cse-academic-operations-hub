@@ -1,6 +1,6 @@
 # LEAVE-01A — Implementation plan
 
-[Issue #40](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/40) · Proposed, awaiting owner decisions · 1 December 2026, Asia/Dhaka
+[Issue #40](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/40) · Approved · 1 December 2026, Asia/Dhaka
 
 Branch `codex/leave-01` from local `main` at `29d39b5`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -38,11 +38,12 @@ Branch `codex/leave-01` from local `main` at `29d39b5`. [Specification and decis
 ## Approval record
 
 - 1 December 2026, owner: "Start LEAVE-01", in reply to "Do you want to start LEAVE-01, with inspection and specification only?". This starts LEAVE-01 inspection and specification from local `main`. It does not approve implementation.
+- 1 December 2026, owner: "Approve as recommended", in reply to "Do you approve D-1 to D-9 as recommended, or do you want to change any?". D-1–D-9 are accepted unchanged, including migration `0028` and leaving attachments for LEAVE-01B. Implementation of T-03–T-07 is authorized. Institutional migration and the out-of-scope items are not authorized.
 
 ## Tasks
 
 - [x] T-01 — Inspect issue #40, the teacher status, the free-teacher rule, the calendar, class changes, permissions and file handling. Propose the LEAVE-01A slice, the specification, D-1–D-9 and the sketches.
-- [ ] T-02 — Record and commit the owner's decisions and implementation approval.
+- [x] T-02 — Record and commit the owner's decisions and implementation approval.
 - [ ] T-03 — Add `src/lib/leave.ts` (counting, leave year, balances, lifecycle, privacy, affected classes, who is away) with domain tests. Covers AC-01, AC-02 and the rules of AC-03, AC-05, AC-06 and AC-08.
 - [ ] T-04 — Add the leave check to the free-teacher rule, the save checks and slots, with the extended parity test. Covers AC-07.
 - [ ] T-05 — Add migration `0028`, the capabilities, the store and the server actions: types, apply, record, approve, reject, withdraw, cancel, and the leave link on class changes. Covers AC-03, AC-04 and AC-09.
@@ -83,6 +84,6 @@ Do not open, back up, migrate or reset the institutional database. Applying `002
 ## Current checkpoint and exact handoff
 
 - **Branch and base.** `codex/leave-01` from local `main` `29d39b5`.
-- **Done.** T-01 (this specification, plan, inspection record and sketches). Nothing is implemented, and there is no migration or code change.
+- **Done.** T-01 (specification, plan, inspection record and sketches) and T-02 (approval recorded).
 - **Uncommitted, not part of LEAVE-01.** `output/perf-01/verified-*.json` was modified before this session. It is left untouched.
-- **Next.** The owner answers D-1–D-9 (approve as recommended, or change any). Record the answer in the approval record (T-02) and commit it. Then T-03–T-07 may proceed. Without approval, nothing is implemented.
+- **Next.** T-03–T-07 are authorized and proceed in order.
