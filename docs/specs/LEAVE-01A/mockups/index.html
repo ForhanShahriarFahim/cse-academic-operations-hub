@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leave: apply, decide, balances and who is away · LEAVE-01A</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light; --paper: #f4f1e8; --ink: #202923; --pine: #184b38; --wash: #eef3e9; --muted: #526059; --line: #c8cfc4; --gold: #a8712b; --clay: #8f3b25; --sheet: #fffefa; --goldtint: #f7efdf; --claytint: #f6e9e3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 70rem; margin: auto; padding: clamp(.85rem, 4vw, 2.8rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: 1rem; }
+    h1, h2, h3 { margin: 0; font-family: Georgia, serif; line-height: 1.15; }
+    h1 { font-size: clamp(2rem, 5vw, 3.1rem); }
+    h2 { font-size: clamp(1.35rem, 4vw, 1.85rem); }
+    h3 { font-size: 1.1rem; }
+    p { margin: .45rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid #8a5819; outline-offset: 3px; }
+    .context { margin: 0 0 .35rem; color: var(--pine); font-weight: 700; font-size: .9rem; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .micro { font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .toc { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .9rem; }
+    .panel { margin-top: 1.5rem; padding: clamp(.85rem, 3vw, 1.5rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel:target { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine); }
+    .caption { margin: 0 0 .9rem; padding-bottom: .6rem; border-bottom: 1px dashed var(--line); }
+    .caption h2 + p { color: var(--muted); }
+    .who { display: inline-block; margin-top: .4rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .8rem; font-weight: 650; color: var(--muted); background: white; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.75rem; padding: .4rem .8rem; border: 1px solid var(--pine); border-radius: .35rem; color: var(--pine); background: var(--sheet); font: inherit; font-size: .92rem; font-weight: 650; }
+    .button.small { min-height: 2.2rem; padding: .2rem .6rem; font-size: .84rem; }
+    .button.primary { background: var(--pine); color: white; }
+    .button.quiet { border-color: var(--line); color: var(--ink); }
+    .button.danger { border-color: var(--clay); color: var(--clay); }
+    .button[disabled] { opacity: .5; cursor: not-allowed; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .45rem; background: white; }
+    .toolbar label { font-size: .8rem; font-weight: 650; color: var(--muted); display: grid; gap: .15rem; }
+    .input { min-height: 2.5rem; padding: .35rem .55rem; border: 1px solid #818f83; border-radius: .3rem; background: white; font: inherit; font-size: .92rem; color: var(--ink); }
+    .daybar { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: baseline; justify-content: space-between; margin-top: 1rem; }
+    .grid2 { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); margin-top: 1rem; }
+    @media (max-width: 52rem) { .grid2 { grid-template-columns: 1fr; } }
+    .row { display: grid; grid-template-columns: 7.2rem 1fr auto; gap: .2rem .9rem; align-items: start; padding: .65rem .8rem; border-top: 1px solid #e3e7df; background: white; }
+    .row:first-child { border-top: 0; }
+    .list { border: 1px solid var(--line); border-radius: .45rem; overflow: hidden; }
+    .time { font-weight: 700; font-variant-numeric: tabular-nums; font-size: .92rem; }
+    .what b { font-weight: 700; }
+    .what .muted { display: block; }
+    .row.cancelled .what b { text-decoration: line-through; color: var(--muted); }
+    .row.cancelled { background: var(--claytint); }
+    .row.makeup { background: var(--wash); }
+    .row.closed { background: #eceae3; }
+    .row .acts { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: end; }
+    .tag { display: inline-block; margin-right: .35rem; padding: 0 .4rem; border: 1px solid currentColor; border-radius: .25rem; font-size: .7rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; vertical-align: .1em; }
+    .tag.pine { color: var(--pine); } .tag.clay { color: var(--clay); } .tag.gold { color: var(--gold); } .tag.muted { color: var(--muted); }
+    .side h3 { font-size: 1rem; }
+    .side ul { margin: .5rem 0 0; padding: 0; list-style: none; font-size: .88rem; }
+    .side li { padding: .45rem 0; border-top: 1px dotted var(--line); }
+    .notice { margin-top: 1rem; padding: .65rem .85rem; border-left: 4px solid var(--pine); background: var(--wash); }
+    .notice.gold { border-color: var(--gold); background: var(--goldtint); }
+    .notice.clay { border-color: var(--clay); background: var(--claytint); }
+    .notice p { margin: 0; } .notice p + p { margin-top: .25rem; }
+    .dialog { max-width: 36rem; margin: 1rem auto 0; border: 1px solid var(--line); border-radius: .55rem; background: white; box-shadow: 0 .6rem 1.6rem rgb(0 0 0 / .12); }
+    .dialog > .head { padding: .85rem 1rem; border-bottom: 1px solid var(--line); background: var(--wash); }
+    .dialog > .body { padding: .9rem 1rem; }
+    label.field { display: block; font-weight: 650; font-size: .9rem; margin-top: .8rem; }
+    label.field:first-child { margin-top: 0; }
+    textarea, select.field-input, input.field-input { display: block; width: 100%; margin-top: .25rem; padding: .45rem .55rem; border: 1px solid #818f83; border-radius: .3rem; background: white; font: inherit; font-weight: 400; }
+    textarea { min-height: 3.6rem; }
+    .pair { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+    .hint { color: var(--muted); font-size: .84rem; margin-top: .2rem; font-weight: 400; }
+    .radio { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .3rem; }
+    .radio span { padding: .3rem .6rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .86rem; background: white; }
+    .radio span.on { border-color: var(--pine); background: var(--wash); font-weight: 650; }
+    .check { margin-top: .9rem; border: 1px solid var(--line); border-radius: .45rem; }
+    .check h4 { margin: 0; padding: .5rem .75rem; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--paper); }
+    .check ul { margin: 0; padding: .3rem .75rem .5rem; list-style: none; font-size: .88rem; }
+    .check li { padding: .3rem 0; display: grid; grid-template-columns: 6.6rem 1fr; gap: .5rem; }
+    .check li + li { border-top: 1px dotted var(--line); }
+    .ok { color: var(--pine); font-weight: 700; } .block { color: var(--clay); font-weight: 700; } .confirm { color: var(--gold); font-weight: 700; }
+    .confirmbox { display: flex; gap: .5rem; align-items: flex-start; margin-top: .7rem; padding: .55rem .7rem; border: 1px solid var(--gold); border-radius: .35rem; background: var(--goldtint); font-size: .9rem; }
+    .box { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin-top: .15rem; border: 2px solid var(--ink); border-radius: .2rem; background: white; }
+    .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+    .phones { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+    .phone { width: min(100%, 390px); margin: 1rem auto 0; border: 10px solid #1e2420; border-radius: 1.6rem; background: var(--paper); overflow: hidden; }
+    .phone .screen { padding: .8rem; }
+    .phone .row { grid-template-columns: 1fr; padding: .6rem .7rem; }
+    .phone .row .acts { justify-content: start; }
+    .phone .button { min-height: 2.75rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td { text-align: left; vertical-align: top; padding: .45rem .5rem; border-bottom: 1px solid #e3e7df; }
+    th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .region { overflow-x: auto; }
+    .flow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .9rem; font-weight: 650; font-size: .92rem; }
+    .flow span { padding: .3rem .6rem; border: 1px solid var(--line); border-radius: .3rem; background: white; }
+    .verdict { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: .2rem .8rem; align-items: start; padding: .55rem .8rem; border-top: 1px solid #e3e7df; background: white; font-size: .9rem; }
+    .verdict:first-child { border-top: 0; }
+    .verdict.busy { background: #f3f2ee; color: var(--muted); }
+    .verdict.fit { background: var(--goldtint); }
+    .tier { font-size: .74rem; color: var(--pine); font-weight: 700; }
+    .slot { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: .2rem .8rem; padding: .55rem .8rem; border-top: 1px solid #e3e7df; background: white; font-size: .9rem; }
+    .slot:first-child { border-top: 0; }
+    .slot.partial { background: #f3f2ee; }
+    .sheet { max-width: 210mm; margin: 1rem auto 0; padding: 14mm 14mm 12mm; background: white; border: 1px solid #999; box-shadow: 0 .4rem 1rem rgb(0 0 0 / .1); font-family: Georgia, serif; color: #000; font-size: 10pt; }
+    .sheet .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; border-bottom: 1.5px solid #000; padding-bottom: 3mm; }
+    .sheet table { font-size: 9pt; font-family: system-ui, sans-serif; margin-top: 4mm; }
+    .sheet th { color: #000; border-bottom: 1px solid #000; }
+    .sheet td { border-bottom: 1px solid #bbb; }
+    .sign { margin-top: 10mm; display: flex; justify-content: end; }
+    .sign div { width: 60mm; border-top: 1px solid #000; padding-top: 1mm; text-align: center; font-size: 9pt; }
+    .tabs { display: flex; gap: .3rem; margin-top: .6rem; }
+    .tabs span { padding: .35rem .7rem; border: 1px solid var(--line); border-radius: .3rem .3rem 0 0; font-size: .86rem; background: white; }
+    .tabs span.on { border-color: var(--pine); font-weight: 700; color: var(--pine); }
+    @media (max-width: 40rem) { .verdict, .slot { grid-template-columns: 1fr; } .sheet { padding: 6mm; } }
+  </style>
+  <style>
+    .bal { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); margin-top: .8rem; }
+    .bal > div { padding: .7rem .8rem; border: 1px solid var(--line); border-radius: .45rem; background: white; }
+    .bal b { display: block; font-family: Georgia, serif; font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .meter { height: .45rem; margin-top: .45rem; border-radius: 1rem; background: #e6e9e2; overflow: hidden; display: flex; }
+    .meter i { display: block; height: 100%; }
+    .meter .taken { background: var(--pine); } .meter .up { background: #5d8a73; } .meter .pend { background: repeating-linear-gradient(45deg, var(--gold) 0 4px, #e7cf9f 4px 8px); }
+    .legend { display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin-top: .4rem; font-size: .76rem; color: var(--muted); }
+    .away { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 1rem; }
+    @media (max-width: 52rem) { .away { grid-template-columns: 1fr; } }
+    .away h3 { display: flex; justify-content: space-between; align-items: baseline; padding: .5rem .8rem; border-bottom: 1px solid var(--line); background: var(--paper); font-size: 1rem; }
+    .person { padding: .5rem .8rem; border-top: 1px solid #e3e7df; background: white; font-size: .9rem; }
+    .person:first-of-type { border-top: 0; }
+    .code { font-family: ui-monospace, monospace; font-weight: 700; }
+    .gridwrap { margin-top: 1rem; max-height: 22rem; overflow: auto; border: 1px solid var(--line); border-radius: .45rem; background: white; }
+    .agrid { border-collapse: separate; border-spacing: 0; font-size: .82rem; min-width: 44rem; }
+    .agrid th, .agrid td { border-bottom: 1px solid #e3e7df; border-right: 1px solid #eef0ea; padding: .35rem .45rem; text-align: center; white-space: nowrap; }
+    .agrid thead th { position: sticky; top: 0; background: var(--paper); z-index: 1; }
+    .agrid th.who, .agrid td.who { position: sticky; left: 0; background: white; text-align: left; z-index: 2; }
+    .agrid thead th.who { z-index: 3; background: var(--paper); }
+    .agrid td.leave { background: var(--goldtint); color: #6d4512; font-weight: 700; }
+    .agrid td.half { background: linear-gradient(135deg, var(--goldtint) 50%, white 50%); color: #6d4512; font-weight: 700; }
+    .agrid td.closed { background: #eceae3; color: var(--muted); }
+    .kv { display: grid; grid-template-columns: 9rem 1fr; gap: .3rem .9rem; margin-top: .6rem; font-size: .92rem; }
+    .kv dt { color: var(--muted); font-weight: 650; } .kv dd { margin: 0; }
+    @media (max-width: 40rem) { .kv { grid-template-columns: 1fr; } .kv dt { margin-top: .4rem; } }
+    .private { display: inline-block; margin-left: .4rem; font-size: .72rem; font-weight: 700; color: var(--clay); letter-spacing: .04em; text-transform: uppercase; }
+    .history { margin: .6rem 0 0; padding: 0; list-style: none; font-size: .88rem; }
+    .history li { padding: .4rem 0 .4rem 1rem; border-left: 2px solid var(--line); position: relative; }
+    .history li::before { content: ""; position: absolute; left: -5px; top: .75rem; width: 8px; height: 8px; border-radius: 50%; background: var(--pine); }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">LEAVE-01A · Issue #40 · Sketches for owner review · 1 December 2026</p>
+    <h1>Leave: apply, decide, balances and who is away</h1>
+    <p class="muted">Leave types, allowances and names below are synthetic examples, not university rules. D-1 keeps types and allowances as data an administrator enters. Times are Asia/Dhaka.</p>
+    <div class="flow" aria-label="How an application moves"><span>Teacher applies</span>→<span>Approver decides</span>→<span>Approved leave makes the teacher busy</span>→<span>Coordinator arranges each class</span></div>
+    <nav class="toc" aria-label="Sketches">
+      <a href="#my">1 · My leave and balances</a>
+      <a href="#apply">2 · Apply, with live preview</a>
+      <a href="#decide">3 · Approver: decide</a>
+      <a href="#coordinator">4 · Coordinator: arrange affected classes</a>
+      <a href="#away">5 · Who is away (date and range)</a>
+      <a href="#phone">6 · Phone</a>
+      <a href="#types">7 · Leave types and allowances</a>
+      <a href="#privacy">8 · What each role sees</a>
+    </nav>
+  </header>
+
+  <section class="panel" id="my" aria-labelledby="my-h">
+    <div class="caption"><h2 id="my-h">1 · My leave</h2><p>Leave › My leave · the teacher's own balances and applications.</p><span class="who">Teacher MRK, linked account</span></div>
+    <div class="tabs" role="presentation"><span class="on">My leave</span><span>Who is away</span></div>
+    <div class="daybar"><h3>2026 leave year <span class="muted">(1 Jan – 31 Dec)</span></h3><span class="button primary">Apply for leave</span></div>
+    <div class="bal">
+      <div><span class="micro">Casual</span><b>6.5 <span class="muted" style="font-size:.9rem">of 10 left</span></b>
+        <div class="meter" aria-hidden="true"><i class="taken" style="width:25%"></i><i class="up" style="width:10%"></i><i class="pend" style="width:10%"></i></div>
+        <div class="legend"><span>2.5 taken</span><span>1 approved upcoming</span><span>1 pending</span></div></div>
+      <div><span class="micro">Medical</span><b>14 <span class="muted" style="font-size:.9rem">of 14 left</span></b>
+        <div class="meter" aria-hidden="true"></div><div class="legend"><span>None taken</span></div></div>
+      <div><span class="micro">Duty leave</span><b>3 <span class="muted" style="font-size:.9rem">taken · no limit</span></b>
+        <div class="legend"><span>No yearly allowance</span></div></div>
+    </div>
+    <p class="hint">Pending days are shown, not subtracted. Remaining = allowance − taken − approved upcoming.</p>
+    <div class="list" style="margin-top:1rem">
+      <div class="row"><div class="time">Pending</div><div class="what"><b>Casual · Thu 10 Dec</b><span class="muted">1 day · sent 1 Dec 10:42 · 2 classes, none arranged yet</span></div><div class="acts"><span class="button small quiet">Open</span><span class="button small danger">Withdraw</span></div></div>
+      <div class="row makeup"><div class="time"><span class="tag pine">Approved</span></div><div class="what"><b>Casual · Mon 7 Dec, first half</b><span class="muted">0.5 day · approved by HEH 30 Nov · 1 class, arranged (substitute TCR)</span></div><div class="acts"><span class="button small quiet">Open</span><span class="button small danger">Cancel</span></div></div>
+      <div class="row"><div class="time"><span class="tag muted">Taken</span></div><div class="what"><b>Duty leave · 18–20 Nov</b><span class="muted">3 days · approved by HEH 12 Nov</span></div><div class="acts"><span class="button small quiet">Open</span></div></div>
+      <div class="row cancelled"><div class="time"><span class="tag clay">Rejected</span></div><div class="what"><b>Casual · 2–3 Oct</b><span class="muted">"Midterm invigilation week; please choose other dates." — HEH</span></div><div class="acts"><span class="button small quiet">Open</span></div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="apply" aria-labelledby="apply-h">
+    <div class="caption"><h2 id="apply-h">2 · Apply for leave</h2><p>The preview updates as dates change. The balance warns but never blocks (D-3). The reason stays private (D-6).</p><span class="who">Teacher MRK</span></div>
+    <div class="grid2">
+      <div>
+        <label class="field">Leave type<select class="field-input"><option>Casual — 6.5 of 10 days left</option></select></label>
+        <div class="field" style="margin-top:.8rem;font-weight:650;font-size:.9rem">Length</div>
+        <div class="radio"><span class="on">Whole days</span><span>Half day</span></div>
+        <div class="pair" style="margin-top:.6rem"><label class="field" style="margin-top:0">First date<input class="field-input" value="2026-12-14"></label><label class="field" style="margin-top:0">Last date<input class="field-input" value="2026-12-18"></label></div>
+        <label class="field">Reason <span class="private">Private</span><textarea>Family wedding out of town.</textarea><span class="hint">3–500 characters. Seen only by you and the approvers.</span></label>
+        <label class="field">Note on arrangements (optional)<textarea>TCR has agreed to cover CSE 3101 on Tuesday.</textarea><span class="hint">Up to 300 characters. Routine coordinators see this note, not your reason.</span></label>
+        <div class="actions"><span class="button primary">Send application</span><span class="button quiet">Cancel</span></div>
+      </div>
+      <aside class="side" aria-label="Preview">
+        <div class="check"><h4>Days</h4><ul>
+          <li><span class="ok">4 days</span><span>5 dates, less 1 holiday (Wed 16 Dec, Victory Day)</span></li>
+        </ul></div>
+        <div class="check"><h4>Balance · Casual 2026</h4><ul>
+          <li><span class="confirm">Over by 0.5</span><span>6.5 left before this, 1 pending. This would leave −0.5 (after the pending one is approved: −1.5). You can still send it; the approver decides.</span></li>
+        </ul></div>
+        <div class="check"><h4>Affected classes · 4</h4><ul>
+          <li><span>Mon 14 Dec</span><span>09:00–10:15 CSE 3103 · 23 B · NB-502</span></li>
+          <li><span>Tue 15 Dec</span><span>11:30–12:45 CSE 3101 · 25 B · NB-501</span></li>
+          <li><span>Wed 16 Dec</span><span class="muted">Closed (Victory Day)</span></li>
+          <li><span>Fri 18 Dec</span><span>08:00–10:30 CSE 3104 lab · 25 B · NB-407</span></li>
+        </ul></div>
+        <p class="hint">The routine coordinator arranges classes after you send. Nothing is cancelled automatically.</p>
+      </aside>
+    </div>
+    <div class="notice clay" role="alert"><p><b>Refused example:</b> "You already have leave on Thu 10 Dec." Nothing was saved. Overlapping pending or approved leave is refused.</p></div>
+  </section>
+
+  <section class="panel" id="decide" aria-labelledby="decide-h">
+    <div class="caption"><h2 id="decide-h">3 · Approver: decide</h2><p>Leave › To decide › application. One step, no self-decision (D-5). Unarranged classes do not block approval.</p><span class="who">Department approver HEH</span></div>
+    <div class="tabs" role="presentation"><span>My leave</span><span class="on">To decide (3)</span><span>All leave</span><span>Balances</span><span>Who is away</span></div>
+    <div class="grid2">
+      <div>
+        <h3>MRK · Md. Rakibul Karim · Casual</h3>
+        <dl class="kv">
+          <dt>Dates</dt><dd>Mon 14 – Fri 18 Dec 2026 · <b>4 days</b> (5 dates, less Victory Day)</dd>
+          <dt>Reason <span class="private">Private</span></dt><dd>Family wedding out of town.</dd>
+          <dt>Arrangements</dt><dd>TCR has agreed to cover CSE 3101 on Tuesday.</dd>
+          <dt>Balance</dt><dd><span class="confirm">0.5 day over</span> the Casual allowance of 10 (2.5 taken, 1 approved upcoming, 1 pending).</dd>
+          <dt>Other leave</dt><dd>Duty leave 18–20 Nov (3 days); Casual 7 Dec first half (approved)</dd>
+          <dt>Classes</dt><dd>3 to hold, <span class="confirm">3 not arranged yet</span> · 1 already closed</dd>
+        </dl>
+        <label class="field" style="margin-top:1rem">Comment<textarea placeholder="Optional to approve; required to reject (3–500 characters)"></textarea></label>
+        <div class="actions"><span class="button primary">Approve</span><span class="button danger">Reject</span></div>
+      </div>
+      <aside class="side">
+        <h3>History</h3>
+        <ul class="history">
+          <li><b>Sent</b> by MRK · 1 Dec 10:42</li>
+        </ul>
+        <div class="notice gold"><p>If you were MRK, this panel would say "You cannot decide your own leave" and show no buttons.</p></div>
+        <div class="notice clay"><p>Out of date: "This application changed since you opened it. Reload to see the latest." Nothing was saved.</p></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="panel" id="coordinator" aria-labelledby="coord-h">
+    <div class="caption"><h2 id="coord-h">4 · Coordinator: arrange affected classes</h2><p>The same application as a routine coordinator sees it: no type, no reason (D-6). Each button opens the existing RUT-05A dialog, filled in and linked to this leave (D-7).</p><span class="who">Routine coordinator SA</span></div>
+    <h3>MRK · Leave · Mon 14 – Fri 18 Dec <span class="tag pine">Approved</span></h3>
+    <p class="muted">Arrangements note: "TCR has agreed to cover CSE 3101 on Tuesday."</p>
+    <div class="list" style="margin-top:.8rem">
+      <div class="row"><div class="time">Mon 14 Dec<br>09:00–10:15</div><div class="what"><b>CSE 3103 · 23 B</b><span class="muted">NB-502 · Not arranged</span></div><div class="acts"><span class="button small">Find a substitute</span><span class="button small danger">Cancel this class</span></div></div>
+      <div class="row makeup"><div class="time">Tue 15 Dec<br>11:30–12:45</div><div class="what"><b>CSE 3101 · 25 B</b><span class="muted">NB-501 · <span class="tag pine">Substitute</span>TCR · linked to this leave</span></div><div class="acts"><span class="button small quiet">View change</span></div></div>
+      <div class="row closed"><div class="time">Wed 16 Dec</div><div class="what"><b>CSE 3103 · 23 B</b><span class="muted">Closed (Victory Day) · nothing to arrange</span></div><div class="acts"></div></div>
+      <div class="row cancelled"><div class="time">Fri 18 Dec<br>08:00–10:30</div><div class="what"><b>CSE 3104 lab · 25 B</b><span class="muted">Cancelled · make-up Sun 20 Dec 14:00 NB-407</span></div><div class="acts"><span class="button small quiet">View change</span></div></div>
+    </div>
+    <div class="dialog" aria-label="Substitute dialog, prefilled">
+      <div class="head"><b>Substitute for CSE 3103 · 23 B</b><br><span class="muted">Mon 14 Dec, 09:00–10:15 · NB-502 · from MRK's leave</span></div>
+      <div class="body">
+        <div class="verdict"><span class="ok">Free</span><span><span class="code">TCR</span> · Teaches this course<br><span class="muted">1 class that day · next 11:30</span></span><span class="button small primary">Choose</span></div>
+        <div class="verdict"><span class="ok">Free</span><span><span class="code">NR</span><br><span class="muted">0 classes that day</span></span><span class="button small">Choose</span></div>
+        <div class="verdict busy"><span>Busy</span><span><span class="code">MZI</span> · MZI is on leave.</span><span class="button small" disabled>Choose</span></div>
+        <label class="field" style="margin-top:.8rem">Reason category<select class="field-input"><option>Teacher unavailable</option></select></label>
+        <label class="field">Note<input class="field-input" value="On leave"><span class="hint">Editable. The leave type and reason are never copied.</span></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="away" aria-labelledby="away-h">
+    <div class="caption"><h2 id="away-h">5 · Who is away</h2><p>Leave › Who is away. Everyone with portal access. Approved leave only; "On leave" without type or reason.</p><span class="who">Any internal user</span></div>
+    <div class="toolbar"><label>Date<input class="input" value="2026-12-14"></label><label>To (optional, ≤14 days)<input class="input" placeholder="—"></label><label>Search<input class="input" placeholder="Code or name"></label><span class="button">Show</span></div>
+    <div class="away">
+      <div class="list"><h3>On leave <span class="muted">2</span></h3>
+        <div class="person"><span class="code">MRK</span> Md. Rakibul Karim<br><span class="muted">14–18 Dec · 2 of 3 classes arranged</span></div>
+        <div class="person"><span class="code">MZI</span> Mohd. Zahid Islam <span class="tag gold">Morning</span><br><span class="muted">Teaching 14:00–15:15 CSE 2205</span></div>
+      </div>
+      <div class="list"><h3>Teaching <span class="muted">14</span></h3>
+        <div class="person"><span class="code">TCR</span> 09:00–10:15 CSE 3103 <span class="muted">(covering)</span> · 11:30–12:45 CSE 3101</div>
+        <div class="person"><span class="code">HEH</span> 08:00–09:15 CSE 1101</div>
+        <div class="person muted">… 12 more</div>
+      </div>
+      <div class="list"><h3>Free <span class="muted">26</span></h3>
+        <div class="person"><span class="code">NR</span> Nusrat Rahman</div>
+        <div class="person"><span class="code">AR</span> Aminur Rahman</div>
+        <div class="person muted">… 24 more</div>
+      </div>
+    </div>
+    <h3 style="margin-top:1.4rem">Range · 14–20 Dec</h3>
+    <div class="gridwrap" role="region" aria-label="Who is away, 14 to 20 December" tabindex="0">
+      <table class="agrid">
+        <thead><tr><th class="who" scope="col">Teacher</th><th scope="col">Mon 14</th><th scope="col">Tue 15</th><th scope="col">Wed 16</th><th scope="col">Thu 17</th><th scope="col">Fri 18</th><th scope="col">Sat 19</th><th scope="col">Sun 20</th></tr></thead>
+        <tbody>
+          <tr><th class="who" scope="row"><span class="code">MRK</span></th><td class="leave">Leave</td><td class="leave">Leave</td><td class="closed">Holiday</td><td class="leave">Leave</td><td class="leave">Leave</td><td>2</td><td>1</td></tr>
+          <tr><th class="who" scope="row"><span class="code">MZI</span></th><td class="half">½ Leave · 1</td><td>2</td><td class="closed">Holiday</td><td>1</td><td></td><td>3</td><td></td></tr>
+          <tr><th class="who" scope="row"><span class="code">TCR</span></th><td>2</td><td>2</td><td class="closed">Holiday</td><td>1</td><td>1</td><td></td><td>2</td></tr>
+          <tr><th class="who" scope="row"><span class="code">NR</span></th><td></td><td>1</td><td class="closed">Holiday</td><td></td><td>2</td><td>1</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">Numbers are classes that day. Blank means free all day. Words, not only colour, mark leave and holidays.</p>
+  </section>
+
+  <section class="panel" id="phone" aria-labelledby="phone-h">
+    <div class="caption"><h2 id="phone-h">6 · Phone (390 px)</h2><p>Apply and Who is away on a phone: one column, full-width buttons, the grid scrolls inside its own box.</p></div>
+    <div class="phones">
+      <div class="phone"><div class="screen">
+        <p class="micro">My leave</p><h3>Casual · 6.5 of 10 left</h3>
+        <div class="meter" aria-hidden="true"><i class="taken" style="width:25%"></i><i class="up" style="width:10%"></i><i class="pend" style="width:10%"></i></div>
+        <div class="list" style="margin-top:.8rem">
+          <div class="row"><div class="what"><span class="tag gold">Pending</span><b>Thu 10 Dec</b><span class="muted">1 day · 2 classes</span></div><div class="acts"><span class="button small quiet">Open</span><span class="button small danger">Withdraw</span></div></div>
+        </div>
+        <span class="button primary" style="width:100%;margin-top:.8rem">Apply for leave</span>
+      </div></div>
+      <div class="phone"><div class="screen">
+        <p class="micro">Who is away · Mon 14 Dec</p>
+        <div class="list"><h3 style="padding:.5rem .7rem;margin:0;font-size:.95rem;background:var(--paper)">On leave · 2</h3>
+          <div class="person"><span class="code">MRK</span> 14–18 Dec</div>
+          <div class="person"><span class="code">MZI</span> <span class="tag gold">Morning</span> teaching 14:00</div>
+        </div>
+        <div class="list" style="margin-top:.7rem"><h3 style="padding:.5rem .7rem;margin:0;font-size:.95rem;background:var(--paper)">Teaching · 14</h3><div class="person muted">Collapsed — tap to show</div></div>
+        <div class="list" style="margin-top:.7rem"><h3 style="padding:.5rem .7rem;margin:0;font-size:.95rem;background:var(--paper)">Free · 26</h3><div class="person muted">Collapsed — tap to show</div></div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="types" aria-labelledby="types-h">
+    <div class="caption"><h2 id="types-h">7 · Leave types and allowances</h2><p>Leave › Leave types. Nothing is preloaded (D-1). A changed allowance applies from its year; earlier years keep theirs.</p><span class="who">Academic administrator (manage_leave)</span></div>
+    <div class="notice gold"><p><b>Empty state:</b> "Leave types are not set up yet. An academic administrator adds them here." Teachers see the same sentence on Apply.</p></div>
+    <div class="region" style="margin-top:1rem"><table>
+      <thead><tr><th scope="col">Type</th><th scope="col">2026 allowance</th><th scope="col">Half days</th><th scope="col">Status</th><th scope="col">History</th><th scope="col"><span class="muted">Actions</span></th></tr></thead>
+      <tbody>
+        <tr><td><b>Casual</b></td><td>10 days</td><td>Allowed</td><td><span class="tag pine">Active</span></td><td class="muted">12 from 2027</td><td><span class="button small quiet">Edit</span></td></tr>
+        <tr><td><b>Medical</b></td><td>14 days</td><td>Not allowed</td><td><span class="tag pine">Active</span></td><td class="muted">—</td><td><span class="button small quiet">Edit</span></td></tr>
+        <tr><td><b>Duty leave</b></td><td>No limit</td><td>Allowed</td><td><span class="tag pine">Active</span></td><td class="muted">—</td><td><span class="button small quiet">Edit</span></td></tr>
+        <tr><td><b>Study (old)</b></td><td>—</td><td>Not allowed</td><td><span class="tag muted">Retired</span></td><td class="muted">Used by 2 applications</td><td><span class="button small quiet">Reactivate</span></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="panel" id="privacy" aria-labelledby="privacy-h">
+    <div class="caption"><h2 id="privacy-h">8 · What each role sees (D-6)</h2><p>One projection feeds every screen, CSV and audit view.</p></div>
+    <div class="region"><table>
+      <thead><tr><th scope="col">Item</th><th scope="col">Applicant / recorder</th><th scope="col">Approver, leave manager</th><th scope="col">Routine coordinator</th><th scope="col">Everyone else</th></tr></thead>
+      <tbody>
+        <tr><td>Approved leave dates</td><td>Yes</td><td>Yes</td><td>Yes</td><td>"On leave"</td></tr>
+        <tr><td>Pending applications</td><td>Yes</td><td>Yes</td><td>Yes, to plan cover</td><td>No</td></tr>
+        <tr><td>Leave type</td><td>Yes</td><td>Yes</td><td>No ("Leave")</td><td>No</td></tr>
+        <tr><td>Reason, decision comment</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
+        <tr><td>Arrangements note, affected classes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Balances</td><td>Own</td><td>Department, CSV</td><td>No</td><td>No</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+</body>
+</html>
