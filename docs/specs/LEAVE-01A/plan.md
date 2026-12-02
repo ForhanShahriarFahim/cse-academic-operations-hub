@@ -39,6 +39,7 @@ Branch `codex/leave-01` from local `main` at `29d39b5`. [Specification and decis
 
 - 1 December 2026, owner: "Start LEAVE-01", in reply to "Do you want to start LEAVE-01, with inspection and specification only?". This starts LEAVE-01 inspection and specification from local `main`. It does not approve implementation.
 - 1 December 2026, owner: "Approve as recommended", in reply to "Do you approve D-1 to D-9 as recommended, or do you want to change any?". D-1–D-9 are accepted unchanged, including migration `0028` and leaving attachments for LEAVE-01B. Implementation of T-03–T-07 is authorized. Institutional migration and the out-of-scope items are not authorized.
+- 2 December 2026, owner: "Accept and merge", in reply to "Do you accept LEAVE-01A so I can merge it into local `main` (T-08)?". This accepts delivery `b1a5a60` (T-03–T-07) and authorizes T-08. #40 stays open for LEAVE-01B.
 
 ## Tasks
 
@@ -83,6 +84,7 @@ Do not open, back up, migrate or reset the institutional database. Applying `002
 
 ## Current checkpoint and exact handoff
 
+- **2 December — accepted by the owner.** "Accept and merge" covers delivery `b1a5a60`. The branch is merged into local `main` next.
 - **Branch and base.** `codex/leave-01` from local `main` `29d39b5`.
 - **Done.** T-01–T-07 are committed on the branch: rules and tests (`a1ec223`), storage and actions (`4ff80f7`), screens (`d2ef03f`) and verification (the T-07 checkpoint). The evidence is in [verification.md](verification.md).
 - **Uncommitted, not part of LEAVE-01.** `output/perf-01/verified-*.json` was modified before this session. It is left untouched.
