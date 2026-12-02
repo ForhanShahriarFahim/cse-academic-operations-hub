@@ -5,8 +5,9 @@
 import { requireActor } from "./auth";
 import type { Actor } from "./auth/policy";
 import { dhakaToday } from "./calendar-records";
-import { audienceFor, balanceFor, canApproveFor, canManageFor, leaveDates, typeLabel, viewFor, type Balance, type LeaveActor, type LeaveRequest, type LeaveType, type LeaveView } from "./leave";
-import { canArrangeClasses, leaveActorFor, leaveTeachers, loadLeaveRequests, loadLeaveTypes, userNames } from "./leave-store";
+import { addDays, isCivilDate, audienceFor, balanceFor, canApproveFor, canManageFor, leaveDates, typeLabel, viewFor, type Balance, type LeaveActor, type LeaveRequest, type LeaveType, type LeaveView } from "./leave";
+import { canArrangeClasses, leaveActorFor, leaveTeachers, loadLeaveCalendars, loadLeaveRequests, loadLeaveTypes, userNames } from "./leave-store";
+import { teacherWeek, weekStartOf, type VisibleLeave, type WeekDay } from "./leave-calendar";
 
 export interface LeaveTeacher { id: number; shortCode: string; fullName: string; status: string; departmentId: number | null }
 export interface LeavePageContext {
@@ -92,4 +93,24 @@ export async function teacherLeaveLine(teacherId: number): Promise<{ id: number;
   const rows = await visibleViews(ctx, open.sort((a, b) => a.firstDate.localeCompare(b.firstDate)));
   return rows.slice(0, 3).map(r => ({ id: r.id,
     text: `${r.typeName ?? "On leave"} ${leaveDates(r)}${r.status === "pending" ? " (pending)" : ""}` }));
+}
+
+export interface TeacherWeekView { start: string; end: string; thisWeek: string; days: WeekDay[]; canOpen: Set<number> }
+/**
+ * LEAVE-01B teacher week (D-6): Saturday to Friday on the teacher page. Leave is reduced by `visibleViews`
+ * (pending and the type only for those allowed); classes come from the schedule for each date.
+ */
+export async function teacherWeekView(teacherId: number, week: unknown): Promise<TeacherWeekView> {
+  const ctx = await leavePageContext();
+  const thisWeek = weekStartOf(ctx.today);
+  const start = isCivilDate(week) ? weekStartOf(week) : thisWeek;
+  const end = addDays(start, 6);
+  const [{ getPortalData }, { loadClassChangeState }] = await Promise.all([import("./data"), import("./class-change-store")]);
+  const [schedule, requests, calendars] = await Promise.all([
+    getPortalData().then(data => loadClassChangeState(data)).then(s => s.ctx),
+    loadLeaveRequests({ teacherIds: [teacherId], statuses: ["pending", "approved"], from: start, to: end }), loadLeaveCalendars(start, end),
+  ]);
+  const views = await visibleViews(ctx, requests);
+  const leave: VisibleLeave[] = views.map(v => ({ id: v.id, teacherId: v.teacherId, firstDate: v.firstDate, lastDate: v.lastDate, half: v.half, status: v.status, typeName: v.typeName }));
+  return { start, end, thisWeek, days: teacherWeek(schedule, teacherId, start, leave, calendars), canOpen: new Set(views.map(v => v.id)) };
 }

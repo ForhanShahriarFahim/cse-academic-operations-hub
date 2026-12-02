@@ -9,7 +9,9 @@ import { fmtRange, DAY_NAMES } from "@/lib/time";
 import { sharingLabel, knownAudienceSize } from "@/lib/serialize";
 import { WORKLOAD_ADVISORY_UNITS } from "@/lib/constants";
 import { EMPLOYMENT_LABELS, FIELD_LABELS, STATUS_LABELS, TEACHER_FIELDS, employmentLabel, isPlaceholder, statusLabel, type TeacherField } from "@/lib/teacher-records";
-import { teacherLeaveLine } from "@/lib/leave-data";
+import { teacherLeaveLine, teacherWeekView } from "@/lib/leave-data";
+import { dhakaToday } from "@/lib/calendar-records";
+import { TeacherWeek } from "@/components/leave/teacher-week";
 import { getTeacherChanges, getTeacherRecord, type TeacherChange } from "@/lib/teacher-data";
 import { PageHeader, Badge, Panel, StatCard, EmptyNote, Notice, StatusText, type Tone } from "@/components/ui";
 import { StatusButton, TeacherActionsMenu } from "@/components/teachers/teacher-actions-menu";
@@ -24,9 +26,9 @@ const DONE: Record<string, string> = {
   deactivate: "Deactivated. Listed under Inactive and no longer offered when assigning classes.", reactivate: "Active again.",
 };
 
-export default async function TeacherDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string }> }) {
+export default async function TeacherDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; week?: string }> }) {
   const { id } = await params;
-  const { done } = await searchParams;
+  const { done, week } = await searchParams;
   const teacherId = Number(id);
   const data = await getPortalData();
   const t = data.teachers.find((x) => x.id === teacherId);
@@ -39,6 +41,8 @@ export default async function TeacherDetailPage({ params, searchParams }: { para
   const updatedAt = record.updatedAt.toISOString();
   const placeholder = isPlaceholder(t.status);
   const leave = actor && !isPlaceholder(t.status) ? await teacherLeaveLine(teacherId) : [];
+  // LEAVE-01B D-6: real teachers only, never vacancies or unresolved codes.
+  const weekView = actor && !placeholder ? await teacherWeekView(teacherId, week) : null;
 
   const workloads = computeWorkloads(
     data.meetings,
@@ -130,6 +134,8 @@ export default async function TeacherDetailPage({ params, searchParams }: { para
           </Panel>
         ) : null}
       </div>
+
+      {weekView ? <TeacherWeek teacherId={teacherId} view={weekView} today={dhakaToday()} /> : null}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Panel title="Weekly schedule" sub="Canonical meetings — shared classes counted once">

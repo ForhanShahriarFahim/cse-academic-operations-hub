@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui";
 import { LeaveStatusBadge } from "@/components/leave/leave-ui";
 import { RequestActions } from "@/components/leave/request-actions";
+import { LeaveAttachments } from "@/components/leave/attachments";
 import { getPortalData } from "@/lib/data";
 import { loadClassChangeState } from "@/lib/class-change-store";
 import { leavePageContext, visibleViews } from "@/lib/leave-data";
@@ -10,13 +11,14 @@ import {
   affectedClasses, balanceFor, balanceWarning, cancelNeedsReason, commandRefusal, countLeaveDays, countText, formatDays, isOwn, leaveDates, leaveYear, shortDay,
   type AffectedClass,
 } from "@/lib/leave";
-import { leaveHistory, loadLeaveCalendars, loadLeaveRequests } from "@/lib/leave-store";
+import { leaveHistory, loadAttachments, loadLeaveCalendars, loadLeaveRequests, userNames } from "@/lib/leave-store";
+import { attachRefusal, detachRefusal, kept, mayAttach, seesAttachments } from "@/lib/leave-files";
 import { fmtRange } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
 const EVENT_LABELS: Record<string, string> = { "leave.apply": "Sent", "leave.record": "Recorded for the teacher", "leave.approve": "Approved", "leave.reject": "Rejected",
-  "leave.withdraw": "Withdrawn", "leave.cancel": "Cancelled" };
+  "leave.withdraw": "Withdrawn", "leave.cancel": "Cancelled", "leave.attach": "File added", "leave.detach": "File removed" };
 const ARRANGEMENT_TONE: Record<AffectedClass["arrangement"], string> = { not_arranged: "text-gold-text font-semibold", cancelled: "text-[var(--color-clay)]", substitute: "text-[var(--color-pine)]", closed: "text-muted" };
 const stamp = (iso: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(iso));
 
@@ -43,6 +45,16 @@ export default async function LeaveRequestPage({ params, searchParams }: { param
   const warning = balance && request.status === "pending" ? balanceWarning(balance, request.days) : null;
   const recount = full && (request.status === "approved" || request.status === "pending") ? countLeaveDays(request.firstDate, request.lastDate, request.half, await loadLeaveCalendars(request.firstDate, request.lastDate)) : null;
   const history = full ? await leaveHistory(request.id) : [];
+  // LEAVE-01B: files and their names follow the reason (D-3).
+  const files = seesAttachments(view.audience) ? (await loadAttachments([request.id])).filter(kept) : [];
+  const uploaders = await userNames(files.map(f => f.uploadedByUserId));
+  const attachItems = files.map(f => ({ id: f.id, fileName: f.fileName, contentType: f.contentType, byteSize: f.byteSize,
+    uploadedBy: f.uploadedByUserId === ctx.actor.id ? "you" : uploaders.get(f.uploadedByUserId) ?? "Unknown user", uploadedAt: stamp(f.uploadedAt),
+    canRemove: detachRefusal(ctx.la, request, f) == null }));
+  const canAdd = seesAttachments(view.audience) && attachRefusal(ctx.la, request, 0, 1) == null;
+  const addNote = !seesAttachments(view.audience) || request.status === "pending" ? null
+    : canAdd ? "After a decision, files stay as evidence and cannot be removed. A certificate can still be added."
+    : mayAttach(ctx.la, request) ? "Files cannot be added to an application that is not pending or approved." : null;
   const allowed = {
     decide: commandRefusal(ctx.la, request, "approve", ctx.today) == null,
     withdraw: commandRefusal(ctx.la, request, "withdraw", ctx.today) == null,
@@ -80,6 +92,13 @@ export default async function LeaveRequestPage({ params, searchParams }: { param
           </dl>
         </section>
 
+        {seesAttachments(view.audience) && <section aria-labelledby="files-h" className="min-w-0">
+          <h2 id="files-h" className="font-display text-[17px] font-semibold">Attachments <span className="font-sans text-[12.5px] font-normal text-muted">{files.length} of 3</span>
+            <span className="ml-2 align-middle text-[10.5px] font-bold uppercase tracking-wide text-[var(--color-clay)]">Private</span></h2>
+          <p className="mt-0.5 text-[12.5px] text-muted">Seen only by the teacher, whoever recorded it, the approvers and leave managers.</p>
+          <LeaveAttachments requestId={request.id} updatedAt={request.updatedAt} items={attachItems} canAdd={canAdd} addNote={addNote} />
+        </section>}
+
         <section aria-labelledby="classes-h" className="min-w-0">
           <h2 id="classes-h" className="font-display text-[17px] font-semibold">Affected classes</h2>
           <p className="mt-0.5 text-[12.5px] text-muted">{affected.toArrange ? `${affected.arranged} of ${affected.toArrange} arranged. ` : ""}Read live from the schedule for each date. {showActions ? "Each button opens the class change form, filled in and linked to this leave." : "The routine coordinator arranges them."}</p>
@@ -101,13 +120,18 @@ export default async function LeaveRequestPage({ params, searchParams }: { param
       </div>
 
       <aside className="min-w-0 space-y-4">
+        {full && <section className="ruled rounded-lg bg-white p-4" aria-labelledby="print-h">
+          <h2 id="print-h" className="font-display text-[16px] font-semibold">Paper copy</h2>
+          <p className="mt-1 text-[12.5px] text-muted">An A4 copy with the decision and blank signature lines. It is not the university&apos;s official form unless the office adopts it.</p>
+          <Link href={`/leave/${request.id}/print`} className="mt-2 inline-flex min-h-11 items-center rounded-md border border-[var(--color-pine)] bg-white px-4 text-[13px] font-semibold text-[var(--color-pine)]">Print application</Link>
+        </section>}
         {(allowed.decide || allowed.withdraw || allowed.cancel || allowed.selfDecision) && <section className="ruled rounded-lg bg-white p-4" aria-labelledby="act-h">
           <h2 id="act-h" className="mb-2 font-display text-[16px] font-semibold">{allowed.decide ? "Decide" : "Actions"}</h2>
           <RequestActions id={request.id} updatedAt={request.updatedAt} allowed={allowed} warning={warning} unarranged={unarranged} /></section>}
         {full && <section className="ruled rounded-lg bg-white p-4" aria-labelledby="history-h">
           <h2 id="history-h" className="font-display text-[16px] font-semibold">History</h2>
           <ol className="mt-2 space-y-2 border-l-2 border-[var(--color-line)] pl-3 text-[13px]">{history.map((e, i) => <li key={i}>
-            <b>{EVENT_LABELS[e.action] ?? e.action}</b> by {e.actor}<span className="block text-[12px] text-muted">{stamp(e.at)}{typeof (e.detail as { overBalance?: boolean } | null)?.overBalance === "boolean" && (e.detail as { overBalance: boolean }).overBalance ? " · over the allowance when sent" : ""}</span></li>)}</ol>
+            <b>{EVENT_LABELS[e.action] ?? e.action}</b>{typeof e.detail?.fileName === "string" ? <> ({e.detail.fileName})</> : null} by {e.actor}<span className="block text-[12px] text-muted">{stamp(e.at)}{typeof (e.detail as { overBalance?: boolean } | null)?.overBalance === "boolean" && (e.detail as { overBalance: boolean }).overBalance ? " · over the allowance when sent" : ""}</span></li>)}</ol>
         </section>}
         {!full && <p className="rounded-md border border-[var(--color-line)] bg-wash px-3 py-2 text-[12.5px] text-muted">The leave type and reason are seen only by the teacher and the approvers.</p>}
       </aside>

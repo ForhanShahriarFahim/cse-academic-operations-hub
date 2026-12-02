@@ -7,13 +7,13 @@ import type { LeavePageContext, RequestRow } from "@/lib/leave-data";
 const STATUS_TONE: Record<LeaveStatus, Tone> = { pending: "gold", approved: "pine", rejected: "clay", withdrawn: "neutral", cancelled: "neutral" };
 export function LeaveStatusBadge({ status }: { status: LeaveStatus }) { return <Badge tone={STATUS_TONE[status]}>{LEAVE_STATUS_LABELS[status]}</Badge>; }
 
-export function LeaveTabs({ ctx, current, pending = 0 }: { ctx: LeavePageContext; current: "mine" | "decide" | "all" | "balances" | "away" | "types"; pending?: number }) {
+export function LeaveTabs({ ctx, current, pending = 0 }: { ctx: LeavePageContext; current: "mine" | "decide" | "all" | "balances" | "away" | "calendar" | "types"; pending?: number }) {
   const tabs = [
     ctx.tabs.mine && { key: "mine", href: "/leave", label: "My leave" },
     ctx.tabs.decide && { key: "decide", href: "/leave/decide", label: pending ? `To decide (${pending})` : "To decide" },
     ctx.tabs.all && { key: "all", href: "/leave/all", label: "All leave" },
     ctx.tabs.balances && { key: "balances", href: "/leave/balances", label: "Balances" },
-    { key: "away", href: "/leave/away", label: "Who is away" },
+    { key: "away", href: "/leave/away", label: "Who is away" }, { key: "calendar", href: "/leave/calendar", label: "Calendar" },
     ctx.tabs.types && { key: "types", href: "/leave/types", label: "Leave types" },
   ].filter(Boolean) as { key: string; href: string; label: string }[];
   return <nav aria-label="Leave" className="no-print -mt-2 mb-4 flex min-w-0 flex-wrap gap-1 border-b border-[var(--color-line)]">

@@ -30,7 +30,6 @@ export function sniffType(bytes: Uint8Array): AttachType | null {
 /** The base name without folders or control characters, at most 120 characters, keeping the extension. */
 export function cleanFileName(name: string, type: AttachType): string {
   const base = (name.split(/[\\/]/).pop() ?? "")
-    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f-\u009f]/g, "").replace(/\s+/g, " ").trim().replace(/^\.+/, "");
   if (!base) return `attachment.${EXTENSIONS[type]}`;
   if (base.length <= ATTACH_NAME_MAX) return base;

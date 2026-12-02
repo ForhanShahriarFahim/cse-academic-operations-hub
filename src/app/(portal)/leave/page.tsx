@@ -27,7 +27,8 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
   return <div className="min-w-0">
     <PageHeader context="People · Leave" title="My leave"
       description="Your balances for the leave year and your applications. Your reasons are seen only by you and the approvers."
-      actions={types.some(t => t.status === "active") ? <Link href="/leave/apply" className="inline-flex min-h-11 items-center rounded-md bg-[var(--color-pine)] px-4 text-[13.5px] font-semibold text-white">Apply for leave</Link> : null} />
+      actions={<div className="flex flex-wrap gap-2">{ctx.la.teacherId != null && <Link href={`/teachers/${ctx.la.teacherId}#week`} className="inline-flex min-h-11 items-center rounded-md border border-[var(--color-pine)] bg-white px-4 text-[13.5px] font-semibold text-[var(--color-pine)]">My week</Link>}
+        {types.some(t => t.status === "active") ? <Link href="/leave/apply" className="inline-flex min-h-11 items-center rounded-md bg-[var(--color-pine)] px-4 text-[13.5px] font-semibold text-white">Apply for leave</Link> : null}</div>} />
     <LeaveTabs ctx={ctx} current="mine" pending={pending} />
     <section aria-labelledby="balances-h" className="min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
