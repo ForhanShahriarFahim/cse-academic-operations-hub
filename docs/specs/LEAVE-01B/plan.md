@@ -45,7 +45,7 @@ Branch `codex/leave-01b` from local `main` at `5ceb845`. [Specification and deci
   - a compiled Edge review at desktop, 390 px and 320 px as a teacher, an approver, a coordinator and a viewer, and the A4 portrait and landscape prints.
 
   Record the evidence and a runnable owner review. Covers AC-01–AC-09.
-- [ ] T-07 — Record owner acceptance and merge into local `main`. #40 is then complete locally and closes at the next agreed GitHub synchronization.
+- [x] T-07 — Record owner acceptance and merge into local `main`. #40 is then complete locally and closes at the next agreed GitHub synchronization.
 
 ## Verification and delivery
 
@@ -64,6 +64,7 @@ Do not open, back up, migrate or reset the institutional database. Applying `002
 
 ## Current checkpoint and exact handoff
 
+- **2 December — merged.** Local `main` has LEAVE-01B at `7938a3c`; typecheck and domain tests pass there. Nothing was pushed. **Next:** The next session starts from local `main`. #40 is complete locally and closes at the next agreed GitHub synchronization. The owner chooses the next item in the delivery sequence (row 25, TASK-01 / #41: a teacher agenda linked to effective classes and outstanding actions) or another, with inspection and specification only. Nothing new is authorized. Migrating the institutional database to `0022`–`0029` remains a separate, backed-up, owner-approved operation.
 - **2 December — accepted by the owner.** "Accept and merge" covers delivery `1056d7a`. The branch is merged into local `main` next.
 - **2 December — implemented and verified.** T-03–T-06 are done on `codex/leave-01b`: domain tests, typecheck, lint, the build, every safety group on both adapters (74 groups), and the compiled Edge review (`--leave-01b`). The review led to two fixes: the contrast of the calendar's outside-month dates, and the search field at 390 px. Evidence and a runnable owner review are in [verification.md](verification.md). **Next:** the owner inspects the delivery and decides on acceptance. T-07 merges into local `main` only after acceptance. Nothing is pushed.
 - **2 December — approved.** The owner approved D-1–D-7 as recommended. T-03–T-06 are authorized on `codex/leave-01b`. **Next:** implement and verify T-03–T-06, then present the delivery for acceptance.
