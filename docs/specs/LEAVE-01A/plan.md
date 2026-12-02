@@ -84,6 +84,7 @@ Do not open, back up, migrate or reset the institutional database. Applying `002
 
 ## Current checkpoint and exact handoff
 
+- **2 December — merged.** Local `main` has LEAVE-01A at `dc012de`. Nothing was pushed. **Next:** The next session starts from local `main`. The owner chooses LEAVE-01B (the rest of #40: attachments, the printable leave form, the month calendar and the teacher week view) or the next item in the delivery sequence, with inspection and specification only. Nothing new is authorized. Migrating the institutional database to `0022`–`0028` remains a separate, backed-up, owner-approved operation.
 - **2 December — accepted by the owner.** "Accept and merge" covers delivery `b1a5a60`. The branch is merged into local `main` next.
 - **Branch and base.** `codex/leave-01` from local `main` `29d39b5`.
 - **Done.** T-01–T-07 are committed on the branch: rules and tests (`a1ec223`), storage and actions (`4ff80f7`), screens (`d2ef03f`) and verification (the T-07 checkpoint). The evidence is in [verification.md](verification.md).
