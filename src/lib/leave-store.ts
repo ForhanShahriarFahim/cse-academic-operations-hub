@@ -2,11 +2,12 @@
  * LEAVE-01A reads and the per-teacher write lock. Every page and action reads
  * leave through here; privacy is applied afterwards by `viewFor` (D-6).
  */
-import { and, asc, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, databaseReadBatch } from "@/db";
-import { academicTerms, auditEvents, departments, leaveAllowances, leaveRequests, leaveTypes, portalUsers, teachers, termCalendarEntries } from "@/db/schema";
+import { academicTerms, auditEvents, departments, leaveAllowances, leaveAttachments, leaveRequests, leaveTypes, portalUsers, teachers, termCalendarEntries } from "@/db/schema";
 import { ROLE_CAPABILITIES, type Actor, type Capability } from "./auth/policy";
 import { LEAVE_STATUSES, type LeaveActor, type LeaveRequest, type LeaveStatus, type LeaveType, type TermCalendar } from "./leave";
+import { ATTACH_TYPES, type AttachType, type LeaveAttachment } from "./leave-files";
 import { LEAVE_HALVES, type LeaveHalf, type LeaveSpan } from "./leave-span";
 
 type Row = typeof leaveRequests.$inferSelect;
@@ -114,6 +115,38 @@ export async function leaveTeachers() {
 export async function recordableTeachers(actor: Actor) {
   const departments = capabilityDepartments(actor, "manage_leave");
   return (await leaveTeachers()).filter(t => departments === "all" || (t.departmentId != null && departments.includes(t.departmentId)));
+}
+
+// ---------------------------------------------------------------------------
+// LEAVE-01B attachments (D-1–D-3). Lists read metadata only; bytes are read only by the download route.
+// ---------------------------------------------------------------------------
+
+const attachmentColumns = {
+  id: leaveAttachments.id, requestId: leaveAttachments.requestId, fileName: leaveAttachments.fileName, contentType: leaveAttachments.contentType,
+  byteSize: leaveAttachments.byteSize, sha256: leaveAttachments.sha256, uploadedByUserId: leaveAttachments.uploadedByUserId,
+  uploadedAt: leaveAttachments.uploadedAt, removedByUserId: leaveAttachments.removedByUserId, removedAt: leaveAttachments.removedAt,
+};
+type AttachmentRow = { [K in keyof typeof attachmentColumns]: (typeof leaveAttachments.$inferSelect)[K] };
+const attachmentOf = (r: AttachmentRow): LeaveAttachment => ({
+  ...r, contentType: (ATTACH_TYPES as readonly string[]).includes(r.contentType) ? r.contentType as AttachType : "application/pdf",
+  uploadedAt: r.uploadedAt.toISOString(), removedAt: r.removedAt?.toISOString() ?? null,
+});
+
+/** Attachments of some applications, kept and removed, oldest first. Callers show them only to the full audience. */
+export async function loadAttachments(requestIds: number[]): Promise<LeaveAttachment[]> {
+  if (!requestIds.length) return [];
+  const rows = await db.select(attachmentColumns).from(leaveAttachments).where(inArray(leaveAttachments.requestId, requestIds))
+    .orderBy(asc(leaveAttachments.uploadedAt), asc(leaveAttachments.id));
+  return rows.map(attachmentOf);
+}
+
+/** One kept attachment of one application, with its bytes. */
+export async function attachmentContent(requestId: number, attachmentId: number): Promise<{ attachment: LeaveAttachment; content: Uint8Array } | null> {
+  const [row] = await db.select({ ...attachmentColumns, content: leaveAttachments.content }).from(leaveAttachments)
+    .where(and(eq(leaveAttachments.id, attachmentId), eq(leaveAttachments.requestId, requestId), isNull(leaveAttachments.removedAt)));
+  if (!row) return null;
+  const { content, ...meta } = row;
+  return { attachment: attachmentOf(meta), content };
 }
 
 const LEAVE_LOCK = 61052;

@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   index,
   check,
+  customType,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -862,6 +863,27 @@ export const leaveRequests = pgTable("leave_requests", {
   index("leave_requests_teacher_dates_idx").on(t.teacherId, t.firstDate),
   index("leave_requests_status_idx").on(t.status, t.firstDate),
 ]);
+
+// LEAVE-01B (0029): private attachments of leave applications (D-1–D-3). Bytes live in the database so every backup includes them.
+// node-postgres returns a Buffer and PGlite a Uint8Array; both are read back as a plain Uint8Array.
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+  toDriver: (value) => Buffer.from(value.buffer, value.byteOffset, value.byteLength),
+  fromDriver: (value) => new Uint8Array(value.buffer, value.byteOffset, value.byteLength),
+});
+export const leaveAttachments = pgTable("leave_attachments", {
+  id: serial("id").primaryKey(),
+  requestId: integer("request_id").notNull().references(() => leaveRequests.id),
+  fileName: text("file_name").notNull(),
+  contentType: text("content_type").notNull(), // application/pdf | image/jpeg | image/png
+  byteSize: integer("byte_size").notNull(),
+  sha256: text("sha256").notNull(),
+  content: bytea("content").notNull(),
+  uploadedByUserId: integer("uploaded_by_user_id").notNull().references(() => portalUsers.id),
+  uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+  removedByUserId: integer("removed_by_user_id").references(() => portalUsers.id),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+}, (t) => [index("leave_attachments_request_idx").on(t.requestId, t.uploadedAt)]);
 
 export const auditEvents = pgTable(
   "audit_events",

@@ -6,22 +6,24 @@
  * the records, rechecks the rules and writes the row and one audit event
  * atomically. Leave never changes the routine or class changes by itself (D-7).
  */
-import { and, eq } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, inDatabaseTransaction } from "@/db";
-import { leaveAllowances, leaveRequests, leaveTypes, teachers } from "@/db/schema";
+import { leaveAllowances, leaveAttachments, leaveRequests, leaveTypes, teachers } from "@/db/schema";
 import { auditedChange } from "./auth/audit";
 import { actionActor } from "./auth/action-guard";
 import type { Actor } from "./auth/policy";
 import { conflicted, denied, invalid, stale, succeeded, type ActionResult } from "./action-result";
 import { dhakaToday } from "./calendar-records";
 import {
-  COMMENT_HINT, affectedClasses, balanceFor, balanceWarning, canApproveFor, canHaveLeave, canManageFor, cancelNeedsReason, commandRefusal,
+  COMMENT_HINT, affectedClasses, audienceFor, balanceFor, balanceWarning, canApproveFor, canHaveLeave, canManageFor, cancelNeedsReason, commandRefusal,
   countLeaveDays, countText, formatDays, isParty, leaveDates, leaveYear, overlapMessage, overlapping, parseApplication, parseComment, parseType, uncoveredText,
   type LeaveCommand, type LeaveRequest,
 } from "./leave";
+import { ATTACH_MAX_BYTES, ATTACH_MAX_FILES, attachRefusal, checkFile, detachRefusal, formatBytes, kept, seesAttachments, type CheckedFile } from "./leave-files";
 import {
-  leaveActorFor, loadLeaveCalendars, loadLeaveRequests, loadLeaveTypes, lockLeaveTypes, lockTeacherLeave, requestOf, teacherDepartmentId,
+  leaveActorFor, loadAttachments, loadLeaveCalendars, loadLeaveRequests, loadLeaveTypes, lockLeaveTypes, lockTeacherLeave, requestOf, teacherDepartmentId,
 } from "./leave-store";
 
 const refresh = () => revalidatePath("/", "layout");
@@ -146,9 +148,122 @@ export async function previewLeaveAction(raw: Record<string, unknown>): Promise<
 // Apply or record
 // ---------------------------------------------------------------------------
 
-export async function applyLeaveAction(raw: Record<string, unknown>): Promise<ActionResult> {
+// ---------------------------------------------------------------------------
+// LEAVE-01B attachments (D-1–D-3)
+// ---------------------------------------------------------------------------
+
+/** Fields and files of a form; a plain object (older callers and tests) carries no files. */
+function formParts(input: Record<string, unknown> | FormData): { raw: Record<string, unknown>; files: File[] } {
+  if (!(input instanceof FormData)) return { raw: input ?? {}, files: [] };
+  const raw: Record<string, unknown> = {}, files: File[] = [];
+  for (const [key, value] of input.entries()) {
+    if (typeof value === "string") raw[key] = value;
+    else if (key === "files" && (value.size > 0 || value.name !== "")) files.push(value);
+  }
+  return { raw, files };
+}
+
+/** Read and check every file before any write (AC-01). One refusal refuses them all. */
+async function checkedFiles(files: File[]): Promise<{ ok: true; files: CheckedFile[] } | { ok: false; result: ActionResult }> {
+  if (files.length > ATTACH_MAX_FILES) {
+    const message = `Choose at most ${ATTACH_MAX_FILES} files. Nothing was saved.`;
+    return { ok: false, result: invalid(message, { files: [message] }) };
+  }
+  const out: CheckedFile[] = [];
+  for (const file of files) {
+    if (file.size > ATTACH_MAX_BYTES) {
+      const message = `${file.name || "The file"} is ${formatBytes(file.size)}. Files can be up to 2 MB. Nothing was saved.`;
+      return { ok: false, result: invalid(message, { files: [message] }) };
+    }
+    const checked = checkFile(file.name, new Uint8Array(await file.arrayBuffer()));
+    if (!checked.ok) return { ok: false, result: invalid(`${checked.message} Nothing was saved.`, { files: [`${checked.message} Nothing was saved.`] }) };
+    out.push(checked.file);
+  }
+  return { ok: true, files: out };
+}
+
+const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+/** Store checked files for an application, one audit event each (name, size, type, checksum; never the content). Runs inside the leave lock. */
+async function storeFiles(actor: Actor, requestId: number, files: CheckedFile[]) {
+  for (const f of files) {
+    const sha256 = digest(f.bytes);
+    await auditedChange("leave.attach", "leave_request", async (tx) => {
+      const [row] = await tx.insert(leaveAttachments).values({ requestId, fileName: f.name, contentType: f.type, byteSize: f.bytes.length, sha256, content: f.bytes, uploadedByUserId: actor.id })
+        .returning({ id: leaveAttachments.id });
+      const meta = { attachmentId: row.id, fileName: f.name, contentType: f.type, byteSize: f.bytes.length, sha256 };
+      return { result: row.id, entityId: requestId, after: meta, detail: meta };
+    });
+  }
+}
+const keptCount = async (requestId: number) => (await loadAttachments([requestId])).filter(kept).length;
+
+/** Add files to an application while it is pending or approved (D-2). The form carries `requestId`, `expectedUpdatedAt` and `files`. */
+export async function addLeaveAttachmentsAction(form: FormData): Promise<ActionResult> {
   const actor = await signedIn();
   if ("ok" in actor) return actor;
+  if (!(form instanceof FormData)) return invalid("Choose a file.");
+  const { raw, files } = formParts(form);
+  const id = Number(raw.requestId);
+  if (!validId(id)) return invalid("That application is invalid.");
+  if (!files.length) return invalid("Choose a file.", { files: ["Choose a file."] });
+  const checked = await checkedFiles(files);
+  if (!checked.ok) return checked.result;
+  const [peek] = await db.select({ teacherId: leaveRequests.teacherId }).from(leaveRequests).where(eq(leaveRequests.id, id));
+  if (!peek) return stale("That application no longer exists.", "missing");
+  const la = leaveActorFor(actor);
+  return inTransaction(async () => {
+    await lockTeacherLeave(peek.teacherId);
+    const r = requestOf((await db.select().from(leaveRequests).where(eq(leaveRequests.id, id)))[0]);
+    if (!seesAttachments(audienceFor(la, r, false))) return forbidden("You cannot add files to this application.");
+    if (raw.expectedUpdatedAt !== r.updatedAt) return stale("This application changed since you opened it. Reload to see the latest; nothing was saved.");
+    const refusal = attachRefusal(la, r, await keptCount(r.id), checked.files.length);
+    if (refusal) return forbidden(`${refusal} Nothing was saved.`);
+    await storeFiles(actor, r.id, checked.files);
+    await db.update(leaveRequests).set({ updatedAt: new Date() }).where(eq(leaveRequests.id, r.id));
+    refresh();
+    const names = checked.files.map(f => f.name).join(", ");
+    return succeeded(`${checked.files.length === 1 ? "File" : "Files"} added: ${names}.`, { entityId: r.id });
+  });
+}
+
+/** Remove a file while the application is pending, by its uploader or the applicant (D-2). The row, name and checksum stay for history. */
+export async function removeLeaveAttachmentAction(attachmentId: number, expectedUpdatedAt: string): Promise<ActionResult> {
+  const actor = await signedIn();
+  if ("ok" in actor) return actor;
+  if (!validId(attachmentId)) return invalid("That file is invalid.");
+  const [peek] = await db.select({ requestId: leaveAttachments.requestId, teacherId: leaveRequests.teacherId }).from(leaveAttachments)
+    .innerJoin(leaveRequests, eq(leaveRequests.id, leaveAttachments.requestId)).where(eq(leaveAttachments.id, attachmentId));
+  if (!peek) return stale("That file no longer exists.", "missing");
+  const la = leaveActorFor(actor);
+  return inTransaction(async () => {
+    await lockTeacherLeave(peek.teacherId);
+    const r = requestOf((await db.select().from(leaveRequests).where(eq(leaveRequests.id, peek.requestId)))[0]);
+    if (!seesAttachments(audienceFor(la, r, false))) return forbidden("You cannot change this application.");
+    if (expectedUpdatedAt !== r.updatedAt) return stale("This application changed since you opened it. Reload to see the latest; nothing was saved.");
+    const a = (await loadAttachments([r.id])).find(x => x.id === attachmentId)!;
+    const refusal = detachRefusal(la, r, a);
+    if (refusal) return forbidden(refusal);
+    const now = new Date();
+    await auditedChange("leave.detach", "leave_request", async (tx) => {
+      const [after] = await tx.update(leaveAttachments).set({ content: new Uint8Array(), removedAt: now, removedByUserId: actor.id })
+        .where(and(eq(leaveAttachments.id, a.id), isNull(leaveAttachments.removedAt))).returning({ id: leaveAttachments.id });
+      if (!after) throw new Error("Leave attachment changed under the leave lock.");
+      const meta = { attachmentId: a.id, fileName: a.fileName, contentType: a.contentType, byteSize: a.byteSize, sha256: a.sha256 };
+      return { result: null, entityId: r.id, before: meta, after: { ...meta, removed: true }, detail: meta };
+    });
+    await db.update(leaveRequests).set({ updatedAt: now }).where(eq(leaveRequests.id, r.id));
+    refresh();
+    return succeeded(`${a.fileName} removed.`, { entityId: r.id });
+  });
+}
+
+export async function applyLeaveAction(input: Record<string, unknown> | FormData): Promise<ActionResult> {
+  const actor = await signedIn();
+  if ("ok" in actor) return actor;
+  const { raw, files } = formParts(input);
+  const checked = await checkedFiles(files);
+  if (!checked.ok) return checked.result;
   const la = leaveActorFor(actor);
   const teacherId = raw?.teacherId == null || raw.teacherId === "" ? actor.teacherId : Number(raw.teacherId);
   if (teacherId == null) return forbidden("Your account is not linked to a teacher record, so you cannot apply for leave. Ask an administrator to link it.");
@@ -176,11 +291,13 @@ export async function applyLeaveAction(raw: Record<string, unknown>): Promise<Ac
         teacherId, departmentId, leaveTypeId: v.typeId, firstDate: v.firstDate, lastDate: v.lastDate, half: v.half, days: count.days.toFixed(1),
         reason: v.reason, arrangements: v.arrangements, applicantUserId: own ? actor.id : null, recordedByUserId: actor.id,
       }).returning();
-      return { result: row.id, entityId: row.id, after: row, detail: { teacherId, departmentId, days: count.days, overBalance: warning != null, recordedFor: own ? null : teacher.shortCode } };
+      return { result: row.id, entityId: row.id, after: row, detail: { teacherId, departmentId, days: count.days, overBalance: warning != null, recordedFor: own ? null : teacher.shortCode, attachments: checked.files.length } };
     });
+    await storeFiles(actor, id, checked.files);
     refresh();
     const after = v.firstDate < dhakaToday() ? " Marked as recorded after the leave." : "";
-    return succeeded(`Application sent for ${leaveDates(v)} (${formatDays(count.days)}).${warning ? ` ${warning} The approver decides.` : ""}${after}`, { entityId: id });
+    const attached = checked.files.length ? ` ${checked.files.length} ${checked.files.length === 1 ? "file" : "files"} attached.` : "";
+    return succeeded(`Application sent for ${leaveDates(v)} (${formatDays(count.days)}).${attached}${warning ? ` ${warning} The approver decides.` : ""}${after}`, { entityId: id });
   });
 }
 

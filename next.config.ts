@@ -5,12 +5,17 @@ const nextConfig: NextConfig = {
   // In development Next.js logs every Server Function call with its arguments, which would
   // print one-time link tokens and passwords to the terminal (#49, AUTH-02 AC-13).
   logging: { serverFunctions: false },
+  // LEAVE-01B D-7: one 2 MB attachment plus its fields fits; the application enforces 2 MB per file and 3 per application.
+  // Server actions keep Next.js's own origin check.
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
   // AUTH-02: the set-password page carries a one-time token in its URL fragment.
   // Browsers never send fragments, but no page link should carry a referrer from it either.
   async headers() {
     return [
       { source: "/set-password", headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "Cache-Control", value: "no-store" }] },
       { source: "/attendance/roster/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
+      // LEAVE-01B D-4: the printed application carries the private reason.
+      { source: "/leave/:id/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
     ];
   },
 };
