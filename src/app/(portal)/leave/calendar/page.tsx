@@ -49,9 +49,9 @@ export default async function LeaveCalendarPage({ searchParams }: { searchParams
           <Link href={href(shiftMonth(month, 1))} className={nav} aria-label={`Next month, ${monthLabel(shiftMonth(month, 1))}`}><span className="max-sm:sr-only">{monthLabel(shiftMonth(month, 1)).split(" ")[0]}&nbsp;</span> →</Link>
           {month !== ctx.today.slice(0, 7) && <Link href={href(ctx.today.slice(0, 7))} className={`${nav} border-[var(--color-pine)] font-semibold text-[var(--color-pine)]`}>This month</Link>}
         </nav>
-        <form action="/leave/calendar" className="flex min-w-0 flex-1 flex-wrap items-end gap-2" role="search">
+        <form action="/leave/calendar" className="flex w-full min-w-0 flex-wrap items-end gap-2 sm:w-auto sm:flex-1" role="search">
           <input type="hidden" name="month" value={month} />
-          <label className="min-w-[12rem] flex-1 text-[12px] font-semibold text-muted">Search<input name="q" defaultValue={typeof query.q === "string" ? query.q : ""} placeholder="Code or name" className={control} /></label>
+          <label className="min-w-0 flex-1 text-[12px] sm:min-w-[12rem] font-semibold text-muted">Search<input name="q" defaultValue={typeof query.q === "string" ? query.q : ""} placeholder="Code or name" className={control} /></label>
           <button type="submit" className="inline-flex min-h-11 items-center rounded-md bg-[var(--color-pine)] px-4 text-[13px] font-semibold text-white">Show</button>
         </form>
         <PrintRoutineButton label="Print month" />
@@ -108,7 +108,7 @@ function Marks({ cell }: { cell: CalendarCell }) {
 
 function DayCell({ cell, today }: { cell: CalendarCell; today: string }) {
   const isToday = cell.date === today;
-  return <td className={`h-28 border-b border-r border-[var(--color-line-soft)] px-1.5 py-1 align-top last:border-r-0 ${cell.inMonth ? "" : "bg-[#f6f5f0] text-[#7c857e]"}`}>
+  return <td className={`h-28 border-b border-r border-[var(--color-line-soft)] px-1.5 py-1 align-top last:border-r-0 ${cell.inMonth ? "" : "bg-[#f6f5f0] text-[#5f6a62]"}`}>
     {cell.inMonth
       ? <Link href={`/leave/away?date=${cell.date}`} aria-label={`${shortDay(cell.date)}${isToday ? ", today" : ""}: Who is away`} aria-current={isToday ? "date" : undefined}
         className={`inline-grid min-h-7 min-w-7 place-items-center rounded-full text-[12.5px] font-bold tabular-nums ${isToday ? "bg-[var(--color-pine)] text-white" : "hover:underline"}`}>{Number(cell.date.slice(8))}</Link>

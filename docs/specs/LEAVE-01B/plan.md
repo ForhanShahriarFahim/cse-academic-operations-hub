@@ -34,10 +34,10 @@ Branch `codex/leave-01b` from local `main` at `5ceb845`. [Specification and deci
 
 - [x] T-01 — Inspect issue #40, file handling, backups, the upload limit, print patterns, the leave helpers and the teacher page. Propose the specification, D-1–D-7 and the sketches.
 - [x] T-02 — Record and commit the owner's decisions and implementation approval.
-- [ ] T-03 — Add the rules (file checks, attach and detach refusals, month grid, calendar days, teacher week) with domain tests. Covers AC-01, AC-02 and the rules of AC-05 and AC-06.
-- [ ] T-04 — Add migration `0029`, the store, the actions, the upload limit and the download route. Covers AC-01–AC-03 and AC-07.
-- [ ] T-05 — Build the attachments section, the Apply field, the printable application, the month calendar and its print, and the teacher Week panel. Covers AC-03–AC-06 and AC-08.
-- [ ] T-06 — Verify on disposable data:
+- [x] T-03 — Add the rules (file checks, attach and detach refusals, month grid, calendar days, teacher week) with domain tests. Covers AC-01, AC-02 and the rules of AC-05 and AC-06.
+- [x] T-04 — Add migration `0029`, the store, the actions, the upload limit and the download route. Covers AC-01–AC-03 and AC-07.
+- [x] T-05 — Build the attachments section, the Apply field, the printable application, the month calendar and its print, and the teacher Week panel. Covers AC-03–AC-06 and AC-08.
+- [x] T-06 — Verify on disposable data:
   - a new safety group (attachment permission matrix, limits, concurrency, download headers, print access, migration with backup, restore and reapply including attachment bytes);
   - the LEAVE-01A, RUT-05A, CAL-01 and AUTH-02 groups;
   - publication fingerprints before and after;
@@ -63,6 +63,7 @@ Do not open, back up, migrate or reset the institutional database. Applying `002
 
 ## Current checkpoint and exact handoff
 
+- **2 December — implemented and verified.** T-03–T-06 are done on `codex/leave-01b`: domain tests, typecheck, lint, the build, every safety group on both adapters (74 groups), and the compiled Edge review (`--leave-01b`). The review led to two fixes: the contrast of the calendar's outside-month dates, and the search field at 390 px. Evidence and a runnable owner review are in [verification.md](verification.md). **Next:** the owner inspects the delivery and decides on acceptance. T-07 merges into local `main` only after acceptance. Nothing is pushed.
 - **2 December — approved.** The owner approved D-1–D-7 as recommended. T-03–T-06 are authorized on `codex/leave-01b`. **Next:** implement and verify T-03–T-06, then present the delivery for acceptance.
 - **2 December — specified.** The owner said "Go for the next task". The specification, D-1–D-7, this plan and the sketches are on `codex/leave-01b` from local `main` `5ceb845`. **Next:** the owner's decisions on D-1–D-7. T-02 records them before any implementation. Nothing is implemented or pushed.
 - **Uncommitted, not part of LEAVE-01B.** `output/perf-01/verified-*.json` was modified before this session. It is left untouched.
