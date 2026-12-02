@@ -1,6 +1,7 @@
 import { TermWriteProvider } from "@/components/term-write-context";
 import { PageHeader } from "@/components/ui";
-import { ClassChangesView, type ChangeRow, type GroupChoice, type MakeupPrefill } from "@/components/class-changes/class-changes-view";
+import { ClassChangesView, type ChangeRow, type GroupChoice, type LeavePrefill, type MakeupPrefill } from "@/components/class-changes/class-changes-view";
+import { loadLeaveRequests } from "@/lib/leave-store";
 import { can, requireActor } from "@/lib/auth";
 import { getPortalData } from "@/lib/data";
 import { loadClassChangeState } from "@/lib/class-change-store";
@@ -19,6 +20,15 @@ function makeupPrefill(query: Record<string, string | string[] | undefined>, dat
     ...(start != null && end != null && end > start ? { startMinutes: start, endMinutes: end } : {}),
     ...(room != null && roomIds.includes(room) ? { roomIds: [room] } : {}),
   };
+}
+
+/** LEAVE-01A D-7: ?leave=&act=cancel|substitute&meeting= opens that dialog linked to the leave. The server rechecks the link on save. */
+async function leavePrefill(query: Record<string, string | string[] | undefined>): Promise<LeavePrefill | null> {
+  const num = (v: unknown) => typeof v === "string" && /^\d{1,9}$/.test(v) ? Number(v) : null;
+  const requestId = num(query.leave), meetingId = num(query.meeting);
+  if (requestId == null || meetingId == null || (query.act !== "cancel" && query.act !== "substitute")) return null;
+  const [request] = await loadLeaveRequests({ ids: [requestId], statuses: ["pending", "approved"] });
+  return request ? { requestId, teacherId: request.teacherId, kind: query.act, meetingId } : null;
 }
 
 /** RUT-05A: the schedule for one date with its class changes, upcoming changes, Needs review and history. */
@@ -57,6 +67,7 @@ export default async function ClassChangesPage({ searchParams }: { searchParams:
       upcoming={upcoming.map(row)} needsReview={needsReview.map(row)}
       history={ctx.changes.filter(c => c.status === "withdrawn").sort((a, b) => (b.withdrawnAt ?? "").localeCompare(a.withdrawnAt ?? "")).map(row)}
       groups={groups} teachers={ctx.teachers.map(t => ({ ...t }))} rooms={ctx.rooms.map(r => ({ id: r.id, code: r.code, isActive: r.isActive }))}
-      canEdit={canEdit} openMakeup={makeupPrefill(query, date, ctx.groups.map(g => g.id), ctx.rooms.map(r => r.id))} />
+      canEdit={canEdit} openMakeup={makeupPrefill(query, date, ctx.groups.map(g => g.id), ctx.rooms.map(r => r.id))}
+      openLeave={canEdit ? await leavePrefill(query) : null} />
   </TermWriteProvider>;
 }

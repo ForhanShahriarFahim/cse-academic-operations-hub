@@ -12,7 +12,7 @@ export default async function MyAccountPage() {
   if (!actor) redirect("/login?next=/account");
   const detail = await loadAccountDetail(actor.id, {
     currentToken: await getCurrentSessionToken(),
-    wording: { assignedGroups: "Only for groups you teach", ownClasses: "Only your own classes" },
+    wording: { assignedGroups: "Only for groups you teach", ownClasses: "Only your own classes", ownLeave: "Only your own leave" },
     activity: false,
   });
   if (!detail) redirect("/login");

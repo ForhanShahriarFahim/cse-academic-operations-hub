@@ -1,6 +1,7 @@
 /** Student roster and attendance browser review on a disposable PostgreSQL database. */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -9,7 +10,7 @@ import { postgresChildEnv } from "./safety/app-env";
 import { postgresDatabase, withHandle } from "./safety/database";
 import { populateSpringFixture, populateSummerFixture } from "./safety/fixture";
 import { withDisposableCluster } from "./safety/pg-cluster";
-import { reviewSession } from "./ux-review";
+import { reviewSession, signedCookie } from "./ux-review";
 import { workbookFixture } from "./verify-student-workbook";
 import { readStudentWorkbook, writeStudentWorkbook } from "../src/lib/student-workbook";
 import { dhakaToday } from "../src/lib/room-lifecycle";
@@ -21,13 +22,15 @@ const att03b = process.argv.includes("--att-03b");
 const att05 = process.argv.includes("--att-05");
 // RUT-05A: class changes by a coordinator, seen by the assigned teacher and a substitute.
 // RUT-05B reuses that fixture: Find free, suggested times, the change notice and extra-load links.
+// LEAVE-01A reuses the RUT-05A fixture (every class meets today) with leave types and four more accounts.
+const leave01a = process.argv.includes("--leave-01a");
 const rut05b = process.argv.includes("--rut-05b");
-const rut05a = process.argv.includes("--rut-05a") || rut05b;
+const rut05a = process.argv.includes("--rut-05a") || rut05b || leave01a;
 // ATT-05 reuses the ATT-04 completed/active term fixture on its own ports.
 const att04 = process.argv.includes("--att-04") || att05;
 // ATT-03A reuses the ATT-01 teacher and Today setup on its own ports.
 const att01 = process.argv.includes("--att-01") || att03a || att03b;
-const appPort = rut05b ? 3210 : rut05a ? 3200 : att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
+const appPort = leave01a ? 3220 : rut05b ? 3210 : rut05a ? 3200 : att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
 const controlPort = appPort + 1;
 const origin = `http://localhost:${appPort}`;
 const controlOrigin = `http://localhost:${controlPort}`;
@@ -90,6 +93,23 @@ async function main() {
           [session.teacherToken, session.approverToken]);
         // RUT-05B: SYB above the extra-load threshold, so the covered class can be recorded as extra load.
         if (rut05b) await handle.client.query("update workload_allocations set units = '16.00' where teacher_id = (select id from teachers where short_code = 'SYB') and teaching_group_id is not null");
+        // LEAVE-01A: two CSE leave types, and an approver, a routine coordinator and a viewer who can sign in.
+        if (leave01a) {
+          await handle.client.query(`with t as (insert into leave_types(department_id, name, half_days) select id, 'Casual leave', true from departments where code = 'CSE' returning id)
+            insert into leave_allowances(leave_type_id, year, days, set_by_user_id) select id, $1, 10.0, (select id from portal_users where email = 'admin@example.invalid') from t`, [Number(date.slice(0, 4))]);
+          await handle.client.query(`with t as (insert into leave_types(department_id, name, half_days) select id, 'Medical leave', false from departments where code = 'CSE' returning id)
+            insert into leave_allowances(leave_type_id, year, days, set_by_user_id) select id, $1, null, (select id from portal_users where email = 'admin@example.invalid') from t`, [Number(date.slice(0, 4))]);
+          for (const [who, role] of [["approver", "department_approver"], ["coordinator", "routine_coordinator"], ["viewer", "read_only_viewer"]] as const) {
+            const token = randomBytes(24).toString("base64url");
+            leaveCookies[who] = signedCookie(session.secret, token);
+            await handle.client.query(`with u as (insert into portal_users(email, display_name, status, created_at, updated_at) values ($1, $2, 'active', now(), now()) returning id)
+              insert into role_assignments(user_id, role, department_id, granted_by_user_id, active_from, granted_at)
+              select u.id, $3, (select id from departments where code = 'CSE'), (select id from portal_users where email = 'admin@example.invalid'), '2026-05-02', now() from u`, [`${who}@example.invalid`, `Synthetic ${who}`, role]);
+            await handle.client.query("insert into auth_user(id,name,email,email_verified,created_at,updated_at) values($1,$2,$3,true,now(),now())", [`leave-${who}`, `Synthetic ${who}`, `${who}@example.invalid`]);
+            await handle.client.query("insert into auth_session(id,expires_at,token,user_id) values($1,now()+interval '1 day',$2,$1)", [`leave-${who}`, token]);
+          }
+          leaveCookies.teacher = session.teacherCookie; leaveCookies.admin = session.cookie;
+        }
       }
       if (att01) {
         const now = new Date();
@@ -124,6 +144,11 @@ async function main() {
       return { group, emptyGroup, matchedSession, archivedTerm: 0 };
     });
     const control = createServer((request, response) => {
+      const leaveRoute = leave01a ? /^\/as\/(\w+)\?to=(.+)$/.exec(request.url ?? "") : null;
+      if (leaveRoute && leaveCookies[leaveRoute[1]]) {
+        response.writeHead(302, { "Set-Cookie": `better-auth.session_token=${leaveCookies[leaveRoute[1]]}; Path=/; HttpOnly; SameSite=Lax`, Location: `${origin}${decodeURIComponent(leaveRoute[2])}` }).end();
+        return;
+      }
       if (request.url === "/sign-in" || (att04 && request.url === "/completed") || ((att01 || rut05a) && request.url === "/teacher") || (rut05a && request.url === "/substitute")) {
         const teacher = request.url === "/teacher", substitute = request.url === "/substitute";
         response.writeHead(302, {
@@ -155,7 +180,8 @@ async function main() {
       }
       assert.ok(ready, "Synthetic preview did not start.");
       console.log(`Student roster synthetic review: ${controlOrigin}/sign-in`);
-      if (process.argv.includes("--check") && rut05b) await checkFreeSearchReview();
+      if (process.argv.includes("--check") && leave01a) await checkLeaveReview();
+      else if (process.argv.includes("--check") && rut05b) await checkFreeSearchReview();
       else if (process.argv.includes("--check") && rut05a) await checkClassChangeReview();
       else if (process.argv.includes("--check") && att05) await checkLedger(group);
       else if (process.argv.includes("--check") && att04) await checkMarks();
@@ -643,6 +669,138 @@ async function checkBrowser(emptyGroup: number, addPrintRoster: () => Promise<vo
 /** ATT-03A compiled review: teacher submit/reopen/resubmit, reviewer lock/void/restore/lock-all, history, keyboard, axe and three widths. */
 const daysAfter = (iso: string, days: number) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10); };
 let rutLabRoom = 0;
+const leaveCookies: Record<string, string> = {};
+
+/** LEAVE-01A: a teacher applies, an approver decides, a coordinator arranges a class from the leave, and everyone sees Who is away without the type or reason. */
+async function checkLeaveReview() {
+  const output = ".tmp/leave-01a/browser";
+  await mkdir(output, { recursive: true });
+  const browser = await chromium.launch({ channel: "msedge" });
+  type Page = import("playwright").Page;
+  const axeAt = async (page: Page, label: string) => {
+    await page.addScriptTag({ path: requireFromRepo.resolve("axe-core/axe.min.js") });
+    const violations = await page.evaluate(async () => {
+      const axe = (window as Window & { axe?: { run: (node: Document, options: unknown) => Promise<{ violations: Array<{ id: string; nodes: Array<{ target: unknown; failureSummary?: string }> }> }> } }).axe!;
+      return (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] })).violations
+        .map(item => ({ id: item.id, nodes: item.nodes.map(node => `${JSON.stringify(node.target)} ${node.failureSummary ?? ""}`) }));
+    });
+    assert.deepEqual(violations, [], `${label} accessibility: ${JSON.stringify(violations)}`);
+  };
+  const widths = async (page: Page, name: string) => {
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(150);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth
+        ? [...document.querySelectorAll("body *")].filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 6).map(e => `${e.tagName}.${String((e as HTMLElement).className).slice(0, 60)} ${Math.round(e.getBoundingClientRect().right)}`) : []);
+      assert.deepEqual(wide, [], `${name} overflows at ${width}px`);
+      await axeAt(page, `${name} ${width}px`);
+      await page.screenshot({ path: `${output}/${name}-${width}.png`, fullPage: true });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+  const text = async (locator: import("playwright").Locator) => ((await locator.first().textContent()) ?? "").replace(/\s+/g, " ").trim().slice(0, 400);
+  const as = async (who: string, to: string) => { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }); await page.goto(`${controlOrigin}/as/${who}?to=${encodeURIComponent(to)}`); return page; };
+  const today = dhakaToday(), tomorrow = daysAfter(today, 1);
+  const recorded: Record<string, string> = {};
+  const REASON = "Synthetic private family matter";
+  try {
+    // 1. Teacher SYA applies for today and tomorrow; the preview counts days, shows the balance and today's classes.
+    const teacher = await as("teacher", "/leave/apply");
+    await teacher.getByRole("heading", { name: "Apply for leave" }).waitFor();
+    const typeSelect = teacher.getByLabel("Leave type");
+    await typeSelect.selectOption((await typeSelect.locator("option", { hasText: "Casual leave" }).getAttribute("value"))!);
+    recorded.typeOption = await text(typeSelect.locator("option", { hasText: "Casual leave" }));
+    await teacher.getByLabel("First date").fill(today);
+    await teacher.getByLabel("Last date").fill(tomorrow);
+    await teacher.getByLabel(/^Reason/).fill(REASON);
+    await teacher.getByLabel(/^Note on arrangements/).fill("SYB can take the lab");
+    await teacher.getByRole("complementary", { name: "Preview" }).getByText(/SYN-41/).first().waitFor({ timeout: 15000 });
+    recorded.preview = await text(teacher.getByRole("complementary", { name: "Preview" }));
+    await widths(teacher, "apply");
+    await teacher.getByRole("button", { name: "Send application" }).click();
+    await teacher.waitForURL(/\/leave\/\d+\?sent=1/);
+    const leaveId = Number(/\/leave\/(\d+)/.exec(teacher.url())![1]);
+    recorded.sent = await text(teacher.getByRole("status"));
+    await widths(teacher, "sent");
+    await teacher.goto(`${origin}/leave`);
+    await teacher.getByRole("heading", { name: "My leave" }).waitFor();
+    await widths(teacher, "my-leave");
+
+    // 2. A viewer does not see pending leave; a coordinator sees it without the type or reason.
+    const viewer = await as("viewer", "/leave/away");
+    await viewer.getByRole("heading", { name: "Who is away" }).waitFor();
+    recorded.awayPending = await text(viewer.locator("section").filter({ hasText: "On leave" }));
+    assert.match(recorded.awayPending, /Nobody/, "pending leave is not shown to everyone");
+    const coordinator = await as("coordinator", `/leave/${leaveId}`);
+    await coordinator.getByRole("heading", { name: "Affected classes" }).waitFor();
+    const coordinatorBody = await coordinator.locator("main").textContent() ?? "";
+    assert.doesNotMatch(coordinatorBody, new RegExp(REASON), "no reason for the coordinator");
+    assert.doesNotMatch(coordinatorBody, /Casual leave/, "no type for the coordinator");
+    assert.match(coordinatorBody, /SYB can take the lab/, "the arrangements note");
+    await widths(coordinator, "coordinator-pending");
+
+    // 3. The approver decides from the Decide tab.
+    const approver = await as("approver", "/leave/decide");
+    await approver.getByRole("heading", { name: "Leave to decide" }).waitFor();
+    await widths(approver, "decide");
+    await approver.goto(`${origin}/leave/${leaveId}`);
+    await approver.getByRole("heading", { name: "Affected classes" }).waitFor();
+    assert.match(await approver.locator("main").textContent() ?? "", new RegExp(REASON), "the approver sees the reason");
+    await approver.getByRole("button", { name: "Approve", exact: true }).click();
+    const confirm = approver.getByRole("dialog");
+    await confirm.getByRole("heading", { name: "Approve this leave?" }).waitFor();
+    recorded.confirm = await text(confirm);
+    await confirm.getByRole("button", { name: "Approve", exact: true }).click();
+    await approver.getByRole("status").filter({ hasText: "Leave approved" }).waitFor();
+    await widths(approver, "approved");
+
+    // 4. Everyone sees SYA on leave today, without the type or reason; a two-week grid works at narrow widths.
+    await viewer.reload();
+    await viewer.locator("section").filter({ hasText: "On leave" }).getByText("SYA").first().waitFor();
+    const awayBody = await viewer.locator("main").textContent() ?? "";
+    assert.doesNotMatch(awayBody, /Casual leave|Synthetic private/, "no type or reason on Who is away");
+    await widths(viewer, "away-day");
+    await viewer.goto(`${origin}/leave/away?date=${today}&to=${daysAfter(today, 13)}`);
+    await viewer.getByRole("region", { name: /^Who is away,/ }).waitFor();
+    await widths(viewer, "away-range");
+
+    // 5. The coordinator arranges a class from the leave: the cancel form opens filled in and linked.
+    await coordinator.reload();
+    recorded.affected = await text(coordinator.locator("section[aria-labelledby=classes-h]"));
+    await coordinator.getByRole("link", { name: /^Cancel SYN-41\d\d on / }).first().click();
+    const dialog = coordinator.getByRole("dialog");
+    await dialog.getByText(/For SYA.s leave/).waitFor();
+    recorded.prefill = await text(dialog.getByText(/For SYA.s leave/));
+    recorded.dialog = await text(dialog);
+    assert.equal(await dialog.getByLabel("Note").inputValue(), "On leave", "the note is filled in");
+    await axeAt(coordinator, "prefilled cancel dialog");
+    await dialog.getByRole("button", { name: "Cancel this class" }).click();
+    await dialog.waitFor({ state: "hidden" });
+    recorded.cancelled = await text(coordinator.locator('p[role="status"]').filter({ hasText: /\S/ }));
+    await coordinator.goto(`${origin}/leave/${leaveId}`);
+    recorded.arranged = await text(coordinator.locator("section[aria-labelledby=classes-h]"));
+    assert.match(recorded.arranged, /1 of 2 arranged/, "one class arranged"); assert.match(recorded.arranged, /Cancelled.*· linked to this leave/, "the change is linked");
+    await widths(coordinator, "coordinator-arranged");
+
+    // 6. Managers: types, balances and all applications; the dashboard notice for the teacher.
+    const admin = await as("admin", "/leave/types");
+    await admin.getByRole("heading", { name: "Leave types" }).waitFor();
+    await widths(admin, "types");
+    await admin.goto(`${origin}/leave/balances`);
+    await admin.getByRole("heading", { name: "Leave balances" }).waitFor();
+    recorded.balances = await text(admin.getByRole("region", { name: /^Leave balances/ }));
+    await widths(admin, "balances");
+    await admin.goto(`${origin}/leave/all`);
+    await widths(admin, "all");
+    await teacher.goto(`${origin}/`);
+    recorded.dashboard = await text(teacher.getByRole("status").filter({ hasText: /approved/i }));
+    await widths(teacher, "dashboard");
+    console.log(JSON.stringify({ leave01a: "passed", today, leaveId, recorded }, null, 2));
+  } catch (error) {
+    console.log(JSON.stringify({ leave01a: "failed", recorded }, null, 2));
+    throw error;
+  } finally { await browser.close(); }
+}
 
 /** RUT-05A: coordinator cancels, substitutes, adds and withdraws a make-up; the teacher and the substitute see the result. */
 async function checkClassChangeReview() {

@@ -71,7 +71,7 @@ export function resolveCopySource(input: string, target: string): string {
 
 interface ReviewSession { secret: string; token: string; cookie: string; teacherToken: string; teacherCookie: string; approverToken: string; approverCookie: string }
 
-const signedCookie = (secret: string, token: string) =>
+export const signedCookie = (secret: string, token: string) =>
   encodeURIComponent(`${token}.${createHmac("sha256", secret).update(token).digest("base64")}`);
 
 export function reviewSession(): ReviewSession {

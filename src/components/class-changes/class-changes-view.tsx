@@ -39,22 +39,31 @@ function Tag({ tone, children }: { tone: string; children: ReactNode }) {
 }
 
 export interface MakeupPrefill { groupId?: number; replacesChangeId?: number | null; classDate?: string; startMinutes?: number; endMinutes?: number; roomIds?: number[]; teacherIds?: number[] }
+/** LEAVE-01A D-7: "Cancel this class" or "Find a substitute" from a leave application opens the dialog filled in and linked to that leave. */
+export interface LeavePrefill { requestId: number; teacherId: number; kind: "cancel" | "substitute"; meetingId: number }
+type LeaveLink = { requestId: number; teacherId: number };
 type DialogMode =
-  | { kind: "cancel"; entry: ScheduleEntry }
-  | { kind: "substitute"; entry: ScheduleEntry }
+  | { kind: "cancel"; entry: ScheduleEntry; leave?: LeaveLink }
+  | { kind: "substitute"; entry: ScheduleEntry; leave?: LeaveLink }
   | { kind: "makeup"; prefill: MakeupPrefill }
   | { kind: "withdraw"; change: ChangeRow };
 
-export function ClassChangesView({ date, today, badDate, term, day, published, publishedVersion, entries, dayReview, upcoming, needsReview, history, groups, teachers, rooms, canEdit, openMakeup = null }: {
+export function ClassChangesView({ date, today, badDate, term, day, published, publishedVersion, entries, dayReview, upcoming, needsReview, history, groups, teachers, rooms, canEdit, openMakeup = null, openLeave = null }: {
   date: string; today: string; badDate: boolean; term: { name: string; startDate: string; endDate: string }; day: DayInfo;
   published: boolean; publishedVersion: number | null; entries: ScheduleEntry[]; dayReview: ChangeRow[];
   upcoming: ChangeRow[]; needsReview: ChangeRow[]; history: ChangeRow[];
   groups: GroupChoice[]; teachers: TeacherBrief[]; rooms: RoomChoice[]; canEdit: boolean;
   /** RUT-05B: "Add make-up here" from Find free opens the make-up form filled in. */
   openMakeup?: MakeupPrefill | null;
+  openLeave?: LeavePrefill | null;
 }) {
   const [teacher, setTeacher] = useState(""), [audience, setAudience] = useState(""), [room, setRoom] = useState("");
-  const [mode, setMode] = useState<DialogMode | null>(() => canEdit && openMakeup ? { kind: "makeup", prefill: openMakeup } : null);
+  const [mode, setMode] = useState<DialogMode | null>(() => {
+    if (!canEdit) return null;
+    const leaveEntry = openLeave ? entries.find(e => e.basis === "routine" && e.meetingId === openLeave.meetingId && e.status === "scheduled") : undefined;
+    if (openLeave && leaveEntry) return { kind: openLeave.kind, entry: leaveEntry, leave: { requestId: openLeave.requestId, teacherId: openLeave.teacherId } };
+    return openMakeup ? { kind: "makeup", prefill: openMakeup } : null;
+  });
   const [notice, setNotice] = useState<string | null>(null);
   const status = useRef<HTMLParagraphElement>(null);
   const options = useMemo(() => ({
@@ -189,11 +198,14 @@ function ChangeDialog({ mode, date, groups, teachers, rooms, onClose, onDone }: 
   const returnFocus = useRef<HTMLElement | null>(null);
   const [pending, setPending] = useState(false);
   const [answer, setAnswer] = useState<{ key: string; response: ActionResult } | null>(null);
-  const [note, setNote] = useState("");
-  const [reason, setReason] = useState<ReasonCategory | "">("");
+  const leave = mode.kind === "cancel" || mode.kind === "substitute" ? mode.leave ?? null : null;
+  // LEAVE-01A: the note "On leave" is editable; the leave type and reason are never copied (D-6).
+  const [note, setNote] = useState(leave ? "On leave" : "");
+  const [reason, setReason] = useState<ReasonCategory | "">(leave ? "teacher_unavailable" : "");
   const entry = mode.kind === "cancel" || mode.kind === "substitute" ? mode.entry : null;
   const [substituteId, setSubstituteId] = useState("");
-  const [replaced, setReplaced] = useState<number[]>(() => entry?.routineTeachers.length === 1 ? [entry.routineTeachers[0].id] : []);
+  const [replaced, setReplaced] = useState<number[]>(() => leave && entry?.routineTeachers.some(t => t.id === leave.teacherId) ? [leave.teacherId]
+    : entry?.routineTeachers.length === 1 ? [entry.routineTeachers[0].id] : []);
   const pre = mode.kind === "makeup" ? mode.prefill : {};
   const [groupId, setGroupId] = useState(pre.groupId ? String(pre.groupId) : "");
   const [replaces, setReplaces] = useState(pre.replacesChangeId ? String(pre.replacesChangeId) : "");
@@ -230,8 +242,9 @@ function ChangeDialog({ mode, date, groups, teachers, rooms, onClose, onDone }: 
   const close = useCallback(() => { dialog.current?.close(); onClose(); const target = returnFocus.current; if (target?.isConnected) target.focus(); }, [onClose]);
 
   const raw = useMemo((): Record<string, unknown> | null => {
-    if (mode.kind === "cancel") return { kind: "cancel", classDate: date, meetingId: mode.entry.meetingId, reasonCategory: reason, note };
-    if (mode.kind === "substitute") return { kind: "substitute", classDate: date, meetingId: mode.entry.meetingId, substituteTeacherId: substituteId, replacedTeacherIds: replaced, note };
+    const link = mode.kind !== "makeup" && mode.kind !== "withdraw" && mode.leave ? { leaveRequestId: mode.leave.requestId } : {};
+    if (mode.kind === "cancel") return { kind: "cancel", classDate: date, meetingId: mode.entry.meetingId, reasonCategory: reason, note, ...link };
+    if (mode.kind === "substitute") return { kind: "substitute", classDate: date, meetingId: mode.entry.meetingId, substituteTeacherId: substituteId, replacedTeacherIds: replaced, note, ...link };
     if (mode.kind === "makeup") return { kind: "makeup", classDate, teachingGroupId: groupId, startTime: start, endTime: end, roomIds: roomIds.filter(Boolean),
       teacherIds: [...new Set([...teacherIds, ...(extraTeacher ? [Number(extraTeacher)] : [])])], replacesChangeId: replaces || null, note };
     return null;
@@ -286,6 +299,7 @@ function ChangeDialog({ mode, date, groups, teachers, rooms, onClose, onDone }: 
     <form className="p-4 sm:p-5" noValidate onSubmit={e => { e.preventDefault(); void submit(); }}>
       <h2 id={`${id}-title`} className="font-display text-[18px] font-semibold leading-snug">{title}</h2>
       {entry && <p className="mt-1 text-[12.5px] text-muted">{fmtRange(entry.startMinutes, entry.endMinutes)} · {entry.audience} · {entry.rooms.map(r => r.code).join(" / ")} · {codes(entry.teachers)}</p>}
+      {leave && <p className="mt-2 rounded-md border-l-4 border-l-[var(--color-gold)] bg-[var(--color-gold-tint)] px-2.5 py-1.5 text-[12.5px]">For {teachers.find(t => t.id === leave.teacherId)?.shortCode ?? "the teacher"}&apos;s leave. The change is linked to it; the leave type and reason are not copied.</p>}
       {mode.kind === "withdraw" && <p className="mt-1 text-[12.5px] text-muted">{shortDay(mode.change.classDate)} · {mode.change.summary}. It stays in history with your reason.</p>}
 
       {mode.kind === "cancel" && <fieldset className="mt-3"><legend className="text-[13px] font-semibold">Reason</legend>

@@ -13,6 +13,7 @@ import { roomFit } from "./room-records";
 import type { AudienceRef, ExternalCommitmentView, MeetingView } from "./serialize";
 import { blockingBreaks, periodsFor, type TimeGrid } from "./time-grid";
 import { fmtRange } from "./time";
+import { leaveAt, type LeaveSpan } from "./leave-span";
 
 export const CHANGE_KINDS = ["cancel", "makeup", "substitute"] as const;
 export type ChangeKind = typeof CHANGE_KINDS[number];
@@ -74,6 +75,8 @@ export interface ClassChange {
   withdrawnBy: string | null;
   withdrawnAt: string | null;
   withdrawReason: string | null;
+  /** LEAVE-01A D-7: the leave this change was made for. */
+  leaveRequestId?: number | null;
 }
 
 export interface GroupInfo {
@@ -102,6 +105,8 @@ export interface ScheduleContext {
   groups: readonly GroupInfo[];
   teachers: readonly TeacherBrief[];
   rooms: readonly RoomBrief[];
+  /** LEAVE-01A: approved leave, which makes a teacher busy (never type or reason). */
+  leave?: readonly LeaveSpan[];
 }
 
 // ---------------------------------------------------------------------------
@@ -365,6 +370,7 @@ function teacherItem(ctx: ScheduleContext, schedule: DaySchedule, env: Placement
   const t = ctx.teachers.find(x => x.id === teacherId);
   const name = t?.shortCode ?? `#${teacherId}`;
   if (!t || t.status !== "active") return { level: "blocker", code: "teacher_inactive", message: `${name} is not an active teacher.` };
+  if (leaveAt(ctx.leave, teacherId, p.classDate, p)) return { level: "blocker", code: "teacher_on_leave", message: `${name} is on leave.` };
   const busy = schedule.entries.find(e => e.status === "scheduled" && !ignore.has(e.key) && overlapping(e, p) && e.teachers.some(x => x.id === teacherId));
   if (busy) return { level: "blocker", code: "teacher_overlap", message: `${name} is teaching ${describe(busy)}.`, entryKey: busy.key };
   const external = env.externals.find(row => row.teacherId === teacherId && schedule.weekday != null && externalOn(row, p.classDate, schedule.weekday) && overlapping({ startMinutes: row.startMinutes!, endMinutes: row.endMinutes! }, p));
@@ -573,7 +579,7 @@ export function changeSummary(ctx: Pick<ScheduleContext, "groups" | "teachers">,
 // ---------------------------------------------------------------------------
 
 export const LENGTH_MIN = 30, LENGTH_MAX = 240, NOTICE_MAX_DAYS = 14, FALLBACK_STEP = 30;
-export const LEAVE_NOTE = "Leave is not recorded in the portal yet.";
+export const LEAVE_NOTE = "Approved leave is included. Pending applications are not.";
 
 export interface AvailabilityQuery {
   classDate: string; startMinutes: number; endMinutes: number;

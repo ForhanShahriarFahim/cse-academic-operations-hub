@@ -171,6 +171,8 @@ export async function can(actor: Actor, capability: Capability, resource?: Resou
     const [session] = await db.select({ classChangeId: attendanceSessions.classChangeId }).from(attendanceSessions).where(eq(attendanceSessions.id, resource.sessionId)).limit(1);
     return session?.classChangeId != null && (await coveringChangeIds(actor.teacherId, context.teachingGroupId)).includes(session.classChangeId);
   }
+  // LEAVE-01A D-5: teachers apply only for their own linked teacher record.
+  if (capability === "apply_leave") return actor.teacherId != null && context.teacherId === actor.teacherId;
   if (capability === "submit_extra_load") {
     return actor.teacherId != null && context.teacherId === actor.teacherId
       && (context.teachingGroupId == null || await assignedTeacher(actor.teacherId, context.teachingGroupId));

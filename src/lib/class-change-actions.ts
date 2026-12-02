@@ -18,6 +18,8 @@ import { conflicted, invalid, stale, succeeded, type ActionResult } from "./acti
 import type { TermWriteContext } from "./term-context-value";
 import { getActiveTerm, getPortalData } from "./data";
 import { loadClassChangeState, lockClassChanges, type ClassChangeState } from "./class-change-store";
+import { linkRefusal } from "./leave";
+import { loadLeaveRequests } from "./leave-store";
 import {
   CONFIRMATION_LABELS, NOTE_MAX, NOTE_MIN, blockers, cancelRefusal, changeSummary, checkMakeup, checkSubstitute, makeupRefusal, missingConfirmations,
   parseChange, parseNote, routineTarget, scheduleOn, substituteRefusal, withdrawRefusal,
@@ -108,9 +110,18 @@ async function recordInTerm(raw: Record<string, unknown>): Promise<ActionResult>
     }
   }
   const entry = input.kind === "makeup" ? null : routineTarget(schedule, input.meetingId).entry!;
+  // LEAVE-01A D-7: a cancel or substitute may record the leave it was made for.
+  const leaveRaw = raw?.leaveRequestId;
+  const leaveRequestId = leaveRaw == null || leaveRaw === "" ? null : Number(leaveRaw);
+  if (leaveRequestId != null) {
+    const message = !Number.isSafeInteger(leaveRequestId) || leaveRequestId < 1 || input.kind === "makeup"
+      ? "Only a cancellation or a substitute can be linked to leave."
+      : linkRefusal((await loadLeaveRequests({ ids: [leaveRequestId] }))[0], entry, input.classDate);
+    if (message) return invalid(`${message} Nothing was saved.`, { leaveRequestId: [message] });
+  }
   const confirmed: Confirmation[] = parsed.confirmations.filter(c => items.some(i => i.confirmation === c));
   const id = await auditedChange("class_change.record", "class_change", async (tx) => {
-    const base = { termId: term.id, kind: input.kind, classDate: input.classDate, recordedByUserId: actor.id };
+    const base = { termId: term.id, kind: input.kind, classDate: input.classDate, recordedByUserId: actor.id, leaveRequestId };
     const values = input.kind === "makeup"
       ? { ...base, teachingGroupId: input.teachingGroupId, startMinutes: input.startMinutes, endMinutes: input.endMinutes, replacesChangeId: input.replacesChangeId, note: input.note }
       : input.kind === "cancel"
@@ -127,7 +138,7 @@ async function recordInTerm(raw: Record<string, unknown>): Promise<ActionResult>
     const recorded: ClassChange = { id: row.id, kind: input.kind, status: "active", classDate: row.classDate, teachingGroupId: row.teachingGroupId, meetingId: row.meetingId,
       startMinutes: row.startMinutes, endMinutes: row.endMinutes, copy: row.routineCopy as RoutineCopy | null, substituteTeacherId: row.substituteTeacherId,
       replacesChangeId: row.replacesChangeId, reasonCategory: input.kind === "cancel" ? input.reasonCategory : null, note: row.note, roomIds, teacherIds,
-      recordedBy: actor.displayName, recordedAt: row.recordedAt.toISOString(), withdrawnBy: null, withdrawnAt: null, withdrawReason: null };
+      recordedBy: actor.displayName, recordedAt: row.recordedAt.toISOString(), withdrawnBy: null, withdrawnAt: null, withdrawReason: null, leaveRequestId };
     return { result: row.id, entityId: row.id, after: { ...row, roomIds, teacherIds },
       detail: { termId: term.id, kind: input.kind, classDate: input.classDate, summary: changeSummary(state.ctx, recorded),
         confirmations: confirmed, routineSource: schedule.published ? "published" : "draft" } };
