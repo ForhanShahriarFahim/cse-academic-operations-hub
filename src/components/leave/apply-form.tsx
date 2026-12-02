@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { applyLeaveAction, previewLeaveAction, type LeavePreview } from "@/lib/leave-actions";
 import { ARRANGEMENTS_MAX, REASON_MAX, REASON_MIN, allowanceLabel, allowanceFor, leaveYear, shortDay } from "@/lib/leave";
+import { ATTACH_ACCEPT, ATTACH_MAX_FILES } from "@/lib/leave-files";
 import type { ActionResult } from "@/lib/action-result";
 
 interface TypeChoice { id: number; name: string; halfDays: boolean; status: string; departmentId: number; allowances: { year: number; days: number | null }[] }
@@ -34,6 +35,7 @@ export function ApplyForm({ types, ownTeacherId, teachers, initialTeacherId, tod
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<ActionResult | null>(null);
   const status = useRef<HTMLDivElement>(null);
+  const files = useRef<HTMLInputElement>(null);
   const recordingFor = teacherId !== "" && Number(teacherId) !== ownTeacherId;
 
   const raw = useMemo(() => ({ teacherId: teacherId || undefined, typeId, length, half: length === "half" ? half : "", firstDate, lastDate: length === "half" ? firstDate : lastDate,
@@ -61,7 +63,11 @@ export function ApplyForm({ types, ownTeacherId, teachers, initialTeacherId, tod
     if (pending) return;
     setPending(true); setResult(null);
     let response: ActionResult;
-    try { response = await applyLeaveAction({ ...raw, reason, arrangements }); }
+    // LEAVE-01B: the fields and any files go in one form, so the application and its files are saved together.
+    const form = new FormData();
+    for (const [key, value] of Object.entries({ ...raw, reason, arrangements })) if (value !== undefined) form.append(key, String(value));
+    for (const file of Array.from(files.current?.files ?? [])) form.append("files", file);
+    try { response = await applyLeaveAction(form); }
     catch { response = { ok: false, message: "The result could not be confirmed. Open My leave to check before trying again." }; }
     setPending(false);
     if (response.ok && response.outcome?.kind === "success" && response.outcome.entityId) { router.push(`/leave/${response.outcome.entityId}?sent=1`); return; }
@@ -114,6 +120,9 @@ export function ApplyForm({ types, ownTeacherId, teachers, initialTeacherId, tod
         <textarea rows={2} value={arrangements} onChange={e => setArrangements(e.target.value)} maxLength={ARRANGEMENTS_MAX + 50} className={control} {...describe("arrangements")}
           placeholder="For example: TCR has agreed to cover CSE 3101 on Tuesday." />
         <span id={`${id}-arrangements-hint`} className="mt-1 block text-[11.5px] font-normal text-muted">Up to {ARRANGEMENTS_MAX} characters. Routine coordinators see this note, not the reason.</span>{fieldError("arrangements")}</label>
+      <label className={`${label} mt-4`}>Attachments (optional) <span className="ml-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-clay)]">Private</span>
+        <input ref={files} type="file" name="files" multiple accept={ATTACH_ACCEPT} className={`${control} file:mr-3 file:rounded file:border-0 file:bg-[var(--color-pine-tint)] file:px-2 file:py-1 file:font-semibold`} {...describe("files")} />
+        <span id={`${id}-files-hint`} className="mt-1 block text-[11.5px] font-normal text-muted">Up to {ATTACH_MAX_FILES} files: PDF, JPEG or PNG, 2 MB each. Only {recordingFor ? "the teacher, you" : "you"}, the approvers and leave managers can open them. You can also add them later.</span>{fieldError("files")}</label>
 
       <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--color-line-soft)] pt-4">
         <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center rounded-md bg-[var(--color-pine)] px-4 text-[13.5px] font-semibold text-white disabled:opacity-60">{pending ? "Sending…" : recordingFor ? "Record application" : "Send application"}</button>

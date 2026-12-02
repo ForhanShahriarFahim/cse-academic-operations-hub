@@ -23,14 +23,16 @@ const att05 = process.argv.includes("--att-05");
 // RUT-05A: class changes by a coordinator, seen by the assigned teacher and a substitute.
 // RUT-05B reuses that fixture: Find free, suggested times, the change notice and extra-load links.
 // LEAVE-01A reuses the RUT-05A fixture (every class meets today) with leave types and four more accounts.
-const leave01a = process.argv.includes("--leave-01a");
+// LEAVE-01B reuses the LEAVE-01A fixture with one vacancy: attachments, the printed application, the month calendar and the teacher week.
+const leave01b = process.argv.includes("--leave-01b");
+const leave01a = process.argv.includes("--leave-01a") || leave01b;
 const rut05b = process.argv.includes("--rut-05b");
 const rut05a = process.argv.includes("--rut-05a") || rut05b || leave01a;
 // ATT-05 reuses the ATT-04 completed/active term fixture on its own ports.
 const att04 = process.argv.includes("--att-04") || att05;
 // ATT-03A reuses the ATT-01 teacher and Today setup on its own ports.
 const att01 = process.argv.includes("--att-01") || att03a || att03b;
-const appPort = leave01a ? 3220 : rut05b ? 3210 : rut05a ? 3200 : att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
+const appPort = leave01b ? 3230 : leave01a ? 3220 : rut05b ? 3210 : rut05a ? 3200 : att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
 const controlPort = appPort + 1;
 const origin = `http://localhost:${appPort}`;
 const controlOrigin = `http://localhost:${controlPort}`;
@@ -109,6 +111,7 @@ async function main() {
             await handle.client.query("insert into auth_session(id,expires_at,token,user_id) values($1,now()+interval '1 day',$2,$1)", [`leave-${who}`, token]);
           }
           leaveCookies.teacher = session.teacherCookie; leaveCookies.admin = session.cookie;
+          if (leave01b) vacancyTeacher = Number((await handle.client.query<{ id: number }>("insert into teachers(short_code, full_name, status, employment_type) values ('VAC-01B', 'Synthetic vacancy', 'vacancy', null) returning id")).rows[0].id);
         }
       }
       if (att01) {
@@ -180,7 +183,8 @@ async function main() {
       }
       assert.ok(ready, "Synthetic preview did not start.");
       console.log(`Student roster synthetic review: ${controlOrigin}/sign-in`);
-      if (process.argv.includes("--check") && leave01a) await checkLeaveReview();
+      if (process.argv.includes("--check") && leave01b) await checkLeaveFilesReview();
+      else if (process.argv.includes("--check") && leave01a) await checkLeaveReview();
       else if (process.argv.includes("--check") && rut05b) await checkFreeSearchReview();
       else if (process.argv.includes("--check") && rut05a) await checkClassChangeReview();
       else if (process.argv.includes("--check") && att05) await checkLedger(group);
@@ -669,7 +673,169 @@ async function checkBrowser(emptyGroup: number, addPrintRoster: () => Promise<vo
 /** ATT-03A compiled review: teacher submit/reopen/resubmit, reviewer lock/void/restore/lock-all, history, keyboard, axe and three widths. */
 const daysAfter = (iso: string, days: number) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10); };
 let rutLabRoom = 0;
+let vacancyTeacher = 0;
 const leaveCookies: Record<string, string> = {};
+
+/** LEAVE-01B: files on apply and later, private downloads, the printed application, the month calendar and its print, and the teacher week. */
+async function checkLeaveFilesReview() {
+  const output = ".tmp/leave-01b/browser";
+  await mkdir(output, { recursive: true });
+  const browser = await chromium.launch({ channel: "msedge" });
+  type Page = import("playwright").Page;
+  const axeAt = async (page: Page, label: string) => {
+    await page.addScriptTag({ path: requireFromRepo.resolve("axe-core/axe.min.js") });
+    const violations = await page.evaluate(async () => {
+      const axe = (window as Window & { axe?: { run: (node: Document, options: unknown) => Promise<{ violations: Array<{ id: string; nodes: Array<{ target: unknown; failureSummary?: string }> }> }> } }).axe!;
+      return (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] })).violations
+        .map(item => ({ id: item.id, nodes: item.nodes.map(node => `${JSON.stringify(node.target)} ${node.failureSummary ?? ""}`) }));
+    });
+    assert.deepEqual(violations, [], `${label} accessibility: ${JSON.stringify(violations)}`);
+  };
+  const widths = async (page: Page, name: string) => {
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(150);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth
+        ? [...document.querySelectorAll("body *")].filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 6).map(e => `${e.tagName}.${String((e as HTMLElement).className).slice(0, 60)} ${Math.round(e.getBoundingClientRect().right)}`) : []);
+      assert.deepEqual(wide, [], `${name} overflows at ${width}px`);
+      await axeAt(page, `${name} ${width}px`);
+      await page.screenshot({ path: `${output}/${name}-${width}.png`, fullPage: true });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+  const printed = async (page: Page, name: string, landscape: boolean) => {
+    await page.emulateMedia({ media: "print" });
+    await page.screenshot({ path: `${output}/${name}-print.png`, fullPage: true });
+    const pdf = await page.pdf({ path: `${output}/${name}.pdf`, preferCSSPageSize: true, printBackground: true });
+    // The PDF Edge produced: every page A4 (595 × 842 pt), in the expected orientation.
+    const boxes = [...pdf.toString("latin1").matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/g)].map(m => [Math.round(Number(m[1])), Math.round(Number(m[2]))]);
+    const a4 = landscape ? [842, 595] : [595, 842];
+    assert.ok(boxes.length > 0 && boxes.every(([w, h]) => Math.abs(w - a4[0]) <= 2 && Math.abs(h - a4[1]) <= 2), `${name} page size: ${JSON.stringify(boxes)}`);
+    recorded[`${name}Pages`] = `${boxes.length} × A4 ${landscape ? "landscape" : "portrait"}`;
+    await page.emulateMedia({ media: "screen" });
+  };
+  const text = async (locator: import("playwright").Locator) => ((await locator.first().textContent()) ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
+  const as = async (who: string, to: string) => { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }); await page.goto(`${controlOrigin}/as/${who}?to=${encodeURIComponent(to)}`); return page; };
+  const PDF = Buffer.from("%PDF-1.4\n% synthetic leave letter\n%%EOF\n");
+  const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+  const today = dhakaToday(), tomorrow = daysAfter(today, 1), month = today.slice(0, 7);
+  const recorded: Record<string, string> = {};
+  const REASON = "Synthetic private family matter";
+  try {
+    // 1. Teacher SYA applies with one PDF; the application and its file are saved together.
+    const teacher = await as("teacher", "/leave/apply");
+    await teacher.getByRole("heading", { name: "Apply for leave" }).waitFor();
+    const typeSelect = teacher.getByLabel("Leave type");
+    await typeSelect.selectOption((await typeSelect.locator("option", { hasText: "Casual leave" }).getAttribute("value"))!);
+    await teacher.getByLabel("First date").fill(today);
+    await teacher.getByLabel("Last date").fill(tomorrow);
+    await teacher.getByLabel(/^Reason/).fill(REASON);
+    await teacher.getByLabel(/^Attachments/).setInputFiles({ name: "Medical letter.pdf", mimeType: "application/pdf", buffer: PDF });
+    await widths(teacher, "apply-files");
+    await teacher.getByRole("button", { name: "Send application" }).click();
+    await teacher.waitForURL(/\/leave\/\d+\?sent=1/);
+    const leaveId = Number(/\/leave\/(\d+)/.exec(teacher.url())![1]);
+    const files = teacher.locator("section[aria-labelledby=files-h]");
+    await files.getByText("Medical letter.pdf").waitFor();
+    recorded.filesAfterApply = await text(files);
+    assert.match(recorded.filesAfterApply, /1 of 3/, "one file saved with the application");
+
+    // 2. A disguised file is refused by its content; a PNG is added; then the PNG is removed after a confirmation.
+    await files.getByLabel(/^Add /).setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("plain text, not a PDF") });
+    await files.getByRole("button", { name: "Add", exact: true }).click();
+    await files.getByRole("alert").filter({ hasText: /\S/ }).waitFor();
+    recorded.refused = await text(files.getByRole("alert"));
+    await files.getByLabel(/^Add /).setInputFiles({ name: "scan.png", mimeType: "image/png", buffer: PNG });
+    await files.getByRole("button", { name: "Add", exact: true }).click();
+    await files.getByText("scan.png").waitFor();
+    await files.getByText("2 of 3").waitFor();
+    await widths(teacher, "attachments");
+    await files.getByRole("button", { name: "Remove scan.png" }).click();
+    const confirm = teacher.getByRole("dialog");
+    recorded.removeConfirm = await text(confirm);
+    await confirm.getByRole("button", { name: "Remove file" }).click();
+    await files.getByText("1 of 3").waitFor();
+    await teacher.reload();
+    recorded.history = await text(teacher.locator("main").getByText(/File removed/));
+
+    // 3. Downloads: the teacher gets the bytes with safe headers; the coordinator and viewer get 404 and no section.
+    const fileHref = (await files.getByRole("link", { name: "Download Medical letter.pdf" }).getAttribute("href"))!;
+    const own = await teacher.request.get(`${origin}${fileHref}`);
+    assert.equal(own.status(), 200); assert.deepEqual(Buffer.from(await own.body()), PDF, "the stored bytes");
+    const headers = own.headers();
+    assert.equal(headers["content-type"], "application/pdf"); assert.equal(headers["x-content-type-options"], "nosniff");
+    assert.match(headers["content-disposition"], /^attachment;/); assert.match(headers["cache-control"], /no-store/);
+    recorded.downloadHeaders = JSON.stringify({ type: headers["content-type"], disposition: headers["content-disposition"], csp: headers["content-security-policy"] });
+    const coordinator = await as("coordinator", `/leave/${leaveId}`);
+    await coordinator.getByRole("heading", { name: "Affected classes" }).waitFor();
+    assert.equal(await coordinator.locator("section[aria-labelledby=files-h]").count(), 0, "no files section for the coordinator");
+    assert.equal((await coordinator.request.get(`${origin}${fileHref}`)).status(), 404, "coordinator download refused");
+    // The portal streams (loading.tsx), so notFound() arrives after a 200 status: check the refusal and that nothing private is in the response.
+    const refusedPrint = await coordinator.request.get(`${origin}/leave/${leaveId}/print`);
+    const refusedBody = await refusedPrint.text();
+    assert.match(refusedBody, /That record could not be found/, "coordinator print refused");
+    assert.doesNotMatch(refusedBody, new RegExp(`${REASON}|Medical letter|Casual leave|Head of Department`), "nothing private in the refused print");
+    recorded.coordinatorPrint = `HTTP ${refusedPrint.status()}, not-found page, no reason, type or file names`;
+    const viewer = await as("viewer", `/leave/calendar?month=${month}`);
+    assert.equal((await viewer.request.get(`${origin}${fileHref}`)).status(), 404, "viewer download refused");
+
+    // 4. The printed application while pending.
+    await teacher.goto(`${origin}/leave/${leaveId}/print`);
+    await teacher.getByText(/Pending — not decided/).first().waitFor();
+    recorded.printPending = await text(teacher.locator("main"));
+    await widths(teacher, "print-pending");
+    await printed(teacher, "application-pending", false);
+
+    // 5. Calendar before approval: the viewer sees nothing; the coordinator sees SYA marked pending.
+    await viewer.getByRole("heading", { name: "Leave calendar" }).waitFor();
+    assert.equal(await viewer.locator("table").getByText("SYA").count(), 0, "pending leave is not on the viewer's calendar");
+    await coordinator.goto(`${origin}/leave/calendar?month=${month}`);
+    await coordinator.locator("table li[title*='(pending)']").first().waitFor();
+    recorded.calendarPending = await text(coordinator.locator("table li[title*='(pending)']"));
+    await widths(coordinator, "calendar-pending");
+
+    // 6. The approver approves; the print shows the decision; the viewer's calendar and print show SYA.
+    const approver = await as("approver", `/leave/${leaveId}`);
+    await approver.getByRole("button", { name: "Approve", exact: true }).click();
+    await approver.getByRole("dialog").getByRole("button", { name: "Approve", exact: true }).click();
+    await approver.getByRole("status").filter({ hasText: "Leave approved" }).waitFor();
+    await approver.goto(`${origin}/leave/${leaveId}/print`);
+    recorded.printApproved = await text(approver.locator("main"));
+    assert.doesNotMatch(recorded.printApproved, /Pending — not decided/);
+    await printed(approver, "application-approved", false);
+    await viewer.reload();
+    await viewer.locator("table").getByText("SYA").first().waitFor();
+    assert.doesNotMatch(await viewer.locator("main").textContent() ?? "", /Casual leave|Synthetic private/, "no type or reason on the calendar");
+    await widths(viewer, "calendar");
+    await viewer.setViewportSize({ width: 390, height: 900 });
+    recorded.agenda = await text(viewer.locator("div.sm\\:hidden"));
+    await viewer.setViewportSize({ width: 1440, height: 900 });
+    assert.match(recorded.agenda, /SYA/, "the phone agenda lists SYA");
+    await printed(viewer, "calendar", true);
+
+    // 7. The teacher week: SYA's own page shows the leave; the coordinator sees it without the type; a vacancy has no week panel.
+    await teacher.goto(`${origin}/leave`);
+    await teacher.getByRole("link", { name: "My week" }).click();
+    await teacher.locator("#week").waitFor();
+    recorded.week = await text(teacher.locator("#week"));
+    assert.match(recorded.week, /Casual leave/, "the teacher sees their own leave type");
+    await widths(teacher, "teacher-week");
+    await coordinator.goto(teacher.url());
+    await coordinator.locator("#week").waitFor();
+    recorded.weekCoordinator = await text(coordinator.locator("#week"));
+    assert.doesNotMatch(recorded.weekCoordinator, /Casual leave/, "no type for the coordinator");
+    await widths(coordinator, "teacher-week-coordinator");
+    const vacancyHref = `/teachers/${vacancyTeacher}`;
+    const admin = await as("admin", vacancyHref);
+    await admin.getByText("VAC-01B").first().waitFor();
+    assert.equal(await admin.locator("#week").count(), 0, "no week panel for a vacancy");
+    recorded.vacancy = `${vacancyHref}: no week panel`;
+    console.log(JSON.stringify({ leave01b: "passed", today, leaveId, recorded }, null, 2));
+  } catch (error) {
+    console.log(JSON.stringify({ leave01b: "failed", recorded }, null, 2));
+    throw error;
+  } finally { await browser.close(); }
+}
 
 /** LEAVE-01A: a teacher applies, an approver decides, a coordinator arranges a class from the leave, and everyone sees Who is away without the type or reason. */
 async function checkLeaveReview() {
