@@ -12,8 +12,8 @@ import { createOwnedRun, migrateOwned, openOwnedPglite, removeOwnedRun } from ".
 import { createColdBackup, newBackupLocation, removeBackup, restoreColdBackup } from "./pglite-backup";
 import { createEncryptedBackup, createKeyFile, restoreEncryptedBackup } from "./pg-backup";
 
-// The exact 0027 state: 0028's column and tables removed.
-const DEMIGRATE = `alter table class_changes drop column leave_request_id; drop table leave_requests; drop table leave_allowances; drop table leave_types;
+// The exact 0027 state: 0028's column and tables (and 0029's attachments, which depend on them) removed.
+const DEMIGRATE = `drop table if exists leave_attachments; alter table class_changes drop column leave_request_id; drop table leave_requests; drop table leave_allowances; drop table leave_types;
   delete from drizzle.__drizzle_migrations where created_at >= 1795564800000`;
 const ORIGINAL = "select id, term_id, kind, class_date::text, meeting_id, status, note from class_changes order by id";
 const recorder = "(select min(id) from portal_users)";

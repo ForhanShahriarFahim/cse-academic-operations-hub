@@ -40,6 +40,7 @@ import { checkAttendanceSchedule, checkAttendanceSchedulePostgres } from "./safe
 import { checkClassChanges, checkClassChangesPostgres } from "./safety/class-change.check";
 import { checkClassChangeLinks, checkClassChangeLinksPostgres } from "./safety/class-change-link.check";
 import { checkLeave, checkLeavePostgres } from "./safety/leave.check";
+import { checkLeaveFiles, checkLeaveFilesPostgres } from "./safety/leave-files.check";
 import { checkPolicyVersions, checkPolicyVersionsPostgres } from "./safety/policy-versions.check";
 import { checkCommitments, checkCommitmentsPostgres, checkCommitmentContinuity, checkCommitmentContinuityPostgres } from "./safety/commitments.check";
 import { checkAttendanceMarks, checkAttendanceMarksPostgres } from "./safety/attendance-marks.check";
@@ -95,6 +96,8 @@ async function main() {
     ["RUT-05B extra-load links and search (PostgreSQL)", () => checkClassChangeLinksPostgres(process.env.SAFE01_PG_BIN), true],
     ["LEAVE-01A leave (PGlite)", checkLeave],
     ["LEAVE-01A leave (PostgreSQL)", () => checkLeavePostgres(process.env.SAFE01_PG_BIN), true],
+    ["LEAVE-01B leave attachments (PGlite)", checkLeaveFiles],
+    ["LEAVE-01B leave attachments (PostgreSQL)", () => checkLeaveFilesPostgres(process.env.SAFE01_PG_BIN), true],
     ["ATT-03B attendance schedule (PGlite)", checkAttendanceSchedule],
     ["ATT-03B attendance schedule (PostgreSQL)", () => checkAttendanceSchedulePostgres(process.env.SAFE01_PG_BIN), true],
     ["SET-01B policy versions (PGlite)", checkPolicyVersions],
