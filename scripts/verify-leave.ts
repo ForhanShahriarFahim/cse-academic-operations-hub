@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import {
   addDays, affectedClasses, allowanceFor, audienceFor, awayCell, awayOn, balanceFor, balanceWarning, cancelNeedsReason, commandRefusal, countLeaveDays, countText,
   linkRefusal, overlapping, parseApplication, parseAwayQuery, parseComment, parseType, requestsOverlap, spansOf, uncoveredText, viewFor,
-  type LeaveActor, type LeaveRequest, type LeaveType, type TermCalendar,
+  type LeaveActor, type LeaveAudience, type LeaveRequest, type LeaveType, type LeaveView, type TermCalendar,
 } from "../src/lib/leave";
 import { leaveAt, spanCovers } from "../src/lib/leave-span";
+import { ATTACH_MAX_BYTES, ATTACH_NAME_MAX, attachRefusal, checkFile, cleanFileName, detachRefusal, formatBytes, seesAttachments, sniffType } from "../src/lib/leave-files";
+import { agendaDays, leaveCalendar, leaveWords, monthBounds, monthLabel, monthWeeks, parseMonth, satIndex, shiftMonth, teacherWeek, uncoveredRange, weekStartOf, type CalendarCell } from "../src/lib/leave-calendar";
 import { availabilityAt, checkMakeup, checkSubstitute, copyOf, makeupSlots, scheduleOn, type ClassChange, type GroupInfo, type PlacementEnv, type ScheduleContext } from "../src/lib/class-changes";
 import type { MeetingView } from "../src/lib/serialize";
 import type { CalendarEntry } from "../src/lib/calendar-records";
@@ -281,3 +283,98 @@ assert.match((parseAwayQuery({ date: TUE, to: "2027-01-10" }, today) as { error:
 assert.deepEqual(parseAwayQuery({}, today), { ok: true, from: today, to: today }, "defaults to today");
 
 console.log("LEAVE-01A domain rules: OK");
+
+// ---------------------------------------------------------------------------
+// LEAVE-01B AC-01/AC-02: attachment checks and who may add or remove
+// ---------------------------------------------------------------------------
+const bytes = (...head: number[]) => new Uint8Array([...head, 1, 2, 3]);
+const PDF = bytes(0x25, 0x50, 0x44, 0x46, 0x2d), JPG = bytes(0xff, 0xd8, 0xff, 0xe0), PNGB = bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+assert.deepEqual([sniffType(PDF), sniffType(JPG), sniffType(PNGB), sniffType(bytes(0x47, 0x49, 0x46)), sniffType(new Uint8Array())], ["application/pdf", "image/jpeg", "image/png", null, null]);
+assert.match((checkFile("scan.heic", bytes(0, 0, 0, 0x18)) as { message: string }).message, /scan\.heic is not a PDF, JPEG or PNG/);
+assert.match((checkFile("empty.pdf", new Uint8Array()) as { message: string }).message, /empty/);
+const big = new Uint8Array(ATTACH_MAX_BYTES + 1); big.set([0x25, 0x50, 0x44, 0x46, 0x2d]);
+assert.match((checkFile("big.pdf", big) as { message: string }).message, /big\.pdf is 2\.0 MB\. Files can be up to 2 MB\./);
+assert.equal(checkFile("ok.pdf", big.subarray(0, ATTACH_MAX_BYTES)).ok, true, "exactly 2 MB is allowed");
+assert.equal((checkFile("renamed.pdf", JPG) as { file: { type: string } }).file.type, "image/jpeg", "the type comes from the content, not the name");
+assert.equal(cleanFileName("C:\\Users\\x\\..\\doctor letter.pdf", "application/pdf"), "doctor letter.pdf", "folders are dropped");
+assert.equal(cleanFileName("../../etc/passwd", "image/png"), "passwd");
+assert.equal(cleanFileName("a\u0000b\u0007c.pdf", "application/pdf"), "abc.pdf", "control characters are removed");
+assert.equal(cleanFileName("   ", "application/pdf"), "attachment.pdf");
+const longName = cleanFileName(`${"x".repeat(200)}.jpeg`, "image/jpeg");
+assert.deepEqual([longName.length, longName.endsWith(".jpeg")], [ATTACH_NAME_MAX, true], "long names keep their extension");
+const fileActor = (v: Partial<LeaveActor>): LeaveActor => ({ userId: 900, teacherId: null, canApply: false, approveDepartments: [], manageDepartments: [], ...v });
+const own = req({ teacherId: 1, firstDate: TUE, lastDate: TUE, status: "pending" });
+const applicant = fileActor({ userId: 101, teacherId: 1, canApply: true });
+const approverOnly = fileActor({ userId: 500, approveDepartments: [1] });
+const managerOnly = fileActor({ userId: 600, manageDepartments: [1] });
+assert.equal(attachRefusal(applicant, own, 0, 3), null);
+assert.equal(attachRefusal(managerOnly, own, 2, 1), null, "managers can add");
+assert.match(attachRefusal(approverOnly, own, 0, 1)!, /Only the applicant/, "approvers only read");
+assert.match(attachRefusal(applicant, own, 2, 2)!, /Only 1 more file/);
+assert.match(attachRefusal(applicant, own, 3, 1)!, /already has 3 files/);
+assert.equal(attachRefusal(applicant, { ...own, status: "approved", firstDate: "2026-01-01", lastDate: "2026-01-01" }, 0, 1), null, "certificates can follow approved, even past, leave");
+for (const status of ["rejected", "withdrawn", "cancelled"] as const) assert.match(attachRefusal(applicant, { ...own, status }, 0, 1)!, /cannot be added/);
+const file = { uploadedByUserId: 600, removedAt: null };
+assert.equal(detachRefusal(managerOnly, own, file), null, "the uploader removes while pending");
+assert.equal(detachRefusal(applicant, own, file), null, "the applicant removes while pending");
+assert.match(detachRefusal(fileActor({ userId: 700, manageDepartments: [1] }), own, file)!, /whoever added the file or the applicant/);
+assert.match(detachRefusal(applicant, { ...own, status: "approved" }, file)!, /stay as evidence/);
+assert.match(detachRefusal(applicant, own, { uploadedByUserId: 101, removedAt: "2027-01-01T00:00:00Z" })!, /already removed/);
+assert.deepEqual([seesAttachments("full"), seesAttachments("coordinator"), seesAttachments("public")], [true, false, false], "D-3");
+assert.deepEqual([formatBytes(412 * 1024), formatBytes(1468006), formatBytes(900)], ["412 KB", "1.4 MB", "900 B"]);
+
+// ---------------------------------------------------------------------------
+// LEAVE-01B AC-05: month calendar (Saturday to Friday)
+// ---------------------------------------------------------------------------
+assert.deepEqual([satIndex("2026-11-28"), satIndex("2026-12-04"), weekStartOf(TUE)], [0, 6, "2027-01-09"], "Saturday is the first day");
+const dec = monthWeeks("2026-12");
+assert.deepEqual([dec.length, dec[0][0], dec.at(-1)!.at(-1)], [5, "2026-11-28", "2027-01-01"]);
+assert.ok(dec.every(w => w.length === 7));
+assert.deepEqual([shiftMonth("2026-12", 1), shiftMonth("2027-01", -1), monthLabel("2026-12"), parseMonth("2026-13", "2027-03-04"), parseMonth("2027-02", "x")], ["2027-01", "2026-12", "December 2026", "2027-03", "2027-02"]);
+assert.deepEqual(monthBounds("2028-02"), { first: "2028-02-01", last: "2028-02-29" }, "leap year");
+const visible = (r: LeaveRequest, audience: LeaveAudience) => viewFor(r, audience, "Casual")!;
+const pubViews = [morning, wholeWeek, pendingLeave].map(r => viewFor(r, "public", "Casual")).filter((v): v is LeaveView => v != null);
+assert.deepEqual(pubViews.map(v => v.status), ["approved", "approved"], "viewers never get pending leave");
+const jan = leaveCalendar("2027-01", pubViews, teachers, calendars);
+const cell = (weeks: CalendarCell[][], date: string) => weeks.flat().find(x => x.date === date)!;
+assert.deepEqual(cell(jan, TUE).marks.map(m => m.label), ["MKS ½ AM", "NHR"]);
+assert.deepEqual(cell(jan, "2027-01-26").entries, ["Synthetic Day · Public holiday"]);
+assert.deepEqual(cell(jan, "2027-01-01").uncovered, true, "1 Jan is before the term");
+assert.equal(uncoveredRange(jan), "Fri 1 Jan", "only in-month uncovered dates");
+const coordViews = [morning, wholeWeek, pendingLeave].map(r => visible(r, "coordinator"));
+const janCoord = leaveCalendar("2027-01", coordViews, teachers, calendars);
+assert.deepEqual(cell(janCoord, TUE).marks.map(m => m.label), ["MKS ½ AM", "NHR", "ARH Pending"], "pending last, labelled");
+assert.deepEqual(cell(leaveCalendar("2027-01", coordViews, teachers, calendars, { approvedOnly: true }), TUE).marks.map(m => m.code), ["MKS", "NHR"], "the print shows approved only");
+const many = [1, 2, 3, 5, 4].map(id => visible(req({ teacherId: id, firstDate: TUE, lastDate: TUE, status: "approved" }), "public"));
+const crowded = cell(leaveCalendar("2027-01", many, teachers, calendars), TUE);
+assert.deepEqual([crowded.marks.length, crowded.hidden], [4, 1], "+ N more after 4 names");
+assert.deepEqual(cell(leaveCalendar("2027-01", pubViews, teachers, calendars, { match: t => t.shortCode === "NHR" }), TUE).marks.map(m => m.code), ["NHR"], "search narrows names");
+assert.deepEqual(agendaDays(jan).map(d => d.date).slice(0, 3), ["2027-01-11", "2027-01-12", "2027-01-13"], "the phone list has days with leave or entries only");
+// Consistency with Who is away on every term date of the month.
+ctx = ctxWith([], [morning, wholeWeek, pendingLeave]);
+for (const date of monthWeeks("2027-01").flat().filter(d => d >= term.startDate && d.startsWith("2027-01"))) {
+  const awayIds = awayOn(ctx, ctx.leave!, date).onLeave.map(p => p.teacher.id).sort();
+  assert.deepEqual(cell(jan, date).marks.map(m => m.teacherId).sort(), awayIds, `calendar matches Who is away on ${date}`);
+}
+
+// ---------------------------------------------------------------------------
+// LEAVE-01B AC-06: teacher week view
+// ---------------------------------------------------------------------------
+ctx = ctxWith([cancel1, mk, sub2], [arh]);
+const week = teacherWeek(ctx, 1, weekStartOf(TUE), [visible(arh, "public")], calendars);
+assert.deepEqual(week.map(d => `${d.weekday} ${d.date.slice(8)}`), ["Sat 09", "Sun 10", "Mon 11", "Tue 12", "Wed 13", "Thu 14", "Fri 15"]);
+assert.deepEqual(week[3].leave.map(l => leaveWords(l)), ["On leave"], "no type for a viewer");
+assert.deepEqual(week[3].classes.map(c => [c.entry.key, c.tone, c.label]), [["r1", "cancelled", "Cancelled · make-up Tue 19 Jan"], ["r2", "substitute", "Substitute: NHR"]]);
+assert.deepEqual(week.filter(d => d.leave.length).map(d => d.date), ["2027-01-11", "2027-01-12", "2027-01-13"]);
+assert.deepEqual(teacherWeek(ctx, 3, weekStartOf(TUE), [], calendars)[3].classes.map(c => [c.tone, c.label]), [["covering", "Covering for ARH"]]);
+const nextWeek = teacherWeek(ctx, 1, "2027-01-16", [], calendars);
+assert.deepEqual(nextWeek[3].classes.map(c => [c.entry.key, c.tone, c.label]), [["r1", "normal", null], [`m${mk.id}`, "makeup", "Make-up for Tue 12 Jan"], ["r2", "normal", null]]);
+assert.equal(leaveWords(visible(morning, "full")), "Casual (morning)", "the full audience sees the type");
+assert.equal(leaveWords({ typeName: null, half: null, status: "pending" }), "On leave · Pending");
+const outsideWeek = teacherWeek(ctx, 1, "2027-04-25", [], calendars);
+assert.deepEqual(outsideWeek.map(d => d.outsideTerm), [false, false, false, false, false, false, true], "30 Apr is the last term date");
+assert.deepEqual(outsideWeek[6].classes, [], "no classes outside the term");
+const holidayDay = teacherWeek(ctx, 1, weekStartOf("2027-01-26"), [], calendars)[3];
+assert.deepEqual([holidayDay.entries, holidayDay.classes.map(c => c.tone)], [["Synthetic Day · Public holiday"], ["closed", "closed"]]);
+
+console.log("LEAVE-01B domain rules: OK");
