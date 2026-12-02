@@ -1,6 +1,6 @@
 # LEAVE-01B — Implementation plan
 
-[Issue #40](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/40) · Proposed, awaiting owner decisions · 2 December 2026, Asia/Dhaka
+[Issue #40](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/40) · Approved · 2 December 2026, Asia/Dhaka
 
 Branch `codex/leave-01b` from local `main` at `5ceb845`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -28,11 +28,12 @@ Branch `codex/leave-01b` from local `main` at `5ceb845`. [Specification and deci
 ## Approval record
 
 - 2 December 2026, owner: "Go for the next task". The local delivery plan names LEAVE-01B as next (row 24). This starts LEAVE-01B inspection and specification from local `main`. It does not approve implementation.
+- 2 December 2026, owner: "Approve as recommended", in reply to "Do you approve D-1 to D-7 as recommended, or do you want to change any?". D-1–D-7 are accepted unchanged, including migration `0029` and the 3 MB server-action limit. Implementation of T-03–T-06 is authorized. Institutional migration and the out-of-scope items are not authorized.
 
 ## Tasks
 
 - [x] T-01 — Inspect issue #40, file handling, backups, the upload limit, print patterns, the leave helpers and the teacher page. Propose the specification, D-1–D-7 and the sketches.
-- [ ] T-02 — Record and commit the owner's decisions and implementation approval.
+- [x] T-02 — Record and commit the owner's decisions and implementation approval.
 - [ ] T-03 — Add the rules (file checks, attach and detach refusals, month grid, calendar days, teacher week) with domain tests. Covers AC-01, AC-02 and the rules of AC-05 and AC-06.
 - [ ] T-04 — Add migration `0029`, the store, the actions, the upload limit and the download route. Covers AC-01–AC-03 and AC-07.
 - [ ] T-05 — Build the attachments section, the Apply field, the printable application, the month calendar and its print, and the teacher Week panel. Covers AC-03–AC-06 and AC-08.
@@ -62,6 +63,7 @@ Do not open, back up, migrate or reset the institutional database. Applying `002
 
 ## Current checkpoint and exact handoff
 
+- **2 December — approved.** The owner approved D-1–D-7 as recommended. T-03–T-06 are authorized on `codex/leave-01b`. **Next:** implement and verify T-03–T-06, then present the delivery for acceptance.
 - **2 December — specified.** The owner said "Go for the next task". The specification, D-1–D-7, this plan and the sketches are on `codex/leave-01b` from local `main` `5ceb845`. **Next:** the owner's decisions on D-1–D-7. T-02 records them before any implementation. Nothing is implemented or pushed.
 - **Uncommitted, not part of LEAVE-01B.** `output/perf-01/verified-*.json` was modified before this session. It is left untouched.
 - Migrating the institutional database to `0022`–`0028` remains a separate, backed-up, owner-approved operation.

@@ -1,6 +1,6 @@
 # LEAVE-01B — Leave attachments, printable form, month calendar and teacher week view
 
-[Issue #40](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/40) · Proposed, awaiting owner decisions · 2 December 2026, Asia/Dhaka
+[Issue #40](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/40) · Approved by the owner · 2 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop, phone and print sketches](mockups/index.html) · Builds on: [LEAVE-01A](../LEAVE-01A/spec.md), [CAL-01](../CAL-01/spec.md), [RUT-05A](../RUT-05A/spec.md) · Delivery sequence: [row 24](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
@@ -174,7 +174,7 @@ Every screen covers these states at desktop, 390 px and 320 px, with keyboard ac
 | AC-08 | The listed states work at desktop, 390 px and 320 px with keyboard access, labels, focus, announcements and no page-wide overflow. | Compiled Edge review with axe |
 | AC-09 | Typecheck, lint, domain tests, the default build, the new safety group and the LEAVE-01A, RUT-05A, CAL-01 and AUTH-02 groups pass, or an unavailable check is recorded as pending. No institutional database is opened or migrated. | Recorded commands and results |
 
-## Owner decisions (proposed)
+## Owner decisions (approved as recommended on 2 December 2026)
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
