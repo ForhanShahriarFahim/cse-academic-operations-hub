@@ -29,6 +29,7 @@ Branch `codex/leave-01b` from local `main` at `5ceb845`. [Specification and deci
 
 - 2 December 2026, owner: "Go for the next task". The local delivery plan names LEAVE-01B as next (row 24). This starts LEAVE-01B inspection and specification from local `main`. It does not approve implementation.
 - 2 December 2026, owner: "Approve as recommended", in reply to "Do you approve D-1 to D-7 as recommended, or do you want to change any?". D-1–D-7 are accepted unchanged, including migration `0029` and the 3 MB server-action limit. Implementation of T-03–T-06 is authorized. Institutional migration and the out-of-scope items are not authorized.
+- 2 December 2026, owner: "Accept and merge", in reply to "Do you accept LEAVE-01B for merging into local `main`?". This accepts delivery `1056d7a` (T-03–T-06) and authorizes T-07.
 
 ## Tasks
 
@@ -63,6 +64,7 @@ Do not open, back up, migrate or reset the institutional database. Applying `002
 
 ## Current checkpoint and exact handoff
 
+- **2 December — accepted by the owner.** "Accept and merge" covers delivery `1056d7a`. The branch is merged into local `main` next.
 - **2 December — implemented and verified.** T-03–T-06 are done on `codex/leave-01b`: domain tests, typecheck, lint, the build, every safety group on both adapters (74 groups), and the compiled Edge review (`--leave-01b`). The review led to two fixes: the contrast of the calendar's outside-month dates, and the search field at 390 px. Evidence and a runnable owner review are in [verification.md](verification.md). **Next:** the owner inspects the delivery and decides on acceptance. T-07 merges into local `main` only after acceptance. Nothing is pushed.
 - **2 December — approved.** The owner approved D-1–D-7 as recommended. T-03–T-06 are authorized on `codex/leave-01b`. **Next:** implement and verify T-03–T-06, then present the delivery for acceptance.
 - **2 December — specified.** The owner said "Go for the next task". The specification, D-1–D-7, this plan and the sketches are on `codex/leave-01b` from local `main` `5ceb845`. **Next:** the owner's decisions on D-1–D-7. T-02 records them before any implementation. Nothing is implemented or pushed.
