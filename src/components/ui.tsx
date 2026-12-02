@@ -193,7 +193,7 @@ export function TableRegion({ label, children, className = "", maxHeight }: {
       role="region"
       aria-label={label}
       tabIndex={0}
-      className={`table-region max-w-full overflow-auto print:max-h-none print:overflow-visible ${className}`}
+      className={`table-region relative max-w-full overflow-auto print:max-h-none print:overflow-visible ${className}`}
       style={maxHeight ? { maxHeight } : undefined}
     >
       {children}

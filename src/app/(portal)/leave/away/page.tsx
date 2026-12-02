@@ -85,7 +85,7 @@ function RangeGrid({ days, match }: { days: AwayDay[]; match: (p: AwayPerson) =>
           {days.map(d => <th key={d.date} scope="col" className="sticky top-0 z-[1] whitespace-nowrap border-b border-[var(--color-line)] bg-wash px-2.5 py-2 text-center">{shortDay(d.date)}</th>)}</tr></thead>
         <tbody>{people.map(p => <tr key={p.teacher.id}>
           <th scope="row" className="sticky left-0 z-[2] whitespace-nowrap border-b border-[var(--color-line-soft)] bg-white px-3 py-1.5 text-left font-mono">{p.teacher.shortCode}</th>
-          {days.map(d => { const c = awayCell(d, p.teacher.id); return <td key={d.date} className={`whitespace-nowrap border-b border-l border-[var(--color-line-soft)] px-2.5 py-1.5 text-center ${tone[c.kind]}`}>
+          {days.map(d => { const c = awayCell(d, p.teacher.id); return <td key={d.date} className={`relative whitespace-nowrap border-b border-l border-[var(--color-line-soft)] px-2.5 py-1.5 text-center ${tone[c.kind]}`}>
             {c.label}{c.kind === "free" ? <span className="sr-only">Free</span> : c.kind === "classes" ? <span className="sr-only"> classes</span> : null}</td>; })}
         </tr>)}</tbody>
       </table>

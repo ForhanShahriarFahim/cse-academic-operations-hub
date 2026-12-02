@@ -25,7 +25,7 @@ export function TypesManager({ types, departments, year, usage }: {
     <div ref={status} tabIndex={-1} role={notice && !notice.ok ? "alert" : "status"}
       className={notice ? `rounded-md border px-3 py-2 text-[13px] ${notice.ok ? "border-[#b9ccb9] bg-pine-tint text-[var(--color-pine)]" : "border-[var(--color-clay)]/35 bg-clay-tint text-[var(--color-clay)]"}` : "sr-only"}>{notice?.message ?? ""}</div>
     {!types.length && <p className="rounded-md border border-[var(--color-gold)]/40 bg-gold-tint px-3 py-2 text-[13px] text-gold-text">Leave types are not set up yet. Add the department&apos;s own types and yearly allowances; the portal does not assume university rules.</p>}
-    {types.length > 0 && <div role="region" aria-label="Leave types" tabIndex={0} className="table-region ruled max-w-full overflow-auto rounded-lg bg-white">
+    {types.length > 0 && <div role="region" aria-label="Leave types" tabIndex={0} className="table-region ruled relative max-w-full overflow-auto rounded-lg bg-white">
       <table className="w-full min-w-[40rem] text-[13px]">
         <thead><tr className="text-left text-[11.5px] uppercase tracking-wide text-muted">
           <th scope="col" className="px-3 py-2">Type</th><th scope="col" className="px-3 py-2">{year} allowance</th><th scope="col" className="px-3 py-2">Half days</th>

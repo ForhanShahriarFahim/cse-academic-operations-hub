@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { applyLeaveAction, previewLeaveAction, type LeavePreview } from "@/lib/leave-actions";
-import { ARRANGEMENTS_MAX, REASON_MAX, REASON_MIN, allowanceLabel, allowanceFor, leaveYear } from "@/lib/leave";
+import { ARRANGEMENTS_MAX, REASON_MAX, REASON_MIN, allowanceLabel, allowanceFor, leaveYear, shortDay } from "@/lib/leave";
 import type { ActionResult } from "@/lib/action-result";
 
 interface TypeChoice { id: number; name: string; halfDays: boolean; status: string; departmentId: number; allowances: { year: number; days: number | null }[] }
@@ -136,7 +136,7 @@ export function ApplyForm({ types, ownTeacherId, teachers, initialTeacherId, tod
             {shown.affected == null ? <p className="px-3 py-2 text-[12.5px] text-muted">No active term schedule to check.</p>
               : !shown.affected.length ? <p className="px-3 py-2 text-[12.5px] text-muted">No classes on these dates.</p>
               : <ul className="px-3 py-1 text-[12.5px]">{shown.affected.map((a, i) => <li key={i} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 border-t border-dotted border-[var(--color-line)] py-1.5 first:border-t-0">
-                <span className="font-semibold">{a.date.slice(5)} {a.time}</span><span>{a.course}<span className="block text-muted">{a.arrangement}</span></span></li>)}</ul>}
+                <span className="font-semibold">{shortDay(a.date)} · {a.time}</span><span>{a.course}<span className="block text-muted">{a.arrangement}</span></span></li>)}</ul>}
             {!!shown.outsideTerm && <p className="px-3 pb-2 text-[12px] text-muted">{shown.outsideTerm} date(s) are outside the active term and are not checked for classes.</p>}
           </section>
           <p className="text-[12px] text-muted">After you send it, the routine coordinator arranges each class. Nothing is cancelled automatically.</p>

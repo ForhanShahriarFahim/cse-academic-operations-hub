@@ -45,6 +45,9 @@ const ADDED_AFTER_BUG29 = new Set([
   "routine_publication_requests.submitted_at", "routine_publication_requests.decided_at", // 0025 (GOV-01A)
   "routine_publication_requests.published_at", "routine_publication_requests.closed_at",
   "class_changes.class_date", "class_changes.recorded_at", "class_changes.withdrawn_at", // 0026 (RUT-05A)
+  "leave_types.created_at", "leave_types.updated_at", "leave_allowances.set_at", // 0028 (LEAVE-01A)
+  "leave_requests.first_date", "leave_requests.last_date", "leave_requests.created_at", "leave_requests.updated_at",
+  "leave_requests.decided_at", "leave_requests.cancelled_at",
 ]);
 const JOURNAL_LENGTH = (JSON.parse(readFileSync(path.join(MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")) as { entries: unknown[] }).entries.length;
 

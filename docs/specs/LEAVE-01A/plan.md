@@ -44,11 +44,11 @@ Branch `codex/leave-01` from local `main` at `29d39b5`. [Specification and decis
 
 - [x] T-01 — Inspect issue #40, the teacher status, the free-teacher rule, the calendar, class changes, permissions and file handling. Propose the LEAVE-01A slice, the specification, D-1–D-9 and the sketches.
 - [x] T-02 — Record and commit the owner's decisions and implementation approval.
-- [ ] T-03 — Add `src/lib/leave.ts` (counting, leave year, balances, lifecycle, privacy, affected classes, who is away) with domain tests. Covers AC-01, AC-02 and the rules of AC-03, AC-05, AC-06 and AC-08.
-- [ ] T-04 — Add the leave check to the free-teacher rule, the save checks and slots, with the extended parity test. Covers AC-07.
-- [ ] T-05 — Add migration `0028`, the capabilities, the store and the server actions: types, apply, record, approve, reject, withdraw, cancel, and the leave link on class changes. Covers AC-03, AC-04 and AC-09.
-- [ ] T-06 — Build the Leave screens, Who is away, the application page, the Dashboard notices, the teacher page line and the prefilled Class changes links. Covers AC-05, AC-06, AC-08 and AC-10.
-- [ ] T-07 — Verify on disposable data:
+- [x] T-03 — Add `src/lib/leave.ts` (counting, leave year, balances, lifecycle, privacy, affected classes, who is away) with domain tests. Covers AC-01, AC-02 and the rules of AC-03, AC-05, AC-06 and AC-08.
+- [x] T-04 — Add the leave check to the free-teacher rule, the save checks and slots, with the extended parity test. Covers AC-07.
+- [x] T-05 — Add migration `0028`, the capabilities, the store and the server actions: types, apply, record, approve, reject, withdraw, cancel, and the leave link on class changes. Covers AC-03, AC-04 and AC-09.
+- [x] T-06 — Build the Leave screens, Who is away, the application page, the Dashboard notices, the teacher page line and the prefilled Class changes links. Covers AC-05, AC-06, AC-08 and AC-10.
+- [x] T-07 — Verify on disposable data:
   - both adapters and migration recovery;
   - output fingerprints;
   - a new safety group (permission and privacy matrix, lifecycle, concurrency, migration);
@@ -84,6 +84,7 @@ Do not open, back up, migrate or reset the institutional database. Applying `002
 ## Current checkpoint and exact handoff
 
 - **Branch and base.** `codex/leave-01` from local `main` `29d39b5`.
-- **Done.** T-01 (specification, plan, inspection record and sketches) and T-02 (approval recorded).
+- **Done.** T-01–T-07 are committed on the branch: rules and tests (`a1ec223`), storage and actions (`4ff80f7`), screens (`d2ef03f`) and verification (the T-07 checkpoint). The evidence is in [verification.md](verification.md).
 - **Uncommitted, not part of LEAVE-01.** `output/perf-01/verified-*.json` was modified before this session. It is left untouched.
-- **Next.** T-03–T-07 are authorized and proceed in order.
+- **Owner review.** Run `npm run build`, then run `npx tsx scripts/review-attendance.ts --leave-01a --serve` with `SAFE01_PG_BIN` set. Open `http://localhost:3221/as/teacher?to=/leave/apply`. Replace `teacher` with `approver`, `coordinator`, `viewer` or `admin` to switch roles. It runs on a disposable database.
+- **Next.** The owner inspects the delivery and accepts it or asks for changes. T-08 (merge into local `main`) happens only after actual acceptance. #40 stays open for LEAVE-01B. Migrating the institutional database to `0022`–`0028` remains a separate, backed-up, owner-approved operation.
