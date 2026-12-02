@@ -80,9 +80,11 @@ export interface SummaryWording {
   assignedGroups: string;
   /** For example "Only your own classes". */
   ownClasses: string;
+  /** LEAVE-01A: teachers apply only for their own leave. */
+  ownLeave?: string;
 }
 
-const DEFAULT_WORDING: SummaryWording = { assignedGroups: "Only for groups they teach", ownClasses: "Only their own classes" };
+const DEFAULT_WORDING: SummaryWording = { assignedGroups: "Only for groups they teach", ownClasses: "Only their own classes", ownLeave: "Only their own leave" };
 
 export function roleState(row: Pick<AssignmentRow, "activeFrom" | "activeTo">, now: Date): RoleState {
   if (row.activeTo != null && row.activeTo <= now) return "ended";
@@ -102,7 +104,7 @@ function capabilityLines(entries: RoleEntry[], departments: ReadonlyMap<number, 
     if (!granting.length) continue;
     const broad = granting.filter((entry) => PRIVILEGED.includes(entry.role) || !["take_attendance", "submit_extra_load", "apply_leave"].includes(capability));
     let detail: string | null;
-    if (!broad.length) detail = capability === "take_attendance" ? wording.assignedGroups : capability === "apply_leave" ? "Only their own leave" : wording.ownClasses;
+    if (!broad.length) detail = capability === "take_attendance" ? wording.assignedGroups : capability === "apply_leave" ? wording.ownLeave ?? "Only their own leave" : wording.ownClasses;
     else if (broad.some((entry) => entry.departmentId == null)) detail = capability === "view_internal_portal" ? null : "All departments";
     else detail = [...new Set(broad.map((entry) => departments.get(entry.departmentId!) ?? `Department ${entry.departmentId}`))].join(", ");
     lines.push({ capability, label: CAPABILITY_LABELS[capability], detail });

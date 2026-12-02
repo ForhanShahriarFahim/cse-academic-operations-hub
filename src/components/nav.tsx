@@ -21,6 +21,7 @@ import {
   ClipboardCheck,
   ReceiptText,
   KeyRound,
+  CalendarOff,
   type LucideIcon,
 } from "lucide-react";
 
@@ -55,6 +56,7 @@ export const navGroups: { label: string | null; items: NavItem[] }[] = [
     label: "Planning records",
     items: [
       { href: "/teachers", label: "Teachers", icon: Users },
+      { href: "/leave", label: "Leave", icon: CalendarOff },
       { href: "/workload", label: "Workload", icon: Scale },
       { href: "/courses", label: "Courses & offerings", icon: BookOpen },
       { href: "/batches", label: "Batches", icon: GraduationCap },

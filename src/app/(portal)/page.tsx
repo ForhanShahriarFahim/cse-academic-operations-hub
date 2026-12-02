@@ -5,6 +5,7 @@ import { analyzeSchedule } from "@/lib/conflicts";
 import { fmtDate, fmtRange, DAY_NAMES } from "@/lib/time";
 import { todayIndex } from "@/lib/teacher-routine-data";
 import { sharingLabel, type MeetingView } from "@/lib/serialize";
+import { dashboardLeave } from "@/lib/leave-data";
 import { PageHeader, Panel, Badge, EmptyNote, StatusText } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export default async function DashboardPage() {
   const review = await getPublicationReview();
   const { data } = review;
   const notice = overviewNotice(review);
+  const leave = await dashboardLeave();
   const issues = analyzeSchedule({
     meetings: data.meetings,
     externals: data.externals,
@@ -98,6 +100,18 @@ export default async function DashboardPage() {
           </div>
           <Link href="/publications" className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[var(--color-pine)] px-3.5 text-[13.5px] font-semibold text-white">
             {notice.kind === "approve" ? "Review" : "Open"} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
+      )}
+
+      {(leave.toDecide > 0 || leave.next) && (
+        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-l-[5px] border-[var(--color-line)] border-l-[var(--color-gold)] bg-sheet px-4 py-3">
+          <div className="min-w-0">
+            {leave.toDecide > 0 && <p className="text-[14px] font-semibold">{leave.toDecide} leave {leave.toDecide === 1 ? "application" : "applications"} to decide</p>}
+            {leave.next && <p className="text-[13px] text-ink-2">Your {leave.next.status === "pending" ? "pending" : "approved"} {leave.next.typeName ?? "leave"}: {leave.next.dates}</p>}
+          </div>
+          <Link href={leave.toDecide > 0 ? "/leave/decide" : `/leave/${leave.next!.id}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--color-pine)] bg-white px-3.5 text-[13.5px] font-semibold text-[var(--color-pine)]">
+            {leave.toDecide > 0 ? "Decide" : "Open"} <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
       )}

@@ -140,7 +140,7 @@ const tanvir = summarizeAccess([
   { id: 1, role: "teacher", departmentId: null, activeFrom: new Date("2026-08-12T00:00:00Z"), activeTo: null },
   { id: 2, role: "routine_coordinator", departmentId: CSE, activeFrom: new Date("2026-10-05T00:00:00Z"), activeTo: new Date("2026-12-31T00:00:00Z") },
   { id: 3, role: "read_only_viewer", departmentId: CSE, activeFrom: new Date("2026-07-01T00:00:00Z"), activeTo: new Date("2026-08-11T00:00:00Z") },
-], departments, now, { assignedGroups: "Only for groups you teach", ownClasses: "Only your own classes" });
+], departments, now, { assignedGroups: "Only for groups you teach", ownClasses: "Only your own classes", ownLeave: "Only your own leave" });
 assert.deepEqual(tanvir.roles.map((entry) => [entry.label, entry.state, entry.scope]), [
   ["Teacher", "current", "All departments, for assigned groups"],
   ["Routine coordinator", "scheduled", "CSE"],
@@ -150,6 +150,7 @@ assert.deepEqual(tanvir.now.map((line) => [line.label, line.detail]), [
   ["Open the internal portal", null],
   ["Take attendance", "Only for groups you teach"],
   ["Submit extra class load", "Only your own classes"],
+  ["Apply for leave", "Only your own leave"],
 ]);
 assert.equal(tanvir.later.length, 1);
 assert.equal(tanvir.later[0].from.toISOString(), "2026-10-05T00:00:00.000Z");

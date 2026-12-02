@@ -9,6 +9,7 @@ import { fmtRange, DAY_NAMES } from "@/lib/time";
 import { sharingLabel, knownAudienceSize } from "@/lib/serialize";
 import { WORKLOAD_ADVISORY_UNITS } from "@/lib/constants";
 import { EMPLOYMENT_LABELS, FIELD_LABELS, STATUS_LABELS, TEACHER_FIELDS, employmentLabel, isPlaceholder, statusLabel, type TeacherField } from "@/lib/teacher-records";
+import { teacherLeaveLine } from "@/lib/leave-data";
 import { getTeacherChanges, getTeacherRecord, type TeacherChange } from "@/lib/teacher-data";
 import { PageHeader, Badge, Panel, StatCard, EmptyNote, Notice, StatusText, type Tone } from "@/components/ui";
 import { StatusButton, TeacherActionsMenu } from "@/components/teachers/teacher-actions-menu";
@@ -37,6 +38,7 @@ export default async function TeacherDetailPage({ params, searchParams }: { para
   if (!record) notFound();
   const updatedAt = record.updatedAt.toISOString();
   const placeholder = isPlaceholder(t.status);
+  const leave = actor && !isPlaceholder(t.status) ? await teacherLeaveLine(teacherId) : [];
 
   const workloads = computeWorkloads(
     data.meetings,
@@ -87,6 +89,7 @@ export default async function TeacherDetailPage({ params, searchParams }: { para
       {t.status === "vacancy" ? <Notice tone="info" className="mb-4">UT is a vacancy marker, not a person or an account. Assign a real teacher to its classes in <Link href="/courses" className="font-semibold underline">Courses</Link>.</Notice> : null}
       {t.status === "unresolved" ? <Notice tone="warn" className="mb-4">The routine uses {t.shortCode}, but the supplied teacher list does not name it.{canEdit ? " Resolve it to record who it is; its classes stay as they are." : ""}</Notice> : null}
       {t.status === "inactive" ? <Notice tone="info" className="mb-4">Inactive: kept on past records and published routines, and not offered when assigning classes.</Notice> : null}
+      {leave.length ? <Notice tone="info" className="mb-4"><b>Leave:</b> {leave.map((l, i) => <span key={l.id}>{i ? "; " : ""}<Link href={`/leave/${l.id}`} className="underline">{l.text}</Link></span>)}</Notice> : null}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label="Workload units" value={w ? w.workloadUnits.toFixed(1) : "0.0"}
