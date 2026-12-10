@@ -45,7 +45,7 @@ Branch `codex/task-01a` from local `main` at `4cf4ed8`. [Specification and decis
   - a compiled Edge review at 1440, 390 and 320 px as a teacher, an approver, a coordinator, a viewer and an unlinked administrator, with axe.
 
   Record the evidence and a runnable owner review. Covers AC-01–AC-08.
-- [ ] T-07 — Record owner acceptance and merge into local `main`. #41 stays open for TASK-01B.
+- [x] T-07 — Record owner acceptance and merge into local `main`. #41 stays open for TASK-01B.
 
 ## Verification and delivery
 
@@ -54,6 +54,6 @@ Branch `codex/task-01a` from local `main` at `4cf4ed8`. [Specification and decis
 
 ## Current checkpoint and exact handoff
 
-- **State.** T-01–T-06 are done on `codex/task-01a` and verified on disposable data ([verification](verification.md)): typecheck, lint, domain tests, the default build, all 76 safety groups and the compiled Edge review. No migration.
-- **Next.** Owner inspection ([owner review](verification.md#owner-review)) and acceptance; T-07 then merges into local `main`. #41 stays open for TASK-01B.
-- **Not authorized.** TASK-01B, institutional migration and any GitHub update.
+- **State.** Accepted ("Accept and merge") and merged into local `main` at `503f79c` on 10 December, with no conflicts; no tests were repeated for the merge. Branch `codex/task-01a` is retained. Nothing is pushed.
+- **Next.** The next session starts from local `main`. The owner chooses TASK-01B (the rest of #41: personal tasks, assigned duties, By course and Done history; it needs a migration), the next item in the delivery sequence (row 26, CERT-01 / #42), or another item, with inspection and specification only.
+- **Not authorized.** TASK-01B, institutional migration and any GitHub update. #41 stays open.
