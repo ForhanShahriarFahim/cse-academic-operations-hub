@@ -1,6 +1,6 @@
 # CERT-01A — Implementation plan
 
-[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Proposed · 10 December 2026, Asia/Dhaka
+[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Approved · 10 December 2026, Asia/Dhaka
 
 Branch `codex/cert-01a` from local `main` at `4fd6747`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -35,12 +35,12 @@ Branch `codex/cert-01a` from local `main` at `4fd6747`. [Specification and decis
 ## Approval record
 
 - 10 December 2026, owner: "go for the next task." Row 26 of the local delivery plan names CERT-01 / #42 next, and the TASK-01B handoff named it first. This starts CERT-01A inspection and specification from local `main` (`4fd6747`). It does not authorize implementation.
-- **Pending:** owner decisions on D-1–D-8 and authorization to implement T-03–T-08.
+- 10 December 2026, owner: "Approved and later I will cross-check everything with claude opus so tasks that you are implementing please just leave a mark so that opus later can just review those tasks easily and quickly." D-1–D-8 are approved as recommended. Implementation of T-03–T-08 is authorized on `codex/cert-01a`. Every implemented task is marked `[Cross-check: Opus]` with its commit hash and touched files for fast cross-checking. Institutional migration, CERT-01B, online/QR verification and GitHub pushes remain unauthorized.
 
 ## Tasks
 
 - [x] T-01 — Inspect issue #42, schema, auth and student directory privacy (`STU-01A`), database binary storage (`LEAVE-01B`), print stylesheets, fonts, Next.js 16 upload limits and safety checks. Propose `spec.md` (D-1–D-8, AC-01–AC-10), `plan.md`, `verification.md` and `mockups/index.html`.
-- [ ] T-02 — Record and commit the owner's decisions on D-1–D-8 and implementation approval.
+- [x] T-02 — Record and commit the owner's decisions on D-1–D-8 and implementation approval. `[Cross-check: Opus]`
 - [ ] T-03 — Migration `0031_certificates`, schema, `manage_certificates` capability, `next.config.ts` updates, `reset-access.ts` and `time-zone.check.ts`; verify migration, constraints and immutability triggers on populated PGlite and PostgreSQL copies. Covers AC-03, AC-09.
 - [ ] T-04 — Pure rules in `src/lib/certificates.ts` with domain tests (`scripts/verify-certificates.ts`) and DB-free import check. Covers AC-02, AC-04, AC-08.
 - [ ] T-05 — Certificate store, data loaders, server actions (templates, versions, signatures, student-directory prefill, single issue, reprint, void), binary file route and register CSV export route. Covers AC-01, AC-02, AC-03, AC-05, AC-07, AC-08.
@@ -61,6 +61,6 @@ Branch `codex/cert-01a` from local `main` at `4fd6747`. [Specification and decis
 
 ## Current checkpoint and exact handoff
 
-- **State.** Inspection and specification proposed on `codex/cert-01a` from local `main` `4fd6747` (T-01 complete). Pre-existing unrelated working-tree changes (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) are untouched and not staged. No application code, migration or database has been modified.
-- **Next.** Owner reviews [specification and D-1–D-8](spec.md) and [workflow sketches](mockups/index.html) and approves or amends D-1–D-8. Then T-02 records and commits the decisions before starting T-03.
-- **Not authorized.** Implementation of T-03–T-08, CERT-01B bulk output, public/QR verification, institutional database migration (`0022`–`0031`), and GitHub pushes/updates.
+- **State.** D-1–D-8 approved by the owner on 10 December 2026 on `codex/cert-01a` from local `main` `4fd6747` (T-01, T-02 complete). Implementation of T-03–T-08 is in progress. Each implemented task is marked `[Cross-check: Opus]` with its commit and files in this plan and summarized in `verification.md` for Claude Opus cross-checking.
+- **Next.** Implement T-03–T-08, verify on disposable PGlite and PostgreSQL copies, and present runnable owner review before acceptance and local merge (T-09).
+- **Not authorized.** CERT-01B bulk output, public/QR verification, institutional database migration (`0022`–`0031`), and GitHub pushes/updates.

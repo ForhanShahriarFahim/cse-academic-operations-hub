@@ -1,6 +1,6 @@
 # CERT-01A — Certificate templates, field designer, single issue and issue register
 
-[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Proposed · 10 December 2026, Asia/Dhaka
+[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Approved by the owner · 10 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop, phone and print sketches](mockups/index.html) · Builds on: [STU-01A](../STU-01A/spec.md) (private student directory), [LEAVE-01B](../LEAVE-01B/spec.md) (database-stored binary files and A4 print) · Delivery sequence: [row 26](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
@@ -183,7 +183,7 @@ Every screen works at desktop (1440 px), 390 px and 320 px with keyboard access,
 | AC-09 | Forward-only migration `0031` applies to populated PGlite and PostgreSQL copies, changes no existing row, preserves full binary checksums across backup and restore, passes BUG-26 reset and BUG-29 time-zone checks, and leaves all publication fingerprints and unrelated outputs unchanged. | Both-adapter migration and backup/restore evidence; full safety suite |
 | AC-10 | All listed states work at 1440, 390 and 320 px with keyboard access, labels, focus, announcements, no page-wide overflow and zero axe WCAG 2.1 AA violations. Typecheck, lint, domain tests, default build and safety checks pass (or unavailable checks are recorded honestly). No institutional database is opened or migrated. | Recorded commands, Edge review and axe checks |
 
-## Owner decisions (awaiting decision)
+## Owner decisions (approved as recommended on 10 December 2026)
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
