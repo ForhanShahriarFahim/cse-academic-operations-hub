@@ -155,7 +155,7 @@ assert.deepEqual(tanvir.now.map((line) => [line.label, line.detail]), [
 assert.equal(tanvir.later.length, 1);
 assert.equal(tanvir.later[0].from.toISOString(), "2026-10-05T00:00:00.000Z");
 assert.deepEqual(tanvir.later[0].lines.map((line) => line.capability),
-  ["manage_class_groups", "view_private_contacts", "manage_teachers", "manage_rooms", "manage_routine", "manage_external_commitments", "run_auto_schedule"]); // CRS-01C D-2: coordinators manage class groups
+  ["manage_class_groups", "view_private_contacts", "manage_teachers", "manage_rooms", "manage_routine", "manage_external_commitments", "run_auto_schedule", "assign_duties"]); // CRS-01C D-2: coordinators manage class groups; TASK-01B D-6: and assign duties
 
 // A privileged role widens a teacher's attendance to all groups.
 const both2 = summarizeAccess([

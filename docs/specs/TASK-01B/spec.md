@@ -88,8 +88,8 @@ A personal task belongs to the portal account, so accounts without a teacher rec
 - A repeating task needs a due date, except "Before each class", which takes the next class as its first due date. "Before each class" needs a course link and a linked teacher.
 - An optional **Until** date ends the series. "Before each class" also ends at the end of the active term.
 - **Only one occurrence is open at a time.** Ticking it done creates the next one with the same title, priority, notes, link and checklist (all unticked), due on the next date after the later of the completed due date and today. Nothing is created ahead. If there is no next date before Until or the end of the term, the series ends and the done task says "Last in this series".
-- Reopening a done occurrence of a series does not remove the next one, which may already have been worked on.
-- Editing an occurrence asks whether the change applies to "This one" or "This and later ones". There is one open occurrence, so "later ones" means the next occurrences created from it.
+- Reopening a done occurrence of a series removes the next one while it is unchanged (an immediate Undo). If the next one has been edited or ticked since, reopening is refused with a message, so a series never has two open occurrences. *(Amended during implementation, 10 December: the proposal kept the next one, which would have left two open.)*
+- Editing an occurrence applies to it and to the occurrences created from it when it is done. *(Amended during implementation, 10 December: the proposed "This one / This and later ones" choice is dropped. Only one occurrence is ever open and the next is copied from it, so a "this one only" edit would need a stored series template, which the approved migration does not have. Moving one occurrence's due date is done by editing it; skipping one is "Delete this one".)*
 
 ### Assigned duties (D-6, D-7)
 
