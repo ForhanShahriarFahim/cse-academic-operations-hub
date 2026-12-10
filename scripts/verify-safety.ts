@@ -24,6 +24,7 @@ import { checkRooms, checkRoomsPostgres } from "./safety/room.check";
 import { checkRoomLifecycle, checkRoomLifecyclePostgres } from "./safety/room-lifecycle.check";
 import { checkRoomMaintenance, checkRoomMaintenancePostgres } from "./safety/room-maintenance.check";
 import { checkActiveTerms, checkActiveTermsPostgres } from "./safety/active-term.check";
+import { checkMyDay, checkMyDayPostgres } from "./safety/my-day.check";
 import { checkTermWorkspace, checkTermWorkspacePostgres } from "./safety/term-workspace.check";
 import { checkRollover, checkRolloverPostgres } from "./safety/rollover.check";
 import { checkBatches, checkBatchesPostgres } from "./safety/batch.check";
@@ -98,6 +99,8 @@ async function main() {
     ["LEAVE-01A leave (PostgreSQL)", () => checkLeavePostgres(process.env.SAFE01_PG_BIN), true],
     ["LEAVE-01B leave attachments (PGlite)", checkLeaveFiles],
     ["LEAVE-01B leave attachments (PostgreSQL)", () => checkLeaveFilesPostgres(process.env.SAFE01_PG_BIN), true],
+    ["TASK-01A my day (PGlite)", checkMyDay],
+    ["TASK-01A my day (PostgreSQL)", () => checkMyDayPostgres(process.env.SAFE01_PG_BIN), true],
     ["ATT-03B attendance schedule (PGlite)", checkAttendanceSchedule],
     ["ATT-03B attendance schedule (PostgreSQL)", () => checkAttendanceSchedulePostgres(process.env.SAFE01_PG_BIN), true],
     ["SET-01B policy versions (PGlite)", checkPolicyVersions],

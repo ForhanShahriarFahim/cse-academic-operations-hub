@@ -76,7 +76,7 @@ A class appears when all of these hold:
 - **They have attendance access to the group** (assigned, or covering a recorded change), as Attendance already decides.
 - **It has ended.** The date is before today, or it is today and its end time has passed in Dhaka.
 - **It is recent.** The date is within the last 14 days, on or after the start of the active term.
-- **The teacher was not on approved leave** that covers the class (a full day, or the half day containing its start). Those classes appear under the coordinator's Leave classes to arrange instead.
+- **The teacher was not on approved leave** that overlaps the class (a full day, or a half day that overlaps it), as LEAVE-01A's affected classes decide. Those classes appear under the coordinator's Leave classes to arrange instead.
 - **It has no roll-call.** No session that is not voided matches it under the existing `exactSlotSession` rule: the session recorded for that routine class or make-up, or one with exactly the same group, date and times.
 
 There is no dismiss button in this slice. A class that was not held stops appearing once a class change records it as cancelled, or after 14 days (D-4).
@@ -92,13 +92,13 @@ There is no dismiss button in this slice. A class that was not held stops appear
 For a linked teacher, today's classes in time order from `attendanceAgenda` (the schedule for the date):
 
 - **Each class:** the time, course code and title, the audience, the room, and a tag when it is a make-up, a class they cover, a class covered by someone else, or cancelled (with the reason category) or closed.
-- **Roll-call state:** "Not started", "Draft", "Submitted", "Locked" or "No roll-call" (cancelled, closed or covered by someone else). The button is **Start roll-call** or **Open roll-call**, as on Attendance.
+- **Roll-call state:** "Roll-call not started", "Draft" (a reopened session reads Draft too), "Submitted", "Locked", or "No roll-call for you" when someone else covers it. Cancelled and closed classes show their reason and no button. The button is **Start roll-call** or **Open roll-call**, as on Attendance.
 - **Now and next.** The class in progress is marked "Now"; otherwise the next class is marked "Next". This follows the time at which the page was loaded; there is no live clock.
 - **Above the list:**
   - a term calendar entry for today (a holiday, a class suspension, or a midterm or final period);
   - the teacher's own leave today, approved or pending, with the type;
   - "From the published routine" or "From the working draft", as Attendance says.
-- **Empty and outside states:** "No classes for you today." When today is outside the active term: "Today is outside the \<term\> term." When there is no active term, Today and Next 7 days say so.
+- **Empty and outside states:** "No classes for you today." When today is outside the active term: "Today is outside the \<term\> term." (Without exactly one active term the portal already shows its term error page, so My day has no state of its own for it.)
 
 ### Next 7 days (D-6)
 
@@ -114,7 +114,7 @@ Links below: **My routine** (the weekly routine and its print) and **Week view**
 ### Dashboard and navigation
 
 - **My day** is the first navigation item, above Dashboard, for everyone with portal access (D-2).
-- The Dashboard is unchanged, except that its Today panel's heading links to My day for a linked teacher. Sign-in still lands on the Dashboard.
+- The Dashboard is unchanged, except that its Today panel has a "Your classes in My day" link for a linked teacher. Sign-in still lands on the Dashboard.
 
 ### Privacy, permissions and integrity
 
@@ -133,7 +133,7 @@ Every state works at desktop, 390 px and 320 px, with keyboard access, labels, f
 - nothing needs action;
 - more than 5 items in a group (Show all);
 - an approver, a coordinator, a viewer and an administrator not linked to a teacher;
-- no published routine (working draft), today outside the term, and no active term;
+- no published routine (working draft) and today outside the term;
 - a past slot link that is out of the window, another teacher's, or no longer on the schedule.
 
 ## Out of scope (TASK-01B, later, or a decision for the institution)
