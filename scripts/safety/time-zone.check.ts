@@ -48,6 +48,9 @@ const ADDED_AFTER_BUG29 = new Set([
   "leave_types.created_at", "leave_types.updated_at", "leave_allowances.set_at", // 0028 (LEAVE-01A)
   "leave_requests.first_date", "leave_requests.last_date", "leave_requests.created_at", "leave_requests.updated_at",
   "leave_requests.decided_at", "leave_requests.cancelled_at", "leave_attachments.uploaded_at", "leave_attachments.removed_at", // 0029 (LEAVE-01B)
+  "personal_tasks.due_date", "personal_tasks.class_date", "personal_tasks.repeat_until", "personal_tasks.done_at", // 0030 (TASK-01B)
+  "personal_tasks.created_at", "personal_tasks.updated_at", "duties.due_date", "duties.created_at", "duties.updated_at",
+  "duties.changed_at", "duties.ended_at", "duty_assignees.done_at", "duty_assignees.added_at",
 ]);
 const JOURNAL_LENGTH = (JSON.parse(readFileSync(path.join(MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")) as { entries: unknown[] }).entries.length;
 
