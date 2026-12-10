@@ -25,17 +25,18 @@ Branch `codex/task-01b` from local `main` at `afb17ac`. [Specification and decis
 
 - 10 December 2026, owner: "Go for the next task" (twice, in one message). The local delivery plan's row 25 (TASK-01 / #41) has TASK-01B open, and the TASK-01A handoff named it first. This starts TASK-01B inspection and specification from local `main`. It does not approve implementation.
 - 10 December 2026, owner: "Approve as recommended", in reply to "Do you approve D-1 to D-8 as recommended, or do you want to change any?". D-1–D-8 are accepted unchanged. Implementation of T-03–T-08 is authorized. Institutional migration, GitHub updates and the out-of-scope items are not authorized.
+- 10 December 2026, owner: "Accept and merge", after the delivery of T-03–T-08 (through `d13f78d`) and its verification record, including the two specification amendments. This accepts the delivery and authorizes T-09.
 
 ## Tasks
 
 - [x] T-01 — Inspect issue #41, My day, the schedule for a date, accounts and teacher links, capabilities, audit, leave workflows as the audited-record pattern, and the schema. Propose the specification, D-1–D-8 and the sketches.
 - [x] T-02 — Record and commit the owner's decisions and implementation approval.
-- [ ] T-03 — Migration `0030`, schema and the `assign_duties` capability; migration check on a populated PGlite copy and PostgreSQL. Covers AC-08.
-- [ ] T-04 — Rules in `src/lib/tasks.ts` with domain tests. Covers the rules of AC-02–AC-06.
-- [ ] T-05 — Personal task store and actions, and the Tasks pages. Covers AC-01–AC-04 and AC-06.
-- [ ] T-06 — Duty store and actions, and the Duties pages. Covers AC-01 and AC-05.
-- [ ] T-07 — My day integration and navigation. Covers AC-07.
-- [ ] T-08 — Verify on disposable data:
+- [x] T-03 — Migration `0030`, schema and the `assign_duties` capability; migration check on a populated PGlite copy and PostgreSQL. Covers AC-08.
+- [x] T-04 — Rules in `src/lib/tasks.ts` with domain tests. Covers the rules of AC-02–AC-06.
+- [x] T-05 — Personal task store and actions, and the Tasks pages. Covers AC-01–AC-04 and AC-06.
+- [x] T-06 — Duty store and actions, and the Duties pages. Covers AC-01 and AC-05.
+- [x] T-07 — My day integration and navigation. Covers AC-07.
+- [x] T-08 — Verify on disposable data:
   - a new safety group: the per-role matrix, personal task privacy and no audit, links, repeats, duty lifecycle with audit atomicity, stale refusals, both adapters, and row counts and publication fingerprints unchanged outside the new tables;
   - the TASK-01A, LEAVE-01A, RUT-05A and AUTH-02 groups;
   - a compiled Edge review at 1440, 390 and 320 px as a teacher, a coordinator, an approver, a viewer and an unlinked administrator, with axe.
