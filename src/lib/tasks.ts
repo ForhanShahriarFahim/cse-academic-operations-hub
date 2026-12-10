@@ -297,7 +297,7 @@ export function nextOccurrence(task: Occurrence, today: string, nowMinutes: numb
     next = found && { dueDate: found.date, dueMinutes: found.minutes };
   } else {
     const date = nextRepeatDate(repeat, task.dueDate > today ? task.dueDate : today);
-    next = date && { dueDate: date, dueMinutes: task.dueMinutes };
+    next = date ? { dueDate: date, dueMinutes: task.dueMinutes } : null;
   }
   if (!next || (repeat.until && next.dueDate! > repeat.until)) return null;
   return next;
