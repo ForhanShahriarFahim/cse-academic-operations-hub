@@ -901,6 +901,7 @@ export const personalTasks = pgTable("personal_tasks", {
   slotKey: text("slot_key"), // the Attendance slot key of the linked class
   repeatKind: text("repeat_kind"), // null | daily | weekly | monthly | before_class
   repeatWeekdays: integer("repeat_weekdays"), // weekly: bit 0 Saturday … bit 6 Friday
+  repeatDay: integer("repeat_day"), // monthly: the day of the month it falls on (1–31)
   repeatUntil: date("repeat_until"),
   seriesId: integer("series_id"), // the first task of a repeating series
   doneAt: timestamp("done_at", { withTimezone: true }),

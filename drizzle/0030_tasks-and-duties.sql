@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS "personal_tasks" (
   "slot_key" text,
   "repeat_kind" text,
   "repeat_weekdays" integer,
+  "repeat_day" integer,
   "repeat_until" date,
   "series_id" integer,
   "done_at" timestamp with time zone,
@@ -33,10 +34,11 @@ CREATE TABLE IF NOT EXISTS "personal_tasks" (
   ),
   CONSTRAINT "personal_tasks_slot_ck" CHECK ("slot_key" IS NULL OR "slot_key" ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}\.[rm][0-9]{1,10}\.[0-9]{1,4}\.[0-9]{1,4}$'),
   CONSTRAINT "personal_tasks_repeat_ck" CHECK (
-    ("repeat_kind" IS NULL AND "repeat_weekdays" IS NULL AND "repeat_until" IS NULL)
-    OR ("repeat_kind" IS NOT NULL AND "repeat_kind" IN ('daily', 'monthly') AND "due_date" IS NOT NULL AND "repeat_weekdays" IS NULL)
-    OR ("repeat_kind" IS NOT NULL AND "repeat_kind" = 'weekly' AND "due_date" IS NOT NULL AND "repeat_weekdays" IS NOT NULL AND "repeat_weekdays" >= 1 AND "repeat_weekdays" <= 127)
-    OR ("repeat_kind" IS NOT NULL AND "repeat_kind" = 'before_class' AND "due_date" IS NOT NULL AND "repeat_weekdays" IS NULL AND "link_kind" IS NOT NULL AND "link_kind" = 'course')
+    ("repeat_kind" IS NULL AND "repeat_weekdays" IS NULL AND "repeat_day" IS NULL AND "repeat_until" IS NULL)
+    OR ("repeat_kind" IS NOT NULL AND "repeat_kind" = 'daily' AND "due_date" IS NOT NULL AND "repeat_weekdays" IS NULL AND "repeat_day" IS NULL)
+    OR ("repeat_kind" IS NOT NULL AND "repeat_kind" = 'monthly' AND "due_date" IS NOT NULL AND "repeat_weekdays" IS NULL AND "repeat_day" IS NOT NULL AND "repeat_day" >= 1 AND "repeat_day" <= 31)
+    OR ("repeat_kind" IS NOT NULL AND "repeat_kind" = 'weekly' AND "due_date" IS NOT NULL AND "repeat_weekdays" IS NOT NULL AND "repeat_weekdays" >= 1 AND "repeat_weekdays" <= 127 AND "repeat_day" IS NULL)
+    OR ("repeat_kind" IS NOT NULL AND "repeat_kind" = 'before_class' AND "due_date" IS NOT NULL AND "repeat_weekdays" IS NULL AND "repeat_day" IS NULL AND "link_kind" IS NOT NULL AND "link_kind" = 'course')
   ),
   CONSTRAINT "personal_tasks_until_ck" CHECK ("repeat_until" IS NULL OR ("due_date" IS NOT NULL AND "repeat_until" >= "due_date"))
 );
