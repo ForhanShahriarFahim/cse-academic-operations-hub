@@ -1,6 +1,6 @@
 # TASK-01A — Implementation plan
 
-[Issue #41](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/41) · Proposed, awaiting owner decisions · 10 December 2026, Asia/Dhaka
+[Issue #41](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/41) · Approved · 10 December 2026, Asia/Dhaka
 
 Branch `codex/task-01a` from local `main` at `4cf4ed8`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -29,11 +29,12 @@ Branch `codex/task-01a` from local `main` at `4cf4ed8`. [Specification and decis
 ## Approval record
 
 - 10 December 2026, owner: "Go for the next task". The local delivery plan names TASK-01 / #41 as next (row 25). This starts TASK-01A inspection and specification from local `main`. It does not approve implementation.
+- 10 December 2026, owner: "Approve as recommended", in reply to "Do you approve D-1 to D-7 as recommended, or do you want to change any?". D-1–D-7 are accepted unchanged. Implementation of T-03–T-06 is authorized. TASK-01B, institutional migration and the out-of-scope items are not authorized.
 
 ## Tasks
 
 - [x] T-01 — Inspect issue #41, the Dashboard, Attendance, My routine, the schedule for a date, the attendance lifecycle, leave and routine review notices, extra load and the navigation. Propose the specification, D-1–D-7 and the sketches.
-- [ ] T-02 — Record and commit the owner's decisions and implementation approval.
+- [x] T-02 — Record and commit the owner's decisions and implementation approval.
 - [ ] T-03 — Add the rules in `src/lib/my-day.ts` with domain tests. Covers the rules of AC-02, AC-04 and AC-05.
 - [ ] T-04 — Add the data loader and the past-slot start on Attendance. Covers AC-02–AC-04.
 - [ ] T-05 — Build My day, the navigation entry and the Dashboard link. Covers AC-01, AC-05 and AC-07.
@@ -52,6 +53,6 @@ Branch `codex/task-01a` from local `main` at `4cf4ed8`. [Specification and decis
 
 ## Current checkpoint and exact handoff
 
-- **State.** T-01 is done: the specification, decisions D-1–D-7, this plan, the inspection record and the sketches are committed on `codex/task-01a`. No application code, test, schema or database change.
-- **Next.** The owner approves or amends D-1–D-7. Record the actual approval (T-02) and commit it before any code. Then T-03–T-06 proceed on this branch.
-- **Not authorized.** Implementation, TASK-01B, institutional migration and any GitHub update.
+- **State.** T-01 and T-02 are done: the owner approved D-1–D-7 as recommended on 10 December. T-03–T-06 are authorized and in progress on `codex/task-01a`.
+- **Next.** T-03–T-06, then owner inspection and acceptance (T-07).
+- **Not authorized.** TASK-01B, institutional migration and any GitHub update.

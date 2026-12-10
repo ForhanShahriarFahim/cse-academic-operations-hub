@@ -1,6 +1,6 @@
 # TASK-01A — My day: the teacher agenda from the schedule and outstanding actions
 
-[Issue #41](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/41) · Proposed, awaiting owner decisions · 10 December 2026, Asia/Dhaka
+[Issue #41](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/41) · Approved by the owner · 10 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop and phone sketches](mockups/index.html) · Builds on: [RUT-05A](../RUT-05A/spec.md), [ATT-03B](../ATT-03B/spec.md), [LEAVE-01A](../LEAVE-01A/spec.md), [GOV-01A](../GOV-01A/spec.md) · Delivery sequence: [row 25](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
@@ -159,7 +159,7 @@ Every state works at desktop, 390 px and 320 px, with keyboard access, labels, f
 | AC-07 | The listed states work at desktop, 390 px and 320 px with keyboard access, labels, focus, announcements and no page-wide overflow. | Compiled Edge review with axe |
 | AC-08 | Typecheck, lint, domain tests, the default build, the new safety group and the ATT-03B, RUT-05A, LEAVE-01A and AUTH-02 groups pass, or an unavailable check is recorded as pending. No institutional database is opened or migrated. | Recorded commands and results |
 
-## Owner decisions (proposed)
+## Owner decisions (approved as recommended on 10 December 2026)
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
