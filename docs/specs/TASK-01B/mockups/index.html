@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tasks and duties · TASK-01B</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light; --paper: #f4f1e8; --ink: #202923; --pine: #184b38; --wash: #eef3e9; --muted: #526059; --line: #c8cfc4; --gold: #a8712b; --goldtext: #7a4f17; --clay: #8f3b25; --sheet: #fffefa; --goldtint: #f7efdf; --claytint: #f6e9e3; --rail: #1e2a24; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 84rem; margin: auto; padding: clamp(.85rem, 4vw, 2.8rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: 1rem; }
+    h1, h2, h3 { margin: 0; font-family: Georgia, serif; line-height: 1.15; }
+    h1 { font-size: clamp(2rem, 5vw, 3.1rem); }
+    h2 { font-size: clamp(1.35rem, 4vw, 1.85rem); }
+    h3 { font-size: 1.1rem; }
+    p { margin: .45rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid #8a5819; outline-offset: 3px; }
+    .context { margin: 0 0 .35rem; color: var(--pine); font-weight: 700; font-size: .9rem; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .micro { font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .toc { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .9rem; }
+    .panel { margin-top: 1.5rem; padding: clamp(.85rem, 3vw, 1.5rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel:target { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine); }
+    .caption { margin: 0 0 .9rem; padding-bottom: .6rem; border-bottom: 1px dashed var(--line); }
+    .caption h2 + p { color: var(--muted); }
+    .who { display: inline-block; margin-top: .4rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .8rem; font-weight: 650; color: var(--muted); background: white; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.75rem; padding: .4rem .8rem; border: 1px solid var(--pine); border-radius: .35rem; color: var(--pine); background: var(--sheet); font: inherit; font-size: .92rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+    .button.small { min-height: 2.2rem; padding: .2rem .6rem; font-size: .84rem; }
+    .button.primary { background: var(--pine); color: white; }
+    .button.quiet { border-color: var(--line); color: var(--ink); }
+    .tag { display: inline-block; margin-right: .35rem; padding: 0 .4rem; border: 1px solid currentColor; border-radius: .25rem; font-size: .7rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; vertical-align: .1em; }
+    .tag.pine { color: var(--pine); } .tag.clay { color: var(--clay); } .tag.gold { color: var(--goldtext); } .tag.muted { color: var(--muted); }
+    .notice { margin-top: .8rem; padding: .6rem .85rem; border-left: 4px solid var(--pine); background: var(--wash); font-size: .92rem; }
+    .notice.gold { border-color: var(--gold); background: var(--goldtint); }
+    .notice.clay { border-color: var(--clay); background: var(--claytint); }
+    .notice p { margin: 0; } .notice p + p { margin-top: .2rem; }
+
+    /* App frame */
+    .app { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); margin-top: 1rem; border: 1px solid var(--line); border-radius: .55rem; overflow: hidden; background: var(--paper); }
+    .rail { background: var(--rail); color: #d5dbd7; padding: .9rem .6rem; font-size: .84rem; }
+    .rail b { display: block; color: white; font-family: Georgia, serif; font-size: 1rem; margin: 0 .4rem .8rem; }
+    .rail span { display: block; padding: .35rem .55rem; border-radius: .3rem; }
+    .rail span.on { background: rgb(255 255 255 / .1); color: white; box-shadow: inset 3px 0 0 var(--gold); }
+    .rail span.new::after { content: "new"; margin-left: .4rem; padding: 0 .3rem; border-radius: .2rem; background: var(--gold); color: white; font-size: .65rem; font-weight: 700; text-transform: uppercase; }
+    .rail .grp { margin: .8rem .55rem .2rem; color: #aeb7b1; font-size: .74rem; font-weight: 700; }
+    .page { padding: 1.1rem 1.3rem 1.4rem; min-width: 0; }
+    .pagehead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .6rem; border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
+    .pagehead .context { margin: 0; }
+    .pagehead h2 { font-size: 1.75rem; }
+    .daystamp { text-align: right; font-size: .88rem; color: var(--muted); }
+    .daystamp b { display: block; color: var(--ink); font-family: Georgia, serif; font-size: 1.15rem; }
+    .cols { display: grid; gap: 1.1rem; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-top: 1rem; }
+    @media (max-width: 80rem) { .cols { grid-template-columns: 1fr; } }
+    @media (max-width: 62rem) { .app { grid-template-columns: 1fr; } .rail { display: none; } }
+    .cols > .card { align-self: start; }
+    .card { border: 1px solid var(--line); border-radius: .5rem; background: white; overflow: hidden; }
+    .card > h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .65rem .85rem; border-bottom: 1px solid var(--line); background: var(--sheet); }
+    .card > h3 small { font-family: system-ui, sans-serif; font-size: .8rem; font-weight: 600; color: var(--muted); }
+    .count { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .4rem; border-radius: 1rem; background: var(--clay); color: white; font: 700 .8rem system-ui, sans-serif; }
+    .count.zero { background: var(--wash); color: var(--pine); }
+
+    /* Actions */
+    .agroup { padding: .2rem 0 .3rem; border-top: 1px solid #e3e7df; }
+    .agroup:first-of-type { border-top: 0; }
+    .agroup h4 { margin: .55rem .85rem .1rem; font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; gap: .45rem; align-items: center; }
+    .agroup h4 i { font-style: normal; color: var(--clay); }
+    .aitem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .8rem; align-items: center; padding: .45rem .85rem; font-size: .9rem; }
+    .aitem + .aitem { border-top: 1px dotted var(--line); }
+    .aitem .muted { display: block; font-size: .82rem; }
+    .more { display: block; padding: .3rem .85rem .5rem; font-size: .86rem; font-weight: 650; }
+    .info { padding: .55rem .85rem; border-top: 1px solid #e3e7df; background: var(--sheet); font-size: .86rem; color: var(--muted); }
+    .info p { margin: 0; } .info p + p { margin-top: .2rem; }
+
+    /* Today timeline */
+    .tl { position: relative; padding: .3rem 0; }
+    .slot { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; gap: .2rem .8rem; align-items: start; padding: .6rem .85rem; border-top: 1px solid #e3e7df; }
+    .slot:first-child { border-top: 0; }
+    .slot .time { font-weight: 700; font-variant-numeric: tabular-nums; font-size: .9rem; line-height: 1.3; }
+    .slot .time small { display: block; font-weight: 500; color: var(--muted); font-size: .8rem; }
+    .slot .what b { font-weight: 700; }
+    .slot .what .muted { display: block; font-size: .84rem; }
+    .state { display: inline-block; margin-top: .2rem; font-size: .78rem; font-weight: 700; }
+    .state.todo { color: var(--clay); } .state.draft { color: var(--goldtext); } .state.done { color: var(--pine); } .state.none { color: var(--muted); }
+    .slot.now { background: var(--wash); box-shadow: inset 4px 0 0 var(--pine); }
+    .slot.cancel { background: var(--claytint); }
+    .slot.cancel .what b { text-decoration: line-through; color: var(--muted); }
+    .slot.covered { background: #f3f2ee; color: var(--muted); }
+    .marker { display: inline-block; margin-left: .3rem; padding: 0 .35rem; border-radius: .2rem; background: var(--pine); color: white; font-size: .68rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; vertical-align: .1em; }
+    .marker.next { background: white; color: var(--pine); border: 1px solid var(--pine); }
+
+    /* Next 7 days */
+    .day { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); gap: .2rem .8rem; padding: .55rem .85rem; border-top: 1px solid #e3e7df; font-size: .88rem; }
+    .day:first-child { border-top: 0; }
+    .day .d { font-weight: 700; line-height: 1.25; }
+    .day .d small { display: block; font-weight: 500; color: var(--muted); }
+    .day ul { margin: 0; padding: 0; list-style: none; }
+    .day li + li { margin-top: .15rem; }
+    .day.holiday { background: #eceae3; }
+    .day.leave { background: var(--goldtint); }
+    .mono { font-family: ui-monospace, monospace; font-size: .84rem; }
+    .links { display: flex; flex-wrap: wrap; gap: .4rem 1rem; padding: .6rem .85rem; border-top: 1px solid var(--line); background: var(--sheet); font-size: .88rem; font-weight: 650; }
+
+    /* Phone */
+    .phones { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+    .phone { width: min(100%, 390px); margin: 1rem auto 0; border: 10px solid #1e2420; border-radius: 1.6rem; background: var(--paper); overflow: hidden; }
+    .phone .bar { display: flex; justify-content: space-between; align-items: center; padding: .55rem .8rem; background: var(--rail); color: white; font-size: .86rem; font-weight: 650; }
+    .phone .screen { padding: .75rem; }
+    .phone .screen > h2 { font-size: 1.45rem; }
+    .phone .slot { grid-template-columns: 4.6rem minmax(0, 1fr); padding: .55rem .7rem; }
+    .phone .slot .act { grid-column: 1 / -1; }
+    .phone .slot .act .button { width: 100%; }
+    .phone .aitem { grid-template-columns: 1fr; padding: .5rem .7rem; }
+    .phone .aitem .button { width: 100%; }
+    .phone .day { grid-template-columns: 1fr; }
+    .phone .card { margin-top: .75rem; }
+    .jump { display: flex; gap: .4rem; margin-top: .6rem; }
+    .jump span { flex: 1; text-align: center; padding: .35rem .3rem; border: 1px solid var(--line); border-radius: .35rem; background: white; font-size: .8rem; font-weight: 650; }
+    .jump span.on { border-color: var(--pine); color: var(--pine); background: var(--wash); }
+    .states { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+    .flow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .9rem; font-weight: 650; font-size: .92rem; }
+    .flow span { padding: .3rem .6rem; border: 1px solid var(--line); border-radius: .3rem; background: white; }
+    .form { margin-top: .8rem; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: .45rem; background: white; }
+    .pair { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+    label.field { display: block; font-weight: 650; font-size: .88rem; }
+    .input { display: block; width: 100%; margin-top: .25rem; padding: .45rem .55rem; border: 1px solid #818f83; border-radius: .3rem; background: white; font: inherit; font-weight: 400; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td { text-align: left; vertical-align: top; padding: .45rem .5rem; border-bottom: 1px solid #e3e7df; }
+    th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .region { overflow-x: auto; }
+    @media (max-width: 40rem) { .slot { grid-template-columns: 4.8rem minmax(0, 1fr); } .slot .act { grid-column: 1 / -1; } .aitem { grid-template-columns: 1fr; } .day { grid-template-columns: 1fr; } }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* TASK-01B additions */
+    .tabs { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .9rem; border-bottom: 1px solid var(--line); }
+    .tabs span { padding: .45rem .8rem; border: 1px solid transparent; border-bottom: 0; border-radius: .35rem .35rem 0 0; font-size: .9rem; font-weight: 650; color: var(--muted); }
+    .tabs span.on { border-color: var(--line); background: white; color: var(--ink); margin-bottom: -1px; box-shadow: inset 0 3px 0 var(--pine); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; margin-top: .8rem; }
+    .toolbar .input { width: min(100%, 18rem); margin: 0; }
+    .sec { margin: .2rem 0 0; padding: .5rem .85rem .2rem; font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; border-top: 1px solid #e3e7df; }
+    .sec:first-child { border-top: 0; }
+    .sec.over { color: var(--clay); }
+    .task { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: .2rem .7rem; align-items: start; padding: .5rem .85rem; font-size: .9rem; }
+    .task + .task { border-top: 1px dotted var(--line); }
+    .tick { width: 1.35rem; height: 1.35rem; margin-top: .1rem; border: 2px solid var(--pine); border-radius: .3rem; background: white; }
+    .tick.done { background: var(--pine); box-shadow: inset 0 0 0 3px white; }
+    .task b { font-weight: 700; }
+    .task .muted { display: block; font-size: .82rem; }
+    .task .due { font-size: .82rem; font-weight: 650; white-space: nowrap; text-align: right; }
+    .task .due.over { color: var(--clay); }
+    .prio { display: inline-block; margin-right: .35rem; font-size: .7rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; vertical-align: .1em; }
+    .prio.high { color: var(--clay); } .prio.high::before { content: "▲ "; } .prio.low { color: var(--muted); } .prio.low::before { content: "▽ "; }
+    .linkchip { display: inline-block; padding: 0 .4rem; border-radius: .25rem; background: var(--wash); color: var(--pine); font-size: .78rem; font-weight: 650; }
+    .progress { display: flex; align-items: center; gap: .6rem; margin-top: .6rem; font-weight: 700; }
+    .meter { flex: 1; max-width: 16rem; height: .55rem; border-radius: 1rem; background: #e3e7df; overflow: hidden; }
+    .meter i { display: block; height: 100%; background: var(--pine); }
+    .who-done { color: var(--pine); font-weight: 700; } .who-not { color: var(--clay); font-weight: 700; }
+    .history { margin: 0; padding: 0; list-style: none; font-size: .86rem; }
+    .history li { padding: .35rem 0; border-top: 1px dotted var(--line); }
+    .history li:first-child { border-top: 0; }
+    .check { display: flex; gap: .5rem; align-items: center; padding: .2rem 0; font-size: .9rem; }
+    .check .tick { width: 1.1rem; height: 1.1rem; margin: 0; }
+    .check.done span { text-decoration: line-through; color: var(--muted); }
+    .seg { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+    .seg span { padding: .3rem .6rem; border: 1px solid var(--line); border-radius: .3rem; background: white; font-size: .84rem; font-weight: 650; }
+    .seg span.on { border-color: var(--pine); background: var(--wash); color: var(--pine); }
+    .subtask { margin-top: .3rem; padding: .25rem .5rem; border-left: 3px solid var(--gold); background: var(--goldtint); font-size: .82rem; }
+    .toast { margin-top: .6rem; padding: .5rem .8rem; border-radius: .35rem; background: var(--rail); color: white; font-size: .88rem; display: flex; justify-content: space-between; gap: .8rem; }
+    .toast a { color: #f3d9a8; font-weight: 700; }
+    .phone .task { grid-template-columns: 1.6rem minmax(0, 1fr); }
+    .phone .task .due { grid-column: 2; text-align: left; }
+    @media (max-width: 40rem) { .task { grid-template-columns: 1.6rem minmax(0, 1fr); } .task .due { grid-column: 2; text-align: left; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">TASK-01B · issue #41 · proposed sketches, 10 December 2026</p>
+    <h1>Tasks and duties</h1>
+    <p class="muted">Static sketches for review before any code. Names and courses are invented. Paper, ink, pine and gold as in the portal. Each sketch names the decision it depends on.</p>
+    <nav class="toc" aria-label="Sketches">
+      <a href="#upcoming">1. Tasks · Upcoming (desktop)</a>
+      <a href="#phone">2. My day and Add task (phone)</a>
+      <a href="#bycourse">3. By course and Done</a>
+      <a href="#duty">4. A duty's progress (desktop)</a>
+      <a href="#newduty">5. Assign a duty</a>
+      <a href="#states">6. Other states</a>
+    </nav>
+  </header>
+
+  <!-- 1. Tasks: Upcoming -->
+  <section class="panel" id="upcoming" aria-labelledby="up-h">
+    <div class="caption">
+      <h2 id="up-h">1. Tasks · Upcoming</h2>
+      <p>One list for personal tasks and the duties assigned to you, by when they are due. Duties carry a tag and who assigned them. Priority is a word and a mark, never colour alone. D-3, D-4, D-8.</p>
+      <span class="who">Teacher, linked · 1440 px</span>
+    </div>
+    <div class="app">
+      <div class="rail" aria-hidden="true">
+        <b>Academic Ops</b>
+        <span>My day</span><span class="on new">Tasks</span><span>Dashboard</span><span>My routine</span>
+        <span class="grp">Routine</span><span>Routine builder</span><span>Class changes</span>
+        <span class="grp">Operations</span><span>Attendance</span><span>Extra class load</span>
+      </div>
+      <div class="page">
+        <div class="pagehead">
+          <div><p class="context">Summer 2026 · Dr. N. Rahman</p><h2>Tasks</h2></div>
+          <span class="button primary">Add task</span>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Views"><span class="on">Upcoming 9</span><span>By course</span><span>Done</span></div>
+        <div class="toolbar"><input class="input" aria-label="Search tasks" placeholder="Search titles"><span class="muted">Wednesday 10 December · Dhaka 14:20</span></div>
+        <div class="card" style="margin-top:.7rem">
+          <p class="sec over">Overdue · 2</p>
+          <div class="task"><span class="tick" aria-hidden="true"></span>
+            <div><span class="tag gold">Duty</span><b>Submit CSE-3101 class-test marks</b><span class="muted">from Prof. A. Karim · CSE-3101 · 22B</span></div>
+            <span class="due over">Due Mon 8 Dec<br><span class="button small">Mark done</span></span></div>
+          <div class="task"><span class="tick" aria-hidden="true"></span>
+            <div><span class="prio high">High</span><b>Return lab reports, set 3</b><span class="muted"><span class="linkchip">CSE-3102 · 22B</span> · checklist 2 of 4</span></div>
+            <span class="due over">Due yesterday</span></div>
+          <p class="sec">Today · 3</p>
+          <div class="task"><span class="tick" aria-hidden="true"></span>
+            <div><b>Bring lab kits for the join practical</b><span class="muted"><span class="linkchip">Class · 15:00 CSE-3102 · Lab 4</span> · repeats before each class</span></div>
+            <span class="due">Today 15:00</span></div>
+          <div class="task"><span class="tick" aria-hidden="true"></span>
+            <div><b>Mark quiz 2</b><span class="muted"><span class="linkchip">CSE-3101 · 22B</span></span></div>
+            <span class="due">Today</span></div>
+          <div class="task"><span class="tick" aria-hidden="true"></span>
+            <div><span class="prio low">Low</span><b>Reply to the library about the reading list</b></div>
+            <span class="due">Today</span></div>
+          <p class="sec">Next 7 days · 2</p>
+          <div class="task"><span class="tick" aria-hidden="true"></span>
+            <div><span class="tag gold">Duty</span><b>Invigilation, Block B</b><span class="muted">from Dr. S. Hossain · 6 teachers</span></div>
+            <span class="due">Sun 14 Dec 09:30</span></div>
+          <div class="task"><span class="tick" aria-hidden="true"></span>
+            <div><b>Weekly lab preparation</b><span class="muted"><span class="linkchip">CSE-3102 · 22B</span> · every week on Saturday</span></div>
+            <span class="due">Sat 13 Dec</span></div>
+          <p class="sec">Later · 1</p>
+          <div class="task"><span class="tick" aria-hidden="true"></span>
+            <div><b>Draft final exam questions</b><span class="muted"><span class="linkchip">Batch 22B</span></span></div>
+            <span class="due">Thu 8 Jan</span></div>
+          <p class="sec">No due date · 1</p>
+          <div class="task"><span class="tick" aria-hidden="true"></span>
+            <div><b>Read the new curriculum draft</b></div><span class="due muted">—</span></div>
+        </div>
+        <p class="muted">The square is the Done button for personal tasks (labelled "Mark done: &lt;title&gt;" for screen readers). A duty opens a short note field first.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Phone -->
+  <section class="panel" id="phone" aria-labelledby="phone-h">
+    <div class="caption">
+      <h2 id="phone-h">2. My day and Add task on a phone</h2>
+      <p>My day gains a Tasks card and two action groups; a class-linked task sits under its class. Add task puts the essentials first. D-4, D-5, D-8.</p>
+      <span class="who">Teacher, linked · 390 px</span>
+    </div>
+    <div class="phones">
+      <div class="phone" aria-label="My day on a phone">
+        <div class="bar"><span>☰ My day</span><span>14:20</span></div>
+        <div class="screen">
+          <h2>My day</h2>
+          <div class="jump"><span>Actions</span><span class="on">Tasks</span><span>Today</span><span>Next 7</span></div>
+          <section class="card">
+            <h3>Needs your action <span class="count">3</span></h3>
+            <div class="agroup"><h4>Roll-call not taken <i>1</i></h4>
+              <div class="aitem"><div><b>Yesterday · 10:00 · CSE-3101</b><span class="muted">22B · Room 402</span></div><span class="button small">Start roll-call</span></div></div>
+            <div class="agroup"><h4>Duties due <i>2</i></h4>
+              <div class="aitem"><div><b>Submit CSE-3101 class-test marks</b><span class="muted">Overdue since Mon 8 Dec · Prof. A. Karim</span></div><span class="button small">Open</span></div>
+              <div class="aitem"><div><b>Invigilation, Block B</b><span class="muted">Sun 14 Dec 09:30 · Dr. S. Hossain</span></div><span class="button small">Open</span></div></div>
+          </section>
+          <section class="card">
+            <h3>Tasks <small>overdue and today</small></h3>
+            <div class="task"><span class="tick" aria-hidden="true"></span><div><span class="prio high">High</span><b>Return lab reports, set 3</b><span class="muted">2 of 4 · CSE-3102</span></div><span class="due over">Due yesterday</span></div>
+            <div class="task"><span class="tick" aria-hidden="true"></span><div><b>Mark quiz 2</b><span class="muted">CSE-3101</span></div><span class="due">Today</span></div>
+            <div class="task"><span class="tick done" aria-hidden="true"></span><div><b style="text-decoration:line-through;color:var(--muted)">Book Room 402 projector</b></div><span class="due">Done 09:12</span></div>
+            <div class="links">All tasks →</div>
+          </section>
+          <div class="toast" role="status"><span>Marked done: Book Room 402 projector.</span><a href="#phone">Undo</a></div>
+          <section class="card">
+            <h3>Today</h3>
+            <div class="slot"><div class="time">15:00<small>to 17:30</small></div>
+              <div class="what"><b>CSE-3102</b> <span class="marker next">Next</span><span class="muted">Database Lab · 22B · Lab 4</span>
+                <div class="subtask">Task: Bring lab kits for the join practical</div>
+                <span class="state todo">Roll-call not started</span></div></div>
+          </section>
+        </div>
+      </div>
+      <div class="phone" aria-label="Add task on a phone">
+        <div class="bar"><span>← Tasks</span><span>Add task</span></div>
+        <div class="screen">
+          <h2>Add task</h2>
+          <div class="form">
+            <label class="field">Title<input class="input" value="Bring lab kits"></label>
+            <div class="pair" style="margin-top:.6rem">
+              <label class="field">Due date<input class="input" value="Wed 10 Dec 2026"></label>
+              <label class="field">Time (optional)<input class="input" value="15:00"></label>
+            </div>
+            <p class="field" style="margin:.7rem 0 0">Priority</p>
+            <div class="seg"><span>High</span><span class="on">Normal</span><span>Low</span></div>
+            <p class="field" style="margin:.7rem 0 0">Link</p>
+            <div class="seg"><span>None</span><span>Course</span><span>Batch</span><span class="on">A class</span></div>
+            <label class="field" style="margin-top:.5rem">Class<select class="input"><option>Wed 10 Dec · 15:00 · CSE-3102 · 22B · Lab 4</option></select></label>
+            <p class="muted">Due set to the class start. You can change it.</p>
+            <details open style="margin-top:.7rem"><summary class="field">More: repeat, checklist, notes</summary>
+              <label class="field" style="margin-top:.5rem">Repeats<select class="input"><option>Before each class of CSE-3102 · 22B</option><option>Never</option><option>Every day</option><option>Every week on…</option><option>Every month</option></select></label>
+              <label class="field" style="margin-top:.5rem">Until (optional)<input class="input" placeholder="End of term: 26 Feb 2027"></label>
+              <p class="field" style="margin:.6rem 0 0">Checklist</p>
+              <div class="check"><span class="tick" aria-hidden="true"></span><span>Count multimeters</span></div>
+              <div class="check"><span class="tick" aria-hidden="true"></span><span>Load sample database</span></div>
+              <span class="button small quiet">Add item</span>
+            </details>
+            <p style="margin-top:.8rem"><span class="button primary" style="width:100%">Save task</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. By course and Done -->
+  <section class="panel" id="bycourse" aria-labelledby="bc-h">
+    <div class="caption">
+      <h2 id="bc-h">3. By course and Done</h2>
+      <p>By course groups open items under the course group, with its next class from the schedule for a date. Done is the history, newest first, 25 per page. D-4.</p>
+      <span class="who">Teacher, linked · 1440 px</span>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>By course <small>open items</small></h3>
+        <p class="sec">CSE-3101 · Database Systems · 22B <span style="text-transform:none;letter-spacing:0;font-weight:600">· next class Thu 11 Dec 10:00</span></p>
+        <div class="task"><span class="tick" aria-hidden="true"></span><div><span class="tag gold">Duty</span><b>Submit class-test marks</b></div><span class="due over">Due Mon 8 Dec</span></div>
+        <div class="task"><span class="tick" aria-hidden="true"></span><div><b>Mark quiz 2</b></div><span class="due">Today</span></div>
+        <p class="sec">CSE-3102 · Database Lab · 22B <span style="text-transform:none;letter-spacing:0;font-weight:600">· next class today 15:00</span></p>
+        <div class="task"><span class="tick" aria-hidden="true"></span><div><b>Bring lab kits for the join practical</b><span class="muted">before each class</span></div><span class="due">Today 15:00</span></div>
+        <div class="task"><span class="tick" aria-hidden="true"></span><div><span class="prio high">High</span><b>Return lab reports, set 3</b></div><span class="due over">Due yesterday</span></div>
+        <p class="sec">Batch 22B</p>
+        <div class="task"><span class="tick" aria-hidden="true"></span><div><b>Draft final exam questions</b></div><span class="due">Thu 8 Jan</span></div>
+        <p class="sec">Not linked</p>
+        <div class="task"><span class="tick" aria-hidden="true"></span><div><b>Read the new curriculum draft</b></div><span class="due muted">—</span></div>
+      </div>
+      <div class="card">
+        <h3>Done <small>December 2026 · all courses</small></h3>
+        <div class="task"><span class="tick done" aria-hidden="true"></span><div><b>Book Room 402 projector</b><span class="muted">Done today 09:12</span></div><span class="button small quiet">Reopen</span></div>
+        <div class="task"><span class="tick done" aria-hidden="true"></span><div><b>Bring lab kits for the join practical</b><span class="muted">Done Sun 7 Dec · CSE-3102 · next one created for today 15:00</span></div><span class="button small quiet">Reopen</span></div>
+        <div class="task"><span class="tick done" aria-hidden="true"></span><div><span class="tag gold">Duty</span><b>Exam committee: question moderation</b><span class="muted">Recorded by Prof. A. Karim, Thu 4 Dec · "Sent on paper"</span></div><span class="muted">Duty closed</span></div>
+        <div class="task"><span class="tick done" aria-hidden="true"></span><div><b>Return lab reports, set 2</b><span class="muted">Done Tue 2 Dec · 3 of 4 checklist items</span></div><span class="button small quiet">Reopen</span></div>
+        <div class="links">Page 1 of 3 · Older →</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Duty progress -->
+  <section class="panel" id="duty" aria-labelledby="duty-h">
+    <div class="caption">
+      <h2 id="duty-h">4. A duty's progress</h2>
+      <p>What the head or a coordinator sees: who has done it, notes, records made for others, and the audited history. Every holder of <span class="mono">assign_duties</span> in the department sees it. D-6, D-7.</p>
+      <span class="who">Department approver · 1440 px</span>
+    </div>
+    <div class="app">
+      <div class="rail" aria-hidden="true">
+        <b>Academic Ops</b>
+        <span>My day</span><span>Tasks</span><span>Dashboard</span>
+        <span class="grp">Planning records</span><span>Teachers</span><span>Leave</span><span class="on new">Duties</span>
+      </div>
+      <div class="page">
+        <div class="pagehead">
+          <div><p class="context">Duties · CSE department · Summer 2026</p><h2>Submit CSE-3101 class-test marks</h2></div>
+          <div style="display:flex;gap:.4rem;flex-wrap:wrap"><span class="button">Edit</span><span class="button">Close</span><span class="button quiet">Cancel duty</span></div>
+        </div>
+        <div class="notice clay"><p><b>Past due since Monday 8 December.</b> 2 teachers have not done it.</p></div>
+        <div class="progress"><span>5 of 7 done</span><span class="meter" aria-hidden="true"><i style="width:71%"></i></span></div>
+        <p class="muted">Due Mon 8 Dec 2026, 17:00 · Linked to CSE-3101 · 22B · Assigned by Prof. A. Karim on Mon 1 Dec · Changed Wed 3 Dec</p>
+        <div class="cols">
+          <div class="card region">
+            <h3>Assignees <small>not done first</small></h3>
+            <table>
+              <thead><tr><th scope="col">Teacher</th><th scope="col">State</th><th scope="col">Note</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+              <tbody>
+                <tr><td>Dr. N. Rahman <span class="muted">(NR)</span></td><td class="who-not">Not done</td><td></td><td><span class="button small quiet">Record as done</span></td></tr>
+                <tr><td>Ms. T. Akter <span class="muted">(TA)</span><br><span class="tag muted">No portal account</span></td><td class="who-not">Not done</td><td></td><td><span class="button small quiet">Record as done</span></td></tr>
+                <tr><td>Mr. R. Ahmed <span class="muted">(RA)</span></td><td class="who-done">Done</td><td>Uploaded to the shared sheet.<br><span class="muted">Sun 7 Dec 11:02</span></td><td></td></tr>
+                <tr><td>Dr. M. Islam <span class="muted">(MI)</span></td><td class="who-done">Done</td><td>Sent on paper.<br><span class="muted">Recorded by Prof. A. Karim · Thu 4 Dec</span></td><td></td></tr>
+                <tr><td colspan="4" class="muted">+ 3 more done</td></tr>
+              </tbody>
+            </table>
+            <div class="links">Add assignees</div>
+          </div>
+          <div class="card">
+            <h3>History</h3>
+            <ul class="history" style="padding:.4rem .85rem">
+              <li><b>Mr. R. Ahmed</b> marked done · Sun 7 Dec 11:02</li>
+              <li><b>Prof. A. Karim</b> recorded done for Dr. M. Islam · Thu 4 Dec 16:40</li>
+              <li><b>Dr. S. Hossain</b> changed the due time from 12:00 to 17:00 · Wed 3 Dec</li>
+              <li><b>Prof. A. Karim</b> assigned 7 teachers · Mon 1 Dec 09:15</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. New duty -->
+  <section class="panel" id="newduty" aria-labelledby="nd-h">
+    <div class="caption">
+      <h2 id="nd-h">5. Assign a duty</h2>
+      <p>Pick teachers of the department one by one, or start from a shortcut and remove people. Teachers on leave on the due date are marked, not hidden. D-6.</p>
+      <span class="who">Routine coordinator · 1440 px and 390 px</span>
+    </div>
+    <div class="cols">
+      <div class="form">
+        <label class="field">Title<input class="input" value="Invigilation, Block B"></label>
+        <div class="pair" style="margin-top:.6rem">
+          <label class="field">Due date<input class="input" value="Sun 14 Dec 2026"></label>
+          <label class="field">Time (optional)<input class="input" value="09:30"></label>
+        </div>
+        <label class="field" style="margin-top:.6rem">Description (optional)<textarea class="input" rows="3">Room 301–305. Collect scripts from the exam office at 09:00.</textarea></label>
+        <label class="field" style="margin-top:.6rem">Link (optional)<select class="input"><option>None</option></select></label>
+      </div>
+      <div class="form">
+        <p class="field" style="margin:0">Assign to <span class="muted">· 6 chosen</span></p>
+        <div class="seg"><span>All teachers of the department</span><span>Teachers of a course…</span></div>
+        <input class="input" style="margin-top:.5rem" aria-label="Find a teacher" placeholder="Find by name or short code">
+        <div class="check done" style="text-decoration:none"><span class="tick done" aria-hidden="true"></span><span style="text-decoration:none;color:inherit">Dr. N. Rahman (NR)</span></div>
+        <div class="check"><span class="tick done" aria-hidden="true"></span><span>Mr. R. Ahmed (RA)</span></div>
+        <div class="check"><span class="tick done" aria-hidden="true"></span><span>Ms. T. Akter (TA) <span class="tag muted">No portal account</span></span></div>
+        <div class="check"><span class="tick" aria-hidden="true"></span><span>Dr. F. Chowdhury (FC) <span class="tag gold">On leave 14 Dec</span></span></div>
+        <div class="check"><span class="tick done" aria-hidden="true"></span><span>Dr. M. Islam (MI)</span></div>
+        <p style="margin-top:.8rem"><span class="button primary">Assign duty to 6 teachers</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Other states -->
+  <section class="panel" id="states" aria-labelledby="st-h">
+    <div class="caption">
+      <h2 id="st-h">6. Other states</h2>
+      <p>Refusals and edge cases the build must cover.</p>
+    </div>
+    <div class="states">
+      <div class="card"><h3>A duty, as an assignee</h3>
+        <div style="padding:.6rem .85rem">
+          <p><b>Invigilation, Block B</b> · from Dr. S. Hossain</p>
+          <p class="muted">Sun 14 Dec 09:30 · Room 301–305. Collect scripts from the exam office at 09:00.</p>
+          <p class="muted">With: Mr. R. Ahmed (done), Ms. T. Akter, Dr. M. Islam (done), +2</p>
+          <label class="field" style="margin-top:.5rem">Note (optional)<input class="input" placeholder="Visible to you and those who assign duties"></label>
+          <p style="margin-top:.5rem"><span class="button primary">Mark done</span></p>
+        </div></div>
+      <div class="card"><h3>Repeat: last in the series</h3>
+        <div style="padding:.6rem .85rem">
+          <div class="notice"><p>Marked done. This was the last <b>Weekly lab preparation</b>: the series ends on 26 Feb 2027, the term end.</p></div>
+          <div class="notice clay"><p><b>This changed since you opened it.</b> Another tab marked it done at 14:02. Your edits were not saved; the current task is shown.</p></div>
+        </div></div>
+      <div class="card"><h3>A linked class that changed</h3>
+        <div class="task"><span class="tick" aria-hidden="true"></span><div><b>Bring lab kits</b><span class="muted"><span class="linkchip">Class · Thu 11 Dec 15:00 CSE-3102</span> <span class="tag clay">Class cancelled</span></span></div><span class="due">Thu 15:00</span></div>
+        <p class="muted" style="padding:0 .85rem .6rem">The link and due date stay; nothing is moved automatically.</p></div>
+      <div class="card"><h3>Unlinked administrator</h3>
+        <div style="padding:.6rem .85rem">
+          <p class="muted">Link: None, Course (any course group this term) or Batch. Class links and "Before each class" need a teacher record.</p>
+          <p class="muted">My day: Needs your action and Tasks; no Today or Next 7 days.</p>
+        </div></div>
+      <div class="card"><h3>Delete a repeating task</h3>
+        <div style="padding:.6rem .85rem">
+          <p><b>Delete "Weekly lab preparation"?</b> This cannot be undone.</p>
+          <p style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem"><span class="button">Delete this one</span><span class="button">Delete and stop repeating</span><span class="button quiet">Keep</span></p>
+        </div></div>
+      <div class="card"><h3>Cancel a duty</h3>
+        <div style="padding:.6rem .85rem">
+          <label class="field">Reason (required)<input class="input" value="Exam moved to January; a new duty will follow."></label>
+          <p class="muted">It leaves every assignee's lists and stays under Cancelled with its history.</p>
+          <p style="margin-top:.5rem"><span class="button">Cancel duty</span></p>
+        </div></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
