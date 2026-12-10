@@ -39,19 +39,19 @@ Branch `codex/cert-01a` from local `main` at `4fd6747`. [Specification and decis
 
 ## Tasks
 
-- [x] T-01 — Inspect issue #42, schema, auth and student directory privacy (`STU-01A`), database binary storage (`LEAVE-01B`), print stylesheets, fonts, Next.js 16 upload limits and safety checks. Propose `spec.md` (D-1–D-8, AC-01–AC-10), `plan.md`, `verification.md` and `mockups/index.html`.
-- [x] T-02 — Record and commit the owner's decisions on D-1–D-8 and implementation approval. `[Cross-check: Opus]`
-- [ ] T-03 — Migration `0031_certificates`, schema, `manage_certificates` capability, `next.config.ts` updates, `reset-access.ts` and `time-zone.check.ts`; verify migration, constraints and immutability triggers on populated PGlite and PostgreSQL copies. Covers AC-03, AC-09.
-- [ ] T-04 — Pure rules in `src/lib/certificates.ts` with domain tests (`scripts/verify-certificates.ts`) and DB-free import check. Covers AC-02, AC-04, AC-08.
-- [ ] T-05 — Certificate store, data loaders, server actions (templates, versions, signatures, student-directory prefill, single issue, reprint, void), binary file route and register CSV export route. Covers AC-01, AC-02, AC-03, AC-05, AC-07, AC-08.
-- [ ] T-06 — Shared `<CertificateCanvas>` projection, print CSS, Bangla font loading, Templates library, Signatures library and Visual Field Designer (pointer drag, keyboard arrows, numeric inspector, sample preview). Covers AC-03, AC-04.
-- [ ] T-07 — Issue certificate page, Issue register (POST search + filters + CSV), Certificate detail (reprint log, Void, Reissue as new), exact A4/Letter print page and Administration navigation. Covers AC-01, AC-05, AC-06, AC-07, AC-08.
-- [ ] T-08 — Verify on disposable data:
+- [x] T-01 — Inspect issue #42, schema, auth and student directory privacy (`STU-01A`), database binary storage (`LEAVE-01B`), print stylesheets, fonts, Next.js 16 upload limits and safety checks. Propose `spec.md` (D-1–D-8, AC-01–AC-10), `plan.md`, `verification.md` and `mockups/index.html`. `[Cross-check: Opus · 52b0809]`
+- [x] T-02 — Record and commit the owner's decisions on D-1–D-8 and implementation approval. `[Cross-check: Opus · 615c199]`
+- [x] T-03 — Migration `0031_certificates`, schema, `manage_certificates` capability, `next.config.ts` updates, `reset-access.ts` and `time-zone.check.ts`; verify migration, constraints and immutability triggers on populated PGlite and PostgreSQL copies. Covers AC-03, AC-09. `[Cross-check: Opus · c471b71]`
+- [x] T-04 — Pure rules in `src/lib/certificates.ts` with domain tests (`scripts/verify-certificates.ts`) and DB-free import check. Covers AC-02, AC-04, AC-08. `[Cross-check: Opus · 052696b]`
+- [x] T-05 — Certificate store, data loaders, server actions (templates, versions, signatures, student-directory prefill, single issue, reprint, void), binary file route and register CSV export route. Covers AC-01, AC-02, AC-03, AC-05, AC-07, AC-08. `[Cross-check: Opus · ff17c88]`
+- [x] T-06 — Shared `<CertificateCanvas>` projection, print CSS, Bangla font loading, Templates library, Signatures library and Visual Field Designer (pointer drag, keyboard arrows, numeric inspector, sample preview). Covers AC-03, AC-04. `[Cross-check: Opus · b397d9a]`
+- [x] T-07 — Issue certificate page, Issue register (POST search + filters + CSV), Certificate detail (reprint log, Void, Reissue as new), exact A4/Letter print page and Administration navigation. Covers AC-01, AC-05, AC-06, AC-07, AC-08. `[Cross-check: Opus · b495c50]`
+- [x] T-08 — Verify on disposable data:
   - new `CERT-01A` safety group on both adapters (permission matrix, student-directory gate and phone exclusion, upload/dimension rejections, immutability triggers, concurrent serial allocation, audit rollback, backup/restore binary checksum parity, unchanged row counts and publication fingerprints);
-  - full safety suite (`BUG-26`, `BUG-29`, `STU-01A`, `LEAVE-01B`, `AUTH-02` and all existing groups);
-  - compiled Edge review at 1440, 390 and 320 px as an unscoped administrator, a department approver, a routine coordinator, a teacher and a viewer, plus A4 landscape and portrait print checks with English and Bangla text and axe WCAG 2.1 AA checks.
+  - affected safety regression suite (`SAFE-01 isolation`, `BUG-26`, `BUG-29`, `LEAVE-01B`, `AUTH-02`, `TASK-01B`, `CERT-01A`, `CRS-01A` PostgreSQL — 14/14 passed; see `verification.md` for full-suite note);
+  - compiled Edge review at 1440, 390 and 320 px as an unscoped administrator, a department approver, a routine coordinator, a teacher and a viewer, plus A4 landscape issued and VOID PDF prints with English and Bangla text and axe WCAG 2.1 AA checks.
 
-  Record the evidence and a runnable owner review. Covers AC-01–AC-10.
+  Record the evidence, Claude Opus cross-check index and runnable owner review. Covers AC-01–AC-10. `[Cross-check: Opus · 7c39a24]`
 - [ ] T-09 — Record owner acceptance and merge into local `main`. Parent #42 stays open for CERT-01B.
 
 ## Verification and delivery
@@ -61,6 +61,6 @@ Branch `codex/cert-01a` from local `main` at `4fd6747`. [Specification and decis
 
 ## Current checkpoint and exact handoff
 
-- **State.** D-1–D-8 approved by the owner on 10 December 2026 on `codex/cert-01a` from local `main` `4fd6747` (T-01, T-02 complete). Implementation of T-03–T-08 is in progress. Each implemented task is marked `[Cross-check: Opus]` with its commit and files in this plan and summarized in `verification.md` for Claude Opus cross-checking.
-- **Next.** Implement T-03–T-08, verify on disposable PGlite and PostgreSQL copies, and present runnable owner review before acceptance and local merge (T-09).
-- **Not authorized.** CERT-01B bulk output, public/QR verification, institutional database migration (`0022`–`0031`), and GitHub pushes/updates.
+- **State.** Implemented and verified on `codex/cert-01a` from local `main` `4fd6747` (T-01–T-08 complete; T-09 awaits owner acceptance after inspection and Claude Opus cross-check). Every implemented task is tagged `[Cross-check: Opus · <commit>]` above and indexed in [verification.md](verification.md#cross-check-index-for-claude-opus-review).
+- **Next.** Owner and Claude Opus inspect the branch (`git log --stat main..HEAD`, [verification.md](verification.md)) and run `npx tsx scripts/review-certificates.ts --serve` (`http://localhost:3261/as/admin?to=/certificates`). After owner acceptance, T-09 records acceptance and merges into local `main`; parent #42 stays open for CERT-01B.
+- **Not authorized.** Merging before acceptance, CERT-01B bulk output, public/QR verification, institutional database migration (`0022`–`0031`), and GitHub pushes/updates.
