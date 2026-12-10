@@ -35,10 +35,10 @@ Branch `codex/task-01a` from local `main` at `4cf4ed8`. [Specification and decis
 
 - [x] T-01 — Inspect issue #41, the Dashboard, Attendance, My routine, the schedule for a date, the attendance lifecycle, leave and routine review notices, extra load and the navigation. Propose the specification, D-1–D-7 and the sketches.
 - [x] T-02 — Record and commit the owner's decisions and implementation approval.
-- [ ] T-03 — Add the rules in `src/lib/my-day.ts` with domain tests. Covers the rules of AC-02, AC-04 and AC-05.
-- [ ] T-04 — Add the data loader and the past-slot start on Attendance. Covers AC-02–AC-04.
-- [ ] T-05 — Build My day, the navigation entry and the Dashboard link. Covers AC-01, AC-05 and AC-07.
-- [ ] T-06 — Verify on disposable data:
+- [x] T-03 — Add the rules in `src/lib/my-day.ts` with domain tests. Covers the rules of AC-02, AC-04 and AC-05.
+- [x] T-04 — Add the data loader and the past-slot start on Attendance. Covers AC-02–AC-04.
+- [x] T-05 — Build My day, the navigation entry and the Dashboard link. Covers AC-01, AC-05 and AC-07.
+- [x] T-06 — Verify on disposable data:
   - a new safety group: the per-role matrix, the roll-call-not-taken cases on both adapters, past-slot start and refusals, and row counts and publication fingerprints unchanged by visiting My day;
   - the ATT-03B, RUT-05A, LEAVE-01A and AUTH-02 groups;
   - a compiled Edge review at 1440, 390 and 320 px as a teacher, an approver, a coordinator, a viewer and an unlinked administrator, with axe.
@@ -53,6 +53,6 @@ Branch `codex/task-01a` from local `main` at `4cf4ed8`. [Specification and decis
 
 ## Current checkpoint and exact handoff
 
-- **State.** T-01 and T-02 are done: the owner approved D-1–D-7 as recommended on 10 December. T-03–T-06 are authorized and in progress on `codex/task-01a`.
-- **Next.** T-03–T-06, then owner inspection and acceptance (T-07).
+- **State.** T-01–T-06 are done on `codex/task-01a` and verified on disposable data ([verification](verification.md)): typecheck, lint, domain tests, the default build, all 76 safety groups and the compiled Edge review. No migration.
+- **Next.** Owner inspection ([owner review](verification.md#owner-review)) and acceptance; T-07 then merges into local `main`. #41 stays open for TASK-01B.
 - **Not authorized.** TASK-01B, institutional migration and any GitHub update.
