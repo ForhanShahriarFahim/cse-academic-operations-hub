@@ -20,6 +20,10 @@ import { leaveWords, teacherWeek, type VisibleLeave, type WeekDay } from "./leav
 import { getPublicationReview, overviewNotice } from "./publication-review-data";
 import { LOOKBACK_DAYS, UPCOMING_COUNT, dhakaMinutes, leaveInWindow, nowAndNext, rollCallState, rollCallsNotTaken, slotKeyOf, ROLL_CALL_LABELS, type RollCallState, type SessionRef } from "./my-day";
 import { fmtRange } from "./time";
+import { taskContextFrom } from "./task-store";
+import { itemsFor, type ListItem } from "./tasks-data";
+import { assignDepartments, canAssignAny, loadAssignedDuties, loadDepartmentDuties } from "./duty-store";
+import { dueSoon, dueWords, dutyProgress, isOverdue, pastDue, sectionOf } from "./tasks";
 
 export type Tone = "pine" | "clay" | "gold" | "muted";
 export interface ActionItem { key: string; title: string; detail: string; tag: { label: string; tone: Tone } | null; href: string; button: string }
@@ -28,14 +32,20 @@ export interface TodayItem {
   key: string; time: string; startMinutes: number; endMinutes: number; course: string; detail: string;
   tag: { label: string; tone: Tone } | null; state: RollCallState; stateLabel: string; href: string | null; button: string | null;
   marker: "now" | "next" | null; tone: "normal" | "cancelled" | "covered";
+  /** TASK-01B: personal tasks linked to this class (D-4, D-8). */
+  tasks: { id: number; title: string; done: boolean }[];
 }
 export interface MyDay {
   termName: string; today: string; time: string; who: string;
   groups: ActionGroup[]; info: string[];
+  /** TASK-01B Tasks card (D-8): overdue and due today, with today's done ones kept in place. */
+  tasks: { items: ListItem[]; nowMinutes: number; open: number };
   /** Null for accounts not linked to a teacher record. */
   day: null | {
     published: boolean; outsideTerm: boolean; calendar: string[]; leave: string[]; items: TodayItem[];
     upcoming: WeekDay[]; teacherId: number;
+    /** TASK-01B: what is due on each of the next 7 days. */
+    due: Record<string, { key: string; title: string; href: string; duty: boolean }[]>;
   };
 }
 
@@ -138,6 +148,22 @@ export async function loadMyDay(showAll: ReadonlySet<string>, now = new Date()):
     }).sort((a, b) => a.detail.localeCompare(b.detail));
     groups.push({ id: "arrange", label: "Leave classes to arrange", items });
   }
+  // TASK-01B duties (D-8): due for an assignee, past due for those who assign them.
+  if (teacherId != null) {
+    const assigned = (await loadAssignedDuties(teacherId)).filter(d => dueSoon(d, d.assignees.find(a => a.teacherId === teacherId)?.doneAt ?? null, today))
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || (a.dueMinutes ?? 1440) - (b.dueMinutes ?? 1440));
+    groups.push({ id: "duties", label: "Duties due", items: assigned.map(d => ({
+      key: `u${d.id}`, title: d.title, detail: `${isOverdue(d, today, nowMinutes) ? `Overdue since ${dueWords(d, today)}` : `Due ${dueWords(d, today)}`} · from ${d.createdByName}`,
+      tag: isOverdue(d, today, nowMinutes) ? { label: "Overdue", tone: "clay" as const } : null, href: `/tasks/duties/${d.id}`, button: "Open" })) });
+  }
+  const assignIn = assignDepartments(actor, now);
+  if (canAssignAny(assignIn)) {
+    const late = (await loadDepartmentDuties(assignIn)).flatMap(d => { const p = dutyProgress(d.assignees); return pastDue(d, p.notDone, today, nowMinutes) ? [{ d, p }] : []; })
+      .sort((a, b) => a.d.dueDate.localeCompare(b.d.dueDate));
+    groups.push({ id: "pastdue", label: "Duties past due", items: late.map(({ d, p }) => ({
+      key: `q${d.id}`, title: d.title, detail: `${p.notDone} of ${p.total} not done · due ${dueWords(d, today)}`, tag: null, href: `/duties/${d.id}`, button: "Open" })) });
+  }
+
   const notice = overviewNotice(review);
   if (notice) groups.push({ id: "routine", label: notice.kind === "approve" ? "Routine to approve" : "Routine to publish", items: [{
     key: `p${notice.request.id}`, title: notice.kind === "approve" ? "Routine draft awaits your approval" : "Approved routine ready to publish",
@@ -161,7 +187,12 @@ export async function loadMyDay(showAll: ReadonlySet<string>, now = new Date()):
     return { ...g, items: g.items.slice(0, 5) };
   });
 
-  const base = { termName: data.term.name, today, time: clock(nowMinutes), who: teacher ? `${teacher.fullName} (${teacher.shortCode})` : actor.displayName, groups: shown, info };
+  // TASK-01B Tasks card: personal tasks and duties overdue or due today (D-8).
+  const mine = await itemsFor(actor, taskContextFrom(actor, data, ctx, today, now, false), false);
+  const dueNow = (i: ListItem) => { const s = sectionOf(i, today, nowMinutes); return s === "overdue" || s === "today"; };
+  const cardItems = [...mine.open.filter(dueNow), ...mine.doneToday.filter(i => !i.dueDate || i.dueDate <= today)];
+  const tasks = { items: cardItems, nowMinutes, open: mine.open.length };
+  const base = { termName: data.term.name, today, time: clock(nowMinutes), who: teacher ? `${teacher.fullName} (${teacher.shortCode})` : actor.displayName, groups: shown, info, tasks };
   if (teacherId == null) return { ...base, day: null, hidden };
 
   // Today (D-5) and Next 7 days (D-6).
@@ -189,13 +220,14 @@ export async function loadMyDay(showAll: ReadonlySet<string>, now = new Date()):
       button: !startable ? null : session ? "Open roll-call" : "Start roll-call",
       marker: marks.now === entry.key ? "now" : marks.next === entry.key ? "next" : null,
       tone: entry.status !== "scheduled" ? "cancelled" : role === "covered" ? "covered" : "normal",
+      tasks: [...mine.open, ...mine.doneToday].filter(i => i.kind === "task" && i.slotKey === slotKeyOf(today, entry)).map(i => ({ id: i.id, title: i.title, done: i.doneAt != null })),
     };
   });
 
   const until = addDays(today, UPCOMING_COUNT);
-  const [mine, calendars] = await Promise.all([
+  const [mineLeave, calendars] = await Promise.all([
     loadLeaveRequests({ teacherIds: [teacherId], statuses: ["pending", "approved"], from: today, to: until }), loadLeaveCalendars(today, until)]);
-  const mineViews = await visibleViews(leaveCtx, mine);
+  const mineViews = await visibleViews(leaveCtx, mineLeave);
   const leave: VisibleLeave[] = mineViews.map(v => ({ id: v.id, teacherId: v.teacherId, firstDate: v.firstDate, lastDate: v.lastDate, half: v.half, status: v.status, typeName: v.typeName }));
   const [todayRow, ...upcoming] = [...teacherWeek(ctx, teacherId, today, leave, calendars), ...teacherWeek(ctx, teacherId, addDays(today, 7), leave, calendars)].slice(0, UPCOMING_COUNT + 1);
   return {
@@ -204,6 +236,8 @@ export async function loadMyDay(showAll: ReadonlySet<string>, now = new Date()):
       published: schedule.published, outsideTerm, calendar: todayRow.entries,
       leave: todayRow.leave.map(l => `${l.status === "approved" ? "You are on approved leave today" : "Your leave application for today is pending"}: ${leaveWords(l)}.`),
       items, upcoming, teacherId,
+      due: Object.fromEntries(upcoming.map(d => [d.date, mine.open.filter(i => i.dueDate === d.date).sort((a, b) => (a.dueMinutes ?? 1440) - (b.dueMinutes ?? 1440))
+        .map(i => ({ key: i.key, title: `${i.dueMinutes != null ? `${clock(i.dueMinutes)} ` : ""}${i.title}`, href: i.href, duty: i.kind === "duty" }))])),
     },
   };
 }

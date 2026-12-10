@@ -115,13 +115,18 @@ export function groupLabelIn(ctx: Pick<ScheduleContext, "groups">, id: number): 
 export async function taskContext(actor: Actor, now = new Date()): Promise<TaskContext> {
   const data = await getPortalData();
   const { ctx, today } = await loadClassChangeState(data, now);
+  return taskContextFrom(actor, data, ctx, today, now, true);
+}
+
+/** The same context from data a page has already loaded. `withClasses` false skips the class options (My day). */
+export function taskContextFrom(actor: Actor, data: PortalData, ctx: ScheduleContext, today: string, now: Date, withClasses: boolean): TaskContext {
   const teacherId = actor.teacherId != null && data.teachers.some(t => t.id === actor.teacherId) ? actor.teacherId : null;
   const covering = coveredGroupIds(ctx, teacherId);
   const groups = teacherId == null ? ctx.groups : ctx.groups.filter(g => g.teacherIds.includes(teacherId) || covering.has(g.id));
   const courses = groups.map(g => ({ id: g.id, label: groupLabelIn(ctx, g.id)! })).sort((a, b) => a.label.localeCompare(b.label));
   const placed = data.batches.filter(b => b.semester != null).sort((a, b) => a.sortOrder - b.sortOrder || a.label.localeCompare(b.label));
   const batches = placed.map(b => ({ id: b.id, label: `${b.stream === "DIPLOMA" ? "DIP" : b.stream} ${b.label}` }));
-  const classes = teacherId == null ? [] : classOptions(ctx, teacherId, today);
+  const classes = teacherId == null || !withClasses ? [] : classOptions(ctx, teacherId, today);
   const batchById = new Map(data.batches.map(b => [b.id, `${b.stream === "DIPLOMA" ? "DIP" : b.stream} ${b.label}`]));
   return {
     data, ctx, today, nowMinutes: dhakaMinutes(now), teacherId,

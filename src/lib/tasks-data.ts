@@ -46,7 +46,10 @@ export interface MyItems { tc: TaskContext; open: ListItem[]; done: ListItem[]; 
 
 /** The person's items: open (personal tasks not done; open duties not done) and done (personal done; duties done, closed or cancelled). */
 export async function loadMyItems(actor: Actor, withDone: boolean, now = new Date()): Promise<MyItems> {
-  const tc = await taskContext(actor, now);
+  return itemsFor(actor, await taskContext(actor, now), withDone);
+}
+
+export async function itemsFor(actor: Actor, tc: TaskContext, withDone: boolean): Promise<MyItems> {
   const [openTasks, doneTasks, assigned] = [await loadOpenTasks(actor.id), withDone ? await loadDoneTasks(actor.id) : [], tc.teacherId == null ? [] : await loadAssignedDuties(tc.teacherId)];
   const todayTasks = withDone ? doneTasks.filter(t => t.doneAt! >= startOfDhakaDay(tc.today).toISOString()) : await loadTasksDoneSince(actor.id, startOfDhakaDay(tc.today));
   const groupIds = [...new Set([...openTasks, ...doneTasks, ...todayTasks].flatMap(t => t.link && t.link.kind !== "batch" ? [t.link.groupId] : [])
