@@ -1,0 +1,161 @@
+/* CERT-01A shared certificate projection: exact aspect ratio + cqw scaling on screen,
+   exact physical millimeters and point sizes in @media print (D-7). */
+
+.stage {
+  background: #e8e4d8;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  padding: clamp(6px, 1.5vw, 14px);
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgb(16 29 22 / 0.14);
+  overflow: hidden;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+}
+
+.guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 1px dashed #b3791f;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.field {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-screen);
+  z-index: 2;
+}
+
+.interactive {
+  cursor: move;
+  touch-action: none;
+}
+
+.framed {
+  outline: 1px dashed rgb(19 66 40 / 0.55);
+  background: rgb(255 255 255 / 0.35);
+}
+
+.selected {
+  outline: 2px solid #134228;
+  background: rgb(227 235 226 / 0.45);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85);
+  z-index: 5;
+}
+
+.handle {
+  position: absolute;
+  right: -5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 10px;
+  height: 22px;
+  border-radius: 3px;
+  background: #134228;
+  border: 1.5px solid #ffffff;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.overlay {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 3;
+}
+
+.overlay img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.voidStamp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.voidStamp span {
+  transform: rotate(-24deg);
+  border: 4px solid rgb(180 58 31 / 0.72);
+  padding: 8px 34px;
+  font: 900 clamp(28px, 8cqw, 88px) / 1 system-ui, sans-serif;
+  letter-spacing: 0.2em;
+  color: rgb(180 58 31 / 0.35);
+}
+
+/* Exact named print pages for all four geometries */
+.pageA4Landscape { page: cert-a4-landscape; }
+.pageA4Portrait { page: cert-a4-portrait; }
+.pageLetterLandscape { page: cert-letter-landscape; }
+.pageLetterPortrait { page: cert-letter-portrait; }
+
+@page cert-a4-landscape { size: 297mm 210mm; margin: 0; }
+@page cert-a4-portrait { size: 210mm 297mm; margin: 0; }
+@page cert-letter-landscape { size: 279.4mm 215.9mm; margin: 0; }
+@page cert-letter-portrait { size: 215.9mm 279.4mm; margin: 0; }
+
+@media print {
+  .stage {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+
+  .sheet {
+    box-shadow: none;
+    margin: 0;
+    width: var(--page-w-mm);
+    height: var(--page-h-mm);
+    aspect-ratio: auto !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .field {
+    font-size: var(--fs-pt) !important;
+  }
+
+  .guide,
+  .handle {
+    display: none !important;
+  }
+
+  .framed,
+  .selected {
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}

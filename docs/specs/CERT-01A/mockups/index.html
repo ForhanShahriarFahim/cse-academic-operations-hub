@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Certificates · CERT-01A Workflow Sketches</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f3ec;
+      --parchment: #efece1;
+      --ink: #101d16;
+      --ink2: #33423a;
+      --pine: #134228;
+      --pine2: #1b5a37;
+      --wash: #eef3e9;
+      --pinetint: #e3ebe2;
+      --muted: #56615a;
+      --line: #d4cec0;
+      --linesoft: #e6e1d2;
+      --gold: #b3791f;
+      --goldtext: #7a5212;
+      --goldtint: #f6ecd6;
+      --clay: #b43a1f;
+      --claytint: #f7e4dc;
+      --sheet: #fffdf8;
+      --rail: #19251f;
+      --bn: "Noto Serif Bengali", "Nikosh", "SolaimanLipi", "Nirmala UI", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, -apple-system, sans-serif; }
+    main { max-width: 86rem; margin: auto; padding: clamp(.85rem, 4vw, 2.5rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: 1rem; }
+    h1, h2, h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; line-height: 1.18; }
+    h1 { font-size: clamp(1.9rem, 4.5vw, 2.9rem); }
+    h2 { font-size: clamp(1.3rem, 3.5vw, 1.75rem); }
+    h3 { font-size: 1.05rem; }
+    p { margin: .45rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .context { margin: 0 0 .35rem; color: var(--pine); font-weight: 700; font-size: .88rem; }
+    .muted { color: var(--muted); font-size: .88rem; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .84rem; font-variant-numeric: tabular-nums; }
+    .bn { font-family: var(--bn); }
+    .toc { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin-top: .9rem; font-size: .92rem; font-weight: 600; }
+    .panel { margin-top: 1.5rem; padding: clamp(.85rem, 3vw, 1.45rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel:target { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine); }
+    .caption { margin: 0 0 1rem; padding-bottom: .65rem; border-bottom: 1px dashed var(--line); }
+    .caption h2 + p { color: var(--muted); }
+    .who { display: inline-block; margin-top: .45rem; padding: .12rem .55rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .78rem; font-weight: 650; color: var(--ink2); background: var(--paper); }
+
+    /* Buttons, tags, notices */
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.5rem; padding: .35rem .8rem; border: 1px solid var(--pine); border-radius: .35rem; color: var(--pine); background: var(--sheet); font: inherit; font-size: .88rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+    .button.small { min-height: 2rem; padding: .18rem .58rem; font-size: .8rem; }
+    .button.primary { background: var(--pine); color: #fff; }
+    .button.quiet { border-color: var(--line); color: var(--ink); }
+    .button.danger { border-color: var(--clay); color: var(--clay); background: var(--claytint); }
+    .tag { display: inline-block; padding: .05rem .42rem; border: 1px solid currentColor; border-radius: .25rem; font-size: .68rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; }
+    .tag.pine { color: var(--pine); background: var(--pinetint); }
+    .tag.gold { color: var(--goldtext); background: var(--goldtint); }
+    .tag.clay { color: var(--clay); background: var(--claytint); }
+    .tag.muted { color: var(--muted); background: var(--parchment); }
+    .notice { margin-top: .8rem; padding: .6rem .85rem; border-left: 4px solid var(--pine); background: var(--wash); font-size: .88rem; }
+    .notice.gold { border-color: var(--gold); background: var(--goldtint); }
+    .notice.clay { border-color: var(--clay); background: var(--claytint); }
+    .notice p { margin: 0; } .notice p + p { margin-top: .25rem; }
+
+    /* Portal chrome */
+    .app { display: grid; grid-template-columns: 12.75rem minmax(0, 1fr); margin-top: 1rem; border: 1px solid var(--line); border-radius: .55rem; overflow: hidden; background: var(--paper); }
+    .rail { background: var(--rail); color: #d5dbd7; padding: .9rem .6rem; font-size: .83rem; }
+    .rail b { display: block; color: #fff; font-family: Georgia, serif; font-size: .98rem; margin: 0 .4rem .8rem; }
+    .rail span { display: block; padding: .34rem .55rem; border-radius: .3rem; }
+    .rail span.on { background: rgb(255 255 255 / .12); color: #fff; box-shadow: inset 3px 0 0 var(--gold); }
+    .rail span.new::after { content: "new"; margin-left: .4rem; padding: 0 .3rem; border-radius: .2rem; background: var(--gold); color: #fff; font-size: .62rem; font-weight: 750; text-transform: uppercase; }
+    .rail .grp { margin: .8rem .55rem .2rem; color: #aeb7b1; font-size: .72rem; font-weight: 700; }
+    .page { padding: 1.1rem 1.25rem 1.35rem; min-width: 0; }
+    .pagehead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .6rem; border-bottom: 1px solid var(--line); padding-bottom: .75rem; }
+    .pagehead h2 { font-size: 1.65rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+    .tabs { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .85rem; border-bottom: 1px solid var(--line); }
+    .tabs span { padding: .42rem .85rem; border: 1px solid transparent; border-bottom: 0; border-radius: .35rem .35rem 0 0; font-size: .88rem; font-weight: 650; color: var(--muted); }
+    .tabs span.on { border-color: var(--line); background: #fff; color: var(--ink); margin-bottom: -1px; box-shadow: inset 0 3px 0 var(--pine); }
+
+    /* Cards, tables, forms */
+    .grid2 { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1rem; }
+    .designer-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.55fr) minmax(17.5rem, .9fr); margin-top: 1rem; align-items: start; }
+    .issue-grid { display: grid; gap: 1rem; grid-template-columns: minmax(17.5rem, .95fr) minmax(0, 1.35fr); margin-top: 1rem; align-items: start; }
+    .card { border: 1px solid var(--line); border-radius: .5rem; background: #fff; overflow: hidden; }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding: .6rem .85rem; border-bottom: 1px solid var(--line); background: var(--sheet); }
+    .card-body { padding: .85rem; }
+    .field-label { display: block; font-size: .82rem; font-weight: 650; color: var(--ink2); margin-top: .65rem; }
+    .field-label:first-child { margin-top: 0; }
+    .input { display: block; width: 100%; margin-top: .22rem; padding: .4rem .55rem; border: 1px solid #8a948c; border-radius: .3rem; background: #fff; font: inherit; font-size: .86rem; color: var(--ink); }
+    .pair { display: grid; gap: .55rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .triple { display: grid; gap: .45rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .swatches { display: flex; gap: .35rem; margin-top: .35rem; align-items: center; }
+    .swatch { width: 1.35rem; height: 1.35rem; border-radius: 50%; border: 2px solid var(--line); display: inline-block; }
+    .swatch.on { border-color: var(--gold); box-shadow: 0 0 0 2px #fff inset; }
+    .region { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    th, td { text-align: left; vertical-align: top; padding: .5rem .55rem; border-bottom: 1px solid var(--linesoft); }
+    th { font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--sheet); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; margin-top: .85rem; }
+    .toolbar .input { width: min(100%, 15rem); margin: 0; }
+
+    /* Certificate canvas mockup (exact A4 landscape aspect ratio 297:210) */
+    .cert-stage { background: #e8e4d8; padding: .9rem; border-radius: .45rem; border: 1px solid var(--line); }
+    .cert-sheet {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 297 / 210;
+      background:
+        radial-gradient(circle at 12% 14%, rgb(179 121 31 / .08), transparent 38%),
+        radial-gradient(circle at 88% 86%, rgb(19 66 40 / .09), transparent 40%),
+        #fffef9;
+      border: 1px solid #b5a685;
+      box-shadow: 0 8px 24px rgb(16 29 22 / .14);
+      overflow: hidden;
+      container-type: inline-size;
+    }
+    .cert-border-outer { position: absolute; inset: 3.5%; border: 2.2px solid #134228; pointer-events: none; }
+    .cert-border-inner { position: absolute; inset: 5.2%; border: 1px solid #b3791f; pointer-events: none; }
+    .cert-crest { position: absolute; left: 50%; top: 8.5%; transform: translateX(-50%); font-size: 1.8cqw; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #134228; font-family: Georgia, serif; white-space: nowrap; }
+    .cert-sub { position: absolute; left: 50%; top: 13.5%; transform: translateX(-50%); font-size: 1.35cqw; color: #56615a; white-space: nowrap; }
+    .cert-guide { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed #b3791f; opacity: .75; pointer-events: none; }
+    .cert-field { position: absolute; padding: .35cqw .5cqw; line-height: 1.25; }
+    .cert-field.framed { border: 1px dashed rgb(19 66 40 / .5); background: rgb(255 255 255 / .45); }
+    .cert-field.selected { border: 2px solid var(--pine); background: rgb(227 235 226 / .55); box-shadow: 0 0 0 2px rgb(255 255 255 / .8); }
+    .cert-handle { position: absolute; right: -4px; top: 50%; transform: translateY(-50%); width: 8px; height: 18px; border-radius: 2px; background: var(--pine); }
+    .cert-chip { position: absolute; left: 0; top: -1.65em; padding: 0 .35em; border-radius: 2px; background: var(--pine); color: #fff; font: 700 .62rem/1.5 system-ui, sans-serif; white-space: nowrap; }
+    .cert-sig-box { position: absolute; text-align: center; }
+    .cert-sig-box.framed { border: 1px dashed var(--gold); background: rgb(246 236 214 / .35); padding: .2cqw; }
+    .cert-sig-line { border-top: 1px solid #33423a; margin-top: .3cqw; padding-top: .35cqw; font-size: 1.15cqw; color: #33423a; }
+    .preview-ribbon { display: inline-block; margin-bottom: .5rem; padding: .15rem .55rem; border: 1.5px solid var(--gold); border-radius: .25rem; background: var(--goldtint); color: var(--goldtext); font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .void-stamp { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+    .void-stamp span { transform: rotate(-24deg); border: .45cqw solid rgb(180 58 31 / .65); padding: .8cqw 3.2cqw; font: 900 7.5cqw/1 system-ui, sans-serif; letter-spacing: .2em; color: rgb(180 58 31 / .32); }
+
+    /* Field layer list */
+    .layer-list { list-style: none; margin: .5rem 0 0; padding: 0; }
+    .layer-list li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .42rem .55rem; border-bottom: 1px solid var(--linesoft); font-size: .83rem; }
+    .layer-list li.on { background: var(--pinetint); border-left: 3px solid var(--pine); font-weight: 650; }
+
+    /* Phones and states */
+    .phones { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: 1rem; }
+    .phone { width: min(100%, 390px); margin: 0 auto; border: 10px solid #1e2420; border-radius: 1.5rem; background: var(--paper); overflow: hidden; }
+    .phone .bar { display: flex; justify-content: space-between; align-items: center; padding: .55rem .8rem; background: var(--rail); color: #fff; font-size: .84rem; font-weight: 650; }
+    .phone .screen { padding: .75rem; }
+    .phone .screen h3 { font-size: 1.15rem; }
+    .phone .card { margin-top: .65rem; }
+    .states { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: 1rem; }
+
+    @media (max-width: 68rem) {
+      .app { grid-template-columns: 1fr; }
+      .rail { display: none; }
+      .designer-grid, .issue-grid, .grid2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">Pundra CSE Academic Operations Portal · Issue #42 · Slice 1 of 2</p>
+    <h1>Certificates — CERT-01A sketches</h1>
+    <p class="muted">Static HTML workflow sketches for owner review before implementation. Covers templates with immutable versions, the visual field designer (including Bangla fonts and optional signatures), single-certificate preview/issue/print, the searchable issue register, phone views (390 px) and key states.</p>
+    <nav class="toc" aria-label="Sketch sections">
+      <a href="#templates">1. Templates library</a>
+      <a href="#designer">2. Field designer (English &amp; Bangla)</a>
+      <a href="#issue">3. Issue single certificate</a>
+      <a href="#register">4. Issue register &amp; detail</a>
+      <a href="#print">5. A4 print &amp; VOID copy</a>
+      <a href="#mobile">6. Phone views (390 px)</a>
+      <a href="#states">7. Edge &amp; permission states</a>
+    </nav>
+  </header>
+
+  <!-- 1. Templates library -->
+  <section class="panel" id="templates">
+    <div class="caption">
+      <h2>1. Certificates · Templates library</h2>
+      <p>Lives under Administration for holders of <code>manage_certificates</code>. Shows version state, serial prefix, issued count and archive status at a glance.</p>
+      <span class="who">Audience: System admin, Academic admin, Department approver</span>
+    </div>
+
+    <div class="app">
+      <aside class="rail" aria-label="Portal sidebar">
+        <b>Pundra CSE</b>
+        <span>My day</span>
+        <span>Tasks</span>
+        <span>Dashboard</span>
+        <div class="grp">Planning records</div>
+        <span>Teachers</span>
+        <span>Leave</span>
+        <span>Duties</span>
+        <div class="grp">Administration</div>
+        <span>Academic terms</span>
+        <span class="on new">Certificates</span>
+        <span>Decisions &amp; settings</span>
+        <span>People &amp; access</span>
+      </aside>
+      <div class="page">
+        <div class="pagehead">
+          <div>
+            <p class="context">Department of Computer Science &amp; Engineering</p>
+            <h2>Certificates</h2>
+          </div>
+          <div class="actions">
+            <a class="button quiet" href="#templates">New template</a>
+            <a class="button primary" href="#issue">Issue certificate</a>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <span class="on">Templates (4)</span>
+          <span>Issue register (38)</span>
+          <span>Signatures &amp; seals (3)</span>
+        </div>
+
+        <div class="toolbar">
+          <div class="actions">
+            <input class="input" type="search" value="" placeholder="Filter templates…" aria-label="Filter templates">
+            <span class="tag pine">Active (3)</span>
+            <span class="tag muted">Archived (1)</span>
+          </div>
+          <span class="muted">Prefix never defaults to provisional PUST</span>
+        </div>
+
+        <div class="grid2">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <strong>CSE Workshop Participation</strong>
+                <div class="muted">Participation · <span class="mono">CSE-WKS</span> · A4 landscape</div>
+              </div>
+              <span class="tag pine">v2 Active</span>
+            </div>
+            <div class="card-body">
+              <p class="muted">v1 superseded (14 issued) · v2 active (19 issued) · Draft v3 open</p>
+              <div class="actions" style="margin-top:.7rem">
+                <a class="button small primary" href="#issue">Issue</a>
+                <a class="button small" href="#designer">Resume draft v3</a>
+                <a class="button small quiet" href="#templates">Versions</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <strong>Programming Contest Merit (Bangla)</strong>
+                <div class="muted">Achievement · <span class="mono">CSE-PC</span> · A4 landscape</div>
+              </div>
+              <span class="tag pine">v1 Active</span>
+            </div>
+            <div class="card-body">
+              <p class="muted">v1 active (5 issued) · 2 Bangla fields · 2 signatures pinned</p>
+              <div class="actions" style="margin-top:.7rem">
+                <a class="button small primary" href="#issue">Issue</a>
+                <a class="button small quiet" href="#designer">New version from v1</a>
+                <a class="button small quiet" href="#templates">Archive</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <strong>Short Course Completion</strong>
+                <div class="muted">Completion · <span class="mono">CSE-CRS</span> · A4 portrait</div>
+              </div>
+              <span class="tag gold">v1 Draft only</span>
+            </div>
+            <div class="card-body">
+              <p class="muted">Not activated yet — cannot issue until v1 is activated.</p>
+              <div class="actions" style="margin-top:.7rem">
+                <a class="button small" href="#designer">Open designer</a>
+                <a class="button small danger" href="#templates">Delete template</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card" style="opacity:.82">
+            <div class="card-head">
+              <div>
+                <strong>Spring 2025 Seminar Appreciation</strong>
+                <div class="muted">Appreciation · <span class="mono">CSE-SEM</span> · Letter landscape</div>
+              </div>
+              <span class="tag muted">Archived</span>
+            </div>
+            <div class="card-body">
+              <p class="muted">12 issued certificates remain viewable and reprintable from the register.</p>
+              <div class="actions" style="margin-top:.7rem">
+                <a class="button small quiet" href="#register">View issued (12)</a>
+                <a class="button small quiet" href="#templates">Reactivate</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Field Designer -->
+  <section class="panel" id="designer">
+    <div class="caption">
+      <h2>2. Visual field designer — Draft v3</h2>
+      <p>Drag fields with a pointer, nudge with keyboard arrow keys, or set exact percentage coordinates in the inspector. Container-query font scaling guarantees screen and print wrap identically. Supports Bangla and Latin fonts plus optional signature overlays.</p>
+      <span class="who">Only Draft versions are editable · Activating freezes this version permanently</span>
+    </div>
+
+    <div class="pagehead">
+      <div>
+        <p class="context">CSE Workshop Participation · Draft v3 (cloned from v2)</p>
+        <h2>Field designer</h2>
+      </div>
+      <div class="actions">
+        <span class="tag pine">Sample: English + Bangla</span>
+        <span class="tag muted">Frames: On</span>
+        <a class="button quiet" href="#designer">Save draft</a>
+        <a class="button primary" href="#designer">Activate v3</a>
+      </div>
+    </div>
+
+    <div class="designer-grid">
+      <div>
+        <div class="cert-stage">
+          <div class="cert-sheet" role="img" aria-label="Certificate design canvas, A4 landscape, with placed fields and signature overlays">
+            <div class="cert-border-outer"></div>
+            <div class="cert-border-inner"></div>
+            <div class="cert-guide" title="Horizontal center guide (50%)"></div>
+            <div class="cert-crest">Pundra University of Science &amp; Technology</div>
+            <div class="cert-sub">Department of Computer Science &amp; Engineering</div>
+
+            <div class="cert-field framed bn" style="left:20%; top:21%; width:60%; text-align:center; font-size:2.9cqw; font-weight:700; color:#134228;">
+              অংশগ্রহণ সনদপত্র · Certificate of Participation
+            </div>
+
+            <div class="cert-field selected" style="left:16%; top:39%; width:68%; text-align:center; font-size:3.8cqw; font-weight:700; font-family:Georgia,serif; color:#101d16;">
+              <span class="cert-chip">Recipient name · X 16% · Y 39% · W 68%</span>
+              তানভীর আহমেদ (Tanvir Ahmed)
+              <span class="cert-handle" aria-hidden="true"></span>
+            </div>
+
+            <div class="cert-field framed" style="left:14%; top:54%; width:72%; text-align:center; font-size:1.65cqw; color:#33423a;">
+              ID: 221014018 · Batch HSC-22B — for actively participating in the
+              <strong>Embedded Systems &amp; IoT Workshop 2026</strong>.
+            </div>
+
+            <div class="cert-field framed mono" style="left:8%; top:85%; width:34%; text-align:left; font-size:1.25cqw; color:#56615a;">
+              Serial: CSE-WKS-2026-0001
+            </div>
+
+            <div class="cert-field framed bn" style="left:58%; top:85%; width:34%; text-align:right; font-size:1.35cqw; color:#56615a;">
+              তারিখ: ১০ ডিসেম্বর ২০২৬
+            </div>
+
+            <div class="cert-sig-box framed" style="left:15%; top:69%; width:22%;">
+              <svg viewBox="0 0 180 42" style="width:100%;height:auto;display:block" aria-hidden="true">
+                <path d="M12,30 C30,8 42,35 60,18 C75,6 88,32 108,22 C125,14 140,26 168,16" fill="none" stroke="#101d16" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+              <div class="cert-sig-line">Workshop Coordinator</div>
+            </div>
+
+            <div class="cert-sig-box framed" style="left:63%; top:69%; width:22%;">
+              <svg viewBox="0 0 180 42" style="width:100%;height:auto;display:block" aria-hidden="true">
+                <path d="M14,26 C26,10 38,32 54,14 C70,4 74,34 98,18 C118,8 136,30 166,20" fill="none" stroke="#134228" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+              <div class="cert-sig-line">Head of Department, CSE</div>
+            </div>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:.45rem">Background: <span class="mono">cse-workshop-bg.png</span> (3508 × 2480 px, 1.8 MB · 300 DPI). Keyboard: Tab to a field, Arrow nudges 0.5%, Shift+Arrow nudges 2%.</p>
+      </div>
+
+      <aside class="card" aria-label="Field inspector">
+        <div class="card-head">
+          <strong>Selected field</strong>
+          <div class="actions">
+            <span class="button small quiet">+ Text</span>
+            <span class="button small quiet">+ Custom</span>
+            <span class="button small quiet">+ Signature</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <label class="field-label">Binding
+            <input class="input" value="Standard · Recipient name (required)" readonly>
+          </label>
+          <label class="field-label">Font family
+            <select class="input" aria-label="Font family">
+              <option>Editorial Display (Fraunces)</option>
+              <option>Classic Serif (Source Serif 4)</option>
+              <option>Clean Sans (Inter)</option>
+              <option>Monospace (IBM Plex Mono)</option>
+              <option selected>Bangla Serif (Noto Serif Bengali)</option>
+              <option>Bangla Sans (Noto Sans Bengali)</option>
+            </select>
+          </label>
+          <div class="pair">
+            <label class="field-label">Size (pt)
+              <input class="input mono" value="28">
+            </label>
+            <label class="field-label">Weight
+              <select class="input"><option selected>Bold (700)</option><option>Semi-bold (600)</option><option>Regular (400)</option></select>
+            </label>
+          </div>
+          <div class="triple">
+            <label class="field-label">X (%)
+              <input class="input mono" value="16.00">
+            </label>
+            <label class="field-label">Y (%)
+              <input class="input mono" value="39.00">
+            </label>
+            <label class="field-label">Width (%)
+              <input class="input mono" value="68.00">
+            </label>
+          </div>
+          <div class="pair">
+            <label class="field-label">Align
+              <select class="input"><option>Left</option><option selected>Center</option><option>Right</option></select>
+            </label>
+            <label class="field-label">Color
+              <input class="input mono" value="#101d16">
+            </label>
+          </div>
+          <div class="swatches" aria-label="Quick color swatches">
+            <span class="swatch on" style="background:#101d16" title="Ink"></span>
+            <span class="swatch" style="background:#134228" title="Pine"></span>
+            <span class="swatch" style="background:#7a5212" title="Gold"></span>
+            <span class="swatch" style="background:#333333" title="Charcoal"></span>
+            <span class="swatch" style="background:#ffffff" title="White"></span>
+          </div>
+
+          <p class="field-label" style="margin-top:.85rem">Layers on this draft (6 text · 2 signatures)</p>
+          <ul class="layer-list">
+            <li><span>Fixed: অংশগ্রহণ সনদপত্র…</span><span class="tag muted">Fixed</span></li>
+            <li class="on"><span>Recipient name</span><span class="tag pine">Required</span></li>
+            <li><span>Student ID</span><span class="tag muted">Data</span></li>
+            <li><span>Event / Reason</span><span class="tag muted">Data</span></li>
+            <li><span>Issue date (Bangla)</span><span class="tag muted">Date</span></li>
+            <li><span>Serial number</span><span class="tag pine">Auto</span></li>
+            <li><span>Head of CSE — Signature</span><span class="tag gold">Sig</span></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 3. Issue single certificate -->
+  <section class="panel" id="issue">
+    <div class="caption">
+      <h2>3. Issue a single certificate</h2>
+      <p>Choose an Active template, prefill from the student directory (only when holding <code>manage_students</code> — private phones are never loaded) or enter details manually, check the exact preview, then issue with an atomic sequential serial.</p>
+      <span class="who">Preview never burns a serial number · Stale template version refused on submit</span>
+    </div>
+
+    <div class="issue-grid">
+      <div class="card">
+        <div class="card-head">
+          <strong>Certificate details</strong>
+          <span class="tag pine">v2 Active</span>
+        </div>
+        <div class="card-body">
+          <label class="field-label">Template
+            <select class="input"><option selected>CSE Workshop Participation (v2 · CSE-WKS)</option><option>Programming Contest Merit (v1 · CSE-PC)</option></select>
+          </label>
+
+          <div class="notice" style="margin-top:.75rem">
+            <p><strong>Pick from student directory</strong> <span class="tag pine">manage_students</span></p>
+            <p class="muted">POST search — name, Student ID, batch and courses only (no phone). Leave blank for external guests or speakers.</p>
+            <div style="display:flex;gap:.4rem;margin-top:.45rem">
+              <input class="input" style="margin:0" value="221014018 — Tanvir Ahmed (HSC-22B)" aria-label="Search student directory">
+              <span class="button small quiet">Clear</span>
+            </div>
+          </div>
+
+          <label class="field-label">Recipient name *
+            <input class="input" value="Tanvir Ahmed">
+          </label>
+          <div class="pair">
+            <label class="field-label">Student ID
+              <input class="input mono" value="221014018">
+            </label>
+            <label class="field-label">Batch
+              <input class="input" value="HSC-22B">
+            </label>
+          </div>
+          <label class="field-label">Event / Reason *
+            <input class="input" value="Embedded Systems &amp; IoT Workshop 2026">
+          </label>
+          <div class="pair">
+            <label class="field-label">Issue date (Dhaka) *
+              <input class="input mono" value="2026-12-10">
+            </label>
+            <label class="field-label">Academic term
+              <select class="input"><option selected>Summer 2026</option><option>None</option></select>
+            </label>
+          </div>
+          <label class="field-label">Custom: Role
+            <input class="input" value="Participant">
+          </label>
+
+          <div class="actions" style="margin-top:1rem">
+            <a class="button primary" href="#register">Issue certificate</a>
+            <a class="button quiet" href="#templates">Cancel</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <strong>Live preview</strong>
+          <span class="mono muted">A4 landscape · 297 × 210 mm</span>
+        </div>
+        <div class="card-body">
+          <span class="preview-ribbon">Preview — Not issued</span>
+          <div class="cert-stage">
+            <div class="cert-sheet">
+              <div class="cert-border-outer"></div>
+              <div class="cert-border-inner"></div>
+              <div class="cert-crest">Pundra University of Science &amp; Technology</div>
+              <div class="cert-sub">Department of Computer Science &amp; Engineering</div>
+              <div class="cert-field" style="left:16%; top:24%; width:68%; text-align:center; font-size:2.4cqw; font-weight:700; color:#134228; font-family:Georgia,serif;">
+                Certificate of Participation
+              </div>
+              <div class="cert-field" style="left:16%; top:39%; width:68%; text-align:center; font-size:3.6cqw; font-weight:700; font-family:Georgia,serif;">
+                Tanvir Ahmed
+              </div>
+              <div class="cert-field" style="left:14%; top:54%; width:72%; text-align:center; font-size:1.55cqw; color:#33423a;">
+                Student ID 221014018 · Batch HSC-22B · Role: Participant<br>
+                Embedded Systems &amp; IoT Workshop 2026
+              </div>
+              <div class="cert-field mono" style="left:8%; top:85%; width:38%; text-align:left; font-size:1.2cqw; color:#56615a;">
+                Serial: CSE-WKS-2026-####
+              </div>
+              <div class="cert-field" style="left:56%; top:85%; width:36%; text-align:right; font-size:1.25cqw; color:#56615a;">
+                10 December 2026
+              </div>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:.55rem">Serial number <span class="mono">CSE-WKS-2026-####</span> is assigned sequentially on issue and locked to template version v2.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Issue register & detail -->
+  <section class="panel" id="register">
+    <div class="caption">
+      <h2>4. Issue register &amp; certificate record</h2>
+      <p>Searchable register (POST search keeps recipient identities out of GET URLs) with UTF-8 BOM CSV export, locked-version reprints, voiding with mandatory reason and linked reissuance.</p>
+      <span class="who">Issued records are immutable · Serials are never reused after voiding</span>
+    </div>
+
+    <div class="toolbar" style="margin-top:0">
+      <div class="actions">
+        <input class="input" type="search" placeholder="Search serial, name or Student ID…" aria-label="Search register">
+        <select class="input" style="width:auto" aria-label="Filter by template"><option>All templates</option><option>CSE Workshop Participation</option></select>
+        <select class="input" style="width:auto" aria-label="Filter by status"><option>All statuses</option><option>Issued</option><option>Voided</option></select>
+      </div>
+      <div class="actions">
+        <a class="button small quiet" href="#register">Export CSV (UTF-8)</a>
+        <a class="button small primary" href="#issue">Issue certificate</a>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:.8rem">
+      <div class="region">
+        <table>
+          <thead>
+            <tr>
+              <th>Serial</th>
+              <th>Recipient</th>
+              <th>Template &amp; version</th>
+              <th>Issue date</th>
+              <th>Issued by</th>
+              <th>Reprints</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono"><strong>CSE-WKS-2026-0020</strong></td>
+              <td>Tanvir Ahmed<br><span class="mono muted">221014018</span></td>
+              <td>CSE Workshop Participation · <span class="mono">v2</span></td>
+              <td class="mono">10 Dec 2026</td>
+              <td>Academic Admin</td>
+              <td class="mono">0</td>
+              <td><span class="tag pine">Issued</span></td>
+              <td><a class="button small quiet" href="#print">Open</a></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>CSE-PC-2026-0005</strong></td>
+              <td><span class="bn">নুসরাত জাহান</span><br><span class="mono muted">221014004</span></td>
+              <td>Programming Contest Merit · <span class="mono">v1</span></td>
+              <td class="mono">04 Dec 2026</td>
+              <td>Head of CSE</td>
+              <td class="mono">2</td>
+              <td><span class="tag pine">Issued</span></td>
+              <td><a class="button small quiet" href="#print">Open</a></td>
+            </tr>
+            <tr style="background:#fbf8f5">
+              <td class="mono" style="text-decoration:line-through">CSE-WKS-2026-0019</td>
+              <td>Tanvir Ahamed<br><span class="muted">Reissued as CSE-WKS-2026-0020</span></td>
+              <td>CSE Workshop Participation · <span class="mono">v1</span> <span class="muted">(superseded)</span></td>
+              <td class="mono">02 Dec 2026</td>
+              <td>Academic Admin</td>
+              <td class="mono">0</td>
+              <td><span class="tag clay">Voided</span></td>
+              <td><a class="button small quiet" href="#print">Open</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head">
+          <strong>Record detail · <span class="mono">CSE-PC-2026-0005</span></strong>
+          <span class="tag pine">Issued · Locked to v1</span>
+        </div>
+        <div class="card-body">
+          <p><strong>Recipient:</strong> <span class="bn">নুসরাত জাহান</span> (<span class="mono">221014004</span>)</p>
+          <p class="muted">Locked to template <strong>v1</strong> (background + retired Head signature preserved). Even though v2 is now active, reprints match the original issue pixel-for-pixel.</p>
+          <div class="actions" style="margin-top:.8rem">
+            <a class="button small primary" href="#print">Record reprint &amp; open print</a>
+            <a class="button small danger" href="#register">Void certificate…</a>
+          </div>
+          <p class="field-label" style="margin-top:.85rem">Reprint history (2)</p>
+          <ul class="layer-list">
+            <li><span>10 Dec 2026, 14:12 · Academic Admin</span><span class="muted">“Replaced creased copy”</span></li>
+            <li><span>05 Dec 2026, 10:04 · Head of CSE</span><span class="muted">“Department file copy”</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <strong>Voided record · <span class="mono">CSE-WKS-2026-0019</span></strong>
+          <span class="tag clay">Voided</span>
+        </div>
+        <div class="card-body">
+          <p><strong>Void reason:</strong> “Misspelled surname (Ahamed → Ahmed).”</p>
+          <p class="muted">Voided by Academic Admin on 10 Dec 2026, 09:40. Serial is permanently retired; ordinary reprint is disabled.</p>
+          <div class="actions" style="margin-top:.8rem">
+            <a class="button small primary" href="#issue">Reissue as new</a>
+            <a class="button small quiet" href="#print">Inspect VOID copy</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Print views -->
+  <section class="panel" id="print">
+    <div class="caption">
+      <h2>5. Exact A4 Print / Save as PDF &amp; Void inspection copy</h2>
+      <p>Browser Print → Save as PDF at exact <code>297mm × 210mm</code> (<code>@page { margin: 0 }</code>, <code>print-color-adjust: exact</code>, served <code>private, no-store</code>). Native browser shaping keeps Bangla conjuncts crisp.</p>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <div class="actions" style="justify-content:space-between;margin-bottom:.5rem">
+          <strong>Issued print · <span class="mono">CSE-PC-2026-0005</span></strong>
+          <span class="button small primary">Print / Save as PDF</span>
+        </div>
+        <div class="cert-stage">
+          <div class="cert-sheet">
+            <div class="cert-border-outer"></div>
+            <div class="cert-border-inner"></div>
+            <div class="cert-crest">Pundra University of Science &amp; Technology</div>
+            <div class="cert-sub bn">কম্পিউটার সায়েন্স অ্যান্ড ইঞ্জিনিয়ারিং বিভাগ</div>
+            <div class="cert-field bn" style="left:15%; top:24%; width:70%; text-align:center; font-size:2.9cqw; font-weight:700; color:#134228;">
+              কৃতিত্ব সনদপত্র
+            </div>
+            <div class="cert-field bn" style="left:15%; top:40%; width:70%; text-align:center; font-size:3.8cqw; font-weight:700; color:#101d16;">
+              নুসরাত জাহান
+            </div>
+            <div class="cert-field bn" style="left:14%; top:55%; width:72%; text-align:center; font-size:1.65cqw; color:#33423a;">
+              আইডি: ২২১০১৪০০৪ · আন্তঃবিভাগ প্রোগ্রামিং প্রতিযোগিতা ২০২৬ — প্রথম স্থান
+            </div>
+            <div class="cert-field mono" style="left:8%; top:85%; width:38%; text-align:left; font-size:1.2cqw; color:#56615a;">
+              CSE-PC-2026-0005
+            </div>
+            <div class="cert-field bn" style="left:58%; top:85%; width:34%; text-align:right; font-size:1.3cqw; color:#56615a;">
+              ৪ ডিসেম্বর ২০২৬
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="actions" style="justify-content:space-between;margin-bottom:.5rem">
+          <strong>Voided record inspection · <span class="mono">CSE-WKS-2026-0019</span></strong>
+          <span class="tag clay">Reprint disabled</span>
+        </div>
+        <div class="cert-stage">
+          <div class="cert-sheet" style="filter:grayscale(.35)">
+            <div class="cert-border-outer"></div>
+            <div class="cert-border-inner"></div>
+            <div class="cert-crest">Pundra University of Science &amp; Technology</div>
+            <div class="cert-field" style="left:16%; top:39%; width:68%; text-align:center; font-size:3.5cqw; font-weight:700; font-family:Georgia,serif; color:#56615a;">
+              Tanvir Ahamed
+            </div>
+            <div class="cert-field mono" style="left:8%; top:85%; width:38%; text-align:left; font-size:1.2cqw; color:#56615a;">
+              CSE-WKS-2026-0019
+            </div>
+            <div class="void-stamp"><span>VOID</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Phone views -->
+  <section class="panel" id="mobile">
+    <div class="caption">
+      <h2>6. Narrow &amp; phone views (390 px / 320 px)</h2>
+      <p>No page-wide overflow. On phones the designer stacks the scaled preview above a field selector and numeric/nudge controls, and the register renders readable stacked cards.</p>
+    </div>
+
+    <div class="phones">
+      <div class="phone">
+        <div class="bar"><span>☰ Certificates</span><span>+ Issue</span></div>
+        <div class="screen">
+          <h3>Field designer · v3</h3>
+          <div class="cert-stage" style="padding:.4rem;margin-top:.5rem">
+            <div class="cert-sheet">
+              <div class="cert-border-outer"></div>
+              <div class="cert-field selected" style="left:14%;top:38%;width:72%;text-align:center;font-size:4.2cqw;font-weight:700">Tanvir Ahmed</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <label class="field-label">Field
+                <select class="input"><option>Recipient name (selected)</option><option>Serial number</option></select>
+              </label>
+              <div class="triple">
+                <label class="field-label">X %<input class="input mono" value="14.0"></label>
+                <label class="field-label">Y %<input class="input mono" value="38.0"></label>
+                <label class="field-label">W %<input class="input mono" value="72.0"></label>
+              </div>
+              <div class="actions" style="margin-top:.65rem">
+                <span class="button small quiet">←</span>
+                <span class="button small quiet">↑</span>
+                <span class="button small quiet">↓</span>
+                <span class="button small quiet">→</span>
+                <span class="button small primary" style="margin-left:auto">Save</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone">
+        <div class="bar"><span>☰ Issue register</span><span>CSV</span></div>
+        <div class="screen">
+          <input class="input" type="search" placeholder="Search serial, name or ID…">
+          <div class="card">
+            <div class="card-body">
+              <div style="display:flex;justify-content:space-between;gap:.4rem">
+                <strong class="mono">CSE-WKS-2026-0020</strong>
+                <span class="tag pine">Issued</span>
+              </div>
+              <p><strong>Tanvir Ahmed</strong> · <span class="mono muted">221014018</span></p>
+              <p class="muted">CSE Workshop Participation (v2) · 10 Dec 2026</p>
+              <div class="actions" style="margin-top:.55rem">
+                <span class="button small primary" style="width:100%">Open &amp; print</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <div style="display:flex;justify-content:space-between;gap:.4rem">
+                <strong class="mono" style="text-decoration:line-through">CSE-WKS-2026-0019</strong>
+                <span class="tag clay">Voided</span>
+              </div>
+              <p>Tanvir Ahamed · Misspelled surname</p>
+              <div class="actions" style="margin-top:.55rem">
+                <span class="button small quiet" style="width:100%">Inspect &amp; reissue</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Key states -->
+  <section class="panel" id="states">
+    <div class="caption">
+      <h2>7. Validation, stale, upload and permission states</h2>
+      <p>Every refusal preserves form values, announces feedback via <code>aria-live</code> and writes nothing to the database.</p>
+    </div>
+
+    <div class="states">
+      <div class="notice clay">
+        <p><strong>Refused file upload</strong></p>
+        <p><code>crest.svg</code> is not a PNG or JPEG image. Export your certificate background as a PNG or JPEG (up to 5 MB, 6000 × 6000 px) and try again.</p>
+      </div>
+      <div class="notice gold">
+        <p><strong>Stale template version at issue time</strong></p>
+        <p>This template was updated to <strong>v2</strong> while you were preparing this certificate. Reload to preview v2 before issuing — no serial number was used.</p>
+      </div>
+      <div class="notice">
+        <p><strong>Department approver (no student directory)</strong></p>
+        <p>The Head of Department can design templates, issue certificates and export the register, entering recipient details manually without exposing the unscoped student directory.</p>
+      </div>
+      <div class="notice clay">
+        <p><strong>Unauthorized roles</strong></p>
+        <p>Teachers, routine coordinators, accounts officers and viewers see no Certificates item in the menu; direct URLs, image routes, print routes and CSV exports return not found / forbidden.</p>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

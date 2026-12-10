@@ -51,6 +51,12 @@ const ADDED_AFTER_BUG29 = new Set([
   "personal_tasks.due_date", "personal_tasks.class_date", "personal_tasks.repeat_until", "personal_tasks.done_at", // 0030 (TASK-01B)
   "personal_tasks.created_at", "personal_tasks.updated_at", "duties.due_date", "duties.created_at", "duties.updated_at",
   "duties.changed_at", "duties.ended_at", "duty_assignees.done_at", "duty_assignees.added_at",
+  "certificate_files.uploaded_at", "certificate_files.retired_at", // 0031 (CERT-01A)
+  "certificate_templates.created_at", "certificate_templates.updated_at", "certificate_templates.archived_at",
+  "certificate_template_versions.created_at", "certificate_template_versions.updated_at",
+  "certificate_template_versions.activated_at", "certificate_template_versions.superseded_at",
+  "issued_certificates.issue_date", "issued_certificates.issued_at", "issued_certificates.voided_at",
+  "certificate_reprints.reprinted_at",
 ]);
 const JOURNAL_LENGTH = (JSON.parse(readFileSync(path.join(MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")) as { entries: unknown[] }).entries.length;
 
