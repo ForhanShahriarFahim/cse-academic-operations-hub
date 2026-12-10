@@ -5,7 +5,7 @@ import { requireActor } from "@/lib/auth";
 import { assignDepartments, canAssignAny, loadDepartmentDuties, type DutyView } from "@/lib/duty-store";
 import { dhakaToday } from "@/lib/room-lifecycle";
 import { dhakaMinutes } from "@/lib/my-day";
-import { dueWords, dutyProgress, pastDue } from "@/lib/tasks";
+import { dueInline, dutyProgress, pastDue } from "@/lib/tasks";
 
 export const dynamic = "force-dynamic";
 
@@ -32,10 +32,10 @@ export default async function DutiesPage() {
           const p = dutyProgress(d.assignees);
           return <li key={d.id} className="grid min-w-0 gap-x-4 gap-y-1 border-t border-dotted border-[var(--color-line)] px-4 py-2.5 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-center">
             <div className="min-w-0 [overflow-wrap:anywhere]"><Link href={`/duties/${d.id}`} className="text-[14px] font-semibold underline-offset-4 hover:underline">{d.title}</Link>
-              <span className="block text-[12.5px] text-muted">Due {dueWords(d, today)} · by {d.createdByName}{depts === "all" || depts.length > 1 ? ` · ${d.departmentCode}` : ""}</span></div>
-            <div className="flex items-center gap-2 text-[12.5px] font-semibold" aria-label={`${p.done} of ${p.total} done`}>
+              <span className="block text-[12.5px] text-muted">Due {dueInline(d, today)} · by {d.createdByName}{depts === "all" || depts.length > 1 ? ` · ${d.departmentCode}` : ""}</span></div>
+            <div className="flex items-center gap-2 text-[12.5px] font-semibold">
               <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--color-line-soft)]"><span className="block h-full bg-[var(--color-pine)]" style={{ width: `${p.total ? Math.round(p.done / p.total * 100) : 0}%` }} /></span>
-              <span aria-hidden="true" className="whitespace-nowrap tabular-nums">{p.done} of {p.total}</span></div>
+              <span className="whitespace-nowrap tabular-nums">{p.done} of {p.total}<span className="sr-only"> done</span></span></div>
             <Link href={`/duties/${d.id}`} className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--color-pine)] bg-white px-3 text-[13px] font-semibold text-[var(--color-pine)]" aria-label={`Open ${d.title}`}>Open</Link>
           </li>;
         })}</ul>

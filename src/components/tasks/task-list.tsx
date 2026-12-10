@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ListChecks, Repeat } from "lucide-react";
 import { DoneToggle } from "./done-toggle";
 import type { ListItem } from "@/lib/tasks-data";
-import { ASSIGNEE_STATE_LABELS, assigneeState, dueWords, isOverdue } from "@/lib/tasks";
+import { ASSIGNEE_STATE_LABELS, assigneeState, dueInline, dueWords, isOverdue } from "@/lib/tasks";
 
 const tag = "mr-1.5 inline-block rounded border px-1.5 text-[10.5px] font-bold uppercase tracking-[0.05em] align-[0.1em]";
 
@@ -44,7 +44,7 @@ export function ItemRow({ item, today, nowMinutes, mode = "open" }: { item: List
         {duty?.note ? ` · “${duty.note}”` : ""}</span>}
     </div>
     <p className={`col-start-2 pb-1.5 text-[12.5px] font-semibold tabular-nums sm:col-start-3 sm:py-2 sm:text-right ${overdue ? "text-[var(--color-clay)]" : "text-ink-2"}`}>
-      {mode === "done" ? null : done ? <span className="text-[var(--color-pine)]">Done</span> : <>{overdue ? "Due " : ""}{dueWords(item, today)}</>}
+      {mode === "done" ? null : done ? <span className="text-[var(--color-pine)]">Done</span> : <>{overdue ? `Due ${dueInline(item, today)}` : dueWords(item, today)}</>}
       {mode === "open" && duty && !done && <Link href={`${item.href}#done`} className="ml-2 inline-flex min-h-9 items-center rounded-md border border-[var(--color-pine)] bg-white px-2.5 text-[12.5px] font-semibold text-[var(--color-pine)] sm:ml-0 sm:mt-1 sm:flex sm:w-fit sm:justify-self-end">Mark done</Link>}
     </p>
   </li>;

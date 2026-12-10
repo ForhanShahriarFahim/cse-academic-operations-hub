@@ -151,7 +151,7 @@ async function main() {
   assert.equal(kind(await noWrite(() => duties.createDutyAction({ ...dutyRaw, dueDate: "" }))), "validation", "a duty needs a due date");
   let audit = await audits();
   const created = ok(await duties.createDutyAction(dutyRaw));
-  const dutyId = created.outcome!.kind === "success" ? created.outcome.entityId! : 0;
+  const dutyId = created.outcome?.kind === "success" ? created.outcome.entityId! : 0;
   assert.equal(await audits(), audit + 1, "create is audited");
   // Assignee marks done; cannot record for someone else; the coordinator records for SYB.
   signInAs("teacher-a@example.invalid");

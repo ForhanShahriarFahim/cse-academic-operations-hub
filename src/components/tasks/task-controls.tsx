@@ -52,14 +52,22 @@ export function TaskControls({ id, title, done, repeating, updatedAt }: { id: nu
   </div>;
 }
 
-/** Checklist items ticked one at a time, saved at once. */
+/** Checklist items ticked one at a time, saved at once. The box changes immediately and reverts if the save fails. */
 export function ChecklistTicker({ id, items }: { id: number; items: { position: number; text: string; done: boolean }[] }) {
   const { pending, run, message } = useRun();
+  const [ticked, setTicked] = useState<Record<number, boolean>>({});
+  const isDone = (item: { position: number; done: boolean }) => ticked[item.position] ?? item.done;
+  async function toggle(position: number, done: boolean) {
+    setTicked(prev => ({ ...prev, [position]: done }));
+    let failed = false;
+    await run(async () => { const r = await setChecklistItemAction(id, position, done); failed = !r.ok; return r; });
+    if (failed) setTicked(prev => { const next = { ...prev }; delete next[position]; return next; });
+  }
   return <div>
     <ul className="divide-y divide-dotted divide-[var(--color-line)]">{items.map(item => <li key={item.position}>
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 py-1 text-[13.5px]">
-        <input type="checkbox" checked={item.done} disabled={pending} onChange={e => void run(() => setChecklistItemAction(id, item.position, e.target.checked))} className="h-5 w-5 shrink-0 accent-[var(--color-pine)]" />
-        <span className={item.done ? "text-muted line-through" : ""}>{item.text}</span></label></li>)}</ul>
+        <input type="checkbox" checked={isDone(item)} disabled={pending} onChange={e => void toggle(item.position, e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--color-pine)]" />
+        <span className={isDone(item) ? "text-muted line-through" : ""}>{item.text}</span></label></li>)}</ul>
     <div className="mt-2">{message}</div>
   </div>;
 }

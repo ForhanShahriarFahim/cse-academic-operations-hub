@@ -62,7 +62,7 @@ export function AssigneeActions({ dutyId, teacherId, name, done, open, removable
     {dialog}{message}
     {done ? <button type="button" disabled={pending} onClick={() => void (async () => {
       if (await ask({ title: `Undo done for ${name}?`, confirmLabel: "Undo done", body: `${name} shows as not done again. The history keeps both steps.` })) await run(() => setDutyDoneAction(dutyId, teacherId, false));
-    })()} className={`${outline} border-[var(--color-line)] bg-white`}>Undo done</button>
+    })()} className={`${outline} whitespace-nowrap border-[var(--color-line)] bg-white`}>Undo done</button>
       : recording ? <form onSubmit={e => { e.preventDefault(); void run(() => setDutyDoneAction(dutyId, teacherId, true, note)).then(ok => { if (ok) setRecording(false); }); }} className="flex flex-wrap items-end gap-1.5">
         <label className="min-w-0 flex-1 text-[12px] font-semibold">Note (optional)<input value={note} onChange={e => setNote(e.target.value)} maxLength={DUTY_NOTE_MAX + 20} autoFocus
           aria-invalid={fieldError("note") ? true : undefined} placeholder="For example: sent on paper" className="mt-0.5 block min-h-11 w-full min-w-[10rem] rounded-md border border-[#818f83] bg-white px-2 text-[13px] font-normal" />

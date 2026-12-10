@@ -23,7 +23,7 @@ import { fmtRange } from "./time";
 import { taskContextFrom } from "./task-store";
 import { itemsFor, type ListItem } from "./tasks-data";
 import { assignDepartments, canAssignAny, loadAssignedDuties, loadDepartmentDuties } from "./duty-store";
-import { dueSoon, dueWords, dutyProgress, isOverdue, pastDue, sectionOf } from "./tasks";
+import { dueInline, dueSoon, dutyProgress, isOverdue, pastDue, sectionOf } from "./tasks";
 
 export type Tone = "pine" | "clay" | "gold" | "muted";
 export interface ActionItem { key: string; title: string; detail: string; tag: { label: string; tone: Tone } | null; href: string; button: string }
@@ -153,7 +153,7 @@ export async function loadMyDay(showAll: ReadonlySet<string>, now = new Date()):
     const assigned = (await loadAssignedDuties(teacherId)).filter(d => dueSoon(d, d.assignees.find(a => a.teacherId === teacherId)?.doneAt ?? null, today))
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || (a.dueMinutes ?? 1440) - (b.dueMinutes ?? 1440));
     groups.push({ id: "duties", label: "Duties due", items: assigned.map(d => ({
-      key: `u${d.id}`, title: d.title, detail: `${isOverdue(d, today, nowMinutes) ? `Overdue since ${dueWords(d, today)}` : `Due ${dueWords(d, today)}`} · from ${d.createdByName}`,
+      key: `u${d.id}`, title: d.title, detail: `${isOverdue(d, today, nowMinutes) ? `Overdue since ${dueInline(d, today)}` : `Due ${dueInline(d, today)}`} · from ${d.createdByName}`,
       tag: isOverdue(d, today, nowMinutes) ? { label: "Overdue", tone: "clay" as const } : null, href: `/tasks/duties/${d.id}`, button: "Open" })) });
   }
   const assignIn = assignDepartments(actor, now);
@@ -161,7 +161,7 @@ export async function loadMyDay(showAll: ReadonlySet<string>, now = new Date()):
     const late = (await loadDepartmentDuties(assignIn)).flatMap(d => { const p = dutyProgress(d.assignees); return pastDue(d, p.notDone, today, nowMinutes) ? [{ d, p }] : []; })
       .sort((a, b) => a.d.dueDate.localeCompare(b.d.dueDate));
     groups.push({ id: "pastdue", label: "Duties past due", items: late.map(({ d, p }) => ({
-      key: `q${d.id}`, title: d.title, detail: `${p.notDone} of ${p.total} not done · due ${dueWords(d, today)}`, tag: null, href: `/duties/${d.id}`, button: "Open" })) });
+      key: `q${d.id}`, title: d.title, detail: `${p.notDone} of ${p.total} not done · due ${dueInline(d, today)}`, tag: null, href: `/duties/${d.id}`, button: "Open" })) });
   }
 
   const notice = overviewNotice(review);

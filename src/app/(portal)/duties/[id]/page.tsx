@@ -8,7 +8,7 @@ import { requireActor } from "@/lib/auth";
 import { canAssignIn, loadDuty, loadDutyHistory } from "@/lib/duty-store";
 import { assignerContext } from "@/lib/duty-data";
 import { pastGroupLabels } from "@/lib/task-store";
-import { ASSIGNEE_STATE_LABELS, assigneeState, dueWords, dutyProgress, isOverdue } from "@/lib/tasks";
+import { ASSIGNEE_STATE_LABELS, assigneeState, dueInline, dutyProgress, isOverdue } from "@/lib/tasks";
 
 export const dynamic = "force-dynamic";
 
@@ -37,12 +37,12 @@ export default async function DutyPage({ params, searchParams }: { params: Promi
     {query.saved === "1" && <Notice tone="success">Saved.</Notice>}
     {duty.status === "cancelled" && <Notice tone="error" title="Cancelled">{duty.cancelReason} It has left every assignee&apos;s lists.</Notice>}
     {duty.status === "closed" && <Notice tone="info" title="Closed">Completions can no longer change. {p.notDone ? `${p.notDone} read “Closed, not done”.` : "Everyone had done it."}</Notice>}
-    {overdue && p.notDone > 0 && <Notice tone="warn" title={`Past due since ${dueWords(duty, tc.today)}`}>{p.notDone} {p.notDone === 1 ? "teacher has" : "teachers have"} not done it.</Notice>}
+    {overdue && p.notDone > 0 && <Notice tone="warn" title={`Past due since ${dueInline(duty, tc.today)}`}>{p.notDone} {p.notDone === 1 ? "teacher has" : "teachers have"} not done it.</Notice>}
     <div className="flex flex-wrap items-center gap-3">
       <p className="text-[15px] font-bold">{p.done} of {p.total} done</p>
       <span aria-hidden="true" className="h-2.5 w-full max-w-64 overflow-hidden rounded-full bg-[var(--color-line-soft)]"><span className="block h-full bg-[var(--color-pine)]" style={{ width: `${p.total ? Math.round(p.done / p.total * 100) : 0}%` }} /></span>
     </div>
-    <p className="text-[13px] text-ink-2">Due {dueWords(duty, tc.today)}{linkLabel ? ` · ${linkLabel}` : ""} · assigned by {duty.createdByName} on {whenDone(duty.createdAt)}{duty.changedAt ? ` · changed ${whenDone(duty.changedAt)}` : ""}</p>
+    <p className="text-[13px] text-ink-2">Due {dueInline(duty, tc.today)}{linkLabel ? ` · ${linkLabel}` : ""} · assigned by {duty.createdByName} on {whenDone(duty.createdAt)}{duty.changedAt ? ` · changed ${whenDone(duty.changedAt)}` : ""}</p>
     {duty.description && <p className="max-w-[72ch] whitespace-pre-wrap rounded-md border border-[var(--color-line)] bg-white px-4 py-3 text-[13.5px]">{duty.description}</p>}
     <DutyStatusControls dutyId={duty.id} status={duty.status} updatedAt={duty.updatedAt} notDone={p.notDone} />
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">

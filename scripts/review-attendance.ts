@@ -828,11 +828,12 @@ async function checkTasksReview() {
     await page.setViewportSize({ width: 1440, height: 900 });
   };
   const text = async (locator: import("playwright").Locator) => ((await locator.first().textContent()) ?? "").replace(/\s+/g, " ").trim().slice(0, 2500);
-  const as = async (who: string, to: string) => { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }); await page.goto(`${controlOrigin}/as/${who}?to=${encodeURIComponent(to)}`); return page; };
+  const as = async (who: string, to: string) => { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }); await page.goto(`${controlOrigin}/as/${who}?to=${encodeURIComponent(to)}`); await page.locator("main h1").first().waitFor(); return page; };
   const today = dhakaToday(), yesterday = daysAfter(today, -1);
   const recorded: Record<string, string> = {};
   const saveTask = async (page: Page, fill: () => Promise<void>) => {
     await page.goto(`${origin}/tasks/new`);
+    await page.locator("main h1").first().waitFor();
     await fill();
     await page.getByRole("button", { name: "Add task" }).click();
     await page.waitForURL(/\/tasks\/\d+\?saved=1/);
@@ -841,7 +842,6 @@ async function checkTasksReview() {
   try {
     // 1. Teacher SYA: Tasks is second in the menu and starts empty; add an overdue High task with a checklist.
     const teacher = await as("teacher", "/tasks");
-    await teacher.getByRole("heading", { name: "Tasks", level: 1 }).waitFor();
     const menu = await teacher.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents();
     recorded.menu = menu.slice(0, 3).join(" | ");
     assert.deepEqual(menu.slice(0, 2).map(t => t.trim()), ["My day", "Tasks"], "Tasks follows My day");
@@ -854,6 +854,7 @@ async function checkTasksReview() {
       await teacher.getByLabel(/^Due date/).fill(today);
       await teacher.getByLabel(/^Time/).fill("00:01");
       await teacher.getByLabel("High", { exact: true }).check();
+      await teacher.getByText("More: repeat, checklist and notes").click();
       await teacher.getByRole("button", { name: "Add item" }).click();
       await teacher.getByLabel("Item 1", { exact: true }).fill("Mark scripts");
       await teacher.getByRole("button", { name: "Add item" }).click();
@@ -870,36 +871,42 @@ async function checkTasksReview() {
     await saveTask(teacher, async () => {
       await teacher.getByLabel("Title").fill("Bring lab kits");
       await teacher.getByLabel("A class").check();
-      const option = await teacher.getByLabel("Class", { exact: true }).locator("option").nth(1).getAttribute("value");
-      await teacher.getByLabel("Class", { exact: true }).selectOption(option!);
+      const classes = teacher.getByRole("combobox", { name: /^Class/ });
+      const option = await classes.locator("option").nth(1).getAttribute("value");
+      await classes.selectOption(option!);
     });
     recorded.classTask = await text(teacher.locator("main dl"));
     assert.match(recorded.classTask, /Today|Tomorrow|\d{2}:\d{2}/, "the class start became the due");
 
     // 3. A task repeating before each class of a course; done creates the next one; Undo removes it again.
     await teacher.goto(`${origin}/tasks/new`);
+    await teacher.locator("main h1").first().waitFor();
     await widths(teacher, "task-form");
     await saveTask(teacher, async () => {
       await teacher.getByLabel("Title").fill("Weekly lab preparation");
       await teacher.getByLabel("Course", { exact: true }).check();
       const course = await teacher.getByRole("combobox", { name: "Course" }).locator("option").nth(1).getAttribute("value");
       await teacher.getByRole("combobox", { name: "Course" }).selectOption(course!);
+      await teacher.getByText("More: repeat, checklist and notes").click();
       await teacher.getByLabel("Repeats").selectOption("before_class");
     });
     recorded.repeat = await text(teacher.locator("main dl"));
     assert.match(recorded.repeat, /Before each class/);
     await teacher.goto(`${origin}/tasks`);
+    await teacher.locator("main h1").first().waitFor();
     await teacher.getByRole("button", { name: "Mark done: Weekly lab preparation" }).first().click();
     recorded.repeatDone = await text(teacher.getByRole("status").filter({ hasText: /Marked done: Weekly lab preparation/ }));
     assert.match(recorded.repeatDone, /next one is due|last in this series/);
     await teacher.getByRole("button", { name: "Undo" }).click();
     await teacher.getByRole("status").filter({ hasText: /Reopened: Weekly lab preparation/ }).waitFor();
     await teacher.reload();
+    await teacher.locator("main h1").first().waitFor();
     assert.equal(await teacher.getByRole("button", { name: "Mark done: Weekly lab preparation" }).count(), 1, "undo leaves one open occurrence");
     recorded.upcoming = await text(teacher.locator("main"));
     assert.match(recorded.upcoming, /Overdue/);
     await widths(teacher, "tasks-upcoming");
     await teacher.goto(`${origin}/tasks?view=course`);
+    await teacher.locator("main h1").first().waitFor();
     recorded.byCourse = await text(teacher.locator("main"));
     assert.match(recorded.byCourse, /next class/);
     await widths(teacher, "tasks-by-course");
@@ -910,6 +917,7 @@ async function checkTasksReview() {
     assert.match(recorded.coordinatorMenu, /Duties/);
     await widths(coordinator, "duties-empty");
     await coordinator.goto(`${origin}/duties/new`);
+    await coordinator.locator("main h1").first().waitFor();
     await coordinator.getByLabel("Title").fill("Submit class-test marks");
     await coordinator.getByLabel(/^Due date/).fill(yesterday);
     await coordinator.getByLabel("Description (optional)").fill("Enter the totals in the shared sheet.");
@@ -928,6 +936,7 @@ async function checkTasksReview() {
 
     // 5. Teacher: the duty is due on My day; mark it done with a note; SYB's note stays hidden.
     await teacher.goto(`${origin}/my-day`);
+    await teacher.locator("main h1").first().waitFor();
     recorded.myDayActions = await text(teacher.locator("#actions"));
     assert.match(recorded.myDayActions, /Duties due/);
     assert.match(recorded.myDayActions, /Submit class-test marks/);
@@ -937,6 +946,7 @@ async function checkTasksReview() {
     assert.match(recorded.myDayToday, /Task: Bring lab kits/);
     await widths(teacher, "my-day");
     await teacher.goto(`${origin}/tasks/duties/${dutyId}`);
+    await teacher.locator("main h1").first().waitFor();
     recorded.assigneeDuty = await text(teacher.locator("main"));
     assert.doesNotMatch(recorded.assigneeDuty, /Sent on paper/, "fellow assignees' notes are hidden");
     assert.match(recorded.assigneeDuty, /Also assigned/);
@@ -945,12 +955,14 @@ async function checkTasksReview() {
     await teacher.getByRole("status").filter({ hasText: /Marked done: Submit class-test marks/ }).waitFor();
     await widths(teacher, "duty-assignee");
     await teacher.goto(`${origin}/tasks?view=done`);
+    await teacher.locator("main h1").first().waitFor();
     recorded.done = await text(teacher.locator("main"));
     assert.match(recorded.done, /Submit class-test marks/);
     await widths(teacher, "tasks-done");
 
     // 6. Coordinator sees both completions, notes and the history; the approver (also an assigner) closes it.
     await coordinator.goto(`${origin}/duties/${dutyId}`);
+    await coordinator.locator("main h1").first().waitFor();
     recorded.dutyProgress = await text(coordinator.locator("main"));
     assert.match(recorded.dutyProgress, /2 of \d+ done/);
     assert.match(recorded.dutyProgress, /Uploaded to the shared sheet/);
@@ -962,6 +974,7 @@ async function checkTasksReview() {
     await approver.getByRole("dialog").getByRole("button", { name: "Close duty" }).click();
     await approver.getByRole("status").filter({ hasText: /Closed "Submit class-test marks"/ }).waitFor();
     await approver.goto(`${origin}/duties`);
+    await approver.locator("main h1").first().waitFor();
     recorded.duties = await text(approver.locator("main"));
     assert.match(recorded.duties, /Closed · 1/);
     await widths(approver, "duties-list");
@@ -971,12 +984,17 @@ async function checkTasksReview() {
     recorded.viewerMenu = (await viewer.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents()).join(" | ");
     assert.doesNotMatch(recorded.viewerMenu, /Duties/);
     await widths(viewer, "viewer-tasks");
-    for (const path of [`/tasks/${overdueId}`, `/duties/${dutyId}`, `/tasks/duties/${dutyId}`]) {
-      const response = await viewer.goto(`${origin}${path}`);
-      assert.equal(response?.status(), 404, `${path} is not the viewer's`);
-    }
-    const coordinatorTask = await coordinator.goto(`${origin}/tasks/${overdueId}`);
-    assert.equal(coordinatorTask?.status(), 404, "a coordinator cannot open a teacher's personal task");
+    // A record that is not theirs renders the portal's not-found page (streamed, as every record page) with none of its content.
+    const notTheirs = async (page: Page, path: string) => {
+      await page.goto(`${origin}${path}`);
+      await page.locator("main h1").first().waitFor();
+      const body = await text(page.locator("main"));
+      assert.match(body, /That record could not be found/, `${path} is refused`);
+      assert.doesNotMatch(body, /Return lab reports|Submit class-test marks|Uploaded to the shared sheet|Sent on paper/, `${path} shows nothing of the record`);
+      return body;
+    };
+    for (const path of [`/tasks/${overdueId}`, `/tasks/${overdueId}/edit`, `/duties/${dutyId}`, `/tasks/duties/${dutyId}`]) recorded[`viewer ${path}`] = await notTheirs(viewer, path);
+    recorded.coordinatorTask = await notTheirs(coordinator, `/tasks/${overdueId}`);
 
     // 8. Unlinked administrator: no class links; My day has the Tasks card.
     const admin = await as("admin", "/tasks/new");
@@ -984,6 +1002,7 @@ async function checkTasksReview() {
     assert.doesNotMatch(recorded.adminForm, /A class/);
     assert.match(recorded.adminForm, /need an account linked to a teacher record/);
     await admin.goto(`${origin}/my-day`);
+    await admin.locator("main h1").first().waitFor();
     recorded.adminMyDay = await text(admin.locator("main"));
     assert.match(recorded.adminMyDay, /Nothing due today/);
     await widths(admin, "admin-my-day");

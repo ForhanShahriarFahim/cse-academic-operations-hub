@@ -6,7 +6,7 @@ import { OwnCompletion } from "@/components/duties/duty-controls";
 import { requireActor } from "@/lib/auth";
 import { assignDepartments, canAssignIn, loadDuty, loadDutyHistory, withoutOthersNotes } from "@/lib/duty-store";
 import { pastGroupLabels, taskContext } from "@/lib/task-store";
-import { ASSIGNEE_STATE_LABELS, assigneeState, dueWords, isOverdue } from "@/lib/tasks";
+import { ASSIGNEE_STATE_LABELS, assigneeState, dueInline, isOverdue } from "@/lib/tasks";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +41,7 @@ export default async function AssignedDutyPage({ params }: { params: Promise<{ i
     {duty.status === "closed" && <Notice tone="info" title="Closed">{state === "done" ? "You had done it." : "Closed, not done. Completions can no longer change."}</Notice>}
     {duty.changedAt && duty.status === "open" && <Notice tone="warn">Changed {whenDone(duty.changedAt)}. Check the details below.</Notice>}
     <div className="ruled rounded-lg bg-white px-4 py-3">
-      <p className={`text-[14px] font-semibold ${overdue ? "text-[var(--color-clay)]" : ""}`}>{overdue ? "Overdue · " : ""}Due {dueWords(duty, tc.today)}</p>
+      <p className={`text-[14px] font-semibold ${overdue ? "text-[var(--color-clay)]" : ""}`}>{overdue ? "Overdue · " : ""}Due {dueInline(duty, tc.today)}</p>
       {linkLabel && <p className="text-[13px] text-ink-2">{linkLabel}</p>}
       {duty.description && <p className="mt-2 whitespace-pre-wrap text-[13.5px]">{duty.description}</p>}
       <p className="mt-3 text-[13px]"><b className={state === "done" ? "text-[var(--color-pine)]" : ""}>{ASSIGNEE_STATE_LABELS[state]}</b>

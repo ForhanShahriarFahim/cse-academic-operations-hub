@@ -200,6 +200,9 @@ export function dueWords(item: Due, today: string): string {
   return item.dueMinutes == null ? day : `${day} ${clock(item.dueMinutes)}`;
 }
 
+/** dueWords inside a sentence: "due today 15:00", "overdue since yesterday". */
+export const dueInline = (item: Due, today: string) => dueWords(item, today).replace(/^(Today|Yesterday|Tomorrow|No due date)/, w => w.toLowerCase());
+
 export function matchesSearch(title: string, query: string): boolean {
   const q = query.trim().toLowerCase();
   return !q || title.toLowerCase().includes(q);
