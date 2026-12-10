@@ -54,6 +54,7 @@ import {
   lockCertificateTemplate,
   searchIssuedCertificates,
   signatureUsageCounts,
+  type IssuedCertificateSummary,
   type RegisterFilter,
 } from "./certificate-store";
 
@@ -965,7 +966,7 @@ export async function searchRegisterAction(raw: {
   fromDate?: string | null;
   toDate?: string | null;
   page?: number;
-}) {
+}): Promise<ActionResult & { rows?: IssuedCertificateSummary[]; total?: number; more?: boolean; page?: number }> {
   const actor = await signedIn();
   if (isResult(actor)) return actor;
   const depts = certDepartments(actor);
