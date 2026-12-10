@@ -24,15 +24,17 @@ const att05 = process.argv.includes("--att-05");
 // RUT-05B reuses that fixture: Find free, suggested times, the change notice and extra-load links.
 // LEAVE-01A reuses the RUT-05A fixture (every class meets today) with leave types and four more accounts.
 // LEAVE-01B reuses the LEAVE-01A fixture with one vacancy: attachments, the printed application, the month calendar and the teacher week.
+// TASK-01A reuses the LEAVE-01A fixture (every class meets today, leave types, approver, coordinator, viewer): My day for each role.
+const task01a = process.argv.includes("--task-01a");
 const leave01b = process.argv.includes("--leave-01b");
-const leave01a = process.argv.includes("--leave-01a") || leave01b;
+const leave01a = process.argv.includes("--leave-01a") || leave01b || task01a;
 const rut05b = process.argv.includes("--rut-05b");
 const rut05a = process.argv.includes("--rut-05a") || rut05b || leave01a;
 // ATT-05 reuses the ATT-04 completed/active term fixture on its own ports.
 const att04 = process.argv.includes("--att-04") || att05;
 // ATT-03A reuses the ATT-01 teacher and Today setup on its own ports.
 const att01 = process.argv.includes("--att-01") || att03a || att03b;
-const appPort = leave01b ? 3230 : leave01a ? 3220 : rut05b ? 3210 : rut05a ? 3200 : att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
+const appPort = task01a ? 3240 : leave01b ? 3230 : leave01a ? 3220 : rut05b ? 3210 : rut05a ? 3200 : att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
 const controlPort = appPort + 1;
 const origin = `http://localhost:${appPort}`;
 const controlOrigin = `http://localhost:${controlPort}`;
@@ -111,6 +113,11 @@ async function main() {
             await handle.client.query("insert into auth_session(id,expires_at,token,user_id) values($1,now()+interval '1 day',$2,$1)", [`leave-${who}`, token]);
           }
           leaveCookies.teacher = session.teacherCookie; leaveCookies.admin = session.cookie;
+          // TASK-01A: SYA has approved leave a week from today (its classes not arranged) and a pending application after it.
+          if (task01a) await handle.client.query(`insert into leave_requests(teacher_id, department_id, leave_type_id, first_date, last_date, days, reason, status, applicant_user_id, recorded_by_user_id, decided_by_user_id, decided_at)
+            select t.id, d.id, lt.id, x.first::date, x.first::date, 1, 'Synthetic private reason', x.status, u.id, u.id, case when x.status = 'approved' then a.id end, case when x.status = 'approved' then now() end
+            from teachers t, departments d, leave_types lt, portal_users u, portal_users a, (values ($1, 'approved'), ($2, 'pending')) as x(first, status)
+            where t.short_code = 'SYA' and d.code = 'CSE' and lt.name = 'Casual leave' and u.email = 'teacher-a@example.invalid' and a.email = 'approver@example.invalid'`, [daysAfter(date, 7), daysAfter(date, 9)]);
           if (leave01b) vacancyTeacher = Number((await handle.client.query<{ id: number }>("insert into teachers(short_code, full_name, status, employment_type) values ('VAC-01B', 'Synthetic vacancy', 'vacancy', null) returning id")).rows[0].id);
         }
       }
@@ -183,7 +190,8 @@ async function main() {
       }
       assert.ok(ready, "Synthetic preview did not start.");
       console.log(`Student roster synthetic review: ${controlOrigin}/sign-in`);
-      if (process.argv.includes("--check") && leave01b) await checkLeaveFilesReview();
+      if (process.argv.includes("--check") && task01a) await checkMyDayReview();
+      else if (process.argv.includes("--check") && leave01b) await checkLeaveFilesReview();
       else if (process.argv.includes("--check") && leave01a) await checkLeaveReview();
       else if (process.argv.includes("--check") && rut05b) await checkFreeSearchReview();
       else if (process.argv.includes("--check") && rut05a) await checkClassChangeReview();
@@ -675,6 +683,119 @@ const daysAfter = (iso: string, days: number) => { const [y, m, d] = iso.split("
 let rutLabRoom = 0;
 let vacancyTeacher = 0;
 const leaveCookies: Record<string, string> = {};
+
+/** TASK-01A: My day as a teacher, an approver, a coordinator, a viewer and an unlinked administrator; a missed roll-call started from it. */
+async function checkMyDayReview() {
+  const output = ".tmp/task-01a/browser";
+  await mkdir(output, { recursive: true });
+  const browser = await chromium.launch({ channel: "msedge" });
+  type Page = import("playwright").Page;
+  const axeAt = async (page: Page, label: string) => {
+    await page.addScriptTag({ path: requireFromRepo.resolve("axe-core/axe.min.js") });
+    const violations = await page.evaluate(async () => {
+      const axe = (window as Window & { axe?: { run: (node: Document, options: unknown) => Promise<{ violations: Array<{ id: string; nodes: Array<{ target: unknown; failureSummary?: string }> }> }> } }).axe!;
+      return (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] })).violations
+        .map(item => ({ id: item.id, nodes: item.nodes.map(node => `${JSON.stringify(node.target)} ${node.failureSummary ?? ""}`) }));
+    });
+    assert.deepEqual(violations, [], `${label} accessibility: ${JSON.stringify(violations)}`);
+  };
+  const widths = async (page: Page, name: string) => {
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(150);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth
+        ? [...document.querySelectorAll("body *")].filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 6).map(e => `${e.tagName}.${String((e as HTMLElement).className).slice(0, 60)} ${Math.round(e.getBoundingClientRect().right)}`) : []);
+      assert.deepEqual(wide, [], `${name} overflows at ${width}px`);
+      await axeAt(page, `${name} ${width}px`);
+      await page.screenshot({ path: `${output}/${name}-${width}.png`, fullPage: true });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+  const text = async (locator: import("playwright").Locator) => ((await locator.first().textContent()) ?? "").replace(/\s+/g, " ").trim().slice(0, 2000);
+  const as = async (who: string, to: string) => { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }); await page.goto(`${controlOrigin}/as/${who}?to=${encodeURIComponent(to)}`); return page; };
+  const today = dhakaToday(), lastWeek = daysAfter(today, -7);
+  const recorded: Record<string, string> = {};
+  try {
+    // 1. Teacher SYA: My day is first in the menu; last week's classes are missed roll-calls; today is on the timeline; the leave lines show.
+    const teacher = await as("teacher", "/my-day");
+    await teacher.getByRole("heading", { name: "My day", level: 1 }).waitFor();
+    recorded.menuFirst = await text(teacher.getByRole("navigation", { name: "Main" }).getByRole("link"));
+    assert.match(recorded.menuFirst, /^My day$/, "My day is the first navigation item");
+    const actions = teacher.locator("#actions");
+    recorded.teacherActions = await text(actions);
+    assert.match(recorded.teacherActions, /Roll-call not taken/, "last week's classes are listed");
+    assert.match(recorded.teacherActions, /waiting for a decision/, "own pending application line");
+    assert.match(recorded.teacherActions, /not arranged yet/, "own approved leave with unarranged classes");
+    assert.doesNotMatch(recorded.teacherActions, /Synthetic private reason/, "no reason on My day");
+    recorded.today = await text(teacher.locator("#today"));
+    assert.match(recorded.today, /Start roll-call|Open roll-call/, "today's classes carry a roll-call button");
+    recorded.next = await text(teacher.locator("#next"));
+    assert.match(recorded.next, /Casual leave/, "own approved leave in the next 7 days");
+    await widths(teacher, "teacher");
+
+    // 2. Start a missed roll-call: Attendance opens filled in for last week's date; Create removes it from My day.
+    const before = await actions.locator("section[aria-labelledby=g-missed] li").count();
+    await actions.locator("section[aria-labelledby=g-missed] li").last().getByRole("link", { name: /^Start roll-call/ }).click();
+    await teacher.waitForURL(/\/attendance\?/);
+    const note = teacher.getByRole("status").filter({ hasText: /The form below is filled in/ });
+    recorded.prefill = await text(note);
+    assert.doesNotMatch(recorded.prefill, / today /, "a past class is not called today's");
+    assert.equal(await teacher.locator("input[type=date]").first().inputValue(), lastWeek, "the form has last week's date");
+    await widths(teacher, "past-slot");
+    await teacher.getByRole("button", { name: "Create and open roll-call" }).click();
+    await teacher.getByRole("status").filter({ hasText: /every student marked present/ }).first().waitFor();
+    recorded.afterCreate = teacher.url();
+    await teacher.goto(`${origin}/my-day`);
+    recorded.afterActions = await text(teacher.locator("#actions"));
+    const after = await teacher.locator("#actions section[aria-labelledby=g-missed] li").count();
+    assert.equal(after, before - 1, "the started class leaves Roll-call not taken");
+    recorded.drafts = await text(teacher.locator("#actions section[aria-labelledby=g-drafts]"));
+    assert.match(recorded.drafts, /Draft/, "the new session waits to be submitted");
+
+    // 3. A slot out of the window, or another teacher's, is refused with the existing message.
+    const group = /group=(\d+)/.exec(await actions.locator("a[href*=slot]").first().getAttribute("href") ?? "")?.[1];
+    if (group) {
+      await teacher.goto(`${origin}/attendance?group=${group}&slot=${daysAfter(today, -21)}.r1.540.615`);
+      recorded.refusedSlot = await text(teacher.getByRole("status").filter({ hasText: /unavailable/ }));
+      assert.match(recorded.refusedSlot, /unavailable/, "out-of-window slot refused");
+    }
+
+    // 4. Approver: leave to decide, with type and dates but no reason.
+    const approver = await as("approver", "/my-day");
+    recorded.approver = await text(approver.locator("#actions"));
+    assert.match(recorded.approver, /Leave to decide/);
+    assert.match(recorded.approver, /SYA · Casual leave/);
+    assert.doesNotMatch(recorded.approver, /Synthetic private reason/);
+    recorded.approverUnlinked = await text(approver.getByRole("note").last());
+    await widths(approver, "approver");
+
+    // 5. Coordinator: leave classes to arrange, without the type.
+    const coordinator = await as("coordinator", "/my-day");
+    recorded.coordinator = await text(coordinator.locator("#actions"));
+    assert.match(recorded.coordinator, /Leave classes to arrange/);
+    assert.match(recorded.coordinator, /0 of \d+ classes arranged/);
+    assert.doesNotMatch(recorded.coordinator, /Casual leave|Synthetic private reason/);
+    await widths(coordinator, "coordinator");
+
+    // 6. Viewer: nothing to do, not linked.
+    const viewer = await as("viewer", "/my-day");
+    recorded.viewer = await text(viewer.locator("main"));
+    assert.match(recorded.viewer, /Nothing needs your action/);
+    assert.match(recorded.viewer, /not linked to a teacher record/);
+    await widths(viewer, "viewer");
+
+    // 7. Administrator: the Dashboard is unchanged and still the sign-in page.
+    const admin = await as("admin", "/my-day");
+    recorded.admin = await text(admin.locator("#actions"));
+    await widths(admin, "admin");
+    console.log(JSON.stringify({ task01a: "passed", today, recorded }, null, 2));
+  } catch (error) {
+    console.log(JSON.stringify({ task01a: "failed", recorded }, null, 2));
+    throw error;
+  } finally {
+    await browser.close();
+  }
+}
 
 /** LEAVE-01B: files on apply and later, private downloads, the printed application, the month calendar and its print, and the teacher week. */
 async function checkLeaveFilesReview() {

@@ -22,6 +22,7 @@ import {
   ReceiptText,
   KeyRound,
   CalendarOff,
+  Sun,
   type LucideIcon,
 } from "lucide-react";
 
@@ -38,6 +39,7 @@ export const navGroups: { label: string | null; items: NavItem[] }[] = [
   {
     label: null,
     items: [
+      { href: "/my-day", label: "My day", icon: Sun },
       { href: "/", label: "Dashboard", icon: LayoutDashboard },
       { href: "/my-routine", label: "My routine", icon: CalendarCheck, linkedTeacher: true },
     ],

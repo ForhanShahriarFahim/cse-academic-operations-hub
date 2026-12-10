@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My day: the teacher agenda · TASK-01A</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light; --paper: #f4f1e8; --ink: #202923; --pine: #184b38; --wash: #eef3e9; --muted: #526059; --line: #c8cfc4; --gold: #a8712b; --goldtext: #7a4f17; --clay: #8f3b25; --sheet: #fffefa; --goldtint: #f7efdf; --claytint: #f6e9e3; --rail: #1e2a24; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 84rem; margin: auto; padding: clamp(.85rem, 4vw, 2.8rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: 1rem; }
+    h1, h2, h3 { margin: 0; font-family: Georgia, serif; line-height: 1.15; }
+    h1 { font-size: clamp(2rem, 5vw, 3.1rem); }
+    h2 { font-size: clamp(1.35rem, 4vw, 1.85rem); }
+    h3 { font-size: 1.1rem; }
+    p { margin: .45rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid #8a5819; outline-offset: 3px; }
+    .context { margin: 0 0 .35rem; color: var(--pine); font-weight: 700; font-size: .9rem; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .micro { font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .toc { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .9rem; }
+    .panel { margin-top: 1.5rem; padding: clamp(.85rem, 3vw, 1.5rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel:target { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine); }
+    .caption { margin: 0 0 .9rem; padding-bottom: .6rem; border-bottom: 1px dashed var(--line); }
+    .caption h2 + p { color: var(--muted); }
+    .who { display: inline-block; margin-top: .4rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .8rem; font-weight: 650; color: var(--muted); background: white; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.75rem; padding: .4rem .8rem; border: 1px solid var(--pine); border-radius: .35rem; color: var(--pine); background: var(--sheet); font: inherit; font-size: .92rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+    .button.small { min-height: 2.2rem; padding: .2rem .6rem; font-size: .84rem; }
+    .button.primary { background: var(--pine); color: white; }
+    .button.quiet { border-color: var(--line); color: var(--ink); }
+    .tag { display: inline-block; margin-right: .35rem; padding: 0 .4rem; border: 1px solid currentColor; border-radius: .25rem; font-size: .7rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; vertical-align: .1em; }
+    .tag.pine { color: var(--pine); } .tag.clay { color: var(--clay); } .tag.gold { color: var(--goldtext); } .tag.muted { color: var(--muted); }
+    .notice { margin-top: .8rem; padding: .6rem .85rem; border-left: 4px solid var(--pine); background: var(--wash); font-size: .92rem; }
+    .notice.gold { border-color: var(--gold); background: var(--goldtint); }
+    .notice.clay { border-color: var(--clay); background: var(--claytint); }
+    .notice p { margin: 0; } .notice p + p { margin-top: .2rem; }
+
+    /* App frame */
+    .app { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); margin-top: 1rem; border: 1px solid var(--line); border-radius: .55rem; overflow: hidden; background: var(--paper); }
+    .rail { background: var(--rail); color: #d5dbd7; padding: .9rem .6rem; font-size: .84rem; }
+    .rail b { display: block; color: white; font-family: Georgia, serif; font-size: 1rem; margin: 0 .4rem .8rem; }
+    .rail span { display: block; padding: .35rem .55rem; border-radius: .3rem; }
+    .rail span.on { background: rgb(255 255 255 / .1); color: white; box-shadow: inset 3px 0 0 var(--gold); }
+    .rail span.new::after { content: "new"; margin-left: .4rem; padding: 0 .3rem; border-radius: .2rem; background: var(--gold); color: white; font-size: .65rem; font-weight: 700; text-transform: uppercase; }
+    .rail .grp { margin: .8rem .55rem .2rem; color: #aeb7b1; font-size: .74rem; font-weight: 700; }
+    .page { padding: 1.1rem 1.3rem 1.4rem; min-width: 0; }
+    .pagehead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .6rem; border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
+    .pagehead .context { margin: 0; }
+    .pagehead h2 { font-size: 1.75rem; }
+    .daystamp { text-align: right; font-size: .88rem; color: var(--muted); }
+    .daystamp b { display: block; color: var(--ink); font-family: Georgia, serif; font-size: 1.15rem; }
+    .cols { display: grid; gap: 1.1rem; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-top: 1rem; }
+    @media (max-width: 80rem) { .cols { grid-template-columns: 1fr; } }
+    @media (max-width: 62rem) { .app { grid-template-columns: 1fr; } .rail { display: none; } }
+    .cols > .card { align-self: start; }
+    .card { border: 1px solid var(--line); border-radius: .5rem; background: white; overflow: hidden; }
+    .card > h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .65rem .85rem; border-bottom: 1px solid var(--line); background: var(--sheet); }
+    .card > h3 small { font-family: system-ui, sans-serif; font-size: .8rem; font-weight: 600; color: var(--muted); }
+    .count { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .4rem; border-radius: 1rem; background: var(--clay); color: white; font: 700 .8rem system-ui, sans-serif; }
+    .count.zero { background: var(--wash); color: var(--pine); }
+
+    /* Actions */
+    .agroup { padding: .2rem 0 .3rem; border-top: 1px solid #e3e7df; }
+    .agroup:first-of-type { border-top: 0; }
+    .agroup h4 { margin: .55rem .85rem .1rem; font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; gap: .45rem; align-items: center; }
+    .agroup h4 i { font-style: normal; color: var(--clay); }
+    .aitem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .8rem; align-items: center; padding: .45rem .85rem; font-size: .9rem; }
+    .aitem + .aitem { border-top: 1px dotted var(--line); }
+    .aitem .muted { display: block; font-size: .82rem; }
+    .more { display: block; padding: .3rem .85rem .5rem; font-size: .86rem; font-weight: 650; }
+    .info { padding: .55rem .85rem; border-top: 1px solid #e3e7df; background: var(--sheet); font-size: .86rem; color: var(--muted); }
+    .info p { margin: 0; } .info p + p { margin-top: .2rem; }
+
+    /* Today timeline */
+    .tl { position: relative; padding: .3rem 0; }
+    .slot { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; gap: .2rem .8rem; align-items: start; padding: .6rem .85rem; border-top: 1px solid #e3e7df; }
+    .slot:first-child { border-top: 0; }
+    .slot .time { font-weight: 700; font-variant-numeric: tabular-nums; font-size: .9rem; line-height: 1.3; }
+    .slot .time small { display: block; font-weight: 500; color: var(--muted); font-size: .8rem; }
+    .slot .what b { font-weight: 700; }
+    .slot .what .muted { display: block; font-size: .84rem; }
+    .state { display: inline-block; margin-top: .2rem; font-size: .78rem; font-weight: 700; }
+    .state.todo { color: var(--clay); } .state.draft { color: var(--goldtext); } .state.done { color: var(--pine); } .state.none { color: var(--muted); }
+    .slot.now { background: var(--wash); box-shadow: inset 4px 0 0 var(--pine); }
+    .slot.cancel { background: var(--claytint); }
+    .slot.cancel .what b { text-decoration: line-through; color: var(--muted); }
+    .slot.covered { background: #f3f2ee; color: var(--muted); }
+    .marker { display: inline-block; margin-left: .3rem; padding: 0 .35rem; border-radius: .2rem; background: var(--pine); color: white; font-size: .68rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; vertical-align: .1em; }
+    .marker.next { background: white; color: var(--pine); border: 1px solid var(--pine); }
+
+    /* Next 7 days */
+    .day { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); gap: .2rem .8rem; padding: .55rem .85rem; border-top: 1px solid #e3e7df; font-size: .88rem; }
+    .day:first-child { border-top: 0; }
+    .day .d { font-weight: 700; line-height: 1.25; }
+    .day .d small { display: block; font-weight: 500; color: var(--muted); }
+    .day ul { margin: 0; padding: 0; list-style: none; }
+    .day li + li { margin-top: .15rem; }
+    .day.holiday { background: #eceae3; }
+    .day.leave { background: var(--goldtint); }
+    .mono { font-family: ui-monospace, monospace; font-size: .84rem; }
+    .links { display: flex; flex-wrap: wrap; gap: .4rem 1rem; padding: .6rem .85rem; border-top: 1px solid var(--line); background: var(--sheet); font-size: .88rem; font-weight: 650; }
+
+    /* Phone */
+    .phones { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+    .phone { width: min(100%, 390px); margin: 1rem auto 0; border: 10px solid #1e2420; border-radius: 1.6rem; background: var(--paper); overflow: hidden; }
+    .phone .bar { display: flex; justify-content: space-between; align-items: center; padding: .55rem .8rem; background: var(--rail); color: white; font-size: .86rem; font-weight: 650; }
+    .phone .screen { padding: .75rem; }
+    .phone .screen > h2 { font-size: 1.45rem; }
+    .phone .slot { grid-template-columns: 4.6rem minmax(0, 1fr); padding: .55rem .7rem; }
+    .phone .slot .act { grid-column: 1 / -1; }
+    .phone .slot .act .button { width: 100%; }
+    .phone .aitem { grid-template-columns: 1fr; padding: .5rem .7rem; }
+    .phone .aitem .button { width: 100%; }
+    .phone .day { grid-template-columns: 1fr; }
+    .phone .card { margin-top: .75rem; }
+    .jump { display: flex; gap: .4rem; margin-top: .6rem; }
+    .jump span { flex: 1; text-align: center; padding: .35rem .3rem; border: 1px solid var(--line); border-radius: .35rem; background: white; font-size: .8rem; font-weight: 650; }
+    .jump span.on { border-color: var(--pine); color: var(--pine); background: var(--wash); }
+    .states { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+    .flow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .9rem; font-weight: 650; font-size: .92rem; }
+    .flow span { padding: .3rem .6rem; border: 1px solid var(--line); border-radius: .3rem; background: white; }
+    .form { margin-top: .8rem; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: .45rem; background: white; }
+    .pair { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+    label.field { display: block; font-weight: 650; font-size: .88rem; }
+    .input { display: block; width: 100%; margin-top: .25rem; padding: .45rem .55rem; border: 1px solid #818f83; border-radius: .3rem; background: white; font: inherit; font-weight: 400; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td { text-align: left; vertical-align: top; padding: .45rem .5rem; border-bottom: 1px solid #e3e7df; }
+    th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .region { overflow-x: auto; }
+    @media (max-width: 40rem) { .slot { grid-template-columns: 4.8rem minmax(0, 1fr); } .slot .act { grid-column: 1 / -1; } .aitem { grid-template-columns: 1fr; } .day { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">TASK-01A · issue #41 · proposed sketches, 10 December 2026</p>
+    <h1>My day</h1>
+    <p class="muted">Static workflow sketches with synthetic names and courses. They show layout, wording and states for owner review; they are not the built screens. Dates: Thursday 10 December 2026, at 11:20 in Dhaka.</p>
+    <nav class="toc" aria-label="Sketches">
+      <a href="#desktop">1. Desktop, a teacher</a>
+      <a href="#phone">2. Phone, 390 px</a>
+      <a href="#past">3. Start a missed roll-call</a>
+      <a href="#roles">4. Approver, coordinator, unlinked account</a>
+      <a href="#states">5. Other states</a>
+      <a href="#rules">6. Roll-call not taken: the rule</a>
+    </nav>
+  </header>
+
+  <section class="panel" id="desktop" aria-labelledby="desktop-h">
+    <div class="caption">
+      <h2 id="desktop-h">1. My day on a desktop</h2>
+      <p>A linked teacher who teaches, covers a class and has one make-up this week. My day is the first navigation item (D-2). Needs your action comes first, then Today; Next 7 days sits beside them on wide screens.</p>
+      <span class="who">Teacher M. Karim (MKR) · 1440 px</span>
+    </div>
+
+    <div class="app">
+      <div class="rail" aria-hidden="true">
+        <b>Academic Operations</b>
+        <span class="on new">My day</span>
+        <span>Dashboard</span>
+        <span>My routine</span>
+        <p class="grp">Routine</p>
+        <span>Routine builder</span><span>Class changes</span>
+        <p class="grp">Planning records</p>
+        <span>Teachers</span><span>Leave</span>
+        <p class="grp">Classes</p>
+        <span>Attendance</span><span>Extra class load</span>
+      </div>
+      <div class="page">
+        <div class="pagehead">
+          <div><p class="context">Summer 2026 · M. Karim (MKR)</p><h2>My day</h2></div>
+          <div class="daystamp"><b>Thursday 10 December</b>Dhaka · as of 11:20</div>
+        </div>
+
+        <div class="cols">
+          <div>
+            <section class="card" aria-labelledby="act-h">
+              <h3 id="act-h">Needs your action <span class="count" aria-label="4 actions">4</span></h3>
+
+              <div class="agroup">
+                <h4>Roll-call not taken <i>2</i></h4>
+                <div class="aitem"><span><b>Tue 8 Dec · 09:00–10:15 · CSE 2201</b><span class="muted">Data Structures · HSC-24 A · Room 402</span></span><a class="button small" href="#past">Start roll-call</a></div>
+                <div class="aitem"><span><b>Today · 08:00–09:15 · CSE 3105</b> <span class="tag pine">Covering</span><span class="muted">Operating Systems · Diploma-23 · for TAS · Room 305</span></span><a class="button small" href="#past">Start roll-call</a></div>
+              </div>
+
+              <div class="agroup">
+                <h4>Roll-call not submitted <i>1</i></h4>
+                <div class="aitem"><span><b>Mon 7 Dec · 12:00–13:15 · CSE 2203</b><span class="muted">Discrete Mathematics · HSC-24 B · Draft, 31 of 38 marked</span></span><a class="button small" href="#desktop">Open roll-call</a></div>
+              </div>
+
+              <div class="agroup">
+                <h4>Extra load to record <i>1</i></h4>
+                <div class="aitem"><span><b>Sun 6 Dec · 14:00–15:15 · CSE 2201</b> <span class="tag pine">Make-up</span><span class="muted">Data Structures · HSC-24 A · replaces Thu 3 Dec</span></span><a class="button small" href="#desktop">Record as extra load</a></div>
+              </div>
+
+              <div class="info" role="note">
+                <p>Your leave application for Sun 20 – Mon 21 December is waiting for a decision.</p>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="today-h" style="margin-top:1rem">
+              <h3 id="today-h">Today <small>From the published routine, with the calendar and class changes</small></h3>
+              <div class="tl">
+                <div class="slot">
+                  <div class="time">08:00<small>to 09:15</small></div>
+                  <div class="what"><span class="tag pine">Covering</span><b>CSE 3105 · Operating Systems</b><span class="muted">Diploma-23 · Room 305 · substitute for TAS</span><span class="state todo">Roll-call not started</span></div>
+                  <div class="act"><a class="button small" href="#past">Start roll-call</a></div>
+                </div>
+                <div class="slot">
+                  <div class="time">09:30<small>to 10:45</small></div>
+                  <div class="what"><b>CSE 2201 · Data Structures</b><span class="muted">HSC-24 A · Room 402</span><span class="state done">Submitted</span></div>
+                  <div class="act"><a class="button small quiet" href="#desktop">Open roll-call</a></div>
+                </div>
+                <div class="slot now">
+                  <div class="time">11:00<small>to 12:15</small></div>
+                  <div class="what"><b>CSE 2203 · Discrete Mathematics</b><span class="marker">Now</span><span class="muted">HSC-24 B · Room 401</span><span class="state draft">Draft</span></div>
+                  <div class="act"><a class="button small primary" href="#desktop">Open roll-call</a></div>
+                </div>
+                <div class="slot covered">
+                  <div class="time">13:00<small>to 14:15</small></div>
+                  <div class="what"><span class="tag muted">Covered</span><b>CSE 2201 · Data Structures</b><span class="muted">HSC-24 B · covered by RHN</span><span class="state none">No roll-call for you</span></div>
+                  <div class="act"></div>
+                </div>
+                <div class="slot cancel">
+                  <div class="time">14:30<small>to 15:45</small></div>
+                  <div class="what"><span class="tag clay">Cancelled</span><b>CSE 2204 · Data Structures Lab</b><span class="muted">HSC-24 A · Department event</span><span class="state none">No roll-call</span></div>
+                  <div class="act"></div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section class="card" aria-labelledby="next-h">
+            <h3 id="next-h">Next 7 days <small>Fri 11 – Thu 17 December</small></h3>
+            <div class="day"><div class="d">Fri 11<small>December</small></div><ul><li>No classes</li></ul></div>
+            <div class="day"><div class="d">Sat 12<small>December</small></div><ul>
+              <li><span class="mono">09:30</span> CSE 2201 · 402</li>
+              <li><span class="mono">11:00</span> CSE 2203 · 401</li>
+            </ul></div>
+            <div class="day"><div class="d">Sun 13<small>December</small></div><ul>
+              <li><span class="mono">09:30</span> CSE 2201 · 402</li>
+              <li><span class="tag pine">Make-up</span><span class="mono">14:00</span> CSE 2204 · Lab 2 <span class="muted">replaces Thu 10</span></li>
+            </ul></div>
+            <div class="day"><div class="d">Mon 14<small>December</small></div><ul>
+              <li><span class="mono">11:00</span> CSE 2203 · 401</li>
+              <li><span class="tag clay">Cancelled</span><span class="mono">14:30</span> CSE 2204 <span class="muted">· Room unavailable</span></li>
+            </ul></div>
+            <div class="day"><div class="d">Tue 15<small>December</small></div><ul>
+              <li><span class="mono">09:00</span> CSE 2201 · 402</li>
+            </ul></div>
+            <div class="day holiday"><div class="d">Wed 16<small>December</small></div><ul>
+              <li><span class="tag muted">Public holiday</span>Victory Day · no classes</li>
+            </ul></div>
+            <div class="day"><div class="d">Thu 17<small>December</small></div><ul>
+              <li><span class="mono">09:30</span> CSE 2201 · 402</li>
+              <li><span class="mono">11:00</span> CSE 2203 · 401</li>
+            </ul></div>
+            <div class="links"><a href="#desktop">My routine</a><a href="#desktop">Week view</a></div>
+          </section>
+        </div>
+      </div>
+    </div>
+    <p class="muted">Desktop notes: the count badge says how many actions are open. Today's rows reuse the Attendance row language (time, course, audience, room, one button). "Now" follows the time the page was loaded; there is no live clock. Each button opens the existing page, which checks permissions as it does today.</p>
+  </section>
+
+  <section class="panel" id="phone" aria-labelledby="phone-h">
+    <div class="caption">
+      <h2 id="phone-h">2. My day on a phone</h2>
+      <p>One column, actions first. Three jump links keep Today and Next 7 days one tap away. Buttons are full width and at least 44 px tall.</p>
+      <span class="who">Same teacher · 390 px and 320 px</span>
+    </div>
+    <div class="phones">
+      <div class="phone" role="img" aria-label="Phone sketch: Needs your action">
+        <div class="bar"><span>☰ My day</span><span>MKR</span></div>
+        <div class="screen">
+          <p class="context" style="margin:0">Thursday 10 December · 11:20</p>
+          <h2>My day</h2>
+          <div class="jump"><span class="on">Actions 4</span><span>Today 5</span><span>Next 7 days</span></div>
+          <section class="card">
+            <h3>Needs your action <span class="count">4</span></h3>
+            <div class="agroup">
+              <h4>Roll-call not taken <i>2</i></h4>
+              <div class="aitem"><span><b>Tue 8 Dec · 09:00 · CSE 2201</b><span class="muted">HSC-24 A · Room 402</span></span><span class="button small">Start roll-call</span></div>
+              <div class="aitem"><span><b>Today · 08:00 · CSE 3105</b> <span class="tag pine">Covering</span><span class="muted">Diploma-23 · for TAS</span></span><span class="button small">Start roll-call</span></div>
+            </div>
+            <div class="agroup">
+              <h4>Roll-call not submitted <i>1</i></h4>
+              <div class="aitem"><span><b>Mon 7 Dec · 12:00 · CSE 2203</b><span class="muted">Draft, 31 of 38 marked</span></span><span class="button small">Open roll-call</span></div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="phone" role="img" aria-label="Phone sketch: Today">
+        <div class="bar"><span>☰ My day</span><span>MKR</span></div>
+        <div class="screen">
+          <div class="jump"><span>Actions 4</span><span class="on">Today 5</span><span>Next 7 days</span></div>
+          <section class="card">
+            <h3>Today</h3>
+            <div class="slot"><div class="time">08:00<small>to 09:15</small></div><div class="what"><span class="tag pine">Covering</span><b>CSE 3105</b><span class="muted">Diploma-23 · Room 305</span><span class="state todo">Not started</span></div><div class="act"><span class="button small">Start roll-call</span></div></div>
+            <div class="slot now"><div class="time">11:00<small>to 12:15</small></div><div class="what"><b>CSE 2203</b><span class="marker">Now</span><span class="muted">HSC-24 B · Room 401</span><span class="state draft">Draft</span></div><div class="act"><span class="button small primary">Open roll-call</span></div></div>
+            <div class="slot cancel"><div class="time">14:30<small>to 15:45</small></div><div class="what"><span class="tag clay">Cancelled</span><b>CSE 2204</b><span class="muted">Department event</span></div></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="past" aria-labelledby="past-h">
+    <div class="caption">
+      <h2 id="past-h">3. Start a missed roll-call</h2>
+      <p><b>Start roll-call</b> on a past class opens the existing Attendance form, filled in for that date and class, as Today already does for today's classes. Nothing is saved until Create.</p>
+      <span class="who">Teacher · from Needs your action</span>
+    </div>
+    <div class="flow" aria-label="Steps"><span>My day</span>→<span>Start roll-call (Tue 8 Dec)</span>→<span>Attendance, form filled in</span>→<span>Create and open roll-call</span>→<span>Back on My day: item gone</span></div>
+    <div class="notice" role="status"><p><b>Routine class · Tuesday 8 December 2026 · 09:00–10:15.</b> The form below is filled in. Check it, then press Create and open roll-call.</p></div>
+    <div class="form">
+      <div class="pair">
+        <label class="field">Class date<input class="input" value="2026-12-08" readonly></label>
+        <label class="field">Routine class<input class="input" value="Tuesdays 09:00–10:15 · Room 402" readonly></label>
+        <label class="field">Phase<input class="input" value="Before midterm" readonly></label>
+      </div>
+      <p style="margin-top:.8rem"><span class="button primary">Create and open roll-call</span></p>
+    </div>
+    <div class="notice clay"><p><b>Refused link.</b> "This attendance session or routine slot is unavailable. Choose a dated session." Shown when the class is older than 14 days, belongs to another teacher, or is no longer on the schedule (for example cancelled since).</p></div>
+  </section>
+
+  <section class="panel" id="roles" aria-labelledby="roles-h">
+    <div class="caption">
+      <h2 id="roles-h">4. Other people's My day</h2>
+      <p>Each person sees only their own actions, worked out from their own capabilities and reduced as on the source page (D-3, D-5). Leave items never show a reason or attachments.</p>
+    </div>
+    <div class="states">
+      <section class="card" aria-label="Department approver, linked teacher">
+        <h3>Needs your action <span class="count">2</span></h3>
+        <div class="agroup">
+          <h4>Leave to decide <i>2</i></h4>
+          <div class="aitem"><span><b>TAS · Casual leave</b><span class="muted">Sun 13 – Mon 14 Dec · 2 days · 3 classes</span></span><span class="button small">Decide</span></div>
+          <div class="aitem"><span><b>RHN · Medical leave</b><span class="muted">Tue 15 Dec · morning</span></span><span class="button small">Decide</span></div>
+        </div>
+        <p class="info"><span class="who" style="margin:0">Department approver, also a teacher</span> Today and Next 7 days follow as for any teacher.</p>
+      </section>
+      <section class="card" aria-label="Routine coordinator, not a teacher">
+        <h3>Needs your action <span class="count">2</span></h3>
+        <div class="agroup">
+          <h4>Leave classes to arrange <i>1</i></h4>
+          <div class="aitem"><span><b>MKR · On leave</b><span class="muted">Sun 20 – Mon 21 Dec · 1 of 4 classes arranged</span></span><span class="button small">Arrange</span></div>
+        </div>
+        <div class="agroup">
+          <h4>Routine to publish <i>1</i></h4>
+          <div class="aitem"><span><b>Approved routine ready to publish</b><span class="muted">Approved by the department approver</span></span><span class="button small">Open</span></div>
+        </div>
+        <div class="info"><p>Your account is not linked to a teacher record, so no classes are shown. An administrator can link it in People &amp; access.</p></div>
+        <p class="info"><span class="who" style="margin:0">Routine coordinator, unlinked</span> No type: the coordinator audience sees "On leave".</p>
+      </section>
+      <section class="card" aria-label="Read-only viewer">
+        <h3>Needs your action <span class="count zero">0</span></h3>
+        <p class="aitem" style="display:block">Nothing needs your action.</p>
+        <div class="info"><p>Your account is not linked to a teacher record, so no classes are shown. An administrator can link it in People &amp; access.</p></div>
+        <p class="info"><span class="who" style="margin:0">Read-only viewer</span></p>
+      </section>
+    </div>
+  </section>
+
+  <section class="panel" id="states" aria-labelledby="states-h">
+    <div class="caption">
+      <h2 id="states-h">5. Other states</h2>
+      <p>Wording for the states the review covers. Each is announced and readable without colour.</p>
+    </div>
+    <div class="states">
+      <div>
+        <p class="micro">Holiday today</p>
+        <div class="notice"><p><b>Public holiday · Victory Day.</b> No classes are held today.</p></div>
+        <p class="muted">Today then reads "No classes for you today."</p>
+      </div>
+      <div>
+        <p class="micro">On leave today</p>
+        <div class="notice gold"><p><b>You are on approved leave today</b> (Casual leave, Thursday 10 December).</p><p>Your classes today are listed with how they were arranged.</p></div>
+      </div>
+      <div>
+        <p class="micro">Pending leave today</p>
+        <div class="notice gold"><p><b>Your leave application for today is pending.</b> Until it is approved, your classes stay on the schedule.</p></div>
+      </div>
+      <div>
+        <p class="micro">Nothing to do</p>
+        <section class="card"><h3>Needs your action <span class="count zero">0</span></h3><p class="aitem" style="display:block">Nothing needs your action.</p></section>
+      </div>
+      <div>
+        <p class="micro">More than 5 in a group</p>
+        <section class="card"><div class="agroup"><h4>Roll-call not taken <i>8</i></h4>
+          <div class="aitem"><span><b>Wed 2 Dec · 09:30 · CSE 2201</b></span><span class="button small">Start roll-call</span></div>
+          <div class="aitem"><span class="muted">… 4 more rows …</span></div>
+          <a class="more" href="#states">Show all 8</a></div></section>
+      </div>
+      <div>
+        <p class="micro">Working draft, outside the term, no term</p>
+        <div class="notice"><p>From the working draft: no routine is published yet.</p></div>
+        <div class="notice"><p>Today is outside the Summer 2026 term.</p></div>
+        <div class="notice clay"><p>No term is active, so there are no classes to show.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="rules" aria-labelledby="rules-h">
+    <div class="caption">
+      <h2 id="rules-h">6. Roll-call not taken: which classes appear</h2>
+      <p>From the schedule for each date (routine, then calendar, then class changes), the last 14 days of the active term (D-4).</p>
+    </div>
+    <div class="region" role="region" aria-label="Rule examples" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Class on the date</th><th scope="col">Listed?</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+          <tr><td>Routine class, ended, no session</td><td><b>Yes</b></td><td>Held and not recorded.</td></tr>
+          <tr><td>Today's class, not ended yet</td><td>No</td><td>It is on Today with Start roll-call.</td></tr>
+          <tr><td>A session for that routine class, or the same group, date and times</td><td>No</td><td>Matched by the existing rule (<code>exactSlotSession</code>). A voided session does not count.</td></tr>
+          <tr><td>Cancelled, or on a closure or holiday</td><td>No</td><td>Not held.</td></tr>
+          <tr><td>Handed to a substitute</td><td>No for the routine teacher; <b>yes</b> for the substitute</td><td>The person who held it records it.</td></tr>
+          <tr><td>Make-up</td><td><b>Yes</b>, for its teacher</td><td>Matched only by the session made for it.</td></tr>
+          <tr><td>On the teacher's approved leave (full day, or the half day of its start)</td><td>No</td><td>It appears to the coordinator as a class to arrange.</td></tr>
+          <tr><td>More than 14 days ago, or before the term started</td><td>No</td><td>Outside the window.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -6,6 +6,7 @@ import { fmtDate, fmtRange, DAY_NAMES } from "@/lib/time";
 import { todayIndex } from "@/lib/teacher-routine-data";
 import { sharingLabel, type MeetingView } from "@/lib/serialize";
 import { dashboardLeave } from "@/lib/leave-data";
+import { getOptionalActor } from "@/lib/auth";
 import { PageHeader, Panel, Badge, EmptyNote, StatusText } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function DashboardPage() {
   const { data } = review;
   const notice = overviewNotice(review);
   const leave = await dashboardLeave();
+  const linkedTeacher = (await getOptionalActor())?.teacherId != null;
   const issues = analyzeSchedule({
     meetings: data.meetings,
     externals: data.externals,
@@ -167,6 +169,7 @@ export default async function DashboardPage() {
           <Panel
             title={`Today · ${DAY_NAMES[todayIdx]}`}
             sub={publishedVersion ? `From published version ${publishedVersion.versionNumber}` : undefined}
+            actions={linkedTeacher ? <Link href="/my-day" className={linkClass}>Your classes in My day <ArrowRight size={13} aria-hidden="true" /></Link> : undefined}
           >
             {!publishedVersion ? (
               <EmptyNote>No published classes today, because no routine has been published. <Link href="/routine" className={linkClass}>Open the working draft</Link></EmptyNote>

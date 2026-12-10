@@ -13,6 +13,7 @@ import { requireActor } from "@/lib/auth";
 import { getPortalData } from "@/lib/data";
 import { rosterOutputQuery } from "@/lib/roster-output-links";
 import { assertTermContext } from "@/lib/term-context";
+import { startableSlot } from "@/lib/my-day";
 import { fmtDate, fmtRange } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +54,13 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const selected = source?.selectedGroup ? selection.selected : undefined;
   const today = changes && ((!selected && selection.view === "mine") || query.slot !== undefined)
     ? attendanceAgenda(changes.ctx, changes.today, actor.teacherId, groups) : null;
-  const slot = today?.items.find(item => item.startable && item.entry.teachingGroupId === selected?.id && item.slotKey === query.slot)?.entry;
+  const todaySlot = today?.items.find(item => item.startable && item.entry.teachingGroupId === selected?.id && item.slotKey === query.slot)?.entry;
+  // TASK-01A: My day links a missed roll-call from the last 14 days to its slot; the same held-class rules apply.
+  const pastSlot = !todaySlot && changes && selected && query.slot !== undefined
+    ? startableSlot(changes.ctx, query.slot, actor.teacherId, new Set(groups.filter(group => group.assigned || group.covering).map(group => group.id)), changes.today)
+    : null;
+  const slot = todaySlot ?? (pastSlot?.entry.teachingGroupId === selected?.id ? pastSlot?.entry : undefined);
+  const slotDate = todaySlot ? today?.date : slot ? pastSlot?.date : undefined;
   const slotMatch = (entry: AgendaItem["entry"]) => ({ id: entry.meetingId ?? undefined, teachingGroupId: entry.teachingGroupId,
     startMinutes: entry.startMinutes, endMinutes: entry.endMinutes, changeId: entry.basis === "makeup" ? entry.makeup?.id : undefined });
   const sessionId = attendanceId(query.session);
@@ -72,7 +79,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     {selected ? "Change group" : "Find a course"}<AttendanceLinkPending />
   </Link>;
   // ATT-03B: a Today slot prefills the form, so focus its Create button (the section if the form is not ready).
-  const focusTarget = slot ? (today && !sessionUnavailable ? ["attendance-create-submit", "attendance-sessions"] : "attendance-sessions") : explicitSession && !sessionUnavailable ? "roll-call" : "attendance-group";
+  const focusTarget = slot ? (slotDate && !sessionUnavailable ? ["attendance-create-submit", "attendance-sessions"] : "attendance-sessions") : explicitSession && !sessionUnavailable ? "roll-call" : "attendance-group";
 
   return <div className="min-w-0 space-y-4">
     <PageHeader context={`Classes · ${data.term.name}`} title="Attendance" />
@@ -95,7 +102,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         You are covering this group on a recorded class change. Only the sessions for the classes you cover are shown; marks, the ledger and the roster stay with the assigned teachers.
       </p>}
       {slot && !sessionUnavailable && <p role="status" className="ruled rounded-md p-3 text-sm">
-        {slot.basis === "makeup" ? "Make-up class today" : slot.substitute ? "Substitute class today" : "Routine class today"} · {fmtDate(today?.date)} · {fmtRange(slot.startMinutes, slot.endMinutes)}. The form below is filled in. Check it, then press Create and open roll-call.
+        {slot.basis === "makeup" ? "Make-up class" : slot.substitute ? "Substitute class" : "Routine class"}{slotDate === changes?.today ? " today" : ""} · {fmtDate(slotDate)} · {fmtRange(slot.startMinutes, slot.endMinutes)}. The form below is filled in. Check it, then press Create and open roll-call.
       </p>}
       {(sessionUnavailable || slotUnavailable) && <p role="status" className="ruled rounded-md p-3 text-sm">
         This attendance session or routine slot is unavailable. Choose a dated session.
@@ -110,7 +117,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           canManageRosters={source.canManageRosters} canTakeAttendance={source.canTakeAttendance} canReviewAttendance={source.canReviewAttendance} unsubmitted={source.unsubmitted}
           initialSessionId={initialSessionId}
           routine={source.routine} calendar={source.termCalendar} dated={source.dated} coverMode={coverMode}
-          prefill={slot && today && !sessionUnavailable ? { date: today.date, meetingId: slot.meetingId, changeId: slot.makeup?.id ?? null, teacherId: actor.teacherId ?? null } : undefined}
+          prefill={slot && slotDate && !sessionUnavailable ? { date: slotDate, meetingId: slot.meetingId, changeId: slot.makeup?.id ?? null, teacherId: actor.teacherId ?? null } : undefined}
           rollCallHref={!coverMode && (source.canManageRosters || source.canTakeAttendance)
             ? `/attendance/roster/print?${rosterOutputQuery(selected.id, data.writeContext)}` : undefined} />
       </TermWriteProvider>
