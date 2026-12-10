@@ -94,3 +94,8 @@ Then open, one at a time:
 - `http://localhost:3261/as/viewer?to=/certificates` (read-only viewer: refused)
 
 Runs on a disposable PostgreSQL database with a preloaded bilingual English/Bangla workshop template and synthetic signature. Stop with Ctrl+C.
+
+## Acceptance, 11 December 2026 (Asia/Dhaka)
+
+- Owner: `"accepted and merge and sync with github."`
+- Merged `codex/cert-01a` into `main`, pushed `main` to `origin`, and posted a partial-delivery update on GitHub #42 (keeping #42 open for CERT-01B). Institutional database untouched.

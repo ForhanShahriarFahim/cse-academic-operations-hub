@@ -1,6 +1,6 @@
 # CERT-01A — Implementation plan
 
-[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Approved · 10 December 2026, Asia/Dhaka
+[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Accepted & merged · 11 December 2026, Asia/Dhaka
 
 Branch `codex/cert-01a` from local `main` at `4fd6747`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -36,6 +36,7 @@ Branch `codex/cert-01a` from local `main` at `4fd6747`. [Specification and decis
 
 - 10 December 2026, owner: "go for the next task." Row 26 of the local delivery plan names CERT-01 / #42 next, and the TASK-01B handoff named it first. This starts CERT-01A inspection and specification from local `main` (`4fd6747`). It does not authorize implementation.
 - 10 December 2026, owner: "Approved and later I will cross-check everything with claude opus so tasks that you are implementing please just leave a mark so that opus later can just review those tasks easily and quickly." D-1–D-8 are approved as recommended. Implementation of T-03–T-08 is authorized on `codex/cert-01a`. Every implemented task is marked `[Cross-check: Opus]` with its commit hash and touched files for fast cross-checking. Institutional migration, CERT-01B, online/QR verification and GitHub pushes remain unauthorized.
+- 11 December 2026, owner: "accepted and merge and sync with github." Authorizes T-09 (record acceptance, merge `codex/cert-01a` into `main`, push `main` to `origin` and post a partial-delivery update on GitHub #42 while keeping #42 open for CERT-01B). Institutional database migration remains unauthorized.
 
 ## Tasks
 
@@ -52,7 +53,7 @@ Branch `codex/cert-01a` from local `main` at `4fd6747`. [Specification and decis
   - compiled Edge review at 1440, 390 and 320 px as an unscoped administrator, a department approver, a routine coordinator, a teacher and a viewer, plus A4 landscape issued and VOID PDF prints with English and Bangla text and axe WCAG 2.1 AA checks.
 
   Record the evidence, Claude Opus cross-check index and runnable owner review. Covers AC-01–AC-10. `[Cross-check: Opus · 7c39a24]`
-- [ ] T-09 — Record owner acceptance and merge into local `main`. Parent #42 stays open for CERT-01B.
+- [x] T-09 — Record owner acceptance, merge into local `main` and synchronize with GitHub (`main` + #42 update). Parent #42 stays open for CERT-01B.
 
 ## Verification and delivery
 
@@ -61,6 +62,6 @@ Branch `codex/cert-01a` from local `main` at `4fd6747`. [Specification and decis
 
 ## Current checkpoint and exact handoff
 
-- **State.** Implemented and verified on `codex/cert-01a` from local `main` `4fd6747` (T-01–T-08 complete; T-09 awaits owner acceptance after inspection and Claude Opus cross-check). Every implemented task is tagged `[Cross-check: Opus · <commit>]` above and indexed in [verification.md](verification.md#cross-check-index-for-claude-opus-review).
-- **Next.** Owner and Claude Opus inspect the branch (`git log --stat main..HEAD`, [verification.md](verification.md)) and run `npx tsx scripts/review-certificates.ts --serve` (`http://localhost:3261/as/admin?to=/certificates`). After owner acceptance, T-09 records acceptance and merges into local `main`; parent #42 stays open for CERT-01B.
-- **Not authorized.** Merging before acceptance, CERT-01B bulk output, public/QR verification, institutional database migration (`0022`–`0031`), and GitHub pushes/updates.
+- **State.** Accepted ("accepted and merge and sync with github.") on 11 December 2026, merged into `main` from `codex/cert-01a` and pushed to GitHub. Parent #42 stays open for CERT-01B.
+- **Next.** The next session starts from local `main`; the owner chooses CERT-01B (bulk certificate generation from batches/courses and CSV/`.xlsx` with multi-page PDF/ZIP output) or another item, with inspection and specification only. Nothing new is authorized.
+- **Not authorized.** CERT-01B implementation, public/QR verification, institutional database migration (`0022`–`0031`), or closing #42.
