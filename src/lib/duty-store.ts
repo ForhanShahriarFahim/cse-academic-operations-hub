@@ -91,11 +91,12 @@ export function withoutOthersNotes(duty: DutyView, teacherId: number): DutyView 
   return { ...duty, assignees: duty.assignees.map(a => a.teacherId === teacherId ? a : { ...a, note: null }) };
 }
 
-export interface HistoryEntry { at: string; action: string; actor: string; detail: Record<string, unknown> | null }
+export interface HistoryEntry { at: string; action: string; actor: string; detail: Record<string, unknown> | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null }
 export async function loadDutyHistory(id: number): Promise<HistoryEntry[]> {
-  const rows = await db.select({ at: auditEvents.at, action: auditEvents.action, actor: auditEvents.actorDisplayName, detail: auditEvents.detail })
+  const rows = await db.select({ at: auditEvents.at, action: auditEvents.action, actor: auditEvents.actorDisplayName, detail: auditEvents.detail, before: auditEvents.before, after: auditEvents.after })
     .from(auditEvents).where(and(eq(auditEvents.entity, "duty"), eq(auditEvents.entityId, id))).orderBy(desc(auditEvents.at), desc(auditEvents.id));
-  return rows.map(r => ({ at: r.at.toISOString(), action: r.action, actor: r.actor ?? "Unknown", detail: (r.detail ?? null) as Record<string, unknown> | null }));
+  return rows.map(r => ({ at: r.at.toISOString(), action: r.action, actor: r.actor ?? "Unknown", detail: (r.detail ?? null) as Record<string, unknown> | null,
+    before: (r.before ?? null) as Record<string, unknown> | null, after: (r.after ?? null) as Record<string, unknown> | null }));
 }
 
 export interface Pickable { id: number; shortCode: string; fullName: string; departmentId: number; hasAccount: boolean }
