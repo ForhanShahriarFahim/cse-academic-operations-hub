@@ -66,7 +66,7 @@ A template belongs to one department.
 - **Template lifecycle.**
   - **Edit details** updates name, category, serial prefix or description with an `updated_at` stale check; changing a template's name or serial prefix never alters already-issued certificates.
   - **Archive / Reactivate:** an archived template cannot issue new certificates and leaves the Issue picker, while staying readable in the register and allowing reprints of its issued certificates.
-  - **Delete:** allowed only when zero certificates have ever been issued from any version of the template (after explicit confirmation).
+  - **Delete:** allowed only for a draft-only template (no version activated yet and zero certificates issued, after explicit confirmation); once a version has been activated and frozen by the immutability trigger, use **Archive**. *(Clarified during implementation, 10 December: matches the version immutability trigger and PRODUCT_REQUIREMENTS §17 — draft mistakes are deleted, activated templates are archived.)*
 
 ### Visual field designer and fonts (D-3)
 
