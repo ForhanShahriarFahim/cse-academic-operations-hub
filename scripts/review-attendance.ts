@@ -25,7 +25,9 @@ const att05 = process.argv.includes("--att-05");
 // LEAVE-01A reuses the RUT-05A fixture (every class meets today) with leave types and four more accounts.
 // LEAVE-01B reuses the LEAVE-01A fixture with one vacancy: attachments, the printed application, the month calendar and the teacher week.
 // TASK-01A reuses the LEAVE-01A fixture (every class meets today, leave types, approver, coordinator, viewer): My day for each role.
-const task01a = process.argv.includes("--task-01a");
+// TASK-01B reuses the TASK-01A fixture: personal tasks, duties and My day for each role.
+const task01b = process.argv.includes("--task-01b");
+const task01a = process.argv.includes("--task-01a") || task01b;
 const leave01b = process.argv.includes("--leave-01b");
 const leave01a = process.argv.includes("--leave-01a") || leave01b || task01a;
 const rut05b = process.argv.includes("--rut-05b");
@@ -34,7 +36,7 @@ const rut05a = process.argv.includes("--rut-05a") || rut05b || leave01a;
 const att04 = process.argv.includes("--att-04") || att05;
 // ATT-03A reuses the ATT-01 teacher and Today setup on its own ports.
 const att01 = process.argv.includes("--att-01") || att03a || att03b;
-const appPort = task01a ? 3240 : leave01b ? 3230 : leave01a ? 3220 : rut05b ? 3210 : rut05a ? 3200 : att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
+const appPort = task01b ? 3250 : task01a ? 3240 : leave01b ? 3230 : leave01a ? 3220 : rut05b ? 3210 : rut05a ? 3200 : att05 ? 3190 : att04 ? 3180 : att03b ? 3170 : att03a ? 3160 : att01 ? 3150 : stu01b ? 3146 : 3134;
 const controlPort = appPort + 1;
 const origin = `http://localhost:${appPort}`;
 const controlOrigin = `http://localhost:${controlPort}`;
@@ -190,7 +192,8 @@ async function main() {
       }
       assert.ok(ready, "Synthetic preview did not start.");
       console.log(`Student roster synthetic review: ${controlOrigin}/sign-in`);
-      if (process.argv.includes("--check") && task01a) await checkMyDayReview();
+      if (process.argv.includes("--check") && task01b) await checkTasksReview();
+      else if (process.argv.includes("--check") && task01a) await checkMyDayReview();
       else if (process.argv.includes("--check") && leave01b) await checkLeaveFilesReview();
       else if (process.argv.includes("--check") && leave01a) await checkLeaveReview();
       else if (process.argv.includes("--check") && rut05b) await checkFreeSearchReview();
@@ -791,6 +794,202 @@ async function checkMyDayReview() {
     console.log(JSON.stringify({ task01a: "passed", today, recorded }, null, 2));
   } catch (error) {
     console.log(JSON.stringify({ task01a: "failed", recorded }, null, 2));
+    throw error;
+  } finally {
+    await browser.close();
+  }
+}
+
+/** TASK-01B: personal tasks, a class-linked and a repeating task, a duty from assignment to closing, and privacy, for each role. */
+async function checkTasksReview() {
+  const output = ".tmp/task-01b/browser";
+  await mkdir(output, { recursive: true });
+  const browser = await chromium.launch({ channel: "msedge" });
+  type Page = import("playwright").Page;
+  const axeAt = async (page: Page, label: string) => {
+    await page.addScriptTag({ path: requireFromRepo.resolve("axe-core/axe.min.js") });
+    const violations = await page.evaluate(async () => {
+      const axe = (window as Window & { axe?: { run: (node: Document, options: unknown) => Promise<{ violations: Array<{ id: string; nodes: Array<{ target: unknown; failureSummary?: string }> }> }> } }).axe!;
+      return (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] })).violations
+        .map(item => ({ id: item.id, nodes: item.nodes.map(node => `${JSON.stringify(node.target)} ${node.failureSummary ?? ""}`) }));
+    });
+    assert.deepEqual(violations, [], `${label} accessibility: ${JSON.stringify(violations)}`);
+  };
+  const widths = async (page: Page, name: string) => {
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(150);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth
+        ? [...document.querySelectorAll("body *")].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".table-region")).slice(0, 6).map(e => `${e.tagName}.${String((e as HTMLElement).className).slice(0, 60)} ${Math.round(e.getBoundingClientRect().right)}`) : []);
+      assert.deepEqual(wide, [], `${name} overflows at ${width}px`);
+      await axeAt(page, `${name} ${width}px`);
+      await page.screenshot({ path: `${output}/${name}-${width}.png`, fullPage: true });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+  const text = async (locator: import("playwright").Locator) => ((await locator.first().textContent()) ?? "").replace(/\s+/g, " ").trim().slice(0, 2500);
+  const as = async (who: string, to: string) => { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }); await page.goto(`${controlOrigin}/as/${who}?to=${encodeURIComponent(to)}`); return page; };
+  const today = dhakaToday(), yesterday = daysAfter(today, -1);
+  const recorded: Record<string, string> = {};
+  const saveTask = async (page: Page, fill: () => Promise<void>) => {
+    await page.goto(`${origin}/tasks/new`);
+    await fill();
+    await page.getByRole("button", { name: "Add task" }).click();
+    await page.waitForURL(/\/tasks\/\d+\?saved=1/);
+    return Number(/\/tasks\/(\d+)/.exec(page.url())![1]);
+  };
+  try {
+    // 1. Teacher SYA: Tasks is second in the menu and starts empty; add an overdue High task with a checklist.
+    const teacher = await as("teacher", "/tasks");
+    await teacher.getByRole("heading", { name: "Tasks", level: 1 }).waitFor();
+    const menu = await teacher.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents();
+    recorded.menu = menu.slice(0, 3).join(" | ");
+    assert.deepEqual(menu.slice(0, 2).map(t => t.trim()), ["My day", "Tasks"], "Tasks follows My day");
+    assert.ok(!menu.some(t => t.trim() === "Duties"), "a teacher does not assign duties");
+    recorded.empty = await text(teacher.locator("main"));
+    assert.match(recorded.empty, /Nothing to do/);
+    await widths(teacher, "tasks-empty");
+    const overdueId = await saveTask(teacher, async () => {
+      await teacher.getByLabel("Title").fill("Return lab reports, set 3");
+      await teacher.getByLabel(/^Due date/).fill(today);
+      await teacher.getByLabel(/^Time/).fill("00:01");
+      await teacher.getByLabel("High", { exact: true }).check();
+      await teacher.getByRole("button", { name: "Add item" }).click();
+      await teacher.getByLabel("Item 1", { exact: true }).fill("Mark scripts");
+      await teacher.getByRole("button", { name: "Add item" }).click();
+      await teacher.getByLabel("Item 2", { exact: true }).fill("Enter totals");
+    });
+    recorded.detail = await text(teacher.locator("main"));
+    assert.match(recorded.detail, /Overdue/);
+    assert.match(recorded.detail, /Checklist · 0 of 2/);
+    await teacher.getByLabel("Mark scripts").check();
+    await teacher.getByRole("status").filter({ hasText: "1 of 2 checklist items done" }).waitFor();
+    await widths(teacher, "task-detail");
+
+    // 2. A task on one of today's classes shows under that class on My day.
+    await saveTask(teacher, async () => {
+      await teacher.getByLabel("Title").fill("Bring lab kits");
+      await teacher.getByLabel("A class").check();
+      const option = await teacher.getByLabel("Class", { exact: true }).locator("option").nth(1).getAttribute("value");
+      await teacher.getByLabel("Class", { exact: true }).selectOption(option!);
+    });
+    recorded.classTask = await text(teacher.locator("main dl"));
+    assert.match(recorded.classTask, /Today|Tomorrow|\d{2}:\d{2}/, "the class start became the due");
+
+    // 3. A task repeating before each class of a course; done creates the next one; Undo removes it again.
+    await teacher.goto(`${origin}/tasks/new`);
+    await widths(teacher, "task-form");
+    await saveTask(teacher, async () => {
+      await teacher.getByLabel("Title").fill("Weekly lab preparation");
+      await teacher.getByLabel("Course", { exact: true }).check();
+      const course = await teacher.getByRole("combobox", { name: "Course" }).locator("option").nth(1).getAttribute("value");
+      await teacher.getByRole("combobox", { name: "Course" }).selectOption(course!);
+      await teacher.getByLabel("Repeats").selectOption("before_class");
+    });
+    recorded.repeat = await text(teacher.locator("main dl"));
+    assert.match(recorded.repeat, /Before each class/);
+    await teacher.goto(`${origin}/tasks`);
+    await teacher.getByRole("button", { name: "Mark done: Weekly lab preparation" }).first().click();
+    recorded.repeatDone = await text(teacher.getByRole("status").filter({ hasText: /Marked done: Weekly lab preparation/ }));
+    assert.match(recorded.repeatDone, /next one is due|last in this series/);
+    await teacher.getByRole("button", { name: "Undo" }).click();
+    await teacher.getByRole("status").filter({ hasText: /Reopened: Weekly lab preparation/ }).waitFor();
+    await teacher.reload();
+    assert.equal(await teacher.getByRole("button", { name: "Mark done: Weekly lab preparation" }).count(), 1, "undo leaves one open occurrence");
+    recorded.upcoming = await text(teacher.locator("main"));
+    assert.match(recorded.upcoming, /Overdue/);
+    await widths(teacher, "tasks-upcoming");
+    await teacher.goto(`${origin}/tasks?view=course`);
+    recorded.byCourse = await text(teacher.locator("main"));
+    assert.match(recorded.byCourse, /next class/);
+    await widths(teacher, "tasks-by-course");
+
+    // 4. Coordinator: assign a duty due yesterday to the whole department; record it for SYB with a note.
+    const coordinator = await as("coordinator", "/duties");
+    recorded.coordinatorMenu = (await coordinator.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents()).join(" | ");
+    assert.match(recorded.coordinatorMenu, /Duties/);
+    await widths(coordinator, "duties-empty");
+    await coordinator.goto(`${origin}/duties/new`);
+    await coordinator.getByLabel("Title").fill("Submit class-test marks");
+    await coordinator.getByLabel(/^Due date/).fill(yesterday);
+    await coordinator.getByLabel("Description (optional)").fill("Enter the totals in the shared sheet.");
+    await coordinator.getByRole("button", { name: "All teachers of the department" }).click();
+    await widths(coordinator, "duty-new");
+    await coordinator.getByRole("button", { name: /^Assign duty to \d+ teachers?$/ }).click();
+    await coordinator.waitForURL(/\/duties\/\d+\?saved=1/);
+    const dutyId = Number(/\/duties\/(\d+)/.exec(coordinator.url())![1]);
+    recorded.dutyNew = await text(coordinator.locator("main"));
+    assert.match(recorded.dutyNew, /0 of \d+ done/);
+    assert.match(recorded.dutyNew, /Past due/);
+    await coordinator.getByRole("button", { name: /^Record as done for .*Teacher B/ }).click();
+    await coordinator.getByLabel("Note (optional)").fill("Sent on paper");
+    await coordinator.getByRole("button", { name: /^Record for/ }).click();
+    await coordinator.getByRole("status").filter({ hasText: /Recorded as done for/ }).waitFor();
+
+    // 5. Teacher: the duty is due on My day; mark it done with a note; SYB's note stays hidden.
+    await teacher.goto(`${origin}/my-day`);
+    recorded.myDayActions = await text(teacher.locator("#actions"));
+    assert.match(recorded.myDayActions, /Duties due/);
+    assert.match(recorded.myDayActions, /Submit class-test marks/);
+    recorded.myDayTasks = await text(teacher.locator("#tasks"));
+    assert.match(recorded.myDayTasks, /Return lab reports, set 3/);
+    recorded.myDayToday = await text(teacher.locator("#today"));
+    assert.match(recorded.myDayToday, /Task: Bring lab kits/);
+    await widths(teacher, "my-day");
+    await teacher.goto(`${origin}/tasks/duties/${dutyId}`);
+    recorded.assigneeDuty = await text(teacher.locator("main"));
+    assert.doesNotMatch(recorded.assigneeDuty, /Sent on paper/, "fellow assignees' notes are hidden");
+    assert.match(recorded.assigneeDuty, /Also assigned/);
+    await teacher.getByLabel(/^Note/).fill("Uploaded to the shared sheet");
+    await teacher.getByRole("button", { name: "Mark done" }).click();
+    await teacher.getByRole("status").filter({ hasText: /Marked done: Submit class-test marks/ }).waitFor();
+    await widths(teacher, "duty-assignee");
+    await teacher.goto(`${origin}/tasks?view=done`);
+    recorded.done = await text(teacher.locator("main"));
+    assert.match(recorded.done, /Submit class-test marks/);
+    await widths(teacher, "tasks-done");
+
+    // 6. Coordinator sees both completions, notes and the history; the approver (also an assigner) closes it.
+    await coordinator.goto(`${origin}/duties/${dutyId}`);
+    recorded.dutyProgress = await text(coordinator.locator("main"));
+    assert.match(recorded.dutyProgress, /2 of \d+ done/);
+    assert.match(recorded.dutyProgress, /Uploaded to the shared sheet/);
+    assert.match(recorded.dutyProgress, /recorded by/);
+    assert.match(recorded.dutyProgress, /recorded it as done for/);
+    await widths(coordinator, "duty-progress");
+    const approver = await as("approver", `/duties/${dutyId}`);
+    await approver.getByRole("button", { name: "Close", exact: true }).click();
+    await approver.getByRole("dialog").getByRole("button", { name: "Close duty" }).click();
+    await approver.getByRole("status").filter({ hasText: /Closed "Submit class-test marks"/ }).waitFor();
+    await approver.goto(`${origin}/duties`);
+    recorded.duties = await text(approver.locator("main"));
+    assert.match(recorded.duties, /Closed · 1/);
+    await widths(approver, "duties-list");
+
+    // 7. Privacy: the viewer has no Duties, cannot open the teacher's task, and the duty page is not theirs.
+    const viewer = await as("viewer", "/tasks");
+    recorded.viewerMenu = (await viewer.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents()).join(" | ");
+    assert.doesNotMatch(recorded.viewerMenu, /Duties/);
+    await widths(viewer, "viewer-tasks");
+    for (const path of [`/tasks/${overdueId}`, `/duties/${dutyId}`, `/tasks/duties/${dutyId}`]) {
+      const response = await viewer.goto(`${origin}${path}`);
+      assert.equal(response?.status(), 404, `${path} is not the viewer's`);
+    }
+    const coordinatorTask = await coordinator.goto(`${origin}/tasks/${overdueId}`);
+    assert.equal(coordinatorTask?.status(), 404, "a coordinator cannot open a teacher's personal task");
+
+    // 8. Unlinked administrator: no class links; My day has the Tasks card.
+    const admin = await as("admin", "/tasks/new");
+    recorded.adminForm = await text(admin.locator("main form"));
+    assert.doesNotMatch(recorded.adminForm, /A class/);
+    assert.match(recorded.adminForm, /need an account linked to a teacher record/);
+    await admin.goto(`${origin}/my-day`);
+    recorded.adminMyDay = await text(admin.locator("main"));
+    assert.match(recorded.adminMyDay, /Nothing due today/);
+    await widths(admin, "admin-my-day");
+    console.log(JSON.stringify({ task01b: "passed", today, recorded }, null, 2));
+  } catch (error) {
+    console.log(JSON.stringify({ task01b: "failed", recorded }, null, 2));
     throw error;
   } finally {
     await browser.close();
