@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
+import { ItemList } from "@/components/tasks/task-list";
 import { PageHeader } from "@/components/ui";
-import { loadMyDay, type ActionGroup, type TodayItem, type Tone } from "@/lib/my-day-data";
+import { loadMyDay, type ActionGroup, type MyDay, type TodayItem, type Tone } from "@/lib/my-day-data";
+type MyDayTasks = MyDay["tasks"];
 import { fullDay, shortDay } from "@/lib/leave";
 import { leaveWords } from "@/lib/leave-calendar";
 
@@ -45,6 +47,22 @@ function Actions({ groups, info, hidden, all }: { groups: ActionGroup[]; info: s
   </section>;
 }
 
+function TasksCard({ tasks, today }: { tasks: MyDayTasks; today: string }) {
+  const open = tasks.items.filter(i => !i.doneAt).length;
+  return <section id="tasks" aria-labelledby="tasks-h" className="min-w-0 scroll-mt-20 overflow-hidden rounded-lg border border-[var(--color-line)] bg-white">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-[var(--color-line)] bg-sheet px-4 py-2.5">
+      <h2 id="tasks-h" className="font-display text-[18px] font-semibold">Tasks</h2>
+      <p className="text-[12.5px] text-muted">Overdue and due today{open ? ` · ${open}` : ""}</p>
+    </div>
+    {tasks.items.length === 0 ? <p className="px-4 py-3 text-[13.5px]">Nothing due today.</p>
+      : <ItemList items={tasks.items} today={today} nowMinutes={tasks.nowMinutes} label="Tasks overdue and due today" />}
+    <p className="flex flex-wrap gap-x-5 border-t border-[var(--color-line)] bg-sheet px-4">
+      <Link href="/tasks" className={link}>All tasks{tasks.open ? ` (${tasks.open})` : ""} <ArrowRight size={13} aria-hidden="true" /></Link>
+      <Link href="/tasks/new" className={link}><Plus size={13} aria-hidden="true" />Add task</Link>
+    </p>
+  </section>;
+}
+
 export default async function MyDayPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = (await searchParams).all;
   const all = new Set((typeof raw === "string" ? raw : "").split(",").filter(id => /^[a-z]{1,10}$/.test(id)));
@@ -54,12 +72,13 @@ export default async function MyDayPage({ searchParams }: { searchParams: Promis
     <PageHeader context={`${view.termName} · ${view.who}`} title="My day"
       actions={<p className="text-[13px] text-muted sm:text-right"><strong className="block font-display text-[17px] text-[var(--color-ink)]">{fullDay(view.today).replace(/ \d{4}$/, "")}</strong>Dhaka · as of {view.time}</p>} />
     {day && <nav aria-label="On this page" className="mb-3 flex gap-2 lg:hidden">
-      {[["#actions", "Actions"], ["#today", "Today"], ["#next", "Next 7 days"]].map(([href, label]) =>
+      {[["#actions", "Actions"], ["#tasks", "Tasks"], ["#today", "Today"], ["#next", "Next 7"]].map(([href, label]) =>
         <a key={href} href={href} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-[var(--color-line)] bg-white px-2 text-[13px] font-semibold">{label}</a>)}
     </nav>}
     <div className={day ? "grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] xl:items-start" : "max-w-3xl"}>
       <div className="min-w-0 space-y-4">
         <Actions groups={view.groups} info={view.info} hidden={view.hidden} all={all} />
+        <TasksCard tasks={view.tasks} today={view.today} />
         {!day ? <p role="note" className="ruled rounded-lg bg-white p-4 text-[13.5px]">
           Your account is not linked to a teacher record, so no classes are shown. An administrator can link it in People &amp; access.
         </p> : <section id="today" aria-labelledby="today-h" className="min-w-0 scroll-mt-20 overflow-hidden rounded-lg border border-[var(--color-line)] bg-white">
@@ -79,6 +98,8 @@ export default async function MyDayPage({ searchParams }: { searchParams: Promis
                 {item.marker && <span className={`ml-1.5 inline-block rounded px-1.5 text-[10.5px] font-bold uppercase tracking-[0.05em] ${item.marker === "now" ? "bg-[var(--color-pine)] text-white" : "border border-[var(--color-pine)] text-[var(--color-pine)]"}`}>{item.marker === "now" ? "Now" : "Next"}</span>}
                 <span className="block text-[12.5px] text-muted">{item.detail}</span>
                 {item.stateLabel && <span className={`block text-[12.5px] font-bold ${STATE[item.state]}`}>{item.stateLabel}</span>}
+                {item.tasks.map(t => <Link key={t.id} href={`/tasks/${t.id}`} className={`mt-1 block w-fit border-l-[3px] border-[var(--color-gold)] bg-gold-tint px-2 py-0.5 text-[12.5px] ${t.done ? "text-muted line-through" : "text-gold-text"}`}>
+                  <span className="font-semibold">Task:</span> {t.title}{t.done ? <span className="sr-only"> (done)</span> : null}</Link>)}
               </div>
               {item.href && <Link href={item.href} prefetch={false} aria-label={`${item.button} for ${item.course} at ${item.time}`}
                 className={`${button} col-span-2 sm:col-span-1 ${item.marker === "now" ? "!bg-[var(--color-pine)] !text-white" : ""}`}>{item.button}</Link>}
@@ -105,6 +126,8 @@ export default async function MyDayPage({ searchParams }: { searchParams: Promis
                   <span className="font-semibold tabular-nums">{c.time.split("–")[0].trim()}</span> {c.entry.courseCode}{c.rooms ? ` · ${c.rooms}` : ""}
                   {c.label && <span className="text-muted"> · {c.label}</span>}</li>)
                 : <li className="text-muted">No classes</li>}
+              {(day.due[d.date] ?? []).map(t => <li key={t.key}><span className={`mr-1.5 inline-block rounded border px-1.5 text-[10.5px] font-bold uppercase tracking-[0.05em] ${t.duty ? TAG.gold : TAG.muted}`}>{t.duty ? "Duty due" : "Due"}</span>
+                <Link href={t.href} className="underline-offset-4 hover:underline">{t.title}</Link></li>)}
             </ul>
           </li>;
         })}</ol>

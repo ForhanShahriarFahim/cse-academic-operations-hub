@@ -885,6 +885,69 @@ export const leaveAttachments = pgTable("leave_attachments", {
   removedAt: timestamp("removed_at", { withTimezone: true }),
 }, (t) => [index("leave_attachments_request_idx").on(t.requestId, t.uploadedAt)]);
 
+// TASK-01B (0030): personal tasks, private to their account (D-2, D-3), with a checklist, one link (D-4) and a repeat (D-5).
+export const personalTasks = pgTable("personal_tasks", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => portalUsers.id),
+  title: text("title").notNull(),
+  notes: text("notes"),
+  dueDate: date("due_date"),
+  dueMinutes: integer("due_minutes"), // minutes after midnight, Asia/Dhaka; needs a date
+  priority: text("priority").notNull().default("normal"), // high | normal | low
+  linkKind: text("link_kind"), // null | course | batch | class
+  teachingGroupId: integer("teaching_group_id").references(() => teachingGroups.id),
+  batchId: integer("batch_id").references(() => batches.id),
+  classDate: date("class_date"),
+  slotKey: text("slot_key"), // the Attendance slot key of the linked class
+  repeatKind: text("repeat_kind"), // null | daily | weekly | monthly | before_class
+  repeatWeekdays: integer("repeat_weekdays"), // weekly: bit 0 Saturday … bit 6 Friday
+  repeatDay: integer("repeat_day"), // monthly: the day of the month it falls on (1–31)
+  repeatUntil: date("repeat_until"),
+  seriesId: integer("series_id"), // the first task of a repeating series
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("personal_tasks_user_due_idx").on(t.userId, t.dueDate), index("personal_tasks_user_done_idx").on(t.userId, t.doneAt)]);
+
+export const personalTaskItems = pgTable("personal_task_items", {
+  id: serial("id").primaryKey(),
+  taskId: integer("task_id").notNull().references(() => personalTasks.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  text: text("text").notNull(),
+  done: boolean("done").notNull().default(false),
+}, (t) => [uniqueIndex("personal_task_items_task_position_uq").on(t.taskId, t.position)]);
+
+// TASK-01B (0030): department duties assigned to teachers (D-6, D-7). Never deleted; every change is audited.
+export const duties = pgTable("duties", {
+  id: serial("id").primaryKey(),
+  departmentId: integer("department_id").notNull().references(() => departments.id),
+  termId: integer("term_id").references(() => academicTerms.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  dueDate: date("due_date").notNull(),
+  dueMinutes: integer("due_minutes"),
+  linkKind: text("link_kind"), // null | course | batch
+  teachingGroupId: integer("teaching_group_id").references(() => teachingGroups.id),
+  batchId: integer("batch_id").references(() => batches.id),
+  status: text("status").notNull().default("open"), // open | closed | cancelled
+  cancelReason: text("cancel_reason"),
+  createdByUserId: integer("created_by_user_id").notNull().references(() => portalUsers.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  changedAt: timestamp("changed_at", { withTimezone: true }), // last edit of title, description, due or link
+  endedAt: timestamp("ended_at", { withTimezone: true }), // closed or cancelled
+}, (t) => [index("duties_department_due_idx").on(t.departmentId, t.status, t.dueDate)]);
+
+export const dutyAssignees = pgTable("duty_assignees", {
+  id: serial("id").primaryKey(),
+  dutyId: integer("duty_id").notNull().references(() => duties.id),
+  teacherId: integer("teacher_id").notNull().references(() => teachers.id),
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  doneByUserId: integer("done_by_user_id").references(() => portalUsers.id),
+  note: text("note"),
+  addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("duty_assignees_duty_teacher_uq").on(t.dutyId, t.teacherId), index("duty_assignees_teacher_idx").on(t.teacherId, t.doneAt)]);
+
 export const auditEvents = pgTable(
   "audit_events",
   {

@@ -31,6 +31,7 @@ interface ResetDetail {
  * of these makes the reset fail loudly instead of being emptied silently.
  */
 const ACADEMIC_TABLES = sql.raw(`
+  personal_task_items, personal_tasks, duty_assignees, duties,
   class_change_rooms, class_change_teachers, routine_publication_requests, term_calendar_entries, term_calendars, term_rollovers, schedule_versions, attendance_records, attendance_sessions, class_changes,
   course_enrollments, extra_load_classes, extra_load_manual_summaries, students,
   class_representatives, department_contacts, routine_source_reconciliations,

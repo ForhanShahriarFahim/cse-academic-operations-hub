@@ -23,6 +23,8 @@ import {
   KeyRound,
   CalendarOff,
   Sun,
+  ListTodo,
+  ClipboardList,
   type LucideIcon,
 } from "lucide-react";
 
@@ -40,6 +42,7 @@ export const navGroups: { label: string | null; items: NavItem[] }[] = [
     label: null,
     items: [
       { href: "/my-day", label: "My day", icon: Sun },
+      { href: "/tasks", label: "Tasks", icon: ListTodo },
       { href: "/", label: "Dashboard", icon: LayoutDashboard },
       { href: "/my-routine", label: "My routine", icon: CalendarCheck, linkedTeacher: true },
     ],
@@ -59,6 +62,7 @@ export const navGroups: { label: string | null; items: NavItem[] }[] = [
     items: [
       { href: "/teachers", label: "Teachers", icon: Users },
       { href: "/leave", label: "Leave", icon: CalendarOff },
+      { href: "/duties", label: "Duties", icon: ClipboardList, required: ["assign_duties"] },
       { href: "/workload", label: "Workload", icon: Scale },
       { href: "/courses", label: "Courses & offerings", icon: BookOpen },
       { href: "/batches", label: "Batches", icon: GraduationCap },
