@@ -1,6 +1,7 @@
 import {
   pgTable,
   foreignKey,
+  primaryKey,
   serial,
   integer,
   text,
@@ -1055,3 +1056,107 @@ export const classChangeTeachers = pgTable("class_change_teachers", {
   changeId: integer("change_id").notNull().references(() => classChanges.id),
   teacherId: integer("teacher_id").notNull().references(() => teachers.id),
 }, (t) => [uniqueIndex("class_change_teachers_uq").on(t.changeId, t.teacherId), index("class_change_teachers_teacher_idx").on(t.teacherId)]);
+
+// ---------------------------------------------------------------------------
+// Certificates (CERT-01A, migration 0031)
+// ---------------------------------------------------------------------------
+
+export const certificateFiles = pgTable("certificate_files", {
+  id: serial("id").primaryKey(),
+  departmentId: integer("department_id").notNull().references(() => departments.id),
+  kind: text("kind").notNull(), // background | signature
+  label: text("label").notNull(),
+  fileName: text("file_name").notNull(),
+  contentType: text("content_type").notNull(), // image/png | image/jpeg
+  byteSize: integer("byte_size").notNull(),
+  widthPx: integer("width_px").notNull(),
+  heightPx: integer("height_px").notNull(),
+  sha256: text("sha256").notNull(),
+  content: bytea("content").notNull(),
+  status: text("status").notNull().default("active"), // active | retired
+  uploadedByUserId: integer("uploaded_by_user_id").notNull().references(() => portalUsers.id),
+  uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+  retiredByUserId: integer("retired_by_user_id").references(() => portalUsers.id),
+  retiredAt: timestamp("retired_at", { withTimezone: true }),
+}, (t) => [index("certificate_files_dept_kind_idx").on(t.departmentId, t.kind, t.status)]);
+
+export const certificateTemplates = pgTable("certificate_templates", {
+  id: serial("id").primaryKey(),
+  departmentId: integer("department_id").notNull().references(() => departments.id),
+  name: text("name").notNull(),
+  category: text("category").notNull(), // participation | completion | appreciation | achievement | academic | other
+  serialPrefix: text("serial_prefix").notNull(),
+  description: text("description"),
+  status: text("status").notNull().default("active"), // active | archived
+  createdByUserId: integer("created_by_user_id").notNull().references(() => portalUsers.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  archivedByUserId: integer("archived_by_user_id").references(() => portalUsers.id),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+}, (t) => [
+  uniqueIndex("certificate_templates_dept_name_uq").on(t.departmentId, sql`lower(${t.name})`),
+  index("certificate_templates_dept_status_idx").on(t.departmentId, t.status),
+]);
+
+export const certificateTemplateVersions = pgTable("certificate_template_versions", {
+  id: serial("id").primaryKey(),
+  templateId: integer("template_id").notNull().references(() => certificateTemplates.id),
+  versionNumber: integer("version_number").notNull(),
+  status: text("status").notNull().default("draft"), // draft | active | superseded
+  pageSize: text("page_size").notNull().default("a4"), // a4 | letter
+  orientation: text("orientation").notNull().default("landscape"), // landscape | portrait
+  backgroundFileId: integer("background_file_id").notNull().references(() => certificateFiles.id),
+  layout: jsonb("layout").notNull(),
+  changeNote: text("change_note"),
+  createdByUserId: integer("created_by_user_id").notNull().references(() => portalUsers.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  activatedByUserId: integer("activated_by_user_id").references(() => portalUsers.id),
+  activatedAt: timestamp("activated_at", { withTimezone: true }),
+  supersededAt: timestamp("superseded_at", { withTimezone: true }),
+}, (t) => [
+  uniqueIndex("certificate_template_versions_number_uq").on(t.templateId, t.versionNumber),
+  uniqueIndex("certificate_template_versions_one_active_uq").on(t.templateId).where(sql`${t.status} = 'active'`),
+  uniqueIndex("certificate_template_versions_one_draft_uq").on(t.templateId).where(sql`${t.status} = 'draft'`),
+]);
+
+export const certificateSerialCounters = pgTable("certificate_serial_counters", {
+  departmentId: integer("department_id").notNull().references(() => departments.id),
+  serialPrefix: text("serial_prefix").notNull(),
+  issueYear: integer("issue_year").notNull(),
+  lastNumber: integer("last_number").notNull(),
+}, (t) => [primaryKey({ columns: [t.departmentId, t.serialPrefix, t.issueYear] })]);
+
+export const issuedCertificates = pgTable("issued_certificates", {
+  id: serial("id").primaryKey(),
+  departmentId: integer("department_id").notNull().references(() => departments.id),
+  templateId: integer("template_id").notNull().references(() => certificateTemplates.id),
+  templateVersionId: integer("template_version_id").notNull().references(() => certificateTemplateVersions.id),
+  serialNumber: text("serial_number").notNull(),
+  recipientName: text("recipient_name").notNull(),
+  recipientCode: text("recipient_code"),
+  studentId: integer("student_id").references(() => students.id),
+  termId: integer("term_id").references(() => academicTerms.id),
+  issueDate: date("issue_date").notNull(),
+  fieldValues: jsonb("field_values").$type<Record<string, string>>().notNull(),
+  status: text("status").notNull().default("issued"), // issued | voided
+  issuedByUserId: integer("issued_by_user_id").notNull().references(() => portalUsers.id),
+  issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+  voidedByUserId: integer("voided_by_user_id").references(() => portalUsers.id),
+  voidedAt: timestamp("voided_at", { withTimezone: true }),
+  voidReason: text("void_reason"),
+  replacesCertificateId: integer("replaces_certificate_id").references((): AnyPgColumn => issuedCertificates.id),
+}, (t) => [
+  uniqueIndex("issued_certificates_serial_uq").on(t.serialNumber),
+  index("issued_certificates_dept_issued_idx").on(t.departmentId, t.issuedAt),
+  index("issued_certificates_template_idx").on(t.templateId, t.status),
+  index("issued_certificates_student_idx").on(t.studentId),
+]);
+
+export const certificateReprints = pgTable("certificate_reprints", {
+  id: serial("id").primaryKey(),
+  certificateId: integer("certificate_id").notNull().references(() => issuedCertificates.id),
+  reprintedByUserId: integer("reprinted_by_user_id").notNull().references(() => portalUsers.id),
+  reprintedAt: timestamp("reprinted_at", { withTimezone: true }).notNull().defaultNow(),
+  note: text("note"),
+}, (t) => [index("certificate_reprints_cert_idx").on(t.certificateId, t.reprintedAt)]);

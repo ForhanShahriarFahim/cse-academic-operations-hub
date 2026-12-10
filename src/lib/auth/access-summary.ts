@@ -40,6 +40,7 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   approve_leave: "Approve or reject leave applications and see their reasons",
   manage_leave: "Set leave types and allowances, and record leave for a teacher",
   assign_duties: "Assign duties to the department's teachers and track who has done them",
+  manage_certificates: "Design certificate templates, issue certificates and manage the issue register",
 };
 
 /** Roles whose grants are not narrowed to a teacher's own groups or classes (as in `can`). */
