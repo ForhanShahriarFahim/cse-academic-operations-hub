@@ -30,6 +30,7 @@ Branch `codex/task-01a` from local `main` at `4cf4ed8`. [Specification and decis
 
 - 10 December 2026, owner: "Go for the next task". The local delivery plan names TASK-01 / #41 as next (row 25). This starts TASK-01A inspection and specification from local `main`. It does not approve implementation.
 - 10 December 2026, owner: "Approve as recommended", in reply to "Do you approve D-1 to D-7 as recommended, or do you want to change any?". D-1–D-7 are accepted unchanged. Implementation of T-03–T-06 is authorized. TASK-01B, institutional migration and the out-of-scope items are not authorized.
+- 10 December 2026, owner: "Accept and merge", in reply to "Do you accept TASK-01A for merging into local `main`?". This accepts delivery `46c716a` (T-03–T-06) and authorizes T-07.
 
 ## Tasks
 
