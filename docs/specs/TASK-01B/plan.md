@@ -1,6 +1,6 @@
 # TASK-01B — Implementation plan
 
-[Issue #41](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/41) · Proposed, awaiting owner decisions · 10 December 2026, Asia/Dhaka
+[Issue #41](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/41) · Approved · 10 December 2026, Asia/Dhaka
 
 Branch `codex/task-01b` from local `main` at `afb17ac`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -24,11 +24,12 @@ Branch `codex/task-01b` from local `main` at `afb17ac`. [Specification and decis
 ## Approval record
 
 - 10 December 2026, owner: "Go for the next task" (twice, in one message). The local delivery plan's row 25 (TASK-01 / #41) has TASK-01B open, and the TASK-01A handoff named it first. This starts TASK-01B inspection and specification from local `main`. It does not approve implementation.
+- 10 December 2026, owner: "Approve as recommended", in reply to "Do you approve D-1 to D-8 as recommended, or do you want to change any?". D-1–D-8 are accepted unchanged. Implementation of T-03–T-08 is authorized. Institutional migration, GitHub updates and the out-of-scope items are not authorized.
 
 ## Tasks
 
 - [x] T-01 — Inspect issue #41, My day, the schedule for a date, accounts and teacher links, capabilities, audit, leave workflows as the audited-record pattern, and the schema. Propose the specification, D-1–D-8 and the sketches.
-- [ ] T-02 — Record and commit the owner's decisions and implementation approval.
+- [x] T-02 — Record and commit the owner's decisions and implementation approval.
 - [ ] T-03 — Migration `0030`, schema and the `assign_duties` capability; migration check on a populated PGlite copy and PostgreSQL. Covers AC-08.
 - [ ] T-04 — Rules in `src/lib/tasks.ts` with domain tests. Covers the rules of AC-02–AC-06.
 - [ ] T-05 — Personal task store and actions, and the Tasks pages. Covers AC-01–AC-04 and AC-06.
@@ -49,6 +50,6 @@ Branch `codex/task-01b` from local `main` at `afb17ac`. [Specification and decis
 
 ## Current checkpoint and exact handoff
 
-- **State.** T-01 is done: the specification, D-1–D-8, this plan and the sketches are on `codex/task-01b` from local `main` `afb17ac`. Nothing is implemented, migrated or pushed.
-- **Next.** The owner decides D-1–D-8 (approve as recommended, or change any). T-02 records the actual words and commits them; only then does T-03 start.
-- **Not authorized.** Implementation, institutional migration and any GitHub update. #41 stays open.
+- **State.** T-01 and T-02 are done: D-1–D-8 were approved as recommended on 10 December. T-03–T-08 are authorized on `codex/task-01b` from local `main` `afb17ac`. Nothing is migrated or pushed.
+- **Next.** T-03: migration `0030`, schema and the `assign_duties` capability.
+- **Not authorized.** Institutional migration and any GitHub update. #41 stays open until acceptance.

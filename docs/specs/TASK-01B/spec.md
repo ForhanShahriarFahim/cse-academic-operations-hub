@@ -1,6 +1,6 @@
 # TASK-01B — Personal tasks, assigned duties, By course and Done history
 
-[Issue #41](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/41) · Proposed, awaiting owner decisions · 10 December 2026, Asia/Dhaka
+[Issue #41](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/41) · Approved by the owner · 10 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop and phone sketches](mockups/index.html) · Builds on: [TASK-01A](../TASK-01A/spec.md) (My day), [RUT-05A](../RUT-05A/spec.md) (the schedule for a date), [LEAVE-01A](../LEAVE-01A/spec.md) (audited department workflows) · Delivery sequence: [row 25](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
@@ -185,7 +185,7 @@ Every state works at desktop, 390 px and 320 px, with keyboard access, labels, f
 | AC-09 | The listed states work at desktop, 390 px and 320 px with keyboard access, labels, focus, announcements and no page-wide overflow. | Compiled Edge review with axe |
 | AC-10 | Typecheck, lint, domain tests, the default build, the new safety group and the TASK-01A, LEAVE-01A, RUT-05A and AUTH-02 groups pass, or an unavailable check is recorded as pending. No institutional database is opened or migrated. | Recorded commands and results |
 
-## Owner decisions
+## Owner decisions (approved as recommended on 10 December 2026)
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
