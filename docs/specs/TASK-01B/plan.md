@@ -42,7 +42,7 @@ Branch `codex/task-01b` from local `main` at `afb17ac`. [Specification and decis
   - a compiled Edge review at 1440, 390 and 320 px as a teacher, a coordinator, an approver, a viewer and an unlinked administrator, with axe.
 
   Record the evidence and a runnable owner review. Covers AC-01–AC-10.
-- [ ] T-09 — Record owner acceptance and merge into local `main`. #41 is then complete locally.
+- [x] T-09 — Record owner acceptance and merge into local `main`. #41 is then complete locally.
 
 ## Verification and delivery
 
@@ -51,6 +51,6 @@ Branch `codex/task-01b` from local `main` at `afb17ac`. [Specification and decis
 
 ## Current checkpoint and exact handoff
 
-- **State.** T-01 and T-02 are done: D-1–D-8 were approved as recommended on 10 December. T-03–T-08 are authorized on `codex/task-01b` from local `main` `afb17ac`. Nothing is migrated or pushed.
-- **Next.** T-03: migration `0030`, schema and the `assign_duties` capability.
-- **Not authorized.** Institutional migration and any GitHub update. #41 stays open until acceptance.
+- **State.** Accepted ("Accept and merge") and merged into local `main` on 10 December, then pushed to GitHub at the owner's request ("make a github push and sync properly"). #41 is complete. Branch `codex/task-01b` is retained.
+- **Next.** The next session starts from local `main`. The owner chooses the next item in the delivery sequence (row 26, CERT-01 / #42: certificate templates and an issue register) or another item, with inspection and specification only.
+- **Not authorized.** Migrating the institutional database to `0022`–`0030` remains a separate, backed-up, owner-approved operation.
