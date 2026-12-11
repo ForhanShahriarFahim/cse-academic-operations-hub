@@ -1,6 +1,6 @@
 # RB-02A — Implementation plan
 
-[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Proposed · 11 December 2026, Asia/Dhaka
+[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Approved · 11 December 2026, Asia/Dhaka
 
 Branch `codex/rb-02a` from local `main` at `8b8f19b`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -38,13 +38,13 @@ Branch `codex/rb-02a` from local `main` at `8b8f19b`. [Specification and decisio
 
 ## Approval record
 
-- **11 December 2026, owner:** Selected `RB-02 / #33 (L1) — Routine builder teacher & room rows view (inspect & specify)` as the next bounded item from local `main` (`8b8f19b`). Authorizes T-01 (inspection, specification, plan and sketches) only.
-- **Implementation approval:** **Pending** — awaiting owner decisions on D-1–D-6 in [spec.md](spec.md#owner-decisions). Do not write application or test code before recording and committing owner approval in T-02.
+- **11 December 2026, owner:** Selected `RB-02 / #33 (L1) — Routine builder teacher & room rows view (inspect & specify)` as the next bounded item from local `main` (`8b8f19b`). Authorizes T-01 (`7c7c429`).
+- **11 December 2026, owner:** `"Approve as recommended"`. D-1–D-6 in [spec.md](spec.md#owner-decisions) are approved as recommended, authorizing T-02–T-06 on `codex/rb-02a`. Remote GitHub pushes, issue closure, and institutional database operations remain unauthorized.
 
 ## Tasks
 
-- [x] T-01 — Inspect issue #33, routine builder components, `time-grid`, `routine-projection`, `routine-workbench`, `room-maintenance`, `commitment-records`, `data.ts`, `auth/policy.ts` and UX tests. Create `codex/rb-02a` and propose `spec.md` (D-1–D-6, AC-01–AC-09), `plan.md`, `verification.md` and `mockups/index.html`.
-- [ ] T-02 — Record and commit the owner's decisions on D-1–D-6 and implementation approval before any code changes.
+- [x] T-01 — Inspect issue #33, routine builder components, `time-grid`, `routine-projection`, `routine-workbench`, `room-maintenance`, `commitment-records`, `data.ts`, `auth/policy.ts` and UX tests. Create `codex/rb-02a` and propose `spec.md` (D-1–D-6, AC-01–AC-09), `plan.md`, `verification.md` and `mockups/index.html`. (`7c7c429`)
+- [x] T-02 — Record and commit the owner's decisions on D-1–D-6 and implementation approval before any code changes.
 - [ ] T-03 — Implement pure DB-free `src/lib/routine-resource-projection.ts` (register in `scripts/verify-db-free.ts`) and unit suite `scripts/verify-routine-resource-projection.ts` (wire into `test:domain` and `test:routine`). Covers AC-01, AC-02, AC-03, AC-04, AC-09. Depends on T-02.
 - [ ] T-04 — Wire `src/app/(portal)/routine/page.tsx` (`rows` parsing, `canManageRoutine`, allocated `teacherIds`) and extend `class-panel.tsx` (teacher/room prefilled `new` mode + read-only view) and `attention.tsx` (cross-stream day issues & unplaced groups). Covers AC-01, AC-05, AC-06. Depends on T-03.
 - [ ] T-05 — Build `resource-grid.tsx`, `resource-agenda.tsx`, `resource-print.tsx`, and integrate the `Rows` switcher, cross-stream day tabs, filters, `Free during`, fit highlights, related highlights, and print/export wiring in `workbench.tsx`. Covers AC-01–AC-08. Depends on T-04.
@@ -62,8 +62,8 @@ Branch `codex/rb-02a` from local `main` at `8b8f19b`. [Specification and decisio
 
 ## Current checkpoint and exact handoff
 
-- **Status:** **Proposed (T-01 complete)** — awaiting owner decisions on D-1–D-6 before T-02 and implementation.
+- **Status:** **Approved (T-02 recorded)** — owner approved D-1–D-6 as recommended on 11 December 2026; T-03–T-06 authorized on `codex/rb-02a`.
 - **Branch / base:** `codex/rb-02a` from local `main` (`8b8f19b`). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
-- **Completed tasks:** T-01.
-- **Next action:** Owner reviews [spec.md](spec.md), [mockups/index.html](mockups/index.html), and decides D-1–D-6; upon approval, T-02 commits the recorded decisions and authorizes T-03–T-06.
-- **Blockers / gates:** Owner approval of D-1–D-6. No external or institutional gate blocks `RB-02A`.
+- **Completed tasks:** T-01 (`7c7c429`), T-02.
+- **Next action:** T-03 — implement pure DB-free `src/lib/routine-resource-projection.ts` and domain test suite `scripts/verify-routine-resource-projection.ts`.
+- **Blockers / gates:** None. No external or institutional gate blocks `RB-02A`.

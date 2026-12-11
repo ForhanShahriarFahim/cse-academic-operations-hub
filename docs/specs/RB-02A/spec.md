@@ -1,6 +1,6 @@
 # RB-02A — Routine builder teacher and room rows
 
-[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Proposed · 11 December 2026, Asia/Dhaka
+[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Approved by the owner · 11 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop, phone and print sketches](mockups/index.html) · Parent amendment: [UX-01 Amendment A](../UX-01/amendment-a-routine-builder.md#recommendations) · Delivery sequence: [RB-02 / #33](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
@@ -118,7 +118,7 @@ Inspected on branch `codex/rb-02a` from local `main` (`8b8f19b`). Issue #33 was 
 
 ## Owner decisions
 
-Proposed — owner approval required before implementation:
+Approved as recommended on 11 December 2026 (`"Approve as recommended"`; see [plan.md](plan.md#approval-record)):
 
 | ID | Topic | Recommended option | Alternative(s) |
 | --- | --- | --- | --- |
