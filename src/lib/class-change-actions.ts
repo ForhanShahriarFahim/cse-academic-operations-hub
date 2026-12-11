@@ -30,7 +30,7 @@ const refresh = () => revalidatePath("/", "layout");
 const fieldErrors = (errors: Record<string, string>) => Object.fromEntries(Object.entries(errors).map(([key, value]) => [key, [value]]));
 
 function copyFromEntry(schedule: DaySchedule, entry: ScheduleEntry, version: number | null, replacedTeacherIds?: number[]): RoutineCopy {
-  return { source: schedule.published ? "published" : "draft", version: schedule.published ? version : null, dayOfWeek: schedule.weekday!,
+  return { source: schedule.published ? "published" : "draft", version: schedule.published ? version : null, dayOfWeek: entry.dayOfWeek ?? schedule.weekday!,
     startMinutes: entry.startMinutes, endMinutes: entry.endMinutes, roomIds: entry.rooms.map(r => r.id).sort((a, b) => a - b),
     teacherIds: entry.routineTeachers.map(t => t.id).sort((a, b) => a - b), ...(replacedTeacherIds ? { replacedTeacherIds } : {}) };
 }

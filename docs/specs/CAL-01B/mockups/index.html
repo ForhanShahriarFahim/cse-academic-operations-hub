@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Term calendar swaps, CSV, copy &amp; expected classes sketches · CAL-01B</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f3ec;
+      --sheet: #fffdf8;
+      --wash: #f7f4ea;
+      --ink: #101d16;
+      --ink2: #33423a;
+      --muted: #505c55;
+      --line: #d4cebe;
+      --linesoft: #e6e1d2;
+      --pine: #134228;
+      --pinetint: #e3ebe2;
+      --gold: #a86e18;
+      --goldtext: #6e480e;
+      --goldtint: #f6ecd6;
+      --clay: #a8331a;
+      --claytint: #f7e4dc;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, sans-serif; }
+    main { max-width: 78rem; margin: auto; padding: clamp(.85rem, 3vw, 2.2rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: .95rem; }
+    h1, h2, h3, h4 { margin: 0; font-family: Georgia, "Times New Roman", serif; line-height: 1.2; }
+    h1 { font-size: clamp(1.6rem, 4.2vw, 2.35rem); }
+    h2 { font-size: clamp(1.22rem, 3.2vw, 1.58rem); }
+    h3 { font-size: 1.05rem; }
+    p { margin: .42rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .18em; }
+    :focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; }
+    .muted { color: var(--muted); font-size: .88rem; }
+    .context { margin: 0 0 .3rem; color: var(--pine); font-weight: 700; font-size: .86rem; }
+    .toc { display: flex; flex-wrap: wrap; gap: .45rem 1.05rem; margin-top: .85rem; font-size: .92rem; }
+    .panel { margin-top: 1.45rem; padding: clamp(.85rem, 2.5vw, 1.4rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel:target { border-color: var(--pine); }
+    .caption { margin: 0 0 .95rem; padding-bottom: .55rem; border-bottom: 1px dashed var(--line); }
+    .caption p { color: var(--muted); font-size: .88rem; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .6rem; margin-top: .75rem; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .42rem .78rem; border: 1px solid var(--pine); border-radius: .38rem; background: #fff; color: var(--pine); font: inherit; font-size: .88rem; font-weight: 650; text-decoration: none; cursor: default; }
+    .btn.primary { background: var(--pine); color: #fff; }
+    .btn.disabled { opacity: .55; border-color: var(--line); color: var(--muted); }
+    .badge { display: inline-flex; align-items: center; gap: .25rem; padding: .12rem .48rem; border-radius: .25rem; border: 1px solid var(--line); font-size: .75rem; font-weight: 700; background: #fff; color: var(--ink2); white-space: nowrap; }
+    .badge.pine { border-color: var(--pine); background: var(--pinetint); color: var(--pine); }
+    .badge.gold { border-color: var(--gold); background: var(--goldtint); color: var(--goldtext); }
+    .badge.clay { border-color: var(--clay); background: var(--claytint); color: var(--clay); }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .95rem; }
+    .card { padding: .95rem; border: 1px solid var(--line); border-radius: .45rem; background: #fff; min-width: 0; }
+    .callout { margin-top: .7rem; padding: .65rem .8rem; border-radius: .38rem; border-left: 4px solid var(--pine); background: var(--pinetint); font-size: .9rem; }
+    .callout.gold { border-left-color: var(--gold); background: var(--goldtint); }
+    .callout.clay { border-left-color: var(--clay); background: var(--claytint); }
+    .callout.wash { border-left-color: var(--line); background: var(--wash); }
+    .callout p { margin: .25rem 0 0; }
+    .callout p:first-child { margin-top: 0; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .6rem; margin-top: .85rem; }
+    .stat { padding: .65rem .75rem; border: 1px solid var(--linesoft); border-radius: .4rem; background: var(--wash); }
+    .stat .k { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; color: var(--muted); }
+    .stat .v { font-family: Georgia, serif; font-size: 1.35rem; font-weight: 700; margin-top: .15rem; }
+    .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; margin-top: .75rem; }
+    .field { display: grid; gap: .25rem; font-size: .88rem; min-width: 0; }
+    .field label { font-weight: 650; }
+    .inp { width: 100%; min-width: 0; min-height: 2.75rem; padding: .42rem .6rem; border: 1px solid #8a958c; border-radius: .35rem; background: #fff; color: var(--ink); font: inherit; font-size: .88rem; }
+    .inp.inline-date { min-height: 2.25rem; padding: .25rem .45rem; font-size: .83rem; }
+    .table-wrap { overflow-x: auto; margin-top: .85rem; border: 1px solid var(--line); border-radius: .45rem; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    th, td { padding: .55rem .65rem; border-bottom: 1px solid var(--linesoft); text-align: left; vertical-align: top; }
+    th { background: var(--wash); font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--ink2); white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    tr.row-error td { background: #fff7f4; }
+    tr.row-skip td { background: #f8f7f2; color: var(--muted); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .entries { margin: .75rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--linesoft); }
+    .entries li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem 1rem; padding: .7rem 0; border-bottom: 1px solid var(--linesoft); }
+    .drill { margin-top: .45rem; padding: .55rem .7rem; border-radius: .35rem; background: var(--wash); border: 1px solid var(--linesoft); font-size: .82rem; }
+    .drill ul { margin: .3rem 0 0; padding-left: 1.15rem; }
+    .phone-frame { max-width: 24.375rem; border: 2px solid var(--line); border-radius: .75rem; padding: .85rem; background: var(--paper); }
+    .phone-card { margin-top: .65rem; padding: .75rem; border: 1px solid var(--line); border-radius: .45rem; background: #fff; }
+    .phone-kv { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem .6rem; margin-top: .5rem; font-size: .82rem; }
+    .sheet-wrap { overflow-x: auto; margin-top: .5rem; }
+    .sheet { max-width: 297mm; margin: 0 auto; padding: 10mm; background: #fff; color: #000; border: 1px solid #999; font-size: 9.5pt; line-height: 1.38; }
+    .sheet-head { display: flex; justify-content: space-between; gap: 6mm; border-bottom: 1.5pt solid #000; padding-bottom: 2.5mm; font-size: 8.5pt; }
+    .sheet-inst { font-family: Georgia, serif; font-size: 12pt; font-weight: 700; }
+    .sheet h3 { font-size: 13.5pt; margin: 4mm 0 2.5mm; }
+    .sheet table { font-size: 8.5pt; border: .75pt solid #000; }
+    .sheet th, .sheet td { border: .6pt solid #000; padding: 1.5mm 2mm; color: #000; }
+    .sheet th { background: #efefef; text-transform: none; letter-spacing: 0; font-size: 8.2pt; }
+    .sheet-foot { display: flex; justify-content: space-between; gap: 6mm; margin-top: 3.5mm; padding-top: 1.8mm; border-top: .6pt solid #000; font-size: 7.5pt; color: #222; }
+    @media (max-width: 48rem) {
+      .split { grid-template-columns: minmax(0, 1fr); }
+      .entries li { grid-template-columns: minmax(0, 1fr); }
+      .sheet-head, .sheet-foot { flex-direction: column; gap: 2mm; }
+    }
+    @page { size: A4 landscape; margin: 10mm; }
+    @media print {
+      body { background: #fff; color: #000; }
+      main { max-width: none; padding: 0; }
+      .screen-only { display: none !important; }
+      .panel.print-host { border: 0; margin: 0; padding: 0; background: #fff; }
+      .sheet-wrap { overflow: visible; margin: 0; }
+      .sheet { border: 0; margin: 0; padding: 0; max-width: none; }
+      .sheet-head, .sheet-foot { flex-direction: row; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="screen-only">
+    <p class="context">CAL-01B / Issue #38 · Static workflow sketches (synthetic Spring 2027 &amp; Spring 2026 example data)</p>
+    <h1>Term calendar swaps, CSV, copy &amp; expected class counts</h1>
+    <p class="muted">Reuses the portal's paper / ink / pine / gold / clay design language. No institutional dates are asserted here.</p>
+    <nav class="toc" aria-label="Sketch sections">
+      <a href="#calendar">1. Calendar &amp; Day swap</a>
+      <a href="#import">2. Reviewed CSV import</a>
+      <a href="#copy">3. Copy from previous term</a>
+      <a href="#expected">4. Expected class counts (desktop &amp; phone)</a>
+      <a href="#print">5. A4 landscape print preview</a>
+    </nav>
+  </header>
+
+  <!-- 1. Updated Calendar + Day swap -->
+  <section class="panel screen-only" id="calendar" aria-labelledby="s1-title">
+    <div class="caption">
+      <p class="context">Terms / Spring 2027 · Active</p>
+      <h2 id="s1-title">1. Updated Academic calendar with day swap &amp; action bar</h2>
+      <p>Adds Expected classes and Download CSV for all internal viewers, plus Import CSV and Copy from term for global <code>manage_terms</code> holders.</p>
+    </div>
+
+    <div class="actions" aria-label="Calendar actions">
+      <a class="btn" href="#expected">Expected classes</a>
+      <a class="btn" href="#calendar">Download CSV</a>
+      <a class="btn" href="#print">Print calendar</a>
+      <a class="btn" href="#import">Import CSV</a>
+      <a class="btn" href="#copy">Copy from term</a>
+      <a class="btn" href="#calendar">Change history</a>
+      <a class="btn primary" href="#calendar">Add calendar entry</a>
+    </div>
+
+    <div class="split" style="margin-top: .95rem;">
+      <div class="card">
+        <p class="muted" style="text-transform: uppercase; font-size: .74rem; font-weight: 700; letter-spacing: .04em;">Term dates 1 January – 30 June 2027</p>
+        <h3 style="margin-top: .2rem;">Regular teaching dates</h3>
+        <p style="font-family: Georgia, serif; font-size: 1.35rem; font-weight: 700; margin-top: .3rem;">9 January – 8 May 2027</p>
+        <p class="muted">Source · Academic office term circular 2027/01, 20 December 2026</p>
+        <div class="callout wash">
+          <p><strong>Teaching-range summary:</strong> 120 calendar days · 111 open · 9 suspended · 1 day swap</p>
+          <p class="muted"><a href="#expected">View expected class counts by course →</a></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Check a date</h3>
+        <div class="field" style="margin-top: .5rem;">
+          <label for="sk-check-date">Date in Asia/Dhaka</label>
+          <input id="sk-check-date" class="inp" type="date" value="2027-03-18" readonly>
+        </div>
+        <div class="callout">
+          <p><strong>Within regular teaching dates</strong></p>
+          <p class="muted">Thursday, 18 March 2027</p>
+        </div>
+        <div class="callout gold">
+          <p><span class="badge gold">Day swap</span> <strong>Follows Sunday's routine</strong></p>
+          <p>Thursday follows Sunday classes (post-holiday make-up) · Registrar notice 11, 10 March 2027</p>
+          <p class="muted">Attendance, Class changes, Find free, Leave and My day automatically load Sunday's classes on 18 March. Room maintenance remains on 18 March.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top: 1.05rem;">Calendar entries (in date order)</h3>
+    <ul class="entries" aria-label="Sample calendar entries">
+      <li>
+        <div>
+          <p class="muted" style="font-weight: 650;">21 February 2027</p>
+          <p><strong>International Mother Language Day</strong></p>
+          <p><span class="badge clay">Public holiday</span> <span class="muted">Regular classes suspended</span></p>
+          <p class="muted">University holiday circular 2027/02, 2 January 2027</p>
+        </div>
+        <div><a href="#calendar">Edit</a></div>
+      </li>
+      <li>
+        <div>
+          <p class="muted" style="font-weight: 650;">8–13 March 2027</p>
+          <p><strong>Midterm examinations</strong></p>
+          <p><span class="badge gold">Midterm period</span> <span class="muted">Regular classes may continue</span></p>
+          <p class="muted">Exam controller notice 04, 15 February 2027</p>
+        </div>
+        <div><a href="#calendar">Edit</a></div>
+      </li>
+      <li>
+        <div>
+          <p class="muted" style="font-weight: 650;">18 March 2027 (Thursday)</p>
+          <p><strong>Post-holiday schedule adjustment</strong></p>
+          <p><span class="badge gold">Day swap</span> <span class="muted">Follows Sunday's routine</span></p>
+          <p class="muted">Registrar notice 11, 10 March 2027</p>
+        </div>
+        <div><a href="#calendar">Edit</a></div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- 2. Reviewed Two-Step CSV Import -->
+  <section class="panel screen-only" id="import" aria-labelledby="s2-title">
+    <div class="caption">
+      <p class="context">Spring 2027 / Academic calendar / Import CSV</p>
+      <h2 id="s2-title">2. Reviewed two-step CSV import</h2>
+      <p>Global <code>manage_terms</code> only. Supports a shared fallback source reference, skips duplicates &amp; exported <code>teaching_dates</code> rows idempotently, and blocks commit whenever any row has a validation error (D-3).</p>
+    </div>
+
+    <div class="card">
+      <h3>Step 1 — Upload CSV &amp; optional fallback source</h3>
+      <div class="field-grid">
+        <div class="field">
+          <label for="sk-csv-file">Calendar CSV file (up to 128 KiB, max 200 rows)</label>
+          <input id="sk-csv-file" class="inp" type="text" value="spring-2027-holidays.csv (1.4 KiB)" readonly>
+        </div>
+        <div class="field">
+          <label for="sk-csv-src">Shared source reference (fallback when row source is blank)</label>
+          <input id="sk-csv-src" class="inp" type="text" value="PUST Holiday Circular 2027/02, 2 Jan 2027" readonly>
+        </div>
+        <div class="field">
+          <label for="sk-csv-url">Shared public link (optional)</label>
+          <input id="sk-csv-url" class="inp" type="url" value="https://pundrauniversity.ac.bd/notice/holiday-2027" readonly>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="btn primary">Preview CSV</span>
+        <span class="btn">Download sample CSV</span>
+        <a class="btn" href="#calendar">Back to calendar</a>
+      </div>
+    </div>
+
+    <div class="stats" aria-label="Import preview summary">
+      <div class="stat"><div class="k">Ready to add</div><div class="v" style="color: var(--pine);">3</div></div>
+      <div class="stat"><div class="k">Already recorded</div><div class="v">1</div></div>
+      <div class="stat"><div class="k">Skipped teaching row</div><div class="v">1</div></div>
+      <div class="stat"><div class="k">Errors (fix first)</div><div class="v" style="color: var(--clay);">1</div></div>
+    </div>
+
+    <div class="callout clay" role="status">
+      <p><strong>Commit blocked: 1 row has errors.</strong> Fix row 6 in your CSV and preview again so no official date is silently dropped.</p>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-label="CSV import preview rows">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Row</th>
+            <th scope="col">Status</th>
+            <th scope="col">Type &amp; title</th>
+            <th scope="col">Dates</th>
+            <th scope="col">Effect / routine</th>
+            <th scope="col">Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="row-skip">
+            <td class="mono">2</td>
+            <td><span class="badge">Skipped</span></td>
+            <td><strong>Regular teaching dates</strong><br><span class="muted">Set teaching dates on Edit teaching dates</span></td>
+            <td>9 Jan – 8 May 2027</td>
+            <td>—</td>
+            <td>Term circular 2027/01</td>
+          </tr>
+          <tr class="row-skip">
+            <td class="mono">3</td>
+            <td><span class="badge">Already recorded</span></td>
+            <td>Public holiday · <strong>International Mother Language Day</strong></td>
+            <td>21 Feb 2027</td>
+            <td>Regular classes suspended</td>
+            <td>Holiday circular 2027/02</td>
+          </tr>
+          <tr>
+            <td class="mono">4</td>
+            <td><span class="badge pine">Ready</span></td>
+            <td>Public holiday · <strong>Independence Day</strong></td>
+            <td>26 Mar 2027</td>
+            <td>Regular classes suspended</td>
+            <td>Shared fallback source</td>
+          </tr>
+          <tr>
+            <td class="mono">5</td>
+            <td><span class="badge pine">Ready</span></td>
+            <td>Day swap · <strong>Pre-Eid schedule adjustment</strong></td>
+            <td>25 Mar 2027</td>
+            <td>Follows Sunday's routine</td>
+            <td>Registrar notice 14</td>
+          </tr>
+          <tr class="row-error">
+            <td class="mono">6</td>
+            <td><span class="badge clay">Error</span></td>
+            <td>Final period · <strong>Final examinations</strong><br><strong style="color: var(--clay);">Choose regular_classes (continue or suspended); end_date 2027-07-05 is outside Spring 2027 (ends 2027-06-30).</strong></td>
+            <td>20 Jun – 5 Jul 2027</td>
+            <td><em>Missing</em></td>
+            <td>Exam notice 12</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <span class="btn disabled" aria-disabled="true">Import 3 ready entries (fix 1 error first)</span>
+    </div>
+  </section>
+
+  <!-- 3. Copy from a Previous Term -->
+  <section class="panel screen-only" id="copy" aria-labelledby="s3-title">
+    <div class="caption">
+      <p class="context">Spring 2027 / Academic calendar / Copy from previous term</p>
+      <h2 id="s3-title">3. Start calendar from a previous term (safe date &amp; source review)</h2>
+      <p>Defaults to the best matching source term (same-season Spring 2026). Fixed-date holidays inside target bounds get a badged suggested date; lunar/exam dates stay blank; fresh provenance is required (D-4).</p>
+    </div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label for="sk-copy-src-term">Source term with recorded calendar</label>
+        <select id="sk-copy-src-term" class="inp">
+          <option selected>Spring 2026 (completed · matching season · 9 entries)</option>
+          <option>Summer 2026 (completed · rollover source · 7 entries)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sk-copy-source">New Spring 2027 source reference (required)</label>
+        <input id="sk-copy-source" class="inp" type="text" value="PUST Academic Calendar Circular 2027/01, 20 Dec 2026" readonly>
+      </div>
+    </div>
+
+    <div class="callout wash">
+      <p><strong>Spring 2026 teaching dates (reference only):</strong> 10 January – 9 May 2026. Teaching dates are never copied automatically — <a href="#calendar">Edit teaching dates</a> directly.</p>
+      <p class="muted">1 day swap in Spring 2026 is excluded automatically (one-off dated decision).</p>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Previous-term calendar entries to copy">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Copy</th>
+            <th scope="col">Entry &amp; previous reference</th>
+            <th scope="col">Spring 2027 start</th>
+            <th scope="col">Spring 2027 end</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="row-skip">
+            <td><input type="checkbox" disabled aria-label="Already in Spring 2027: International Mother Language Day"></td>
+            <td>Public holiday · <strong>International Mother Language Day</strong><br><span class="muted">Previous: 21 Feb 2026 · Spring 2026 circular</span></td>
+            <td>2027-02-21</td>
+            <td>2027-02-21</td>
+            <td><span class="badge">Already in calendar</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" checked aria-label="Copy Independence Day"></td>
+            <td>Public holiday · <strong>Independence Day</strong><br><span class="muted">Previous: 26 Mar 2026 · Spring 2026 circular</span></td>
+            <td><input class="inp inline-date" type="date" value="2027-03-26" aria-label="Start date for Independence Day" readonly></td>
+            <td><input class="inp inline-date" type="date" value="2027-03-26" aria-label="End date for Independence Day" readonly></td>
+            <td><span class="badge gold">Review suggested date</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" checked aria-label="Copy May Day"></td>
+            <td>Public holiday · <strong>May Day</strong><br><span class="muted">Previous: 1 May 2026 · Spring 2026 circular</span></td>
+            <td><input class="inp inline-date" type="date" value="2027-05-01" aria-label="Start date for May Day" readonly></td>
+            <td><input class="inp inline-date" type="date" value="2027-05-01" aria-label="End date for May Day" readonly></td>
+            <td><span class="badge gold">Review suggested date</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" aria-label="Copy Midterm examinations"></td>
+            <td>Midterm period · <strong>Midterm examinations</strong> (Regular classes may continue)<br><span class="muted">Previous: 7–12 Mar 2026 · enter confirmed Spring 2027 dates to include</span></td>
+            <td><input class="inp inline-date" type="date" value="" aria-label="Start date for Midterm examinations" readonly></td>
+            <td><input class="inp inline-date" type="date" value="" aria-label="End date for Midterm examinations" readonly></td>
+            <td><span class="badge">Enter dates to copy</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <span class="btn primary">Copy 2 selected entries into Spring 2027</span>
+      <a class="btn" href="#calendar">Cancel</a>
+    </div>
+  </section>
+
+  <!-- 4. Expected Class Counts (Desktop + Phone + Unready Empty State) -->
+  <section class="panel screen-only" id="expected" aria-labelledby="s4-title">
+    <div class="caption">
+      <p class="context">Terms / Spring 2027 / Academic calendar / Expected class counts</p>
+      <h2 id="s4-title">4. Expected class counts per course / teaching group</h2>
+      <p>Read-only for all <code>view_internal_portal</code> users across draft, active and completed terms. One shared projection feeds screen, CSV and A4 landscape print (D-5, D-6).</p>
+    </div>
+
+    <div class="callout wash" style="margin-top: 0;">
+      <p><strong>Basis:</strong> Regular teaching dates <strong>9 Jan – 8 May 2027</strong> · <strong>Published routine v2</strong> (working draft outside publication window). Teacher leave and room maintenance are not auto-subtracted; student attendance marks remain based on held roll-calls only (ATT-04 / ATT-05).</p>
+    </div>
+
+    <div class="actions">
+      <span class="btn">Stream: All</span>
+      <span class="btn">Type: All</span>
+      <span class="btn">Find: CSE-2101…</span>
+      <span class="btn">Download CSV</span>
+      <a class="btn primary" href="#print">Print A4 report</a>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Expected class counts table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Course &amp; canonical audience</th>
+            <th scope="col">Teachers</th>
+            <th scope="col" class="num">Slots/wk</th>
+            <th scope="col" class="num">Routine</th>
+            <th scope="col" class="num">Closed</th>
+            <th scope="col" class="num">Calendar exp.</th>
+            <th scope="col" class="num">Changes</th>
+            <th scope="col" class="num">Effective exp.</th>
+            <th scope="col" class="num">Recorded</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <strong>CSE-2101</strong> · Data Structures <span class="badge">Theory</span><br>
+              <span class="muted">HSC-27B + DIP-21B (merged · counted once)</span>
+              <div class="drill">
+                <strong>Date breakdown (Sun 10:45–12:00, Tue 09:30–10:45):</strong>
+                <ul>
+                  <li>Closed (3): 21 Feb (Mother Language Day), 26 Mar (Independence Day), 1 May (May Day)</li>
+                  <li>Day swap (+1): 18 Mar (Thu follows Sun routine)</li>
+                  <li>Dated changes: −1 cancelled (4 Apr), +1 make-up (10 Apr)</li>
+                </ul>
+              </div>
+            </td>
+            <td class="mono">ARH</td>
+            <td class="num">2</td>
+            <td class="num">35</td>
+            <td class="num">−3</td>
+            <td class="num">32</td>
+            <td class="num">−1 / +1</td>
+            <td class="num"><strong>32</strong><br><span class="muted">40.0 h</span></td>
+            <td class="num"><strong>18</strong><br><span class="muted">17 sub · 1 draft</span></td>
+          </tr>
+          <tr>
+            <td>
+              <strong>CSE-2102</strong> · Data Structures Lab <span class="badge pine">Sessional</span><br>
+              <span class="muted">HSC-27B</span>
+            </td>
+            <td class="mono">ARH, MFR</td>
+            <td class="num">1</td>
+            <td class="num">16</td>
+            <td class="num">−1</td>
+            <td class="num">15</td>
+            <td class="num">0</td>
+            <td class="num"><strong>15</strong><br><span class="muted">37.5 h</span></td>
+            <td class="num"><strong>9</strong><br><span class="muted">9 locked</span></td>
+          </tr>
+          <tr class="row-skip">
+            <td>
+              <strong>CSE-4200</strong> · Thesis &amp; Project <span class="badge">Flexible</span><br>
+              <span class="muted">HSC-24A · <span class="badge">Not scheduled</span></span>
+            </td>
+            <td class="mono">MKH</td>
+            <td class="num">0</td>
+            <td class="num">0</td>
+            <td class="num">0</td>
+            <td class="num">0</td>
+            <td class="num">0</td>
+            <td class="num"><strong>0</strong></td>
+            <td class="num">0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="split" style="margin-top: 1.15rem; align-items: start;">
+      <div>
+        <h3>Phone layout (390 px — 0 px overflow)</h3>
+        <div class="phone-frame" aria-label="Phone expected class counts sketch">
+          <p class="context">Spring 2027 · Expected classes</p>
+          <p class="muted">9 Jan – 8 May 2027 · Published v2</p>
+          <div class="phone-card">
+            <p><strong>CSE-2101</strong> · Data Structures</p>
+            <p class="muted">HSC-27B + DIP-21B · ARH · 2 slots/wk</p>
+            <div class="phone-kv">
+              <div>Routine: <strong>35</strong></div>
+              <div>Closed: <strong>−3</strong></div>
+              <div>Calendar exp.: <strong>32</strong></div>
+              <div>Changes: <strong>−1 / +1</strong></div>
+              <div>Effective: <strong>32 (40.0 h)</strong></div>
+              <div>Recorded: <strong>18</strong></div>
+            </div>
+          </div>
+          <div class="phone-card">
+            <p><strong>CSE-2102</strong> · Data Structures Lab</p>
+            <p class="muted">HSC-27B · ARH, MFR · 1 slot/wk</p>
+            <div class="phone-kv">
+              <div>Calendar exp.: <strong>15</strong></div>
+              <div>Effective: <strong>15 (37.5 h)</strong></div>
+              <div>Recorded: <strong>9</strong></div>
+              <div>Closed: <strong>−1</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3>Unready state (when teaching dates are not recorded)</h3>
+        <div class="callout gold" style="margin-top: .5rem;">
+          <p><strong>Teaching dates have not been recorded for Fall 2027.</strong></p>
+          <p>Expected class counts require confirmed first and last regular class dates — administrative term bounds (1 Jul – 31 Dec 2027) are never used as class dates.</p>
+          <div class="actions"><a class="btn primary" href="#calendar">Record teaching dates</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. A4 Landscape Print Preview -->
+  <section class="panel print-host" id="print" aria-labelledby="s5-title">
+    <div class="caption screen-only">
+      <p class="context">Print preview · /terms/[id]/calendar/expected/print</p>
+      <h2 id="s5-title">5. A4 landscape expected class counts print sheet</h2>
+      <p>Browser print hides all screen panels above and prints only this A4 landscape sheet with repeating headers and Asia/Dhaka timestamp.</p>
+    </div>
+
+    <div class="sheet-wrap" tabindex="0" role="region" aria-label="A4 landscape expected class counts print preview">
+    <article class="sheet" aria-label="Expected class counts A4 landscape print">
+      <header class="sheet-head">
+        <div>
+          <p class="sheet-inst">Pundra University of Science &amp; Technology</p>
+          <p>Department of Computer Science &amp; Engineering</p>
+        </div>
+        <p style="text-align: right;"><strong>Spring 2027 · active</strong><br>Expected class counts · Internal copy</p>
+      </header>
+      <h3>Expected class counts — Spring 2027</h3>
+      <p style="margin-bottom: 3mm; font-size: 8.5pt;"><strong>Teaching dates:</strong> 9 January – 8 May 2027 (111 open days, 9 suspended, 1 day swap) · <strong>Routine basis:</strong> Published routine v2 · <strong>Filters:</strong> All streams, All types</p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Course</th>
+            <th scope="col">Audience</th>
+            <th scope="col">Teachers</th>
+            <th scope="col" class="num">Slots/wk</th>
+            <th scope="col" class="num">Routine</th>
+            <th scope="col" class="num">Closed</th>
+            <th scope="col" class="num">Calendar exp.</th>
+            <th scope="col" class="num">Changes</th>
+            <th scope="col" class="num">Effective exp.</th>
+            <th scope="col" class="num">Hours</th>
+            <th scope="col" class="num">Recorded</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>CSE-2101</strong> Data Structures (Theory)</td>
+            <td>HSC-27B + DIP-21B</td>
+            <td>ARH</td>
+            <td class="num">2</td>
+            <td class="num">35</td>
+            <td class="num">3</td>
+            <td class="num">32</td>
+            <td class="num">−1 / +1</td>
+            <td class="num"><strong>32</strong></td>
+            <td class="num">40.0</td>
+            <td class="num">18</td>
+          </tr>
+          <tr>
+            <td><strong>CSE-2102</strong> Data Structures Lab (Sessional)</td>
+            <td>HSC-27B</td>
+            <td>ARH, MFR</td>
+            <td class="num">1</td>
+            <td class="num">16</td>
+            <td class="num">1</td>
+            <td class="num">15</td>
+            <td class="num">0</td>
+            <td class="num"><strong>15</strong></td>
+            <td class="num">37.5</td>
+            <td class="num">9</td>
+          </tr>
+          <tr>
+            <td><strong>CSE-4200</strong> Thesis &amp; Project (Flexible)</td>
+            <td>HSC-24A</td>
+            <td>MKH</td>
+            <td class="num">0</td>
+            <td class="num">0</td>
+            <td class="num">0</td>
+            <td class="num">0</td>
+            <td class="num">0</td>
+            <td class="num"><strong>0</strong></td>
+            <td class="num">0.0</td>
+            <td class="num">0</td>
+          </tr>
+        </tbody>
+      </table>
+      <footer class="sheet-foot">
+        <span>Student attendance marks remain based on held roll-calls only (ATT-04 / ATT-05). Teacher leave and room maintenance are not auto-subtracted.</span>
+        <span>Printed 11 December 2026, 23:20 (Asia/Dhaka)</span>
+      </footer>
+    </article>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -4,6 +4,7 @@ import {
   primaryKey,
   serial,
   integer,
+  smallint,
   text,
   boolean,
   numeric,
@@ -1089,7 +1090,7 @@ export const termCalendars = pgTable("term_calendars", {
   check("term_calendars_revision_ck", sql.raw("revision > 0")),
 ]);
 
-/** CAL-01 dated calendar facts. Exam periods carry an explicit regular-classes effect. */
+/** CAL-01 / CAL-01B dated calendar facts. Exam periods carry regular_classes; day_swap carries follows_weekday (0 = Sat … 6 = Fri). */
 export const termCalendarEntries = pgTable("term_calendar_entries", {
   id: serial("id").primaryKey(),
   termId: integer("term_id").notNull().references(() => termCalendars.termId),
@@ -1098,16 +1099,19 @@ export const termCalendarEntries = pgTable("term_calendar_entries", {
   startDate: date("start_date").notNull(),
   endDate: date("end_date").notNull(),
   regularClasses: text("regular_classes"),
+  followsWeekday: smallint("follows_weekday"),
   source: text("source").notNull(),
   sourceUrl: text("source_url"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   uniqueIndex("term_calendar_entries_identity_uq").on(t.termId, t.kind, t.startDate, t.endDate, sql`lower(${t.title})`),
+  uniqueIndex("term_calendar_entries_day_swap_uq").on(t.termId, t.startDate).where(sql`${t.kind} = 'day_swap'`),
   index("term_calendar_entries_term_dates_idx").on(t.termId, t.startDate, t.endDate),
-  check("term_calendar_entries_kind_ck", sql.raw("kind IN ('public_holiday', 'university_holiday', 'class_suspension', 'midterm', 'final')")),
+  check("term_calendar_entries_kind_ck", sql.raw("kind IN ('public_holiday', 'university_holiday', 'class_suspension', 'midterm', 'final', 'day_swap')")),
   check("term_calendar_entries_dates_ck", sql.raw("start_date <= end_date")),
   check("term_calendar_entries_effect_ck", sql.raw("(kind IN ('midterm', 'final') AND regular_classes IS NOT NULL AND regular_classes IN ('continue', 'suspended')) OR (kind NOT IN ('midterm', 'final') AND regular_classes IS NULL)")),
+  check("term_calendar_entries_day_swap_ck", sql.raw("(kind = 'day_swap' AND start_date = end_date AND follows_weekday IS NOT NULL AND follows_weekday >= 0 AND follows_weekday <= 6) OR (kind <> 'day_swap' AND follows_weekday IS NULL)")),
   check("term_calendar_entries_title_ck", sql.raw("char_length(title) >= 1 AND char_length(title) <= 120 AND title = btrim(title)")),
   check("term_calendar_entries_source_ck", sql.raw("char_length(source) >= 1 AND char_length(source) <= 300 AND source = btrim(source)")),
   check("term_calendar_entries_url_ck", sql.raw("source_url IS NULL OR (char_length(source_url) <= 500 AND source_url ~ '^https?://[^[:space:]]+$')")),

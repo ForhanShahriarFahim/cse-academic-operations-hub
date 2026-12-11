@@ -1,6 +1,6 @@
 /** CAL-01 database-free calendar rules (AC-02, AC-03). */
 import assert from "node:assert/strict";
-import { closesRegularClasses, dateRange, dhakaToday, longDate, lookupDate, parseEntry, parseTeaching, plainText, sameEntryIdentity, sortEntries, sourceUrl, strandedByTermDates, titleKey, type CalendarEntry, type CalendarTerm } from "../src/lib/calendar-records";
+import { calendarWeekdayOf, closesRegularClasses, dateRange, dhakaToday, effectiveWeekdayOf, followsRoutineLabel, longDate, lookupDate, parseEntry, parseFollowsWeekday, parseTeaching, plainText, sameDaySwapDate, sameEntryIdentity, sortEntries, sourceUrl, strandedByTermDates, titleKey, type CalendarEntry, type CalendarTerm } from "../src/lib/calendar-records";
 
 const term: CalendarTerm = { id: 1, name: "Spring 2027", status: "active", startDate: "2027-01-01", endDate: "2027-06-30" };
 const source = "Academic office term circular, 16 December 2026";
@@ -27,7 +27,7 @@ assert.equal(plainText("a\u0007b", 10), undefined, "control characters are refus
 
 // Entries: type, title, ordered dates in the term, explicit exam effect, source.
 const entry = (raw: Record<string, unknown>, fixedKind?: string) => parseEntry({ title: "Midterm exams", startDate: "2027-03-08", endDate: "2027-03-13", source: "Exam office notice 04", ...raw }, term, fixedKind);
-assert.deepEqual(entry({ kind: "midterm", regularClasses: "continue" }), { ok: true, entry: { kind: "midterm", title: "Midterm exams", startDate: "2027-03-08", endDate: "2027-03-13", regularClasses: "continue", source: "Exam office notice 04", sourceUrl: null } });
+assert.deepEqual(entry({ kind: "midterm", regularClasses: "continue" }), { ok: true, entry: { kind: "midterm", title: "Midterm exams", startDate: "2027-03-08", endDate: "2027-03-13", regularClasses: "continue", followsWeekday: null, source: "Exam office notice 04", sourceUrl: null } });
 const holiday = entry({ kind: "university_holiday", regularClasses: "continue", title: "University holiday", startDate: "2027-03-10", endDate: "2027-03-10" });
 assert.ok(holiday.ok && holiday.entry.regularClasses === null, "only exam periods carry an effect");
 const entryErrors = (raw: Record<string, unknown>, fixedKind?: string) => { const result = entry(raw, fixedKind); assert.equal(result.ok, false, JSON.stringify(raw)); return Object.keys((result as { errors: Record<string, string[]> }).errors).sort(); };
@@ -98,4 +98,39 @@ assert.deepEqual(strandedByTermDates("2027-01-01", "2027-06-30", teaching, entri
 assert.deepEqual(strandedByTermDates("2027-01-10", "2027-06-30", teaching, entries), ["Regular teaching dates 9 January – 8 May 2027"]);
 assert.deepEqual(strandedByTermDates("2027-01-01", "2027-06-01", null, entries), ["Campus closure (20–21 June 2027)"]);
 
-console.log("CAL-01 calendar rules: teaching and entry validation, safe links, duplicates, lookup order, Dhaka date boundaries, display and stranded-date checks passed.");
+// CAL-01B D-1: day_swap validation, lookup precedence, and effective weekday.
+assert.equal(calendarWeekdayOf("2027-03-18"), 5, "18 March 2027 is Thursday (5)");
+assert.equal(parseFollowsWeekday("Sunday"), 1);
+assert.equal(parseFollowsWeekday("1"), 1);
+assert.equal(parseFollowsWeekday("Fri"), 6);
+assert.equal(parseFollowsWeekday("7"), null);
+assert.equal(followsRoutineLabel(1), "Follows Sunday's routine");
+
+const swapOk = entry({ kind: "day_swap", title: "Follows Sunday routine", startDate: "2027-03-18", endDate: "2027-03-18", followsWeekday: "1" });
+assert.deepEqual(swapOk, { ok: true, entry: { kind: "day_swap", title: "Follows Sunday routine", startDate: "2027-03-18", endDate: "2027-03-18", regularClasses: null, followsWeekday: 1, source: "Exam office notice 04", sourceUrl: null } });
+assert.deepEqual(entryErrors({ kind: "day_swap", title: "Same day", startDate: "2027-03-18", endDate: "2027-03-18", followsWeekday: "5" }), ["followsWeekday"], "refuse no-op same-weekday swap");
+assert.deepEqual(entryErrors({ kind: "day_swap", title: "Multi day", startDate: "2027-03-18", endDate: "2027-03-19", followsWeekday: "1" }), ["endDate"], "refuse multi-day swap");
+assert.deepEqual(entryErrors({ kind: "day_swap", title: "No day", startDate: "2027-03-18", endDate: "2027-03-18" }), ["followsWeekday"], "require followsWeekday");
+
+const swapEntry: CalendarEntry = { id: ++id, kind: "day_swap", title: "Post-holiday adjustment", startDate: "2027-03-18", endDate: "2027-03-18", regularClasses: null, followsWeekday: 1, source: "Registrar notice", sourceUrl: null };
+assert.ok(!closesRegularClasses(swapEntry), "day swap does not suspend regular classes");
+assert.ok(sameDaySwapDate(swapEntry, { kind: "day_swap", startDate: "2027-03-18" }));
+assert.ok(!sameDaySwapDate(swapEntry, { kind: "public_holiday", startDate: "2027-03-18" }));
+
+const swapLook = look("2027-03-18", teaching, [...entries, swapEntry]);
+assert.equal(swapLook.status, "teaching");
+assert.equal(swapLook.calendarWeekday, 5);
+assert.equal(swapLook.effectiveWeekday, 1);
+assert.equal(swapLook.daySwap?.id, swapEntry.id);
+assert.equal(effectiveWeekdayOf("2027-03-18", [swapEntry]), 1);
+assert.equal(effectiveWeekdayOf("2027-03-17", [swapEntry]), 4);
+
+// Closure always wins over day swap.
+const swapOnHoliday: CalendarEntry = { id: ++id, kind: "day_swap", title: "Swap under holiday", startDate: "2027-03-10", endDate: "2027-03-10", regularClasses: null, followsWeekday: 0, source: "S", sourceUrl: null };
+const closureWins = look("2027-03-10", teaching, [...entries, swapOnHoliday]);
+assert.equal(closureWins.status, "suspended", "closure wins over day swap");
+assert.equal(closureWins.daySwap?.id, swapOnHoliday.id, "swap remains visible for transparency");
+assert.equal(look("2026-12-31", teaching, [...entries, swapEntry]).effectiveWeekday, null, "outside term has no effective weekday");
+assert.deepEqual(strandedByTermDates("2027-01-01", "2027-03-15", null, [swapEntry]), ["Post-holiday adjustment (18 March 2027)"], "term narrowing checks day swaps");
+
+console.log("CAL-01 / CAL-01B calendar rules: teaching, entry and day-swap validation, safe links, duplicates, lookup precedence, Dhaka boundaries, display and stranded-date checks passed.");

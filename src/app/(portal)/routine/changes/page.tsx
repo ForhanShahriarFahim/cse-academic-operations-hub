@@ -6,6 +6,7 @@ import { can, requireActor } from "@/lib/auth";
 import { getPortalData } from "@/lib/data";
 import { loadClassChangeState } from "@/lib/class-change-store";
 import { audienceLabel, changeSummary, parseClassDate, parseClock, scheduleOn, upcomingChanges, type ClassChange } from "@/lib/class-changes";
+import { followsRoutineLabel } from "@/lib/calendar-records";
 import { assertTermContext } from "@/lib/term-context";
 
 export const dynamic = "force-dynamic";
@@ -61,7 +62,11 @@ export default async function ClassChangesPage({ searchParams }: { searchParams:
     <ClassChangesView key={`${data.writeContext.generation}:${date}`} date={date} today={today} badDate={typeof query.date === "string" && !asked}
       term={{ name: data.term.name, startDate: data.term.startDate, endDate: data.term.endDate }}
       day={{ weekday: schedule.weekday, label: schedule.lookup?.label ?? null, status: schedule.lookup?.status ?? null,
-        entries: (schedule.lookup?.closures.length ? schedule.lookup.closures : schedule.lookup?.entries ?? []).map(e => ({ id: e.id, title: e.title, source: e.source ?? null })) }}
+        entries: (schedule.lookup?.closures.length ? schedule.lookup.closures : schedule.lookup?.entries ?? []).map(e => ({
+          id: e.id,
+          title: e.kind === "day_swap" ? `${e.title} · Day swap (${followsRoutineLabel(e.followsWeekday)})` : e.title,
+          source: e.source ?? null,
+        })) }}
       published={schedule.published} publishedVersion={ctx.publishedVersion}
       entries={schedule.entries} dayReview={schedule.needsReview.map(row)}
       upcoming={upcoming.map(row)} needsReview={needsReview.map(row)}

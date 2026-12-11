@@ -8,7 +8,26 @@ import { fmtInstant } from "@/lib/auth/display";
 import { changeCalendarAction, loadCalendarChangesAction } from "@/lib/calendar-actions";
 import type { CalendarChange } from "@/lib/calendar-data";
 import type { CalendarResult } from "@/lib/calendar-store";
-import { CALENDAR_ACTION_LABELS, ENTRY_KINDS, ENTRY_KIND_LABELS, REASON_MAX, REGULAR_CLASS_LABELS, SOURCE_MAX, TITLE_MAX, URL_MAX, dateRange, isExamKind, kindLabel, type CalendarEntry, type CalendarTerm, type TeachingRange } from "@/lib/calendar-records";
+import {
+  CALENDAR_ACTION_LABELS,
+  CALENDAR_WEEKDAYS,
+  ENTRY_KINDS,
+  ENTRY_KIND_LABELS,
+  REASON_MAX,
+  REGULAR_CLASS_LABELS,
+  SOURCE_MAX,
+  TITLE_MAX,
+  URL_MAX,
+  calendarWeekdayOf,
+  dateRange,
+  followsRoutineLabel,
+  isDaySwapKind,
+  isExamKind,
+  kindLabel,
+  type CalendarEntry,
+  type CalendarTerm,
+  type TeachingRange,
+} from "@/lib/calendar-records";
 
 /** Success returns to the calendar with its message; failures keep every entry and take focus. */
 function useCalendarAction(returnHref: string) {
@@ -94,30 +113,55 @@ export function EntryForm({ term, revision, entry, returnHref }: { term: Calenda
   const [kind, setKind] = useState(entry?.kind ?? ""), [title, setTitle] = useState(entry?.title ?? "");
   const [start, setStart] = useState(entry?.startDate ?? ""), [end, setEnd] = useState(entry?.endDate ?? "");
   const [effect, setEffect] = useState(entry?.regularClasses ?? "");
+  const [followsWeekday, setFollowsWeekday] = useState(entry?.followsWeekday != null ? String(entry.followsWeekday) : "");
   const [source, setSource] = useState(entry?.source ?? ""), [url, setUrl] = useState(entry?.sourceUrl ?? ""), [reason, setReason] = useState("");
   const { result, submit, pending, summary } = useCalendarAction(returnHref);
   const kindErrors = fieldErrors(result, "kind"), effectErrors = fieldErrors(result, "regularClasses");
   const legendId = useId();
+  const isSwap = isDaySwapKind(kind);
+  const naturalDay = start ? calendarWeekdayOf(start) : null;
+
   return <form onSubmit={submit} className={sectionClass} noValidate>
-    <Hidden values={{ command: editing ? "update" : "create", termId: term.id, revision, ...(editing ? { entryId: entry!.id } : {}) }} />
+    <Hidden values={{ command: editing ? "update" : "create", termId: term.id, revision, ...(editing ? { entryId: entry!.id } : {}), ...(isSwap ? { endDate: start } : {}) }} />
     <Feedback result={result} summary={summary} />
     <TermBounds term={term} />
     {editing ? <p className="text-[13.5px]"><span className="font-semibold">Type:</span> {kindLabel(entry!.kind)}<span className="block text-[12.5px] text-muted">A different type is a different notice. Remove this entry and add a new one instead.</span></p>
       : <fieldset className="grid gap-2" aria-describedby={`${legendId}-error`}>
         <legend className="text-[13.5px] font-semibold">Type</legend>
         <div className="grid gap-1.5 sm:grid-cols-2">{ENTRY_KINDS.map(value => <label key={value} className="flex min-h-10 items-center gap-2 rounded-md border border-[var(--color-line)] bg-white px-3 text-[13.5px]">
-          <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} />{ENTRY_KIND_LABELS[value]}
+          <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => { setKind(value); if (value === "day_swap" && start) setEnd(start); }} />{ENTRY_KIND_LABELS[value]}
         </label>)}</div>
         <FieldError id={`${legendId}-error`} messages={kindErrors} />
         {(kind === "public_holiday" || kind === "university_holiday" || kind === "class_suspension") && <p className="text-[12.5px] text-muted">Use this type only for a notice that closes regular classes across the whole term audience. A general holiday list still needs an approved local notice.</p>}
+        {isSwap && <p className="text-[12.5px] text-muted">A day swap makes one date follow another weekday&apos;s routine across Attendance, Class changes, Find free, Leave and My day. Closures still take precedence over swaps, and room maintenance stays on the physical calendar date.</p>}
       </fieldset>}
-    <Field label="Title" name="title" result={result} hint="A short display name, for example “Independence Day” or “Midterm examinations”.">
+    <Field label="Title" name="title" result={result} hint={isSwap ? "A short label, for example “Post-holiday schedule adjustment”." : "A short display name, for example “Independence Day” or “Midterm examinations”."}>
       {props => <input {...props} name="title" value={title} onChange={event => setTitle(event.target.value)} maxLength={TITLE_MAX} autoComplete="off" />}
     </Field>
-    <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Start date" name="startDate" result={result}>{props => <input {...props} type="date" name="startDate" min={term.startDate} max={term.endDate} value={start} onChange={event => setStart(event.target.value)} />}</Field>
-      <Field label="End date" name="endDate" result={result} hint="For one day, enter the same date again.">{props => <input {...props} type="date" name="endDate" min={start || term.startDate} max={term.endDate} value={end} onChange={event => setEnd(event.target.value)} />}</Field>
-    </div>
+    {isSwap ? (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Swap date" name="startDate" result={result} hint="Single civil date in Asia/Dhaka. Add separate entries for multiple swapped dates.">
+          {props => <input {...props} type="date" name="startDate" min={term.startDate} max={term.endDate} value={start} onChange={event => { setStart(event.target.value); setEnd(event.target.value); }} />}
+        </Field>
+        <Field label="Routine weekday followed" name="followsWeekday" result={result} hint={naturalDay != null ? `This date is normally a ${CALENDAR_WEEKDAYS[naturalDay]}; choose a different weekday.` : "Choose which weekday's classes will run on this date."}>
+          {props => (
+            <select {...props} name="followsWeekday" value={followsWeekday} onChange={event => setFollowsWeekday(event.target.value)}>
+              <option value="">Choose a weekday…</option>
+              {CALENDAR_WEEKDAYS.map((name, idx) => (
+                <option key={name} value={String(idx)} disabled={naturalDay === idx}>
+                  {name}{naturalDay === idx ? " (same as swap date)" : ""}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
+    ) : (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Start date" name="startDate" result={result}>{props => <input {...props} type="date" name="startDate" min={term.startDate} max={term.endDate} value={start} onChange={event => setStart(event.target.value)} />}</Field>
+        <Field label="End date" name="endDate" result={result} hint="For one day, enter the same date again.">{props => <input {...props} type="date" name="endDate" min={start || term.startDate} max={term.endDate} value={end} onChange={event => setEnd(event.target.value)} />}</Field>
+      </div>
+    )}
     {isExamKind(kind) && <fieldset className="grid gap-2" aria-describedby={`${legendId}-effect-error`}>
       <legend className="text-[13.5px] font-semibold">Regular classes during this period</legend>
       <div className="grid gap-1.5 sm:grid-cols-2">{(["continue", "suspended"] as const).map(value => <label key={value} className="flex min-h-10 items-center gap-2 rounded-md border border-[var(--color-line)] bg-white px-3 text-[13.5px]">
@@ -150,14 +194,37 @@ export function RemoveEntryForm({ term, revision, entry, returnHref }: { term: C
   </form>;
 }
 
-function describe(value: unknown): string {
-  if (!value || typeof value !== "object") return "None";
-  const raw = value as Record<string, unknown>, text = (item: unknown) => typeof item === "string" ? item : "";
-  if (typeof raw.start === "string" && typeof raw.end === "string") return `${dateRange(raw.start, raw.end)} · ${text(raw.source)}${raw.sourceUrl ? ` · ${text(raw.sourceUrl)}` : ""}`;
+function describeSingle(raw: Record<string, unknown>): string {
+  const text = (item: unknown) => typeof item === "string" ? item : "";
+  if (typeof raw.start === "string" && typeof raw.end === "string") {
+    return `${dateRange(raw.start, raw.end)} · ${text(raw.source)}${raw.sourceUrl ? ` · ${text(raw.sourceUrl)}` : ""}`;
+  }
   if (typeof raw.startDate === "string" && typeof raw.endDate === "string") {
-    const effect = raw.regularClasses === "continue" || raw.regularClasses === "suspended" ? ` · ${REGULAR_CLASS_LABELS[raw.regularClasses]}` : "";
+    const effect = raw.kind === "day_swap" && typeof raw.followsWeekday === "number"
+      ? ` · ${followsRoutineLabel(raw.followsWeekday)}`
+      : raw.regularClasses === "continue" || raw.regularClasses === "suspended"
+        ? ` · ${REGULAR_CLASS_LABELS[raw.regularClasses]}`
+        : "";
     return `${kindLabel(text(raw.kind))} “${text(raw.title)}” · ${dateRange(raw.startDate, raw.endDate)}${effect} · ${text(raw.source)}${raw.sourceUrl ? ` · ${text(raw.sourceUrl)}` : ""}`;
   }
+  return "Unreadable stored value";
+}
+
+function describe(value: unknown, detail?: Record<string, unknown>): string {
+  if (!value) return "None";
+  if (Array.isArray(value)) {
+    const items = value.filter((item): item is Record<string, unknown> => !!item && typeof item === "object");
+    const prefix = typeof detail?.sourceTermName === "string"
+      ? `From ${detail.sourceTermName}`
+      : typeof detail?.fileName === "string"
+        ? `File ${detail.fileName}`
+        : "Batch";
+    const skipped = typeof detail?.skippedCount === "number" && detail.skippedCount > 0 ? ` (${detail.skippedCount} skipped)` : "";
+    const preview = items.slice(0, 5).map(describeSingle).join("; ");
+    const more = items.length > 5 ? ` … +${items.length - 5} more` : "";
+    return `${prefix}: ${items.length} ${items.length === 1 ? "entry" : "entries"} added${skipped}${preview ? ` — ${preview}${more}` : ""}`;
+  }
+  if (typeof value === "object") return describeSingle(value as Record<string, unknown>);
   return "Unreadable stored value";
 }
 
@@ -167,9 +234,9 @@ export function CalendarHistory({ termId, initial }: { termId: number; initial: 
   return <section className="ruled min-w-0 rounded-lg p-4" aria-label="Calendar changes">
     <ol className="grid gap-4">{page.changes.map(event => <li key={event.id} className="min-w-0 break-words border-t border-[var(--color-line-soft)] pt-3 text-sm first:border-t-0 first:pt-0">
       <p><strong>{CALENDAR_ACTION_LABELS[event.action] ?? event.action}</strong> · {fmtInstant(event.at)} · {event.actor}</p>
-      {event.before != null && event.after != null && <><p className="mt-1">Before: {describe(event.before)}</p><p className="mt-1">After: {describe(event.after)}</p></>}
-      {event.before == null && event.after != null && <p className="mt-1">{describe(event.after)}</p>}
-      {event.before != null && event.after == null && <p className="mt-1">Was: {describe(event.before)}</p>}
+      {event.before != null && event.after != null && <><p className="mt-1">Before: {describe(event.before, event.detail)}</p><p className="mt-1">After: {describe(event.after, event.detail)}</p></>}
+      {event.before == null && event.after != null && <p className="mt-1">{describe(event.after, event.detail)}</p>}
+      {event.before != null && event.after == null && <p className="mt-1">Was: {describe(event.before, event.detail)}</p>}
       {event.reason && <p className="mt-1 text-muted">Reason: {event.reason}</p>}
     </li>)}</ol>
     {!page.changes.length && <p className="text-sm">No calendar changes are recorded for this term.</p>}

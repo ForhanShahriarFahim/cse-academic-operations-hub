@@ -1,5 +1,5 @@
 import { Badge, type Tone } from "@/components/ui";
-import { REGULAR_CLASS_LABELS, dateRange, isExamKind, kindLabel, type CalendarEntry } from "@/lib/calendar-records";
+import { REGULAR_CLASS_LABELS, dateRange, followsRoutineLabel, isDaySwapKind, isExamKind, kindLabel, type CalendarEntry } from "@/lib/calendar-records";
 
 /** A source reference as text, with its public link only when it is a safe HTTP(S) URL. */
 export function SourceRef({ source, url, print = false }: { source: string; url: string | null; print?: boolean }) {
@@ -9,10 +9,18 @@ export function SourceRef({ source, url, print = false }: { source: string; url:
     : <> · <a className="underline" href={safe} target="_blank" rel="noopener noreferrer nofollow">Open notice<span className="sr-only"> (opens a new tab)</span></a></>)}</span>;
 }
 
-const KIND_TONE: Record<string, Tone> = { public_holiday: "clay", university_holiday: "clay", class_suspension: "clay", midterm: "gold", final: "gold" };
+const KIND_TONE: Record<string, Tone> = {
+  public_holiday: "clay",
+  university_holiday: "clay",
+  class_suspension: "clay",
+  midterm: "gold",
+  final: "gold",
+  day_swap: "gold",
+};
 export const kindTone = (kind: string): Tone => KIND_TONE[kind] ?? "neutral";
 
-export function effectText(entry: Pick<CalendarEntry, "kind" | "regularClasses">) {
+export function effectText(entry: Pick<CalendarEntry, "kind" | "regularClasses" | "followsWeekday">) {
+  if (isDaySwapKind(entry.kind)) return followsRoutineLabel(entry.followsWeekday);
   if (isExamKind(entry.kind)) return entry.regularClasses === "continue" || entry.regularClasses === "suspended" ? REGULAR_CLASS_LABELS[entry.regularClasses] : "Effect not recorded";
   return REGULAR_CLASS_LABELS.suspended;
 }

@@ -38,11 +38,12 @@ export interface RoutineSource<T extends RoutineSlot = RoutineSlot> {
   draftDates: Readonly<Record<number, { effectiveFrom: string | null; effectiveTo: string | null } | undefined>>;
 }
 
-/** Routine classes that apply on `date`, optionally for one group, sorted by time. Mirrors the ATT-01 Today rule for any date. */
-export function routineClassesOn<T extends RoutineSlot>(source: RoutineSource<T>, date: string, groupId?: number): { published: boolean; classes: T[] } {
-  const weekday = weekdayOf(date);
+/** Routine classes that apply on `date`, optionally for one group or swapped routine weekday, sorted by time. Mirrors the ATT-01 Today rule for any date. */
+export function routineClassesOn<T extends RoutineSlot>(source: RoutineSource<T>, date: string, groupId?: number, weekdayOverride?: number | null): { published: boolean; classes: T[] } {
+  const natural = weekdayOf(date);
+  const weekday = weekdayOverride != null ? weekdayOverride : natural;
   const published = !!source.published && (!source.published.from || source.published.from <= date) && (!source.published.to || date <= source.published.to);
-  if (weekday == null || date < source.termStart || date > source.termEnd) return { published, classes: [] };
+  if (natural == null || weekday == null || date < source.termStart || date > source.termEnd) return { published, classes: [] };
   const classes = (published ? source.published!.meetings : source.draft).filter(meeting => {
     if (!meeting || meeting.dayOfWeek !== weekday || (groupId !== undefined && meeting.teachingGroupId !== groupId)) return false;
     if (published) return true;

@@ -239,6 +239,13 @@
       "when": 1795996800000,
       "tag": "0033_extra-load-claims-and-payments",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796083200000,
+      "tag": "0034_calendar-day-swaps",
+      "breakpoints": true
     }
   ]
 }
