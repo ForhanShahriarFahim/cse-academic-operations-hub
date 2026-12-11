@@ -102,8 +102,7 @@ npx tsx scripts/review-calendar-complete.ts --serve
 ## Delivery and acceptance
 
 - **Local branch / base:** `codex/cal-01b` from local `main` (`b1da8d5`).
-- **Remaining gate:** Owner inspection and explicit delivery acceptance (T-08).
-- **Owner acceptance:** Pending.
-- **Local merge:** Pending (merges into local `main` after owner acceptance, completing `#38` locally).
+- **Owner acceptance:** Accepted on 12 December 2026 (Asia/Dhaka) — `"accept and merge and sync with github"` covering delivery `5bde114` and its verification disclosures.
+- **Local merge:** Merging `codex/cal-01b` into local `main` (completing `#38`).
 - **Institutional migration:** Applying `0022`–`0034` to institutional storage remains a separate, backed-up, owner-approved operation.
-- **GitHub synchronization / parent issue status:** Nothing pushed; `#38` closes at the next owner-requested GitHub synchronization after acceptance/merge.
+- **GitHub synchronization / parent issue status:** Owner-requested push of `main` to `origin/main`, closing `#38` (`CAL-01B`) and `#15` (`GOV-01B`) as completed, posting a progress update on `#33` (`RB-02A`; stays open for `L3`/`L5`/`L6`), and updating roadmap index `#16`.

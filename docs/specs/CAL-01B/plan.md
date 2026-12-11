@@ -1,6 +1,6 @@
 # CAL-01B — Implementation plan
 
-[Issue #38](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/38) · Implemented & Verified (awaiting owner acceptance) · 12 December 2026, Asia/Dhaka
+[Issue #38](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/38) · Accepted & merged · 12 December 2026, Asia/Dhaka
 
 Branch `codex/cal-01b` from local `main` at `b1da8d5`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -37,7 +37,8 @@ Branch `codex/cal-01b` from local `main` at `b1da8d5`. [Specification and decisi
 ## Approval record
 
 - **11 December 2026, owner:** Selected `CAL-01B / #38 — Remaining term calendar scope (copy from previous term, CSV, expected class counts, optional day swaps) — inspect & specify` as the next bounded task from local `main` (`b1da8d5`). Authorizes T-01 (`e068c48`).
-- **11 December 2026, owner:** `"Approve as recommended"`. D-1–D-6 in [spec.md](spec.md#owner-decisions-approved-as-recommended-on-11-december-2026) are approved as recommended (including whole-day routine swaps with additive idempotent migration `0034_calendar-day-swaps`), authorizing T-02–T-07 on `codex/cal-01b`. Remote GitHub pushes, issue closure, local merge before acceptance, and institutional database operations remain unauthorized.
+- **11 December 2026, owner:** `"Approve as recommended"`. D-1–D-6 in [spec.md](spec.md#owner-decisions-approved-as-recommended-on-11-december-2026) are approved as recommended (including whole-day routine swaps with additive idempotent migration `0034_calendar-day-swaps`), authorizing T-02–T-07 on `codex/cal-01b`. Remote GitHub pushes, issue closure, local merge before acceptance, and institutional database operations remained unauthorized at T-02.
+- **12 December 2026, owner:** `"accept and merge and sync with github"` covering delivery `5bde114` and its disclosures. Authorizes T-08 local merge into `main`, fast-forward push to `origin/main`, and GitHub issue synchronization (`#38`, `#15`, `#33`, `#16`). Institutional database migration (`0022`–`0034`) remains separate and unauthorized.
 
 ## Tasks
 
@@ -47,8 +48,8 @@ Branch `codex/cal-01b` from local `main` at `b1da8d5`. [Specification and decisi
 - [x] T-04 — Implement pure DB-free `src/lib/calendar-csv.ts`, `src/lib/calendar-copy.ts` and `src/lib/calendar-expected.ts`, register all pure modules in `scripts/verify-db-free.ts`, and add comprehensive domain unit suites (`verify-calendar-csv.ts`, `verify-calendar-expected.ts`, plus updates to `verify-calendar-records.ts`) wired into `npm run test:domain`. Covers AC-02, AC-03, AC-04, AC-05, AC-06. (`8f4fad5`)
 - [x] T-05 — Implement transactional store writes (`importCalendarInTransaction`, `copyCalendarInTransaction`, `day_swap` handling in `calendar-store.ts`), data loaders (`calendar-data.ts`), guarded Server Actions (`calendar-actions.ts`), and authenticated CSV/sample Route Handlers (`calendar/export`, `calendar/import/sample`, `calendar/expected/export`). Covers AC-01–AC-08. (`63f9926`)
 - [x] T-06 — Build and integrate UI screens and prints: updated `/terms/[id]/calendar` & `/print` & `/history` & `EntryForm` (`day_swap`), `/terms/[id]/calendar/import`, `/terms/[id]/calendar/copy`, `/terms/[id]/calendar/expected` & `/expected/print`, `/terms/[id]` link, and day-swap notices in Attendance / Class changes / My day, plus `.expected-classes-sheet` A4 landscape CSS. Covers AC-02–AC-09. (`63f9926`)
-- [x] T-07 — Verify on disposable synthetic data: `npx tsc --noEmit`, `npm run lint`, all 37 `npm run test:domain` scripts, default Turbopack `npm run build`, 31 affected safety groups across PGlite and PostgreSQL 17.11 (`CAL-01`, `CAL-01B`, `BUG-29`, `ATT-03B`, `ATT-04`, `ATT-05`, `RUT-05A`, `RUT-05B`, `LEAVE-01A`, `LEAVE-01B`, `TASK-01A`, `SET-01A`, `AUTH-02`, `BUG-26`, `T-01`, `T-03`, `T-04`; remaining 55 untouched older groups disclosed), and compiled Edge/A4 PDF/CSV/privacy/axe review (`scripts/review-calendar-complete.ts --check`: `0 px` overflow at 1440/390/320 px, `0` WCAG 2.1 A/AA violations); full evidence and runnable `--serve` steps recorded in [verification.md](verification.md). Covers AC-01–AC-10.
-- [ ] T-08 — Obtain owner delivery acceptance, record acceptance, and merge `codex/cal-01b` into local `main` (completing `#38` locally; no remote push or GitHub close until owner requests synchronization). Depends on T-07 and owner acceptance.
+- [x] T-07 — Verify on disposable synthetic data: `npx tsc --noEmit`, `npm run lint`, all 37 `npm run test:domain` scripts, default Turbopack `npm run build`, 31 affected safety groups across PGlite and PostgreSQL 17.11 (`CAL-01`, `CAL-01B`, `BUG-29`, `ATT-03B`, `ATT-04`, `ATT-05`, `RUT-05A`, `RUT-05B`, `LEAVE-01A`, `LEAVE-01B`, `TASK-01A`, `SET-01A`, `AUTH-02`, `BUG-26`, `T-01`, `T-03`, `T-04`; remaining 55 untouched older groups disclosed), and compiled Edge/A4 PDF/CSV/privacy/axe review (`scripts/review-calendar-complete.ts --check`: `0 px` overflow at 1440/390/320 px, `0` WCAG 2.1 A/AA violations); full evidence and runnable `--serve` steps recorded in [verification.md](verification.md). Covers AC-01–AC-10. (`5bde114`)
+- [x] T-08 — Record owner delivery acceptance (`"accept and merge and sync with github"`, 12 December 2026), merge `codex/cal-01b` into local `main`, push `main` to `origin/main` and synchronize GitHub issues (`#38` closed, `#15` closed, `#33` updated, `#16` updated).
 
 ## Verification and delivery
 
@@ -57,8 +58,7 @@ Branch `codex/cal-01b` from local `main` at `b1da8d5`. [Specification and decisi
 
 ## Current checkpoint and exact handoff
 
-- **Status:** **Implemented and verified (T-01–T-07 complete on `codex/cal-01b`); awaiting owner inspection and acceptance (T-08).** Nothing is merged or pushed.
-- **Branch / base:** `codex/cal-01b` from local `main` (`b1da8d5`). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
-- **Completed checkpoints:** T-01 (`e068c48`), T-02 (`95f1636`), T-03/T-04 (`8f4fad5`), T-05/T-06 (`63f9926`), T-07 (safety suite, compiled Edge review script and verification/handoff records).
-- **Runnable owner review:** Run `$env:SAFE01_PG_BIN="F:\AI\tools\pgsql-17.11\pgsql\bin"; npx tsx scripts/review-calendar-complete.ts --serve`, switch roles at `http://localhost:3269` and inspect `http://localhost:3268`. Full walkthrough and verification evidence are in [verification.md](verification.md).
-- **Next action:** Owner reviews and accepts (or requests changes). On explicit acceptance, execute T-08: record acceptance and merge `codex/cal-01b` into local `main` (completing `#38` locally; no remote push or institutional migration without explicit authorization).
+- **Status:** **Accepted (`"accept and merge and sync with github"`, 12 December 2026), merged into `main`, pushed to `origin/main`, and `#38` closed as completed.**
+- **Branch / base:** `codex/cal-01b` (retained) merged into `main` (base `b1da8d5`). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched.
+- **Completed checkpoints:** T-01 (`e068c48`), T-02 (`95f1636`), T-03/T-04 (`8f4fad5`), T-05/T-06 (`63f9926`), T-07 (`5bde114`), T-08 (this acceptance commit, merge into `main`, push to `origin/main` and GitHub issue sync).
+- **Next action:** The next session starts from `main`. The owner chooses the next bounded item (such as an individually scoped `RB-02 / #33` slice `L3`/`L5`/`L6`, or an external-gate item `AUTH-01 / #1`, `RUT-03 / #3`, `DEP-01 / #19`), with inspection and specification only. Nothing new is authorized; migrating institutional storage (`0022`–`0034`) remains a separate, backed-up, owner-approved operation.
