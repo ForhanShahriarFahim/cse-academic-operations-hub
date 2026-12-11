@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Routine builder teacher &amp; room rows sketches · RB-02A</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f3ec;
+      --sheet: #fffdf8;
+      --wash: #f7f4ea;
+      --ink: #101d16;
+      --ink2: #33423a;
+      --muted: #56615a;
+      --line: #d9d3c3;
+      --linesoft: #e6e1d2;
+      --pine: #134228;
+      --pinetint: #e3ebe2;
+      --gold: #b3791f;
+      --goldtext: #7a5212;
+      --goldtint: #f6ecd6;
+      --clay: #b43a1f;
+      --claytint: #f7e4dc;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.48 system-ui, -apple-system, sans-serif; }
+    main { max-width: 84rem; margin: auto; padding: clamp(.85rem, 3vw, 2.2rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: .95rem; }
+    h1, h2, h3, h4 { margin: 0; font-family: Georgia, "Times New Roman", serif; line-height: 1.2; }
+    h1 { font-size: clamp(1.6rem, 4.2vw, 2.35rem); }
+    h2 { font-size: clamp(1.2rem, 3.2vw, 1.55rem); }
+    h3 { font-size: 1.02rem; }
+    p { margin: .4rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .18em; }
+    :focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .muted { color: var(--muted); font-size: .86rem; }
+    .context { margin: 0 0 .3rem; color: var(--pine); font-weight: 700; font-size: .85rem; }
+    .toc { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .8rem; font-size: .9rem; }
+    .panel { margin-top: 1.4rem; padding: clamp(.8rem, 2.5vw, 1.35rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .caption { margin: 0 0 .9rem; padding-bottom: .55rem; border-bottom: 1px dashed var(--line); }
+    .caption p { color: var(--muted); font-size: .88rem; }
+    .badge { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .45rem; border-radius: .25rem; border: 1px solid var(--line); font-size: .74rem; font-weight: 700; background: #fff; color: var(--ink2); white-space: nowrap; }
+    .badge.pine { border-color: var(--pine); background: var(--pinetint); color: var(--pine); }
+    .badge.gold { border-color: var(--gold); background: var(--goldtint); color: var(--goldtext); }
+    .badge.clay { border-color: var(--clay); background: var(--claytint); color: var(--clay); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; padding: .55rem .65rem; margin-bottom: .85rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--paper); font-size: .84rem; }
+    .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: .4rem; background: var(--sheet); padding: 2px; max-width: 100%; }
+    .seg span { padding: .28rem .6rem; border-radius: .3rem; font-weight: 600; color: var(--ink2); white-space: nowrap; }
+    .seg span.on { background: var(--ink); color: #fff; }
+    .seg .cnt { display: inline-block; margin-left: .25rem; padding: 0 .35rem; border-radius: 999px; font-size: .72rem; background: #f3b9a8; color: var(--ink); }
+    .seg .cnt-off { display: inline-block; margin-left: .25rem; padding: 0 .35rem; border-radius: 999px; font-size: .72rem; background: var(--claytint); color: var(--clay); }
+    .ctl { display: inline-flex; align-items: center; gap: .35rem; color: var(--ink2); }
+    .ctl .box { padding: .28rem .55rem; border: 1px solid var(--line); border-radius: .35rem; background: #fff; color: var(--ink); font-size: .82rem; }
+    .wb { display: grid; grid-template-columns: minmax(0, 1fr) 21.5rem; gap: 1rem; align-items: start; }
+    @media (max-width: 1080px) { .wb { grid-template-columns: minmax(0, 1fr); } }
+    .region { overflow-x: auto; border: 1px solid var(--line); border-radius: .5rem; background: var(--sheet); }
+    .timeline { min-width: 56rem; }
+    .tl-head, .tl-row { display: grid; grid-template-columns: 12.25rem minmax(0, 1fr); border-bottom: 1px solid var(--linesoft); }
+    .tl-head { background: var(--wash); border-bottom-color: var(--line); font-weight: 700; font-size: .78rem; color: var(--ink2); }
+    .tl-head > .res { padding: .55rem .65rem; border-right: 1px solid var(--line); }
+    .tl-ruler { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .tl-ruler span { padding: .55rem .4rem; border-right: 1px solid var(--linesoft); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .76rem; }
+    .tl-ruler span:last-child { border-right: 0; }
+    .tl-row:last-child { border-bottom: 0; }
+    .tl-row > .res { padding: .55rem .65rem; border-right: 1px solid var(--linesoft); background: var(--sheet); }
+    .tl-row.unassigned > .res { background: var(--claytint); }
+    .tl-row > .res .code { font-weight: 700; font-size: .86rem; }
+    .tl-row > .res .name { display: block; font-size: .78rem; color: var(--ink2); }
+    .tl-row > .res .meta { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .28rem; font-size: .72rem; color: var(--muted); }
+    .track { position: relative; min-height: 4.5rem; background:
+      repeating-linear-gradient(to right, transparent 0, transparent calc(100% / 14 - 1px), #f1ede2 calc(100% / 14 - 1px), #f1ede2 calc(100% / 14)),
+      repeating-linear-gradient(to right, transparent 0, transparent calc(100% / 7 - 1px), var(--linesoft) calc(100% / 7 - 1px), var(--linesoft) calc(100% / 7));
+    }
+    .track.lanes-2 { min-height: 8.6rem; }
+    .band-highlight { position: absolute; top: 0; bottom: 0; background: rgba(19, 66, 40, 0.08); border-left: 2px solid var(--pine); border-right: 2px solid var(--pine); pointer-events: none; }
+    .item { position: absolute; padding: .34rem .45rem; border: 1px solid var(--line); border-left: 3px solid var(--pine); border-radius: .32rem; background: #fff; font-size: .76rem; line-height: 1.3; overflow: hidden; }
+    .item.merged { border-left-color: var(--gold); }
+    .item.clash { border-left-color: var(--clay); background: #fffaf7; }
+    .item.selected { outline: 2px solid var(--pine); outline-offset: 1px; }
+    .item.related { box-shadow: 0 0 0 2px var(--goldtint), 0 0 0 3px var(--gold); }
+    .item.od { border: 1px dashed #c78b78; border-left: 3px dashed var(--clay); background: #fffdf9; }
+    .item.maint { border: 1px solid #c99a54; border-left: 3px solid var(--clay); background: repeating-linear-gradient(-45deg, var(--goldtint) 0 6px, #fff9ee 6px 12px); }
+    .item .top { display: flex; align-items: center; gap: .3rem; font-weight: 700; }
+    .item .top .flag { margin-left: auto; font-size: .7rem; color: var(--clay); font-weight: 700; }
+    .item .sub { display: block; color: var(--ink2); font-size: .72rem; margin-top: .1rem; }
+    .item .time { display: inline-block; margin-top: .15rem; padding: 0 .3rem; border-radius: .2rem; background: var(--pinetint); color: var(--pine); font-weight: 600; font-size: .69rem; }
+    .gap { position: absolute; top: .45rem; bottom: .45rem; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--line); border-radius: .3rem; background: rgba(227, 235, 226, 0.32); color: var(--pine); font-size: .73rem; font-weight: 600; text-align: center; padding: .2rem; }
+    .gap.fit { border-color: var(--pine); background: var(--pinetint); }
+    .side { border: 1px solid var(--line); border-radius: .5rem; background: var(--sheet); overflow: hidden; }
+    .side-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linesoft); font-size: .82rem; text-align: center; }
+    .side-tabs span { padding: .55rem .4rem; color: var(--ink2); border-bottom: 2px solid transparent; }
+    .side-tabs span.on { border-bottom-color: var(--pine); color: var(--ink); font-weight: 700; }
+    .side-body { padding: .85rem; font-size: .84rem; }
+    .field { margin-top: .6rem; }
+    .field .lbl { display: block; font-size: .76rem; font-weight: 600; color: var(--ink2); margin-bottom: .2rem; }
+    .field .inp { padding: .38rem .5rem; border: 1px solid var(--line); border-radius: .35rem; background: #fff; font-size: .82rem; }
+    .notice { margin-top: .65rem; padding: .55rem .65rem; border-radius: .35rem; border: 1px solid var(--line); background: var(--pinetint); color: var(--pine); font-size: .8rem; font-weight: 600; }
+    .notice.clay { border-color: #d9a091; background: var(--claytint); color: var(--clay); }
+    .notice.quiet { background: var(--wash); color: var(--ink2); font-weight: 500; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: .42rem .75rem; border-radius: .35rem; border: 1px solid var(--line); background: var(--sheet); font-size: .82rem; font-weight: 600; color: var(--ink); }
+    .btn.primary { border-color: var(--pine); background: var(--pine); color: #fff; }
+    .legend { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; margin-top: .65rem; font-size: .78rem; color: var(--muted); }
+    .phones { display: grid; grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr)); gap: 1rem; align-items: start; }
+    .phone { max-width: 24.5rem; width: 100%; border: 1px solid var(--line); border-radius: .75rem; background: var(--paper); padding: .75rem; }
+    .phone.narrow { max-width: 20rem; }
+    .agenda-card { margin-top: .55rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--sheet); overflow: hidden; }
+    .agenda-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .5rem; padding: .6rem .7rem; background: var(--wash); border-bottom: 1px solid var(--linesoft); font-size: .84rem; }
+    .agenda-list { list-style: none; margin: 0; padding: .45rem .65rem; }
+    .agenda-list li { padding: .42rem 0; border-top: 1px solid var(--linesoft); font-size: .8rem; }
+    .agenda-list li:first-child { border-top: 0; padding-top: .15rem; }
+    .print-sheet { border: 1px solid #9a947e; background: #fff; padding: 1rem 1.2rem; }
+    .print-head { text-align: center; border-bottom: 2px solid var(--pine); padding-bottom: .6rem; margin-bottom: .75rem; }
+    .print-stamp { display: inline-block; margin-top: .35rem; padding: .15rem .55rem; border-radius: .2rem; background: var(--clay); color: #fff; font-size: .7rem; font-weight: 700; letter-spacing: .12em; }
+    table.pt { width: 100%; border-collapse: collapse; font-size: .79rem; }
+    table.pt th, table.pt td { border: 1px solid #c9c3b3; padding: .4rem .5rem; text-align: left; vertical-align: top; }
+    table.pt th { background: #f2efe5; font-size: .73rem; }
+    @media print {
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      main { max-width: none; padding: 0; }
+      .panel { border: 0; padding: 0; margin: 0; }
+      @page { size: A4 landscape; margin: 10mm; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="no-print">
+    <p class="context">RB-02A · Issue #33 (L1) · Workflow sketches (synthetic data only)</p>
+    <h1>Routine builder — Teacher and Room rows</h1>
+    <p class="muted">Cross-stream exact-minute day schedules for teachers and rooms, reusing the existing Class side panel, conflict engine and audited actions.</p>
+    <nav class="toc" aria-label="Sketches">
+      <a href="#teachers-desktop">1. Desktop: Teacher rows (Saturday)</a>
+      <a href="#rooms-desktop">2. Desktop: Room rows &amp; Free during</a>
+      <a href="#readonly">3. Read-only viewer state</a>
+      <a href="#mobile">4. Phone agenda (390 px &amp; 320 px)</a>
+      <a href="#print">5. A4 landscape print sheet</a>
+    </nav>
+  </header>
+
+  <!-- 1. Desktop Teacher rows -->
+  <section id="teachers-desktop" class="panel no-print">
+    <div class="caption">
+      <h2>1. Desktop (1440 px) — Teacher rows on Saturday</h2>
+      <p>Cross-stream exact-minute timeline (9:00 AM–4:00 PM). HSC (12:00–1:15) and Diploma (1:00–2:00) clashes stack cleanly into Lane 0 &amp; Lane 1 so nothing hides behind another card. Merged classes appear once; OD bookings show dashed; placeholders &amp; unassigned classes stay explicit.</p>
+    </div>
+
+    <div class="toolbar" role="region" aria-label="Teacher rows toolbar sketch">
+      <div class="seg" aria-label="Rows">
+        <span>Batches</span><span class="on">Teachers</span><span>Rooms</span>
+      </div>
+      <div class="seg" aria-label="Day">
+        <span class="on">Sat <b class="cnt">3</b></span><span>Sun</span><span>Mon</span><span>Tue</span><span>Fri <b class="cnt-off">1</b></span>
+      </div>
+      <span class="ctl">Scope <span class="box">Active (42)</span></span>
+      <span class="ctl">Dept <span class="box">All departments</span></span>
+      <span class="ctl">Free during <span class="box">Any time</span></span>
+      <span class="ctl"><span class="box">Find teacher, course, room…</span></span>
+      <span style="margin-left:auto; font-weight:700; color:var(--clay);">✕ 4 clashes this week</span>
+    </div>
+
+    <div class="wb">
+      <div>
+        <div class="region" tabindex="0" aria-label="Teacher timeline grid for Saturday">
+          <div class="timeline">
+            <div class="tl-head">
+              <div class="res">Teacher · Saturday</div>
+              <div class="tl-ruler">
+                <span>9:00 AM</span><span>10:00 AM</span><span>11:00 AM</span><span>12:00 PM</span><span>1:00 PM</span><span>2:00 PM</span><span>3:00–4:00</span>
+              </div>
+            </div>
+
+            <!-- Unassigned pinned row -->
+            <div class="tl-row unassigned">
+              <div class="res">
+                <span class="code mono" style="color:var(--clay);">No teacher assigned</span>
+                <span class="name">Needs a teacher</span>
+                <div class="meta"><span class="badge clay">1 class</span></div>
+              </div>
+              <div class="track">
+                <div class="item clash" style="left: 7.14%; width: 17.86%; top: .4rem;">
+                  <span class="top mono">CSE-2105 <span class="flag">✕ Clash</span></span>
+                  <span class="sub">HSC-28B · NB-506</span>
+                  <span class="time mono">9:30–10:45 AM</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- FSF with merged class + free gap + HSC/Diploma clash across 2 lanes -->
+            <div class="tl-row">
+              <div class="res">
+                <span class="code mono">FSF</span>
+                <span class="name">Dr. Farhan Rahman</span>
+                <div class="meta"><span>3 classes · 3h 30m</span><span class="badge clay">1 clash</span></div>
+              </div>
+              <div class="track lanes-2">
+                <div class="item merged" style="left: 7.14%; width: 17.86%; top: .4rem;">
+                  <span class="top mono">CSE-2201</span>
+                  <span class="sub">HSC-27B + DIP-21B · NB-406</span>
+                  <span class="time mono">9:30–10:45 AM</span>
+                </div>
+                <div class="gap" style="left: 25.5%; width: 16.8%;">+ Add · 10:45–12:00</div>
+                <div class="item clash selected" style="left: 42.86%; width: 17.86%; top: .4rem;">
+                  <span class="top mono">CSE-3200 <span class="flag">✕ Clash</span></span>
+                  <span class="sub">HSC-25B · NB-407</span>
+                  <span class="time mono">12:00–1:15 PM</span>
+                </div>
+                <div class="item clash" style="left: 57.14%; width: 14.29%; top: 4.55rem;">
+                  <span class="top mono">CSE-2401 <span class="flag">✕ Clash</span></span>
+                  <span class="sub">DIP-22B · NB-506</span>
+                  <span class="time mono">1:00–2:00 PM</span>
+                </div>
+                <div class="gap" style="left: 72.1%; width: 27.1%;">+ Add · 2:00–4:00</div>
+              </div>
+            </div>
+
+            <!-- MHR with OD commitment + related class outline -->
+            <div class="tl-row">
+              <div class="res">
+                <span class="code mono">MHR</span>
+                <span class="name">Mahmudul Hasan</span>
+                <div class="meta"><span>1 class · 1 OD</span></div>
+              </div>
+              <div class="track">
+                <div class="item od" style="left: 14.29%; width: 17.86%; top: .4rem;">
+                  <span class="top mono" style="color:var(--clay);">OD · EEE</span>
+                  <span class="sub">EEE-1102 · Pending</span>
+                  <span class="time mono">10:00–11:15 AM</span>
+                </div>
+                <div class="gap fit" style="left: 42.86%; width: 17.86%;">+ Fits CSE-3109</div>
+                <div class="item related" style="left: 78.57%; width: 17.86%; top: .4rem;">
+                  <span class="top mono">CSE-4101</span>
+                  <span class="sub">HSC-25B · NB-407 · Same batch/room</span>
+                  <span class="time mono">2:30–3:45 PM</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Incoming / On leave teacher -->
+            <div class="tl-row">
+              <div class="res">
+                <span class="code mono">RKA</span>
+                <span class="name">Rashedul Karim</span>
+                <div class="meta"><span class="badge">EEE</span><span class="badge gold">On leave</span><span>0 classes</span></div>
+              </div>
+              <div class="track">
+                <div class="gap" style="left: .7%; width: 98.6%;">Free in weekly draft · + Add class</div>
+              </div>
+            </div>
+
+            <!-- Vacancy placeholder UT -->
+            <div class="tl-row">
+              <div class="res">
+                <span class="code mono">UT</span>
+                <span class="name">Upcoming Teacher</span>
+                <div class="meta"><span class="badge gold">Vacancy</span><span>1 class</span></div>
+              </div>
+              <div class="track">
+                <div class="item" style="left: 25%; width: 17.86%; top: .4rem;">
+                  <span class="top mono">CSE-1101</span>
+                  <span class="sub">HSC-29B · NB-508</span>
+                  <span class="time mono">10:45 AM–12:00 PM</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <span>Green edge: class</span>
+          <span>Gold edge: merged across batches (stored once)</span>
+          <span>Clay edge + “Clash”: blocking conflict</span>
+          <span>Dashed clay: cross-department commitment (OD)</span>
+          <span>Weekly draft pattern · <a href="#mobile">Check dated leave or changes in Find free →</a></span>
+        </div>
+      </div>
+
+      <!-- Docked existing ClassPanel -->
+      <aside class="side" aria-label="Selected class side panel sketch">
+        <div class="side-tabs">
+          <span class="on">Selected class</span>
+          <span>Needs attention · 6</span>
+        </div>
+        <div class="side-body">
+          <h3 class="mono">CSE-3200 · Software Project</h3>
+          <p class="muted">HSC-25B · Saturday · 12:00–1:15 PM</p>
+          <div class="notice clay">
+            ✕ Teacher double-booking: FSF also teaches CSE-2401 (DIP-22B) 1:00–2:00 PM.<br>
+            ✕ Room clash: NB-407 booked by CE 1:00–2:30 PM.
+          </div>
+          <div class="field"><span class="lbl">Day</span><div class="inp">Saturday</div></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:.5rem;">
+            <div class="field"><span class="lbl">Starts</span><div class="inp mono">12:00</div></div>
+            <div class="field"><span class="lbl">Ends</span><div class="inp mono">13:15</div></div>
+          </div>
+          <div class="field"><span class="lbl">Teachers</span><div class="inp mono">FSF <span style="color:var(--clay);">✕ In use</span></div></div>
+          <div class="field"><span class="lbl">Room (labs only)</span><div class="inp mono">NB-407 <span style="color:var(--clay);">✕ Other dept</span></div></div>
+          <div style="display:flex; gap:.5rem; margin-top:.85rem;">
+            <span class="btn primary">Save changes</span>
+            <span class="btn">Cancel</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 2. Desktop Room rows -->
+  <section id="rooms-desktop" class="panel no-print">
+    <div class="caption">
+      <h2>2. Desktop (1440 px) — Room rows with “Free during” highlight &amp; dated maintenance</h2>
+      <p>Shows room type, seat count (or “Seats unrecorded”, never 0), capabilities, OD room reservations (never teaching-only OD), and active-term dated maintenance with explicit date bounds. Selecting “Free during 12:00–1:15 PM (HSC)” highlights the checked band and filters to free rooms (or all rooms shown below for contrast).</p>
+    </div>
+
+    <div class="toolbar" role="region" aria-label="Room rows toolbar sketch">
+      <div class="seg" aria-label="Rows">
+        <span>Batches</span><span>Teachers</span><span class="on">Rooms</span>
+      </div>
+      <div class="seg" aria-label="Day">
+        <span class="on">Sat <b class="cnt">3</b></span><span>Sun</span><span>Mon</span><span>Tue</span><span>Fri</span>
+      </div>
+      <span class="ctl">Type <span class="box">Labs</span></span>
+      <span class="ctl">Scope <span class="box">Active (14)</span></span>
+      <span class="ctl">Free during <span class="box" style="border-color:var(--pine); background:var(--pinetint); color:var(--pine); font-weight:700;">12:00–1:15 PM (HSC)</span></span>
+      <span class="muted">Showing 3 labs · 1 free during 12:00–1:15 PM</span>
+    </div>
+
+    <div class="region" tabindex="0" aria-label="Room timeline grid for Saturday">
+      <div class="timeline">
+        <div class="tl-head">
+          <div class="res">Room · Saturday</div>
+          <div class="tl-ruler">
+            <span>9:00 AM</span><span>10:00 AM</span><span>11:00 AM</span><span>12:00 PM</span><span>1:00 PM</span><span>2:00 PM</span><span>3:00–4:00</span>
+          </div>
+        </div>
+
+        <!-- NB-406 free during 12:00–1:15 -->
+        <div class="tl-row">
+          <div class="res">
+            <span class="code mono">NB-406</span>
+            <span class="name">Lab · 40 seats</span>
+            <div class="meta"><span class="badge pine">Free 12:00–1:15</span><span class="badge">computer</span><span class="badge">theory</span></div>
+          </div>
+          <div class="track">
+            <div class="band-highlight" style="left: 42.86%; width: 17.86%;"></div>
+            <div class="item merged" style="left: 7.14%; width: 17.86%; top: .4rem;">
+              <span class="top mono">CSE-2201</span>
+              <span class="sub">HSC-27B + DIP-21B · FSF</span>
+              <span class="time mono">9:30–10:45 AM</span>
+            </div>
+            <div class="gap fit" style="left: 42.86%; width: 17.86%;">+ Add in NB-406<br>12:00–1:15</div>
+            <div class="item" style="left: 71.43%; width: 14.29%; top: .4rem;">
+              <span class="top mono">CSE-2302</span>
+              <span class="sub">DIP-23B · MHR</span>
+              <span class="time mono">2:00–3:00 PM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- NB-407 with OD reservation clash -->
+        <div class="tl-row">
+          <div class="res">
+            <span class="code mono">NB-407</span>
+            <span class="name">Lab · 40 seats</span>
+            <div class="meta"><span class="badge clay">1 clash</span><span class="badge">computer</span><span class="badge">theory</span></div>
+          </div>
+          <div class="track lanes-2">
+            <div class="band-highlight" style="left: 42.86%; width: 17.86%;"></div>
+            <div class="item clash" style="left: 42.86%; width: 17.86%; top: .4rem;">
+              <span class="top mono">CSE-3200 <span class="flag">✕ Clash</span></span>
+              <span class="sub">HSC-25B · FSF</span>
+              <span class="time mono">12:00–1:15 PM</span>
+            </div>
+            <div class="item od" style="left: 57.14%; width: 21.43%; top: 4.55rem;">
+              <span class="top mono" style="color:var(--clay);">OD · CE booking</span>
+              <span class="sub">Verified · View in Commitments →</span>
+              <span class="time mono">1:00–2:30 PM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- NB-505 with dated maintenance & Seats unrecorded -->
+        <div class="tl-row">
+          <div class="res">
+            <span class="code mono">NB-505</span>
+            <span class="name">Lab · Seats unrecorded</span>
+            <div class="meta"><span class="badge gold">Maintenance</span><span class="badge">computer</span><span class="badge">networking</span></div>
+          </div>
+          <div class="track">
+            <div class="band-highlight" style="left: 42.86%; width: 17.86%;"></div>
+            <div class="item maint" style="left: 14.29%; width: 28.57%; top: .4rem;">
+              <span class="top" style="color:var(--clay);">Maintenance · 15–29 Aug</span>
+              <span class="sub">Projector replacement · Manage maintenance →</span>
+              <span class="time mono">10:00 AM–12:00 PM</span>
+            </div>
+            <div class="gap fit" style="left: 42.86%; width: 17.86%;">+ Add in NB-505<br>12:00–1:15</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Read-only viewer -->
+  <section id="readonly" class="panel no-print">
+    <div class="caption">
+      <h2>3. Read-only viewer state (non-<code>manage_routine</code> roles)</h2>
+      <p>Teachers, approvers, accounts officers and read-only viewers can inspect all three row modes, search, run “Free during”, and inspect class details without seeing broken edit/add/drag controls.</p>
+    </div>
+    <div class="notice quiet">
+      View only — routine coordinators edit the working draft. Clicking any class opens its read-only details and clash summary.
+    </div>
+    <div style="margin-top:.75rem; max-width:24rem;" class="side">
+      <div class="side-body">
+        <h3 class="mono">CSE-2201 · Data Structures</h3>
+        <p class="muted">HSC-27B + DIP-21B · Saturday · 9:30–10:45 AM</p>
+        <p style="margin-top:.5rem;"><strong>Teachers:</strong> FSF (Dr. Farhan Rahman)<br><strong>Room:</strong> NB-406 (Lab · 40 seats)<br><strong>Status:</strong> Clear (no blocking clashes)</p>
+        <div style="margin-top:.7rem;"><span class="btn">Close</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Mobile 390px and 320px -->
+  <section id="mobile" class="panel no-print">
+    <div class="caption">
+      <h2>4. Phone agendas — 390 px (Teacher rows) &amp; 320 px (Room rows)</h2>
+      <p>Below 1024 px, Teacher and Room views switch to stacked cards with 0 px page overflow. Rows with clashes open automatically; tapping a class opens the full-screen Class sheet.</p>
+    </div>
+
+    <div class="phones">
+      <div class="phone" aria-label="390 px teacher agenda sketch">
+        <p class="muted mono">390 px · Teachers · Saturday</p>
+        <div class="agenda-card">
+          <div class="agenda-head">
+            <strong class="mono">FSF</strong><span>Dr. Farhan Rahman</span>
+            <span class="badge clay">1 clash</span>
+            <span class="muted" style="margin-left:auto;">3 classes</span>
+          </div>
+          <ul class="agenda-list">
+            <li><span class="mono">9:30–10:45 AM</span> · <strong class="mono">CSE-2201</strong><br><span class="muted">HSC-27B + DIP-21B · NB-406 · Merged</span></li>
+            <li><span class="mono">12:00–1:15 PM</span> · <strong class="mono" style="color:var(--clay);">✕ CSE-3200</strong><br><span class="muted">HSC-25B · NB-407 · clash</span></li>
+            <li><span class="mono">1:00–2:00 PM</span> · <strong class="mono" style="color:var(--clay);">✕ CSE-2401</strong><br><span class="muted">DIP-22B · NB-506 · clash</span></li>
+            <li class="muted"><strong>Free:</strong> 10:45 AM–12:00 PM · 2:00–4:00 PM</li>
+            <li><span class="btn" style="width:100%; border-style:dashed; color:var(--pine);">+ Add a class for FSF</span></li>
+          </ul>
+        </div>
+        <div class="agenda-card">
+          <div class="agenda-head">
+            <strong class="mono">MHR</strong><span>Mahmudul Hasan</span>
+            <span class="muted" style="margin-left:auto;">1 class · 1 OD</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone narrow" aria-label="320 px room agenda sketch">
+        <p class="muted mono">320 px · Rooms · Saturday</p>
+        <div class="agenda-card">
+          <div class="agenda-head">
+            <strong class="mono">NB-505</strong><span>Lab</span>
+            <span class="badge gold">Maintenance</span>
+          </div>
+          <ul class="agenda-list">
+            <li><span class="mono">10:00 AM–12:00 PM</span> · <strong style="color:var(--clay);">Maintenance (15–29 Aug)</strong><br><span class="muted">Projector replacement</span></li>
+            <li class="muted"><strong>Free:</strong> 9:30–10:00 AM · 12:00–4:00 PM</li>
+            <li><span class="btn" style="width:100%; border-style:dashed; color:var(--pine);">+ Add a class in NB-505</span></li>
+          </ul>
+        </div>
+        <div class="agenda-card">
+          <div class="agenda-head">
+            <strong class="mono">NB-407</strong><span>Lab · 40 seats</span>
+            <span class="badge clay">1 clash</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. A4 Landscape Print -->
+  <section id="print" class="panel">
+    <div class="caption no-print">
+      <h2>5. A4 landscape print sheet — Teacher / Room draft schedule</h2>
+      <p>Built from the exact same <code>ResourceDayProjection</code> as the screen. Prints when “Print this view” is used in Teacher or Room mode; Batch print, CSV and official package remain unchanged.</p>
+    </div>
+
+    <div class="print-sheet">
+      <div class="print-head">
+        <h3>Pundra University of Science &amp; Technology — Department of CSE</h3>
+        <p style="font-weight:700; color:var(--pine); font-size:.9rem;">Teacher Day Schedule (Working Draft) — Saturday</p>
+        <p class="muted">Summer 2026 · Scope: Active (all departments) · Generated 11 Dec 2026, 8:30 PM (Asia/Dhaka)</p>
+        <span class="print-stamp">DRAFT — NOT OFFICIAL</span>
+      </div>
+      <div class="region" tabindex="0" aria-label="Printable schedule table">
+      <table class="pt">
+        <thead>
+          <tr>
+            <th style="width:18%;">Teacher</th>
+            <th style="width:42%;">Scheduled classes (HSC &amp; Diploma)</th>
+            <th style="width:18%;">Cross-dept (OD)</th>
+            <th style="width:14%;">Free windows</th>
+            <th style="width:8%;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong class="mono">FSF</strong><br>Dr. Farhan Rahman</td>
+            <td>
+              <span class="mono">9:30–10:45 AM</span> · <strong>CSE-2201</strong> (HSC-27B + DIP-21B · NB-406)<br>
+              <span class="mono">12:00–1:15 PM</span> · <strong>CSE-3200</strong> (HSC-25B · NB-407) [Clash]<br>
+              <span class="mono">1:00–2:00 PM</span> · <strong>CSE-2401</strong> (DIP-22B · NB-506) [Clash]
+            </td>
+            <td>—</td>
+            <td>10:45–12:00<br>2:00–4:00</td>
+            <td style="color:var(--clay); font-weight:700;">1 clash</td>
+          </tr>
+          <tr>
+            <td><strong class="mono">MHR</strong><br>Mahmudul Hasan</td>
+            <td><span class="mono">2:30–3:45 PM</span> · <strong>CSE-4101</strong> (HSC-25B · NB-407)</td>
+            <td><span class="mono">10:00–11:15 AM</span> · EEE (Pending)</td>
+            <td>9:30–10:00<br>11:15–2:30</td>
+            <td>Clear</td>
+          </tr>
+          <tr>
+            <td><strong class="mono">UT</strong><br>Upcoming Teacher (Vacancy)</td>
+            <td><span class="mono">10:45 AM–12:00 PM</span> · <strong>CSE-1101</strong> (HSC-29B · NB-508)</td>
+            <td>—</td>
+            <td>Not assignable</td>
+            <td>Vacancy</td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="muted" style="margin-top:.55rem; font-size:.75rem;">Weekly working draft across HSC and Diploma streams. Dated leave and class changes are managed in Class changes → Find free. Validation: 3 blocking clashes on Saturday.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
