@@ -89,7 +89,7 @@ export function parseType(raw: Record<string, unknown>, existing: readonly Pick<
 // Counting days (D-3)
 // ---------------------------------------------------------------------------
 
-export interface TermCalendar { term: Pick<CalendarTerm, "id" | "name" | "startDate" | "endDate">; entries: readonly Pick<CalendarEntry, "kind" | "title" | "startDate" | "endDate">[] }
+export interface TermCalendar { term: Pick<CalendarTerm, "id" | "name" | "startDate" | "endDate">; entries: readonly Pick<CalendarEntry, "kind" | "title" | "startDate" | "endDate" | "followsWeekday">[] }
 export interface DayCount { days: number; dates: number; holidays: { date: string; title: string }[]; uncovered: string[] }
 
 export function countLeaveDays(firstDate: string, lastDate: string, half: LeaveHalf | null, calendars: readonly TermCalendar[]): DayCount {

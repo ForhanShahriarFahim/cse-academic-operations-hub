@@ -3,7 +3,7 @@
  * take leave already reduced by `viewFor`, so privacy is decided in one place:
  * public viewers only ever pass approved leave without a type.
  */
-import { kindLabel } from "./calendar-records";
+import { followsRoutineLabel, kindLabel } from "./calendar-records";
 import { scheduleOn, teacherDay, type ScheduleContext, type ScheduleEntry } from "./class-changes";
 import { addDays, datesBetween, shortDay, type LeaveStatus, type TermCalendar } from "./leave";
 import type { LeaveHalf } from "./leave-span";
@@ -42,7 +42,12 @@ export function monthWeeks(month: string): string[][] {
 export function calendarEntriesOn(calendars: readonly TermCalendar[], date: string): string[] {
   const seen = new Set<string>();
   for (const cal of calendars) for (const e of cal.entries) {
-    if (e.startDate <= date && date <= e.endDate) seen.add(e.title.trim().toLowerCase() === kindLabel(e.kind).toLowerCase() ? e.title : `${e.title} · ${kindLabel(e.kind)}`);
+    if (e.startDate <= date && date <= e.endDate) {
+      const label = e.kind === "day_swap" && e.followsWeekday != null
+        ? `${e.title} · Day swap (${followsRoutineLabel(e.followsWeekday)})`
+        : e.title.trim().toLowerCase() === kindLabel(e.kind).toLowerCase() ? e.title : `${e.title} · ${kindLabel(e.kind)}`;
+      seen.add(label);
+    }
   }
   return [...seen];
 }

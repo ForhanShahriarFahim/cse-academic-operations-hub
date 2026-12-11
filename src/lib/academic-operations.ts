@@ -29,6 +29,7 @@ import { allocationTotals } from "./workload";
 import { basisLabel, weekdayOf, type RoutineSource } from "./attendance-schedule";
 import { routineSourceFor } from "./attendance-directory";
 import { readTermCalendar } from "./calendar-store";
+import { effectiveWeekdayOf } from "./calendar-records";
 import { loadClassChangeState } from "./class-change-store";
 import { loadActiveClassClaimMap, loadActiveManualClaimMap } from "./extra-load-claim-store";
 import type { ScheduleContext } from "./class-changes";
@@ -209,7 +210,7 @@ export async function getAttendanceData(selectedGroupId: number, portal?: { data
     reopenReason: (() => { const detail = reasons.find((row) => row.entityId === session.id)?.detail as { reason?: unknown } | undefined; return typeof detail?.reason === "string" ? detail.reason : null; })(),
     weekday: weekdayOf(session.classDate),
     basisLabel: basisLabel({ ...session, routine: session.startMinutes != null && session.endMinutes != null && weekdayOf(session.classDate) != null
-      ? { dayOfWeek: weekdayOf(session.classDate)!, startMinutes: session.startMinutes, endMinutes: session.endMinutes } : null }),
+      ? { dayOfWeek: (session.scheduleBasis === "routine" ? effectiveWeekdayOf(session.classDate, calendar?.entries ?? []) : null) ?? weekdayOf(session.classDate)!, startMinutes: session.startMinutes, endMinutes: session.endMinutes } : null }),
     records: recordRows.filter((record) => record.sessionId === session.id).map(({ studentId, status, studentCode, fullName }) => ({ studentId, status, studentCode, fullName })),
   }));
   // SET-01B D-2: the whole-term maximum in force on the evaluation date; no recorded policy, no marks.

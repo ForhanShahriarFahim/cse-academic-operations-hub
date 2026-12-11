@@ -85,7 +85,7 @@ export async function loadLeaveCalendars(from: string, to: string): Promise<Term
     .from(academicTerms).where(and(lte(academicTerms.startDate, to), gte(academicTerms.endDate, from))).orderBy(asc(academicTerms.startDate));
   if (!terms.length) return [];
   const entries = await db.select().from(termCalendarEntries).where(inArray(termCalendarEntries.termId, terms.map(t => t.id)));
-  return terms.map(term => ({ term, entries: entries.filter(e => e.termId === term.id).map(e => ({ kind: e.kind, title: e.title, startDate: e.startDate, endDate: e.endDate })) }));
+  return terms.map(term => ({ term, entries: entries.filter(e => e.termId === term.id).map(e => ({ kind: e.kind, title: e.title, startDate: e.startDate, endDate: e.endDate, followsWeekday: e.followsWeekday ?? null })) }));
 }
 
 export async function userNames(ids: (number | null)[]): Promise<Map<number, string>> {

@@ -11,7 +11,7 @@ import {
   UNSCHEDULED_KINDS, UNSCHEDULED_KIND_LABELS, UNSCHEDULED_REASON_HINT, WEEKDAY_PLURAL, calendarCheck, routineClassesOn, routineLabel, suggestPhase, weekdayOf,
   type RoutineSource, type UnscheduledKind,
 } from "@/lib/attendance-schedule";
-import type { CalendarEntry, CalendarTerm, TeachingRange } from "@/lib/calendar-records";
+import { effectiveWeekdayOf, followsRoutineLabel, type CalendarEntry, type CalendarTerm, type TeachingRange } from "@/lib/calendar-records";
 import { REASON_MAX } from "@/lib/attendance-lifecycle";
 import { fmtDate, fmtRange } from "@/lib/time";
 
@@ -26,10 +26,11 @@ const shortDate = (iso: string) => { const [y, m, d] = iso.split("-").map(Number
 export type DatedRoutineChoice = RoutineChoice & { substitute?: string; changeId?: number };
 export interface Choices { classes: DatedRoutineChoice[]; published: boolean; cancelled: Array<RoutineChoice & { note: string }>; makeups: MakeupChoice[]; unscheduled: boolean }
 
-/** Routine classes and make-ups for a date after class changes (RUT-05A), or the reason none apply. */
-export function routineChoices(routine: RoutineSource<RoutineChoice> | null, date: string, dated?: DatedChanges | null): Choices {
+/** Routine classes and make-ups for a date after day swaps (CAL-01B) and class changes (RUT-05A), or the reason none apply. */
+export function routineChoices(routine: RoutineSource<RoutineChoice> | null, date: string, dated?: DatedChanges | null, calendarEntries?: readonly CalendarEntry[] | null): Choices {
   if (!routine || weekdayOf(date) == null) return { classes: [], published: false, cancelled: [], makeups: [], unscheduled: !dated?.cover };
-  const { classes, published } = routineClassesOn(routine, date);
+  const effectiveWeekday = calendarEntries?.length ? effectiveWeekdayOf(date, calendarEntries) : null;
+  const { classes, published } = routineClassesOn(routine, date, undefined, effectiveWeekday);
   const cancelled = classes.flatMap(item => { const change = dated?.cancelled.find(c => c.meetingId === item.id && c.classDate === date); return change ? [{ ...item, note: change.note }] : []; });
   const open = classes.filter(item => !cancelled.some(c => c.id === item.id)).map((item): DatedRoutineChoice => {
     const change = dated?.substitutes.find(c => c.meetingId === item.id && c.classDate === date);
@@ -122,6 +123,7 @@ function CalendarNotice({ date, calendar, hold, onHold, disabled, error, recorde
   const listed = check.closures.length ? check.closures : check.entries;
   return <div role="status" className={`mt-3 border-l-4 px-3 py-2 text-[12.5px] ${tone}`}>
     <p><strong>{check.label} on {fmtDate(date)}.</strong>{check.status === "no_teaching_dates" ? " Check the term calendar before holding the class." : ""}</p>
+    {check.daySwap && <p className="mt-0.5 font-semibold text-[var(--color-gold-text)]">Day swap: {followsRoutineLabel(check.daySwap.followsWeekday)} ({check.daySwap.title}).</p>}
     {listed.length > 0 && <ul className="mt-0.5">{listed.map(entry => <li key={entry.id}>{entry.title} · {entry.startDate === entry.endDate ? shortDate(entry.startDate) : `${shortDate(entry.startDate)}–${shortDate(entry.endDate)}`}{entry.source ? ` · source: ${entry.source}` : ""}</li>)}</ul>}
     {check.status === "teaching" && !listed.length && <p className="text-muted">No holidays or exams are recorded on this date.</p>}
     {check.refused && <p>Choose a date within {calendar.term.name}.</p>}
@@ -139,13 +141,13 @@ export function AttendanceCreateForm({ groupId, teachers, routine, dated = null,
 }) {
   const termStart = calendar?.term.startDate, termEnd = calendar?.term.endDate;
   const [date, setDate] = useState(prefill?.date ?? "");
-  const initial = useMemo(() => routineChoices(routine, prefill?.date ?? "", dated), [routine, prefill?.date, dated]);
+  const initial = useMemo(() => routineChoices(routine, prefill?.date ?? "", dated, calendar?.entries), [routine, prefill?.date, dated, calendar?.entries]);
   const [basis, setBasis] = useState<BasisState>(() => settleBasis(emptyBasis(), initial, { meetingId: prefill?.meetingId, changeId: prefill?.changeId }));
   const [phase, setPhase] = useState<"midterm" | "final">(() => (prefill?.date && calendar ? suggestPhase(prefill.date, calendar.entries)?.phase : undefined) ?? "midterm");
   const [phaseTouched, setPhaseTouched] = useState(false);
   const [teacherId, setTeacherId] = useState(prefill?.teacherId != null && teachers.some(t => t.id === prefill.teacherId) ? String(prefill.teacherId) : "");
   const [hold, setHold] = useState(false);
-  const choices = routineChoices(routine, date, dated);
+  const choices = routineChoices(routine, date, dated, calendar?.entries);
   const suggestion = calendar && date ? suggestPhase(date, calendar.entries) : null;
   const check = calendar && weekdayOf(date) != null ? calendarCheck(date, calendar.term, calendar.teaching, calendar.entries) : null;
   const recorded = basis.basis === "class_change";
@@ -154,7 +156,7 @@ export function AttendanceCreateForm({ groupId, teachers, routine, dated = null,
 
   function changeDate(next: string) {
     setDate(next); setHold(false);
-    setBasis(current => settleBasis(current, routineChoices(routine, next, dated)));
+    setBasis(current => settleBasis(current, routineChoices(routine, next, dated, calendar?.entries)));
     const suggested = calendar && next ? suggestPhase(next, calendar.entries) : null;
     if (!phaseTouched && suggested) setPhase(suggested.phase);
   }
@@ -208,7 +210,7 @@ export interface DetailsSession { id: number; classDate: string; revision: numbe
 export type DetailsResult = { basis: "routine" | "unscheduled"; meetingId: number | null; unscheduledKind: string | null; unscheduledReason: string | null; startTime: string | null; endTime: string | null };
 
 /** Edit details dialog: resolves the chosen basis, or null when cancelled. */
-export function useDetailsDialog(routine: RoutineSource<RoutineChoice> | null, dated: DatedChanges | null = null): [(session: DetailsSession) => Promise<DetailsResult | null>, ReactNode] {
+export function useDetailsDialog(routine: RoutineSource<RoutineChoice> | null, dated: DatedChanges | null = null, calendarEntries?: readonly CalendarEntry[] | null): [(session: DetailsSession) => Promise<DetailsResult | null>, ReactNode] {
   const [session, setSession] = useState<DetailsSession | null>(null);
   const [value, setValue] = useState<BasisState>(emptyBasis());
   const [error, setError] = useState<string | null>(null);
@@ -227,17 +229,17 @@ export function useDetailsDialog(routine: RoutineSource<RoutineChoice> | null, d
     returnFocus.current = document.activeElement as HTMLElement | null;
     const kind = UNSCHEDULED_KINDS.includes(next.unscheduledKind as UnscheduledKind) ? next.unscheduledKind as UnscheduledKind : "makeup";
     const times = { startTime: next.startMinutes != null ? hhmm(next.startMinutes) : "", endTime: next.endMinutes != null ? hhmm(next.endMinutes) : "" };
-    const classes = routineChoices(routine, next.classDate, dated).classes.filter(item => !item.substitute);
+    const classes = routineChoices(routine, next.classDate, dated, calendarEntries).classes.filter(item => !item.substitute);
     const matching = next.scheduleBasis === "unrecorded" ? classes.find(item => item.id === next.meetingId || (item.startMinutes === next.startMinutes && item.endMinutes === next.endMinutes)) : undefined;
     setValue(next.scheduleBasis === "routine" ? { ...emptyBasis(), ...times, basis: "routine", meetingId: next.meetingId }
       : next.scheduleBasis === "unscheduled" ? { ...emptyBasis(), ...times, basis: "unscheduled", kind, reason: next.unscheduledReason ?? "" }
       : matching ? { ...emptyBasis(), ...times, basis: "routine", meetingId: matching.id } : { ...emptyBasis(), ...times });
     setError(null); setSession(next);
     return new Promise<DetailsResult | null>((resolve) => { resolver.current = resolve; });
-  }, [routine, dated]);
+  }, [routine, dated, calendarEntries]);
 
   // Make-ups and substitute classes are started from their own roll-call, not moved into (RUT-05A).
-  const found = session ? routineChoices(routine, session.classDate, dated) : null;
+  const found = session ? routineChoices(routine, session.classDate, dated, calendarEntries) : null;
   const choices = { classes: found?.classes.filter(item => !item.substitute) ?? [], published: found?.published ?? false, cancelled: found?.cancelled ?? [] };
   function confirm() {
     if (value.basis == null || value.basis === "class_change") { setError("Choose a routine class or Unscheduled class."); return; }

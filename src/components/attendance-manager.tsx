@@ -83,7 +83,7 @@ export function AttendanceManager({ selectedGroup, teachers, roster, sessions, s
   const { createAttendanceSessionAction, deleteAttendanceSessionAction, saveAttendanceAction, changeAttendanceSessionAction, changeAttendanceDetailsAction, lockSubmittedAttendanceAction } = useTermActions();
   const [ask, confirmDialog] = useConfirm();
   const [askReason, reasonDialog] = useReasonDialog();
-  const [askDetails, detailsDialog] = useDetailsDialog(routine, dated);
+  const [askDetails, detailsDialog] = useDetailsDialog(routine, dated, calendar?.entries);
   const reasonDrafts = useRef<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const [results, setResults] = useState<Partial<Record<FeedbackArea, FeedbackResult>>>({});

@@ -119,6 +119,8 @@ export interface ScheduleEntry {
   basis: "routine" | "makeup";
   meetingId: number | null;
   teachingGroupId: number;
+  /** Effective routine weekday of this class (for routine entries, matches meeting.dayOfWeek even on a day swap). */
+  dayOfWeek?: number;
   startMinutes: number;
   endMinutes: number;
   courseCode: string;
@@ -146,7 +148,12 @@ export interface ScheduleEntry {
 }
 export interface DaySchedule {
   date: string;
+  /** Effective routine weekday on this date (follows day swap when active, else calendarWeekday). */
   weekday: number | null;
+  /** Natural civil weekday of `date` (0 = Saturday … 6 = Friday). */
+  calendarWeekday?: number | null;
+  /** Active whole-day routine swap on `date`, if any (CAL-01B D-1). */
+  daySwap?: CalendarEntry | null;
   lookup: Lookup<CalendarEntry> | null;
   published: boolean;
   entries: ScheduleEntry[];
@@ -186,11 +193,12 @@ export function copyMatches(copy: RoutineCopy | null, meeting: Pick<MeetingView,
 const CLOSED_STATUSES = new Set(["suspended", "outside_teaching"]);
 
 export function scheduleOn(ctx: ScheduleContext, date: string): DaySchedule {
-  const weekday = weekdayOf(date);
-  if (weekday == null) return { date, weekday: null, lookup: null, published: false, entries: [], needsReview: [] };
+  const calendarWeekday = weekdayOf(date);
+  if (calendarWeekday == null) return { date, weekday: null, calendarWeekday: null, daySwap: null, lookup: null, published: false, entries: [], needsReview: [] };
   const lookup = lookupDate(date, ctx.term, ctx.teaching, ctx.calendarEntries);
+  const weekday = lookup.effectiveWeekday ?? calendarWeekday;
   const closed = CLOSED_STATUSES.has(lookup.status) ? (lookup.closures.map(entry => entry.title).join(", ") || lookup.label) : null;
-  const { published, classes } = routineClassesOn(ctx.routine, date);
+  const { published, classes } = routineClassesOn(ctx.routine, date, undefined, weekday);
   const teacher = (id: number): TeacherBrief => ctx.teachers.find(t => t.id === id) ?? { id, shortCode: `#${id}`, fullName: "Unknown teacher", status: "unknown" };
   const room = (id: number): RoomBrief => ctx.rooms.find(r => r.id === id) ?? { id, code: `#${id}`, building: "", roomType: "", capabilities: [], capacity: null, isActive: false };
   const active = ctx.changes.filter(change => change.status === "active" && change.classDate === date);
@@ -214,7 +222,7 @@ export function scheduleOn(ctx: ScheduleContext, date: string): DaySchedule {
       : routineTeachers;
     const cancellation = changes.cancel ?? null;
     return {
-      key: `r${meeting.id}`, basis: "routine", meetingId: meeting.id, teachingGroupId: meeting.teachingGroupId,
+      key: `r${meeting.id}`, basis: "routine", meetingId: meeting.id, teachingGroupId: meeting.teachingGroupId, dayOfWeek: meeting.dayOfWeek,
       startMinutes: meeting.startMinutes, endMinutes: meeting.endMinutes, courseCode: meeting.courseCode, courseTitle: meeting.courseTitle,
       courseType: meeting.courseType, requiredRoomCapability: meeting.requiredRoomCapability,
       audience: audienceLabel(meeting.audiences, meeting.externalAudienceLabel), batchIds: sorted(meeting.audiences.map(a => a.batchId)),
@@ -229,7 +237,7 @@ export function scheduleOn(ctx: ScheduleContext, date: string): DaySchedule {
   for (const change of makeups) {
     const group = ctx.groups.find(g => g.id === change.teachingGroupId);
     entries.push({
-      key: `m${change.id}`, basis: "makeup", meetingId: null, teachingGroupId: change.teachingGroupId,
+      key: `m${change.id}`, basis: "makeup", meetingId: null, teachingGroupId: change.teachingGroupId, dayOfWeek: weekday,
       startMinutes: change.startMinutes, endMinutes: change.endMinutes,
       courseCode: group?.courseCode ?? `Group ${change.teachingGroupId}`, courseTitle: group?.courseTitle ?? "Unknown class group",
       courseType: group?.courseType ?? "theory", requiredRoomCapability: group?.requiredRoomCapability ?? null,
@@ -244,7 +252,7 @@ export function scheduleOn(ctx: ScheduleContext, date: string): DaySchedule {
     });
   }
   entries.sort((a, b) => a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes || a.courseCode.localeCompare(b.courseCode) || a.key.localeCompare(b.key));
-  return { date, weekday, lookup, published, entries, needsReview };
+  return { date, weekday, calendarWeekday, daySwap: lookup.daySwap, lookup, published, entries, needsReview };
 }
 
 /** Entries for one teacher: classes they teach that date, and their classes covered by someone else. */
