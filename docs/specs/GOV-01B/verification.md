@@ -42,7 +42,7 @@ All implementation acceptance criteria remain **Pending** until owner approval (
 ## Delivery and acceptance
 
 - Branch: `codex/gov-01b` (base `5e6f1aa`)
-- Implementation approval: **Pending** (D-1–D-7)
+- Implementation approval: **Approved as recommended** on 11 December 2026 (D-1–D-7, authorizing T-03–T-08)
 - Owner acceptance: **Pending**
 - Local merge: **Pending**
 - GitHub synchronization / issue #15 status: Open as read on 11 December 2026; local-first policy defers remote updates until an agreed synchronization boundary.

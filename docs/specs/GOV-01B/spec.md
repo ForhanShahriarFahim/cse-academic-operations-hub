@@ -1,6 +1,6 @@
 # GOV-01B — Extra-load claim review and payment status
 
-[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Proposed · 11 December 2026, Asia/Dhaka
+[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Approved by the owner · 11 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop, phone and print sketches](mockups/index.html) · Requirements: [GOV-01](../../PRODUCT_REQUIREMENTS.md#gov-01--publication-and-payment-approvals) · First slice: [GOV-01A](../GOV-01A/spec.md) (reviewed routine publication) · Open authority question: [D-06](../../decisions/INSTITUTIONAL_DECISIONS.md#d-06--policy-authority-and-separation-of-duties) · Delivery sequence: [row 22](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
@@ -158,7 +158,7 @@ Inspected on branch `codex/gov-01b` from local `main` (`5e6f1aa`). Issue #15 was
 | AC-09 | Forward-only additive migration `0033_extra-load-claims-and-payments` adds the three tables, constraints, indexes and triggers without altering existing `extra_load_classes` or `extra_load_manual_summaries` columns or rows. Repeat migration, cold PGlite backup/restore and encrypted PostgreSQL 17.11 backup/restore preserve exact full fingerprints. `BUG-26` reset and `BUG-29` time-zone catalog checks pass. | Both-adapter migration, recovery and regression checks |
 | AC-10 | All screens (`/extra-load` tabs, claim detail, batch detail, completed-term payments, My day & Dashboard cues) work cleanly at 1440, 390 and 320 px across teacher, approver, accounts, admin and denied roles with keyboard access, `aria-live` announcements, zero horizontal overflow and zero WCAG 2.1 AA axe violations. `tsc`, `eslint`, `npm run test:domain` and `npm run build` pass. | Compiled Edge review with axe + final build/test suite |
 
-## Owner decisions (proposed — awaiting approval)
+## Owner decisions (approved as recommended on 11 December 2026)
 
 | ID | Question | Recommendation (and alternative) |
 | --- | --- | --- |

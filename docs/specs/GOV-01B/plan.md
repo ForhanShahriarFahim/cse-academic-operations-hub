@@ -1,6 +1,6 @@
 # GOV-01B — Implementation plan
 
-[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Proposed · 11 December 2026, Asia/Dhaka
+[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Approved · 11 December 2026, Asia/Dhaka
 
 Branch `codex/gov-01b` from local `main` at `5e6f1aa`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -41,13 +41,13 @@ Branch `codex/gov-01b` from local `main` at `5e6f1aa`. [Specification and decisi
 
 ## Approval record
 
-- **Owner authorization:** Pending.
-- **11 December 2026, owner:** Selected `GOV-01B / #15 — Extra-load claim review & payment status lifecycle` as the next bounded item to inspect and specify from local `main` (`5e6f1aa`). This authorizes T-01 (inspection and specification) only; implementation is **not** authorized until D-1–D-7 are decided and committed in T-02.
+- **11 December 2026, owner:** Selected `GOV-01B / #15 — Extra-load claim review & payment status lifecycle` as the next bounded item to inspect and specify from local `main` (`5e6f1aa`). Authorized T-01 (`744ed3d`).
+- **11 December 2026, owner:** `"Approve as recommended"`. D-1–D-7 are approved as recommended, authorizing T-02–T-08 on `codex/gov-01b` and recording extra-load claim review/payment separation of duties in [D-06](../../decisions/INSTITUTIONAL_DECISIONS.md#d-06--policy-authority-and-separation-of-duties). Institutional database migration (`0022`–`0033`), remote GitHub pushes and issue closure remain unauthorized.
 
 ## Tasks
 
-- [x] T-01 — Inspect issue #15, extra-load schema/operations/actions/prints, auth policy, `SET-01B`, `RUT-05B`, `GOV-01A`, `TASK-01A`, `term-actions` and safety suites. Create `codex/gov-01b` and propose `spec.md` (D-1–D-7, AC-01–AC-10), `plan.md`, `verification.md` and `mockups/index.html`.
-- [ ] T-02 — Record and commit the owner's decisions on D-1–D-7 and implementation approval, and update `docs/decisions/INSTITUTIONAL_DECISIONS.md` D-06 for extra-load claims.
+- [x] T-01 — Inspect issue #15, extra-load schema/operations/actions/prints, auth policy, `SET-01B`, `RUT-05B`, `GOV-01A`, `TASK-01A`, `term-actions` and safety suites. Create `codex/gov-01b` and propose `spec.md` (D-1–D-7, AC-01–AC-10), `plan.md`, `verification.md` and `mockups/index.html`. (`744ed3d`)
+- [x] T-02 — Record and commit the owner's decisions on D-1–D-7 and implementation approval, and update `docs/decisions/INSTITUTIONAL_DECISIONS.md` D-06 for extra-load claims.
 - [ ] T-03 — Migration `0033_extra-load-claims-and-payments`, schema updates, triggers, `reset-access.ts`, `term-protection.ts`, `term-scope.ts`, `time-zone.check.ts` and `next.config.ts` print headers; verify migration, constraints, immutability triggers and recovery on populated `0032` PGlite and PostgreSQL copies. Covers AC-09. Depends on T-02.
 - [ ] T-04 — Capability updates (`policy.ts`, `access-summary.ts`, `nav.tsx`, `verify-account-rules.ts`), DB-free `src/lib/extra-load-claims.ts` and `scripts/verify-extra-load-claims.ts` (`verify-db-free.ts` + `npm run test:domain`). Covers AC-01, AC-02, AC-03, AC-04. Depends on T-03.
 - [ ] T-05 — Store (`extra-load-claim-store.ts`), audited Server Actions (`extra-load-claim-actions.ts`), `academic-operations.ts` / `academic-actions.ts` claimed-class guards & frozen rates, `SET-01B` frozen-claim exclusion & disclosure (`policy-store.ts`, `policy-versions.ts`), `term-actions.ts` term-switch closure, `TermWriteContext` wiring and `POST` CSV export routes. Covers AC-01–AC-08. Depends on T-04.
@@ -68,8 +68,8 @@ Branch `codex/gov-01b` from local `main` at `5e6f1aa`. [Specification and decisi
 
 ## Current checkpoint and exact handoff
 
-- **Approved scope:** Inspection and specification (T-01) only. Implementation is **not** authorized.
-- **Branch / base:** `codex/gov-01b` from local `main` (`5e6f1aa`). Pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) were left untouched and excluded from commits.
-- **Completed tasks:** T-01 (spec, decisions D-1–D-7, plan, inspection record, and desktop/phone/print sketches).
-- **Next action:** Owner reviews `spec.md` and `mockups/index.html` and decides D-1–D-7; T-02 records the actual decisions and approval before any schema or application code is written.
-- **Blockers / open decisions:** D-1–D-7 (notably D-2 answering D-06 for extra-load claim review & payment separation of duties, D-4 manual entries, and D-6 completed-term settlement).
+- **Approved scope:** D-1–D-7 approved as recommended on 11 December 2026 (`"Approve as recommended"`), authorizing T-03–T-08 on `codex/gov-01b`.
+- **Branch / base:** `codex/gov-01b` from local `main` (`5e6f1aa`). Pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) are left untouched.
+- **Completed tasks:** T-01 (`744ed3d`), T-02 (approval & D-06 update).
+- **Next action:** Execute T-03 (migration `0033_extra-load-claims-and-payments`, schema updates, triggers, registries and print headers).
+- **Blockers / open decisions:** None for T-03–T-08. Institutional migration and GitHub synchronization remain separate.
