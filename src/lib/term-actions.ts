@@ -3,7 +3,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, inDatabaseTransaction } from "@/db";
-import { academicTerms, academicPolicies, academicPolicyVersions, routinePublicationRequests } from "@/db/schema";
+import { academicTerms, academicPolicies, academicPolicyVersions, extraLoadClaimItems, extraLoadClaims, routinePublicationRequests } from "@/db/schema";
 import { auditedChange } from "./auth/audit";
 import { guardAction } from "./auth/action-guard";
 import { invalid, stale, succeeded, type ActionResult } from "./action-result";
@@ -122,10 +122,18 @@ export async function activateTermAction(_previous: ActionResult | null, form: F
       // GOV-01A: open routine requests of the outgoing term close; they stay in history.
       const closedRequests = review.active ? await tx.update(routinePublicationRequests).set({ status: "closed", closedAt: new Date(), closeNote: "The active term changed before publication." })
         .where(and(eq(routinePublicationRequests.termId, review.active.term.id), inArray(routinePublicationRequests.status, ["submitted", "approved"]))).returning({ id: routinePublicationRequests.id }) : [];
+      // GOV-01B D-6: still-submitted (unapproved) extra-load claims of the outgoing term close; approved/in_payment/paid claims remain intact for Accounts settlement.
+      const closedClaims = review.active ? await tx.update(extraLoadClaims).set({
+        status: "closed", isActive: false, closedAt: new Date(), closeNote: "The active term changed before review.", revision: sql`${extraLoadClaims.revision} + 1`,
+      }).where(and(eq(extraLoadClaims.termId, review.active.term.id), eq(extraLoadClaims.status, "submitted"))).returning({ id: extraLoadClaims.id }) : [];
+      if (closedClaims.length) {
+        await tx.update(extraLoadClaimItems).set({ isActive: false })
+          .where(and(inArray(extraLoadClaimItems.claimId, closedClaims.map((r) => r.id)), eq(extraLoadClaimItems.isActive, true)));
+      }
       return { result: null, entityId: id,
         before: { active: review.active?.term ?? null, target: review.target.term, generation: review.context.generation },
         after: { activeId: id, completedId: review.active?.term.id ?? null, generation: review.context.generation + 1 },
-        detail: { reason, reviewFingerprint: review.fingerprint, stalePolicyProposals: staled.map(row => row.id), closedRoutineRequests: closedRequests.map(row => row.id) },
+        detail: { reason, reviewFingerprint: review.fingerprint, stalePolicyProposals: staled.map(row => row.id), closedRoutineRequests: closedRequests.map(row => row.id), closedExtraLoadClaims: closedClaims.map(row => row.id) },
       };
     });
     refresh(); return succeeded(`${review.target.term.name} is now active. Previous publications and historical records are retained.`, { entityId: id });

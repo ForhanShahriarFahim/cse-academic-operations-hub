@@ -6,8 +6,8 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  attendanceSessions, externalCommitments, extraLoadClasses, extraLoadManualSummaries,
-  meetings, teachingGroups,
+  attendanceSessions, externalCommitments, extraLoadClaims, extraLoadClasses, extraLoadManualSummaries,
+  extraLoadPaymentBatches, meetings, teachingGroups,
 } from "@/db/schema";
 import { stale } from "./action-result";
 import { readActiveTerm } from "./active-term";
@@ -18,6 +18,8 @@ export type TermScopedRecord =
   | "external_commitment"
   | "extra_load_class"
   | "extra_load_manual_summary"
+  | "extra_load_claim"
+  | "extra_load_payment_batch"
   | "attendance_session";
 
 export const OUTSIDE_ACTIVE_TERM = stale(
@@ -40,6 +42,10 @@ async function owningTermId(kind: TermScopedRecord, id: number): Promise<number 
       return first(db.select({ termId: extraLoadClasses.termId }).from(extraLoadClasses).where(eq(extraLoadClasses.id, id)).limit(1));
     case "extra_load_manual_summary":
       return first(db.select({ termId: extraLoadManualSummaries.termId }).from(extraLoadManualSummaries).where(eq(extraLoadManualSummaries.id, id)).limit(1));
+    case "extra_load_claim":
+      return first(db.select({ termId: extraLoadClaims.termId }).from(extraLoadClaims).where(eq(extraLoadClaims.id, id)).limit(1));
+    case "extra_load_payment_batch":
+      return first(db.select({ termId: extraLoadPaymentBatches.termId }).from(extraLoadPaymentBatches).where(eq(extraLoadPaymentBatches.id, id)).limit(1));
     case "attendance_session":
       return first(db.select({ termId: attendanceSessions.termId }).from(attendanceSessions).where(eq(attendanceSessions.id, id)).limit(1));
   }

@@ -8,7 +8,7 @@ import { and, asc, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm
 import { db } from "@/db";
 import {
   academicPolicies, academicPolicyVersions, academicTerms, attendanceRecords, attendanceSessions,
-  courseEnrollments, extraLoadClasses, extraLoadManualSummaries, portalUsers, roleAssignments, students,
+  courseEnrollments, extraLoadClaimItems, extraLoadClaims, extraLoadClasses, extraLoadManualSummaries, portalUsers, roleAssignments, students,
 } from "@/db/schema";
 import { ROLE_CAPABILITIES } from "./auth/policy";
 import type { PortalData } from "./data";
@@ -77,10 +77,18 @@ export const recordedDate = (at: Date) => dhakaToday(at);
 export async function impactInput(data: PortalData, today: string, reader: Reader = db): Promise<ImpactInput> {
   const termId = data.term.id;
   const teacherName = new Map(data.teachers.map((teacher) => [teacher.id, teacher.fullName]));
-  const [classes, manual, marks, locked] = [
+  const [classes, manual, frozenClassRows, frozenManualRows, marks, locked] = [
     await reader.select({ id: extraLoadClasses.id, teacherId: extraLoadClasses.teacherId, classDate: extraLoadClasses.classDate })
       .from(extraLoadClasses).where(eq(extraLoadClasses.termId, termId)).orderBy(asc(extraLoadClasses.id)),
     await reader.select().from(extraLoadManualSummaries).where(eq(extraLoadManualSummaries.termId, termId)).orderBy(asc(extraLoadManualSummaries.id)),
+    // GOV-01B D-3: classes and manual rows inside approved/in-payment/paid claims keep their frozen rate.
+    await reader.select({ classId: extraLoadClaimItems.extraLoadClassId })
+      .from(extraLoadClaimItems)
+      .innerJoin(extraLoadClaims, eq(extraLoadClaims.id, extraLoadClaimItems.claimId))
+      .where(and(eq(extraLoadClaims.termId, termId), eq(extraLoadClaimItems.isActive, true), inArray(extraLoadClaims.status, ["approved", "in_payment", "paid"]))),
+    await reader.select({ manualId: extraLoadClaims.manualSummaryId })
+      .from(extraLoadClaims)
+      .where(and(eq(extraLoadClaims.termId, termId), eq(extraLoadClaims.sourceKind, "manual"), eq(extraLoadClaims.isActive, true), inArray(extraLoadClaims.status, ["approved", "in_payment", "paid"]))),
     await reader.select({
       groupId: attendanceSessions.teachingGroupId, studentId: attendanceRecords.studentId,
       attended: sql<number>`count(*) filter (where ${attendanceRecords.status} in ('present', 'late'))`.mapWith(Number),
@@ -108,12 +116,18 @@ export async function impactInput(data: PortalData, today: string, reader: Reade
     (entry.students as Array<{ studentId: number; attended: number; counted: number }>).push({ studentId: row.studentId, attended: row.attended, counted: row.counted });
     byGroup.set(row.groupId, entry);
   }
+  const frozenClassIds = new Set(frozenClassRows.flatMap((r) => (r.classId == null ? [] : [r.classId])));
+  const frozenManualIds = new Set(frozenManualRows.flatMap((r) => (r.manualId == null ? [] : [r.manualId])));
+  const unfrozenClasses = classes.filter((row) => !frozenClassIds.has(row.id));
+  const unfrozenManual = manual.filter((row) => !frozenManualIds.has(row.id));
   return {
     term: data.term, today,
-    classes: classes.map((row) => ({ ...row, teacherName: teacherName.get(row.teacherId) ?? "Unknown teacher" })),
-    manual: manual.map((row) => ({ id: row.id, teacherName: row.teacherName, classCount: row.classCount,
+    classes: unfrozenClasses.map((row) => ({ ...row, teacherName: teacherName.get(row.teacherId) ?? "Unknown teacher" })),
+    manual: unfrozenManual.map((row) => ({ id: row.id, teacherName: row.teacherName, classCount: row.classCount,
       rateOverride: row.rateOverride == null ? null : Number(row.rateOverride), amountOverride: row.amountOverride == null ? null : Number(row.amountOverride),
       recordedDate: recordedDate(row.createdAt) })),
+    frozenClassCount: frozenClassIds.size,
+    frozenManualCount: frozenManualIds.size,
     workloads: [...allocationTotals(data.allocations)].map(([teacherId, total]) => ({ teacherId, teacherName: teacherName.get(teacherId) ?? "Unknown teacher", units: total.workloadUnits })),
     attendance: [...byGroup.values()],
   };

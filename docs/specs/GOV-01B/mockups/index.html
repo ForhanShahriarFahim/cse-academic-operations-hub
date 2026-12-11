@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Extra-load claim review &amp; payment status sketches · GOV-01B</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f1e8;
+      --ink: #202923;
+      --pine: #184b38;
+      --wash: #eef3e9;
+      --muted: #526059;
+      --line: #c8cfc4;
+      --gold: #8a5819;
+      --clay: #8f3b25;
+      --sheet: #fffefa;
+      --goldtint: #f7efdf;
+      --claytint: #f6e9e3;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 72rem; margin: auto; padding: clamp(.85rem, 4vw, 2.8rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: 1rem; }
+    h1, h2, h3, h4 { margin: 0; font-family: Georgia, serif; line-height: 1.18; }
+    h1 { font-size: clamp(1.9rem, 4.8vw, 2.9rem); }
+    h2 { font-size: clamp(1.3rem, 3.6vw, 1.75rem); }
+    h3 { font-size: 1.08rem; }
+    p { margin: .45rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .context { margin: 0 0 .35rem; color: var(--pine); font-weight: 700; font-size: .88rem; }
+    .muted { color: var(--muted); font-size: .88rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .86rem; }
+    .micro { font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .toc { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .9rem; font-size: .92rem; }
+    .panel { margin-top: 1.5rem; padding: clamp(.85rem, 3vw, 1.5rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel:target { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine); }
+    .caption { margin: 0 0 1rem; padding-bottom: .6rem; border-bottom: 1px dashed var(--line); }
+    .caption h2 + p { color: var(--muted); }
+    .who { display: inline-block; margin-top: .4rem; padding: .12rem .55rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .8rem; font-weight: 650; color: var(--muted); background: white; }
+    .flow { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin-top: .85rem; font-weight: 650; font-size: .9rem; }
+    .flow span { padding: .35rem .65rem; border: 1px solid var(--line); border-radius: .35rem; background: white; }
+    .flow span.active { border-color: var(--pine); background: var(--wash); color: var(--pine); }
+    .flow i { color: var(--muted); font-style: normal; }
+    .tabs { display: flex; flex-wrap: wrap; gap: .3rem; border-bottom: 1px solid var(--line); margin: .8rem 0 1rem; }
+    .tab { padding: .5rem .85rem; font-size: .88rem; font-weight: 650; color: var(--muted); border: 1px solid transparent; border-bottom: 0; border-radius: .35rem .35rem 0 0; }
+    .tab.current { background: white; color: var(--pine); border-color: var(--line); position: relative; top: 1px; }
+    .stats { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); margin-bottom: 1rem; }
+    .stat { padding: .65rem .8rem; border: 1px solid var(--line); border-radius: .4rem; background: white; }
+    .stat b { display: block; font-size: 1.35rem; font-family: Georgia, serif; margin-top: .15rem; }
+    .stat.good b { color: var(--pine); }
+    .card { margin-top: 1rem; border: 1px solid var(--line); border-radius: .5rem; background: white; overflow: hidden; }
+    .card > .head { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: baseline; justify-content: space-between; padding: .75rem 1rem; border-bottom: 1px solid var(--line); background: var(--wash); }
+    .card.gold > .head { background: var(--goldtint); }
+    .card.clay > .head { background: var(--claytint); }
+    .card > .body { padding: .9rem 1rem; }
+    .state { display: inline-flex; align-items: center; gap: .35rem; font-size: .76rem; font-weight: 750; letter-spacing: .03em; text-transform: uppercase; padding: .15rem .45rem; border-radius: .25rem; border: 1px solid currentColor; background: white; }
+    .state::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+    .state.pine { color: var(--pine); }
+    .state.gold { color: var(--gold); }
+    .state.clay { color: var(--clay); }
+    .state.muted { color: var(--muted); }
+    .state.outline::before { background: transparent; border: 2px solid currentColor; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.5rem; padding: .4rem .85rem; border: 1px solid var(--pine); border-radius: .35rem; color: var(--pine); background: var(--sheet); font: inherit; font-size: .88rem; font-weight: 650; text-decoration: none; }
+    .button.primary { background: var(--pine); color: white; }
+    .button.ink { background: var(--ink); border-color: var(--ink); color: white; }
+    .button.danger { border-color: var(--clay); color: var(--clay); }
+    .button.quiet { border-color: var(--line); color: var(--ink); }
+    .button[disabled] { opacity: .5; cursor: not-allowed; }
+    .notice { margin-top: .85rem; padding: .65rem .85rem; border-left: 4px solid var(--pine); background: var(--wash); font-size: .9rem; }
+    .notice.gold { border-color: var(--gold); background: var(--goldtint); }
+    .notice.clay { border-color: var(--clay); background: var(--claytint); }
+    .notice p { margin: 0; } .notice p + p { margin-top: .25rem; }
+    .grid2 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+    .region { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .87rem; }
+    th, td { text-align: left; vertical-align: top; padding: .5rem .55rem; border-bottom: 1px solid #e3e7df; }
+    th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: #faf9f5; }
+    tr.locked { background: var(--sheet); }
+    label.field { display: block; font-weight: 650; font-size: .88rem; margin-top: .7rem; }
+    input[type="text"], input[type="date"], select, textarea { display: block; width: 100%; margin-top: .22rem; padding: .45rem .55rem; border: 1px solid #818f83; border-radius: .3rem; background: white; font: inherit; font-weight: 400; }
+    textarea { min-height: 3.8rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+    .trail { margin: .6rem 0 0; padding: 0; list-style: none; font-size: .87rem; }
+    .trail li { display: grid; grid-template-columns: 7.5rem 1fr; gap: .15rem .65rem; padding: .35rem 0; border-top: 1px dotted var(--line); }
+    .trail li:first-child { border-top: 0; }
+    .trail span:first-child { color: var(--muted); font-weight: 650; }
+    .phones { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+    .phone { width: min(100%, 390px); margin: 0 auto; border: 9px solid #1e2420; border-radius: 1.5rem; background: var(--paper); overflow: hidden; }
+    .phone .bar { background: var(--ink); color: white; padding: .55rem .8rem; font-size: .85rem; display: flex; justify-content: space-between; align-items: center; }
+    .phone .screen { padding: .75rem; }
+    .phone .mcard { background: white; border: 1px solid var(--line); border-radius: .45rem; padding: .65rem .75rem; margin-top: .65rem; font-size: .86rem; }
+    .phone .sticky-actions { display: flex; gap: .45rem; margin: .8rem -.75rem -.75rem; padding: .65rem .75rem; background: white; border-top: 1px solid var(--line); }
+    .phone .sticky-actions .button { flex: 1 1 0; min-height: 2.75rem; }
+    /* Print sheet simulation */
+    .paper-sheet { background: white; color: #111; border: 1px solid #999; padding: 1.4rem 1.6rem; font-family: "Times New Roman", Georgia, serif; font-size: .92rem; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+    .paper-sheet header { text-align: center; line-height: 1.25; }
+    .paper-sheet .blue-rule { border-bottom: 2px solid #4472c4; margin: .45rem 0 .8rem; }
+    .paper-sheet table { border: 1px solid #222; margin-top: .6rem; font-family: "Times New Roman", Georgia, serif; }
+    .paper-sheet th, .paper-sheet td { border: 1px solid #222; padding: .35rem .45rem; background: white; color: #111; text-transform: none; letter-spacing: 0; font-size: .88rem; }
+    .paper-sheet th { text-align: center; font-weight: 700; }
+    .paper-sheet .stamp { display: inline-block; margin-top: .35rem; padding: .15rem .5rem; border: 1.5px solid var(--clay); color: var(--clay); font-family: system-ui, sans-serif; font-size: .74rem; font-weight: 750; letter-spacing: .04em; }
+    .paper-sheet .stamp.ok { border-color: var(--pine); color: var(--pine); }
+    .paper-sheet .sig { margin-top: 2rem; width: 13rem; border-top: 1px solid #111; padding-top: .25rem; text-align: center; line-height: 1.25; font-size: .86rem; }
+    .paper-sheet .foot { margin-top: 1.1rem; border-top: 1px solid #999; padding-top: .35rem; font-family: system-ui, sans-serif; font-size: .74rem; color: #444; }
+    footer { margin-top: 2rem; color: var(--muted); font-size: .84rem; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">GOV-01B · Issue #15 · Proposed sketches, 11 December 2026</p>
+    <h1>Extra-load claim review and payment status</h1>
+    <p>Teachers submit grouped claims from their recorded extra classes without losing the original class records, an authorized second reviewer approves or rejects with a note, and Accounts groups approved claims into payment batches and marks them paid without touching academic facts.</p>
+    <nav class="toc" aria-label="Sketch sections">
+      <a href="#lifecycle">1. Lifecycle &amp; roles</a>
+      <a href="#teacher-submit">2. Teacher: Recorded classes &amp; Submit claim</a>
+      <a href="#reviewer">3. Reviewer: Claims queue &amp; Review states</a>
+      <a href="#accounts">4. Accounts: Payment batches &amp; Mark paid</a>
+      <a href="#mobile">5. Phone (390 px / 320 px)</a>
+      <a href="#print">6. Official Batch Top Sheet &amp; Claim Sheet print</a>
+    </nav>
+  </header>
+
+  <!-- 1. LIFECYCLE -->
+  <section id="lifecycle" class="panel">
+    <div class="caption">
+      <h2>1. End-to-end lifecycle and separation of duties</h2>
+      <p>Every transition writes actor, instant timestamp and reason atomically. No step allows self-approval or editing academic facts by Accounts.</p>
+    </div>
+    <div class="flow" aria-label="Claim lifecycle states">
+      <span>Recorded classes (Unclaimed)</span><i>→</i>
+      <span class="active">Submitted</span><i>→</i>
+      <span class="active">Approved (rates frozen)</span><i>→</i>
+      <span class="active">In payment batch</span><i>→</i>
+      <span class="active">Paid (immutable)</span>
+    </div>
+    <p class="muted" style="margin-top:.65rem;">Off-ramps that release classes back to Unclaimed while keeping the attempt in history: <strong>Withdrawn</strong> (by submitter while Submitted), <strong>Rejected</strong> (by reviewer with required reason), <strong>Revoked</strong> (unbatched Approved returned with required reason), or <strong>Closed</strong> (unapproved claim when the active term switches).</p>
+    <div class="notice gold">
+      <p><strong>Dashboard &amp; My day cues (D-7):</strong> Reviewers see <em>"2 extra-load claims await your review"</em> (excluding their own submissions or teacher record). Accounts sees <em>"3 approved claims (Tk 3,600.00) ready for payment batching"</em>.</p>
+    </div>
+  </section>
+
+  <!-- 2. TEACHER SUBMIT -->
+  <section id="teacher-submit" class="panel">
+    <div class="caption">
+      <h2>2. Teacher: Recorded classes &amp; Submit claim</h2>
+      <p>The teacher records daily classes (or linked RUT-05B make-up/covered classes), selects unclaimed rows for a period and submits one claim.</p>
+      <span class="who">Signed in as: Dr. Farhana Rahman (teacher · CSE · 18.0 workload credit-hours)</span>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Extra load sections">
+      <span class="tab current">Recorded classes (4)</span>
+      <span class="tab">My claims (1)</span>
+    </div>
+
+    <div class="card">
+      <div class="head">
+        <div>
+          <h3>Submit selected unclaimed classes as a claim</h3>
+          <p class="muted">3 unclaimed classes selected · Period 2026-07-04 to 2026-07-12 · Rates by class date (V1 Tk 200, V2 Tk 250)</p>
+        </div>
+        <span class="state pine">Total: ৳700.00</span>
+      </div>
+      <div class="body">
+        <div class="grid2">
+          <label class="field">
+            Submission note (optional)
+            <input type="text" value="July week 1–2 extra classes including 10 July make-up" readonly>
+          </label>
+          <div style="display:flex;align-items:flex-end;gap:.5rem;">
+            <button type="button" class="button primary">Submit claim for review (3 classes · ৳700.00)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="head">
+        <h3>Recorded extra classes</h3>
+        <span class="muted">Claimed rows cannot be removed until a claim is withdrawn or rejected</span>
+      </div>
+      <div class="body region">
+        <table>
+          <thead>
+            <tr>
+              <th>Select</th><th>Date</th><th>Course &amp; batch</th><th>Time</th><th>Rate</th><th>Claim status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><input type="checkbox" checked aria-label="Select 2026-07-04 CSE-2101"></td>
+              <td class="mono">2026-07-04</td>
+              <td><strong>CSE-2101</strong> · HSC-27B</td>
+              <td class="mono">09:00–10:00</td>
+              <td class="mono">৳200.00 <span class="muted">V1</span></td>
+              <td><span class="state outline muted">Unclaimed</span></td>
+              <td><button type="button" class="button danger" style="min-height:2rem;padding:.2rem .55rem;">Remove</button></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" checked aria-label="Select 2026-07-10 CSE-2101 make-up"></td>
+              <td class="mono">2026-07-10</td>
+              <td><strong>CSE-2101</strong> · HSC-27B <span class="state pine" style="font-size:.66rem;padding:.05rem .35rem;">Make-up</span></td>
+              <td class="mono">14:00–15:15</td>
+              <td class="mono">৳250.00 <span class="muted">V2</span></td>
+              <td><span class="state outline muted">Unclaimed</span></td>
+              <td><button type="button" class="button danger" style="min-height:2rem;padding:.2rem .55rem;">Remove</button></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" checked aria-label="Select 2026-07-12 CSE-3201"></td>
+              <td class="mono">2026-07-12</td>
+              <td><strong>CSE-3201</strong> · DIP-21B</td>
+              <td class="mono">11:30–12:30</td>
+              <td class="mono">৳250.00 <span class="muted">V2</span></td>
+              <td><span class="state outline muted">Unclaimed</span></td>
+              <td><button type="button" class="button danger" style="min-height:2rem;padding:.2rem .55rem;">Remove</button></td>
+            </tr>
+            <tr class="locked">
+              <td><input type="checkbox" disabled aria-label="Already in Claim 1"></td>
+              <td class="mono">2026-06-21</td>
+              <td><strong>CSE-2101</strong> · HSC-27B</td>
+              <td class="mono">10:00–11:00</td>
+              <td class="mono">৳200.00 <span class="muted">V1 (frozen)</span></td>
+              <td><span class="state pine">Claim #1 · Paid</span></td>
+              <td class="muted">Locked</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. REVIEWER -->
+  <section id="reviewer" class="panel">
+    <div class="caption">
+      <h2>3. Reviewer: Claims &amp; review detail (normal, self-locked, policy-changed)</h2>
+      <p>Department approver or academic administrator checks frozen class lines, workload disclosure and policy versions, then approves or rejects with a note.</p>
+      <span class="who">Signed in as: Prof. Mahmudul Hasan (department_approver · CSE)</span>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Reviewer extra load tabs">
+      <span class="tab">Recorded classes</span>
+      <span class="tab current">Claims &amp; review (3)</span>
+      <span class="tab">Payments &amp; top sheets</span>
+      <span class="tab">Manual entries (1)</span>
+    </div>
+
+    <div class="card gold">
+      <div class="head">
+        <div>
+          <span class="micro">Claim #2 · Summer 2026</span>
+          <h3>Dr. Farhana Rahman (FR) · 3 classes · ৳700.00</h3>
+        </div>
+        <span class="state gold">Awaiting review</span>
+      </div>
+      <div class="body">
+        <ul class="trail">
+          <li><span>Submitted</span><span>Dr. Farhana Rahman · 13 Jul 2026, 10:15 Asia/Dhaka — <em>"July week 1–2 extra classes including 10 July make-up"</em></span></li>
+          <li><span>Workload</span><span><strong>18.0</strong> workload credit-hours at submission (threshold: 15.0) · External teaching verified</span></li>
+          <li><span>Policy trace</span><span>Version 1 (Tk 200.00, from 2026-06-01) and Version 2 (Tk 250.00, from 2026-07-05) · <strong>Matches current policy</strong></span></li>
+        </ul>
+
+        <div class="region" style="margin-top:.8rem;">
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Course</th><th>Audience</th><th>Time</th><th>Source</th><th>Rate</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">2026-07-04</td><td><strong>CSE-2101</strong> · Data Structures</td><td>HSC-27B</td><td class="mono">09:00–10:00</td><td>Recorded</td><td class="mono">৳200.00 (V1)</td></tr>
+              <tr><td class="mono">2026-07-10</td><td><strong>CSE-2101</strong> · Data Structures</td><td>HSC-27B</td><td class="mono">14:00–15:15</td><td>Make-up #14</td><td class="mono">৳250.00 (V2)</td></tr>
+              <tr><td class="mono">2026-07-12</td><td><strong>CSE-3201</strong> · Operating Systems</td><td>DIP-21B</td><td class="mono">11:30–12:30</td><td>Recorded</td><td class="mono">৳250.00 (V2)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <label class="field">
+          Review note <span class="muted">(optional to approve; required 1–500 chars to reject)</span>
+          <textarea placeholder="e.g. Verified against routine and attendance records."></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" class="button primary">Approve claim (freeze ৳700.00)</button>
+          <button type="button" class="button danger">Reject &amp; return classes</button>
+          <a href="#print" class="button quiet">Print claim sheet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="head">
+          <h3>Separation-of-duties state</h3>
+          <span class="state muted">Another reviewer needed</span>
+        </div>
+        <div class="body">
+          <div class="notice">
+            <p><strong>You submitted this claim (or it pays your own teacher record).</strong></p>
+            <p>A different department approver or administrator must approve or reject it. There is no self-approval fallback.</p>
+          </div>
+          <div class="actions">
+            <button type="button" class="button primary" disabled>Approve claim</button>
+            <button type="button" class="button quiet">Withdraw claim</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card clay">
+        <div class="head">
+          <h3>Policy-changed stale state (D-3)</h3>
+          <span class="state clay">Rate changed since submission</span>
+        </div>
+        <div class="body">
+          <div class="notice clay">
+            <p><strong>Payment policy Version 3 changed the rate for 10 &amp; 12 July (submitted ৳700.00 → current policy ৳800.00).</strong></p>
+            <p>Approval is blocked so stale figures cannot be frozen. Reject with a note (or ask the teacher to withdraw) and resubmit at the approved rate.</p>
+          </div>
+          <div class="actions">
+            <button type="button" class="button primary" disabled>Approve claim</button>
+            <button type="button" class="button danger">Reject &amp; return for resubmission</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. ACCOUNTS -->
+  <section id="accounts" class="panel">
+    <div class="caption">
+      <h2>4. Accounts Officer: Payment batches &amp; Mark paid</h2>
+      <p>Accounts groups approved claims into disbursement batches, prints the Batch Top Sheet / CSV and records voucher details when paid. Academic classes, rates and manual rows are read-only for Accounts.</p>
+      <span class="who">Signed in as: Md. Rafiqul Islam (accounts_officer · CSE)</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span class="micro">Approved · unpaid</span><b>2 claims · ৳1,700.00</b><span class="muted">ready for batching</span></div>
+      <div class="stat"><span class="micro">In prepared batches</span><b>1 batch · ৳1,700.00</b><span class="muted">awaiting disbursement</span></div>
+      <div class="stat good"><span class="micro">Paid this term</span><b>1 batch · ৳2,400.00</b><span class="muted">immutable receipts</span></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card gold">
+        <div class="head">
+          <div>
+            <span class="micro">Batch #2 · Summer 2026</span>
+            <h3>July 2026 Honorarium Batch</h3>
+          </div>
+          <span class="state gold">Prepared</span>
+        </div>
+        <div class="body">
+          <p class="muted">2 approved claims · 7 total classes · <strong>৳1,700.00</strong> (One Thousand Seven Hundred taka only)</p>
+          <table style="margin-top:.6rem;">
+            <thead><tr><th>Claim</th><th>Teacher</th><th>Classes</th><th>Frozen amount</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">#2</td><td>Dr. Farhana Rahman (Recorded)</td><td class="mono">3</td><td class="mono">৳700.00</td></tr>
+              <tr><td class="mono">#3</td><td>Visiting Faculty X (Manual)</td><td class="mono">4</td><td class="mono">৳1,000.00</td></tr>
+            </tbody>
+          </table>
+          <div class="grid2" style="margin-top:.5rem;">
+            <label class="field">Paid date <input type="date" value="2026-08-05"></label>
+            <label class="field">Payment method
+              <select><option>Bank transfer</option><option>Cheque</option><option>Cash</option><option>Other</option></select>
+            </label>
+          </div>
+          <label class="field">Voucher / bank reference <input type="text" value="ACC-2026-0412"></label>
+          <label class="field">Note (optional) <input type="text" placeholder="e.g. Disbursed via Agrani Bank advice #412"></label>
+          <div class="actions">
+            <button type="button" class="button primary">Mark batch paid (৳1,700.00)</button>
+            <a href="#print" class="button ink">Print Batch Top Sheet</a>
+            <button type="button" class="button quiet">Export CSV</button>
+            <button type="button" class="button danger">Cancel batch</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="head">
+          <div>
+            <span class="micro">Batch #1 · Summer 2026</span>
+            <h3>June 2026 Honorarium Batch</h3>
+          </div>
+          <span class="state pine">Paid · Immutable</span>
+        </div>
+        <div class="body">
+          <ul class="trail">
+            <li><span>Paid date</span><span class="mono">2026-07-08</span></li>
+            <li><span>Reference</span><span class="mono">ACC-2026-0319 (Bank transfer)</span></li>
+            <li><span>Recorded by</span><span>Md. Rafiqul Islam · 08 Jul 2026, 15:40 Asia/Dhaka</span></li>
+            <li><span>Totals</span><span><strong>3 claims · 12 classes · ৳2,400.00</strong></span></li>
+            <li><span>Note</span><span>Credited to faculty salary accounts</span></li>
+          </ul>
+          <div class="actions">
+            <a href="#print" class="button ink">Print Paid Top Sheet</a>
+            <button type="button" class="button quiet">Export CSV</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. MOBILE -->
+  <section id="mobile" class="panel">
+    <div class="caption">
+      <h2>5. Phone views (390 px and 320 px — zero page-wide overflow)</h2>
+      <p>Tables collapse to stacked cards; primary decisions remain pinned and keyboard-reachable with 44 px tap targets.</p>
+    </div>
+    <div class="phones">
+      <div class="phone" aria-label="Phone teacher claim submission">
+        <div class="bar"><strong>Extra class load</strong><span class="mono" style="color:#f0c98a;">Summer 2026</span></div>
+        <div class="screen">
+          <p class="micro">Recorded classes · Teacher</p>
+          <div class="mcard">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label style="font-weight:700;"><input type="checkbox" checked> 2026-07-04 · CSE-2101</label>
+              <span class="mono">৳200</span>
+            </div>
+            <p class="muted">HSC-27B · 09:00–10:00 · V1 · Unclaimed</p>
+          </div>
+          <div class="mcard">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label style="font-weight:700;"><input type="checkbox" checked> 2026-07-10 · CSE-2101</label>
+              <span class="mono">৳250</span>
+            </div>
+            <p class="muted">HSC-27B · Make-up #14 · V2 · Unclaimed</p>
+          </div>
+          <div class="sticky-actions">
+            <button type="button" class="button primary">Submit claim (2 · ৳450)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone" aria-label="Phone reviewer claim decision">
+        <div class="bar"><strong>Claim #2 · Review</strong><span class="state gold" style="font-size:.66rem;">Pending</span></div>
+        <div class="screen">
+          <div class="mcard" style="margin-top:0;">
+            <strong>Dr. Farhana Rahman (FR)</strong>
+            <p class="muted">3 classes · <strong>৳700.00</strong> · Workload 18.0 h</p>
+            <p class="muted">2026-07-04 to 2026-07-12 · Policy matches</p>
+          </div>
+          <div class="mcard">
+            <div class="mono">2026-07-04 · CSE-2101 · ৳200 (V1)</div>
+            <div class="mono" style="margin-top:.3rem;">2026-07-10 · CSE-2101 (Make-up) · ৳250 (V2)</div>
+            <div class="mono" style="margin-top:.3rem;">2026-07-12 · CSE-3201 · ৳250 (V2)</div>
+          </div>
+          <label class="field">Review note <textarea placeholder="Optional to approve; required to reject"></textarea></label>
+          <div class="sticky-actions">
+            <button type="button" class="button danger">Reject</button>
+            <button type="button" class="button primary">Approve ৳700</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. PRINT -->
+  <section id="print" class="panel">
+    <div class="caption">
+      <h2>6. Print outputs: Official Payment Batch Top Sheet &amp; Claim Sheet</h2>
+      <p>Official Top Sheet retains the institutional Letter portrait layout and includes only approved/paid claims; unapproved prints carry an explicit draft stamp.</p>
+    </div>
+    <div class="grid2">
+      <article class="paper-sheet" aria-label="Official Payment Batch Top Sheet preview">
+        <header>
+          <div style="font-size:1.25rem;font-weight:700;">Extra Class Load</div>
+          <div style="font-weight:700;">Department of Computer Science and Engineering</div>
+          <div>Pundra University of Science &amp; Technology</div>
+          <div style="font-size:.82rem;">Gokul, Bogura-5800</div>
+          <div class="blue-rule"></div>
+          <div style="font-weight:700;text-decoration:underline;font-size:1.05rem;">Top sheet</div>
+          <span class="stamp ok">BATCH #2 · PAID · REF ACC-2026-0412 · 2026-08-05</span>
+        </header>
+        <p style="font-weight:700;margin-top:.7rem;">Honorarium list of CSE dept. for Extra Classes</p>
+        <table>
+          <thead>
+            <tr><th>Serial<br>No.</th><th>Teacher's Name</th><th>Number of<br>Classes</th><th>Number of<br>Amount</th><th>Signature</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style="text-align:center;">1</td><td>Dr. Farhana Rahman</td><td style="text-align:center;">3</td><td style="text-align:center;">700</td><td>&nbsp;</td></tr>
+            <tr><td style="text-align:center;">2</td><td>Visiting Faculty X</td><td style="text-align:center;">4</td><td style="text-align:center;">1,000</td><td>&nbsp;</td></tr>
+            <tr><td colspan="3" style="text-align:right;font-weight:700;">Total:</td><td style="text-align:center;font-weight:700;">1,700</td><td>&nbsp;</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:.6rem;"><strong>In word:</strong> One Thousand Seven Hundred taka only.</p>
+        <div class="sig"><strong>Head</strong><br>Department of CSE<br>Pundra University of Science &amp; Technology</div>
+        <div class="foot">Summer 2026 · Batch #2 (Claims #2, #3) · Payment policy: Version 1 (Tk 200.00, from 2026-06-01), Version 2 (Tk 250.00, from 2026-07-05) and manual overrides as approved.</div>
+      </article>
+
+      <article class="paper-sheet" aria-label="Unapproved Claim Sheet preview">
+        <header>
+          <div style="font-size:1.25rem;font-weight:700;">Extra Class Load</div>
+          <div style="font-weight:700;">Department of Computer Science and Engineering</div>
+          <div>Pundra University of Science &amp; Technology</div>
+          <div style="font-size:.82rem;">Gokul, Bogura-5800</div>
+          <span class="stamp">DRAFT — NOT APPROVED (CLAIM #2 · AWAITING REVIEW)</span>
+        </header>
+        <p style="font-weight:700;margin-top:.8rem;">Associate Professor: Dr. Farhana Rahman</p>
+        <table>
+          <thead><tr><th>S.N</th><th>Date</th><th>Course Code</th><th>Batch</th><th>Time</th><th>Signature</th></tr></thead>
+          <tbody>
+            <tr><td style="text-align:center;">1</td><td>04.07.26</td><td>CSE-2101</td><td>HSC-27B</td><td>09:00–10:00</td><td>&nbsp;</td></tr>
+            <tr><td style="text-align:center;">2</td><td>10.07.26</td><td>CSE-2101 (Make-up)</td><td>HSC-27B</td><td>14:00–15:15</td><td>&nbsp;</td></tr>
+            <tr><td style="text-align:center;">3</td><td>12.07.26</td><td>CSE-3201</td><td>DIP-21B</td><td>11:30–12:30</td><td>&nbsp;</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:.6rem;"><strong>Total:</strong> 3 classes · Tk 700.00 (Seven Hundred taka only)</p>
+        <div class="foot">Summer 2026 · Claim #2 (Submitted 2026-07-13) · Policy V1/V2 · Signatures remain blank on print.</div>
+      </article>
+    </div>
+  </section>
+
+  <footer>
+    Sketches for GOV-01B (#15) · Layout, wording and state hierarchy proposal; not final styling.
+  </footer>
+</main>
+</body>
+</html>

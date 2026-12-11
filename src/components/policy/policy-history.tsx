@@ -59,10 +59,14 @@ export function ImpactSummary({ impact, baseline }: { impact: PolicyImpact | nul
   if (!impact) return <p className="text-[12.5px]">{baseline
     ? "This records the term's first policy. Every recorded extra class, manual row and attendance mark is priced and marked from it once approved."
     : "No impact available."}</p>;
-  if (impact.empty) return <p className="text-[12.5px]">Nothing recorded so far is affected. A future-dated change takes effect on its date.</p>;
+  const frozenNote = (impact.payments.frozenClasses > 0 || impact.payments.frozenManual > 0)
+    ? `${impact.payments.frozenClasses} approved/paid extra class(es)${impact.payments.frozenManual > 0 ? ` and ${impact.payments.frozenManual} approved/paid manual entry(ies)` : ""} keep their frozen approved rate.`
+    : null;
+  if (impact.empty) return <p className="text-[12.5px]">Nothing recorded so far is affected. A future-dated change takes effect on its date.{frozenNote ? ` ${frozenNote}` : ""}</p>;
   const { payments, threshold, attendance } = impact;
   const delta = payments.totalAfter - payments.totalBefore;
   return <div className="space-y-4 text-[12.5px]">
+    {frozenNote && <p className="rounded-md border border-[var(--color-line)] bg-wash px-3 py-2 text-[12px] text-ink-2">{frozenNote}</p>}
     {(payments.classIds.length > 0 || payments.manual.length > 0) && <div>
       <h4 className="font-semibold">Payments that change</h4>
       <div role="region" aria-label="Payments that change" tabIndex={0} className="table-region mt-1 overflow-x-auto">

@@ -14,6 +14,7 @@ export default async function TermPage({params,searchParams}:{params:Promise<{id
   const actor=await requireActor(),manager=await can(actor,"manage_terms");const {term}=summary;
   const rollover=await getRolloverSummary(id);
   const batchManager=await can(actor,"manage_batches");
+  const canViewPayments=await can(actor,"view_payment_reports")||await can(actor,"review_extra_load")||await can(actor,"record_extra_load_payments");
   const terms=await getTermDirectory();const active=terms.filter(t=>t.status==="active");
   const overlaps=terms.filter(t=>t.id!==id&&t.startDate<=term.endDate&&t.endDate>=term.startDate);
   const policy=await loadTermPolicy(id);
@@ -27,6 +28,7 @@ export default async function TermPage({params,searchParams}:{params:Promise<{id
       {manager&&term.status==="draft"&&<Link className="underline" href={`/terms/${id}/activate`}>Review activation</Link>}
       {term.status==="active"&&<Link className="underline" href="/routine/periods">Open Days &amp; periods</Link>}
       {term.status==="completed"&&<Link className="underline" href={attendanceMarksHref(id)}>Attendance marks</Link>}
+      {canViewPayments&&term.status!=="draft"&&<Link className="underline" href={`/terms/${id}/extra-load`}>Extra-load claims &amp; payments</Link>}
       <Link className="underline" href={`/terms/${id}/offerings`}>Term offerings</Link><Link className="underline" href={`/terms/${id}/groups`}>Class groups</Link><Link className="underline" href={`/terms/${id}/calendar`}>Academic calendar</Link></div>
       {!summary.editable&&<p className="mt-3 text-xs text-muted">Identity and dates are read-only: {term.status!=="draft"?"this term is not an unused draft":"business records already use this draft"}.</p>}
       {!["draft","active","completed"].includes(term.status)&&<p className="mt-3 text-xs text-muted">Legacy status retained as stored. Lifecycle controls are unavailable.</p>}

@@ -30,6 +30,7 @@ import { basisLabel, weekdayOf, type RoutineSource } from "./attendance-schedule
 import { routineSourceFor } from "./attendance-directory";
 import { readTermCalendar } from "./calendar-store";
 import { loadClassChangeState } from "./class-change-store";
+import { loadActiveClassClaimMap, loadActiveManualClaimMap } from "./extra-load-claim-store";
 import type { ScheduleContext } from "./class-changes";
 
 export interface TeachingGroupOption {
@@ -72,7 +73,7 @@ export async function getExtraLoadData(from?: string, to?: string) {
   const actor = await requireActor();
   const view = await getTermPolicyView(data.term);
   const { timeline } = view;
-  const canReview = await can(actor, "review_extra_load") || await can(actor, "view_payment_reports");
+  const canReview = await can(actor, "review_extra_load") || await can(actor, "view_payment_reports") || await can(actor, "record_extra_load_payments");
   if (!canReview && (actor.teacherId == null || !await can(actor, "submit_extra_load", { kind: "teacher", teacherId: actor.teacherId }))) {
     redirect("/forbidden");
   }
@@ -84,9 +85,11 @@ export async function getExtraLoadData(from?: string, to?: string) {
   const where = from && to
     ? and(eq(extraLoadClasses.termId, data.term.id), gte(extraLoadClasses.classDate, from), lte(extraLoadClasses.classDate, to))
     : eq(extraLoadClasses.termId, data.term.id);
-  const [classRows, manualRows] = await Promise.all([
+  const [classRows, manualRows, activeClassClaims, activeManualClaims] = await Promise.all([
     db.select().from(extraLoadClasses).where(where).orderBy(asc(extraLoadClasses.classDate), asc(extraLoadClasses.startMinutes)),
     db.select().from(extraLoadManualSummaries).where(eq(extraLoadManualSummaries.termId, data.term.id)).orderBy(asc(extraLoadManualSummaries.teacherName)),
+    loadActiveClassClaimMap(data.term.id),
+    loadActiveManualClaimMap(data.term.id),
   ]);
   // RUT-05B: label records that came from a make-up or a covered class.
   const linkedIds = [...new Set(classRows.flatMap((row) => row.classChangeId == null ? [] : [row.classChangeId]))];
@@ -95,12 +98,17 @@ export async function getExtraLoadData(from?: string, to?: string) {
     : []);
   const classes = classRows.filter((row) => canReview || row.teacherId === actor.teacherId).map((row) => {
     const teacher = data.teachers.find((item) => item.id === row.teacherId);
-    // SET-01B D-2: each class is paid at the rate in force on its own date.
+    const activeClaim = activeClassClaims.get(row.id) ?? null;
+    // GOV-01B D-3: approved/in-payment/paid classes keep their frozen rate; unclaimed/submitted classes follow class-date policy.
     const version = timeline ? versionOn(timeline, row.classDate) : null;
+    const rate = activeClaim?.isFrozen ? activeClaim.rate : (version?.figures.extraClassRate ?? null);
+    const policyVersion = activeClaim?.isFrozen ? activeClaim.policyVersion : (version?.version ?? null);
     return {
       ...row,
-      rate: version?.figures.extraClassRate ?? null,
-      policyVersion: version?.version ?? null,
+      rate,
+      policyVersion,
+      rateFrozen: activeClaim?.isFrozen ?? false,
+      claim: activeClaim ? { id: activeClaim.claimId, claimNumber: activeClaim.claimNumber, status: activeClaim.status } : null,
       teacherName: teacher?.fullName ?? "Unknown teacher",
       teacherDesignation: teacher?.designation ?? null,
       teacherShortCode: teacher?.shortCode ?? "—",
@@ -109,22 +117,32 @@ export async function getExtraLoadData(from?: string, to?: string) {
   });
   const teacherSummaries = data.teachers.filter((teacher) => canReview || teacher.id === actor.teacherId).map((teacher) => {
     const entries = classes.filter((row) => row.teacherId === teacher.id);
+    const allPriced = entries.every((row) => row.rate != null);
     return {
       teacher,
       assignedWorkloadUnits: loads.get(teacher.id) ?? 0,
       hasUnverifiedExternal: data.externals.some((entry) => entry.teacherId === teacher.id && entry.verificationStatus === "pending"),
       classCount: entries.length,
-      amount: timeline ? fromPaisa(entries.reduce((sum, row) => sum + toPaisa(row.rate!), 0)) : null,
+      amount: (timeline || entries.length > 0) && allPriced ? fromPaisa(entries.reduce((sum, row) => sum + toPaisa(row.rate!), 0)) : null,
       rates: [...new Set(entries.map((row) => row.rate))].filter((rate): rate is number => rate != null),
     };
   }).filter((row) => row.assignedWorkloadUnits > 0 || row.classCount > 0);
   const manualSummaries = (canReview ? manualRows : []).map((row) => {
     const rateOverride = row.rateOverride == null ? null : Number(row.rateOverride);
     const amountOverride = row.amountOverride == null ? null : Number(row.amountOverride);
-    // Manual rows without an override use the rate in force on their recording date.
+    const activeClaim = activeManualClaims.get(row.id) ?? null;
+    // Manual rows without an override use the rate in force on their recording date; frozen claims retain their approved total.
     const priced = timeline ? manualAmount(timeline, { recordedDate: recordedDate(row.createdAt), classCount: row.classCount, rateOverride, amountOverride })
       : amountOverride != null ? { rate: rateOverride, policyVersion: null, amount: amountOverride } : null;
-    return { ...row, rateOverride, amountOverride, rate: priced?.rate ?? rateOverride, policyVersion: priced?.policyVersion ?? null, amount: priced?.amount ?? null };
+    return {
+      ...row,
+      rateOverride,
+      amountOverride,
+      rate: priced?.rate ?? rateOverride,
+      policyVersion: priced?.policyVersion ?? null,
+      amount: activeClaim?.isFrozen ? activeClaim.totalAmount : (priced?.amount ?? null),
+      claim: activeClaim ? { id: activeClaim.claimId, claimNumber: activeClaim.claimNumber, status: activeClaim.status } : null,
+    };
   });
   const used = timeline ? versionsUsed(timeline, [...classes.map((row) => row.policyVersion), ...manualSummaries.map((row) => row.policyVersion)]) : [];
   await assertTermContext(data.writeContext);

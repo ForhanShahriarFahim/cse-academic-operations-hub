@@ -705,6 +705,109 @@ export const extraLoadManualSummaries = pgTable(
   (t) => [index("extra_load_manual_term_idx").on(t.termId)],
 );
 
+// GOV-01B (0033): extra-load payment batches, claims and frozen claim items.
+export const extraLoadPaymentBatches = pgTable(
+  "extra_load_payment_batches",
+  {
+    id: serial("id").primaryKey(),
+    termId: integer("term_id").notNull().references(() => academicTerms.id),
+    batchNumber: integer("batch_number").notNull(),
+    title: text("title").notNull(),
+    status: text("status").notNull().default("prepared"), // prepared | paid | cancelled
+    claimCount: integer("claim_count").notNull().default(0),
+    totalClasses: integer("total_classes").notNull().default(0),
+    totalAmount: numeric("total_amount", { precision: 12, scale: 2 }).notNull().default("0.00"),
+    createdByUserId: integer("created_by_user_id").notNull().references((): AnyPgColumn => portalUsers.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    paidDate: date("paid_date"),
+    paymentMethod: text("payment_method"), // bank_transfer | cheque | cash | other
+    paymentReference: text("payment_reference"),
+    paymentNote: text("payment_note"),
+    paidByUserId: integer("paid_by_user_id").references((): AnyPgColumn => portalUsers.id),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    cancelledByUserId: integer("cancelled_by_user_id").references((): AnyPgColumn => portalUsers.id),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelReason: text("cancel_reason"),
+    revision: integer("revision").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("extra_load_payment_batches_term_number_uq").on(t.termId, t.batchNumber),
+    index("extra_load_payment_batches_term_status_idx").on(t.termId, t.status),
+  ],
+);
+
+export const extraLoadClaims = pgTable(
+  "extra_load_claims",
+  {
+    id: serial("id").primaryKey(),
+    termId: integer("term_id").notNull().references(() => academicTerms.id),
+    claimNumber: integer("claim_number").notNull(),
+    sourceKind: text("source_kind").notNull(), // recorded | manual
+    teacherId: integer("teacher_id").references(() => teachers.id),
+    manualSummaryId: integer("manual_summary_id").references(() => extraLoadManualSummaries.id, { onDelete: "set null" }),
+    isActive: boolean("is_active").notNull().default(true),
+    teacherNameSnapshot: text("teacher_name_snapshot").notNull(),
+    teacherCodeSnapshot: text("teacher_code_snapshot"),
+    teacherDesignationSnapshot: text("teacher_designation_snapshot"),
+    periodFrom: date("period_from"),
+    periodTo: date("period_to"),
+    classCount: integer("class_count").notNull(),
+    totalAmount: numeric("total_amount", { precision: 12, scale: 2 }).notNull(),
+    policyVersionSummary: text("policy_version_summary").notNull(),
+    workloadUnitsSnapshot: numeric("workload_units_snapshot", { precision: 6, scale: 2 }),
+    hasUnverifiedExternal: boolean("has_unverified_external").notNull().default(false),
+    contentFingerprint: text("content_fingerprint").notNull(),
+    status: text("status").notNull().default("submitted"), // submitted | approved | rejected | withdrawn | revoked | closed | in_payment | paid
+    submittedByUserId: integer("submitted_by_user_id").notNull().references((): AnyPgColumn => portalUsers.id),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+    submissionNote: text("submission_note"),
+    reviewedByUserId: integer("reviewed_by_user_id").references((): AnyPgColumn => portalUsers.id),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note"),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    approvedFingerprint: text("approved_fingerprint"),
+    closedByUserId: integer("closed_by_user_id").references((): AnyPgColumn => portalUsers.id),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closeNote: text("close_note"),
+    paymentBatchId: integer("payment_batch_id").references(() => extraLoadPaymentBatches.id),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    revision: integer("revision").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("extra_load_claims_term_number_uq").on(t.termId, t.claimNumber),
+    uniqueIndex("extra_load_claims_active_manual_uq").on(t.manualSummaryId).where(sql`${t.isActive} = true and ${t.manualSummaryId} is not null`),
+    index("extra_load_claims_term_status_idx").on(t.termId, t.status),
+    index("extra_load_claims_teacher_idx").on(t.teacherId),
+    index("extra_load_claims_batch_idx").on(t.paymentBatchId),
+  ],
+);
+
+export const extraLoadClaimItems = pgTable(
+  "extra_load_claim_items",
+  {
+    id: serial("id").primaryKey(),
+    claimId: integer("claim_id").notNull().references(() => extraLoadClaims.id),
+    extraLoadClassId: integer("extra_load_class_id").references(() => extraLoadClasses.id, { onDelete: "set null" }),
+    isActive: boolean("is_active").notNull().default(true),
+    classDate: date("class_date").notNull(),
+    startMinutes: integer("start_minutes").notNull(),
+    endMinutes: integer("end_minutes").notNull(),
+    courseCodeSnapshot: text("course_code_snapshot").notNull(),
+    courseTitleSnapshot: text("course_title_snapshot").notNull(),
+    batchLabelSnapshot: text("batch_label_snapshot").notNull(),
+    classChangeId: integer("class_change_id"),
+    changeKind: text("change_kind"), // Make-up | Substitute
+    notes: text("notes"),
+    rate: numeric("rate", { precision: 10, scale: 2 }).notNull(),
+    policyVersion: integer("policy_version").notNull(),
+  },
+  (t) => [
+    uniqueIndex("extra_load_claim_items_claim_class_uq").on(t.claimId, t.extraLoadClassId).where(sql`${t.extraLoadClassId} is not null`),
+    uniqueIndex("extra_load_claim_items_active_class_uq").on(t.extraLoadClassId).where(sql`${t.isActive} = true and ${t.extraLoadClassId} is not null`),
+    index("extra_load_claim_items_claim_idx").on(t.claimId),
+  ],
+);
+
 // ---------------------------------------------------------------------------
 // External commitments (the OD row data model)
 // ---------------------------------------------------------------------------

@@ -11,6 +11,7 @@ import * as a3 from "@/lib/policy-actions";
 import * as a4 from "@/lib/commitment-actions";
 import * as a5 from "@/lib/publication-review-actions";
 import * as a6 from "@/lib/class-change-actions";
+import * as a7 from "@/lib/extra-load-claim-actions";
 import { setTeacherStatusAction as teacherStatus } from "@/lib/teacher-actions";
 
 const TermScope = createContext<{ value: TermWriteContext; report: (r: ActionResult) => ActionResult } | null>(null);
@@ -49,6 +50,10 @@ export function useTermActions(){
   deleteExtraLoadClassAction: (id: Parameters<typeof a1.deleteExtraLoadClassAction>[0]) => a1.deleteExtraLoadClassAction(id, context).then(report),
   createManualTopSheetRowAction: (formData: Parameters<typeof a1.createManualTopSheetRowAction>[0]) => a1.createManualTopSheetRowAction(formData, context).then(report),
   deleteManualTopSheetRowAction: (id: Parameters<typeof a1.deleteManualTopSheetRowAction>[0]) => a1.deleteManualTopSheetRowAction(id, context).then(report),
+  submitRecordedClaimAction: (input: Parameters<typeof a7.submitRecordedClaimAction>[0]) => a7.submitRecordedClaimAction(input, context).then(report),
+  submitManualClaimAction: (input: Parameters<typeof a7.submitManualClaimAction>[0]) => a7.submitManualClaimAction(input, context).then(report),
+  withdrawClaimAction: (claimId: number, note?: string | null) => a7.withdrawClaimAction(claimId, note, context).then(report),
+  decideClaimAction: (claimId: number, decision: a7.ClaimDecisionInput) => a7.decideClaimAction(claimId, decision, context).then(report),
   upsertStudentAction: (formData: Parameters<typeof a1.upsertStudentAction>[0]) => a1.upsertStudentAction(formData, context).then(report),
   importStudentCsvAction: (formData: Parameters<typeof a1.importStudentCsvAction>[0]) => a1.importStudentCsvAction(formData, context).then(report),
   deactivateStudentAction: (studentId: Parameters<typeof a1.deactivateStudentAction>[0], teachingGroupId: Parameters<typeof a1.deactivateStudentAction>[1]) => a1.deactivateStudentAction(studentId, teachingGroupId, context).then(report),

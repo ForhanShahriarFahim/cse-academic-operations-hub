@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
       // CERT-01A D-7 & CERT-01B D-6: issued certificate prints carry private recipient identity and signature overlays.
       { source: "/certificates/issued/:id/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
       { source: "/certificates/bulk/:runId/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
+      // GOV-01B D-5: honorarium sheets and top sheets carry teacher payment details.
+      { source: "/extra-load/top-sheet/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
+      { source: "/extra-load/teacher/:id/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
+      { source: "/extra-load/claims/:id/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
+      { source: "/extra-load/batches/:id/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
     ];
   },
 };

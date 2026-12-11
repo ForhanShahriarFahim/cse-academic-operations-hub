@@ -6,6 +6,8 @@ import { fmtDate, fmtRange, DAY_NAMES } from "@/lib/time";
 import { todayIndex } from "@/lib/teacher-routine-data";
 import { sharingLabel, type MeetingView } from "@/lib/serialize";
 import { dashboardLeave } from "@/lib/leave-data";
+import { loadExtraLoadCues } from "@/lib/extra-load-claim-store";
+import { formatTaka } from "@/lib/policy-versions";
 import { getOptionalActor } from "@/lib/auth";
 import { PageHeader, Panel, Badge, EmptyNote, StatusText } from "@/components/ui";
 
@@ -18,7 +20,9 @@ export default async function DashboardPage() {
   const { data } = review;
   const notice = overviewNotice(review);
   const leave = await dashboardLeave();
-  const linkedTeacher = (await getOptionalActor())?.teacherId != null;
+  const actor = await getOptionalActor();
+  const linkedTeacher = actor?.teacherId != null;
+  const extraCues = await loadExtraLoadCues(actor, data.term.id);
   const issues = analyzeSchedule({
     meetings: data.meetings,
     externals: data.externals,
@@ -114,6 +118,31 @@ export default async function DashboardPage() {
           </div>
           <Link href={leave.toDecide > 0 ? "/leave/decide" : `/leave/${leave.next!.id}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--color-pine)] bg-white px-3.5 text-[13.5px] font-semibold text-[var(--color-pine)]">
             {leave.toDecide > 0 ? "Decide" : "Open"} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
+      )}
+
+      {(extraCues.reviewClaims.length > 0 || extraCues.approvedUnbatchedCount > 0 || extraCues.preparedBatchCount > 0) && (
+        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-l-[5px] border-[var(--color-line)] border-l-[var(--color-pine)] bg-sheet px-4 py-3">
+          <div className="min-w-0">
+            {extraCues.reviewClaims.length > 0 && (
+              <p className="text-[14px] font-semibold">
+                {extraCues.reviewClaims.length} extra-load {extraCues.reviewClaims.length === 1 ? "claim awaits" : "claims await"} your review
+              </p>
+            )}
+            {(extraCues.approvedUnbatchedCount > 0 || extraCues.preparedBatchCount > 0) && (
+              <p className="text-[13px] text-ink-2">
+                {extraCues.approvedUnbatchedCount > 0 ? `${extraCues.approvedUnbatchedCount} approved claim(s) (৳${formatTaka(extraCues.approvedUnbatchedAmount)}) ready for batching` : ""}
+                {extraCues.approvedUnbatchedCount > 0 && extraCues.preparedBatchCount > 0 ? " · " : ""}
+                {extraCues.preparedBatchCount > 0 ? `${extraCues.preparedBatchCount} prepared batch(es) (৳${formatTaka(extraCues.preparedBatchAmount)}) awaiting disbursement` : ""}
+              </p>
+            )}
+          </div>
+          <Link
+            href={extraCues.reviewClaims.length > 0 ? "/extra-load?tab=claims" : "/extra-load?tab=payments"}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--color-pine)] bg-white px-3.5 text-[13.5px] font-semibold text-[var(--color-pine)]"
+          >
+            {extraCues.reviewClaims.length > 0 ? "Review claims" : "Open payments"} <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
       )}
