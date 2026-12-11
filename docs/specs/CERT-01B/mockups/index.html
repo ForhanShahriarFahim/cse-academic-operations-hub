@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Certificates Bulk Generation · CERT-01B Workflow Sketches</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f3ec;
+      --parchment: #efece1;
+      --ink: #101d16;
+      --ink2: #33423a;
+      --pine: #134228;
+      --pine2: #1b5a37;
+      --wash: #eef3e9;
+      --pinetint: #e3ebe2;
+      --muted: #56615a;
+      --line: #d4cec0;
+      --linesoft: #e6e1d2;
+      --gold: #b3791f;
+      --goldtext: #7a5212;
+      --goldtint: #f6ecd6;
+      --clay: #b43a1f;
+      --claytint: #f7e4dc;
+      --sheet: #fffdf8;
+      --rail: #19251f;
+      --bn: "Noto Serif Bengali", "Nikosh", "SolaimanLipi", "Nirmala UI", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, -apple-system, sans-serif; }
+    main { max-width: 86rem; margin: auto; padding: clamp(.85rem, 4vw, 2.5rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: 1rem; }
+    h1, h2, h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; line-height: 1.18; }
+    h1 { font-size: clamp(1.85rem, 4.5vw, 2.8rem); }
+    h2 { font-size: clamp(1.28rem, 3.5vw, 1.7rem); }
+    h3 { font-size: 1.02rem; }
+    p { margin: .45rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .context { margin: 0 0 .35rem; color: var(--pine); font-weight: 700; font-size: .88rem; }
+    .muted { color: var(--muted); font-size: .88rem; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .83rem; font-variant-numeric: tabular-nums; }
+    .bn { font-family: var(--bn); }
+    .toc { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin-top: .9rem; font-size: .92rem; font-weight: 600; }
+    .panel { margin-top: 1.5rem; padding: clamp(.85rem, 3vw, 1.45rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel:target { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine); }
+    .caption { margin: 0 0 1rem; padding-bottom: .65rem; border-bottom: 1px dashed var(--line); }
+    .caption h2 + p { color: var(--muted); }
+    .who { display: inline-block; margin-top: .45rem; padding: .12rem .55rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .78rem; font-weight: 650; color: var(--ink2); background: var(--paper); }
+
+    /* Buttons, tags, notices */
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.5rem; padding: .35rem .8rem; border: 1px solid var(--pine); border-radius: .35rem; color: var(--pine); background: var(--sheet); font: inherit; font-size: .88rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+    .button.small { min-height: 2rem; padding: .18rem .58rem; font-size: .8rem; }
+    .button.primary { background: var(--pine); color: #fff; }
+    .button.quiet { border-color: var(--line); color: var(--ink); }
+    .button.danger { border-color: var(--clay); color: var(--clay); background: var(--claytint); }
+    .button.disabled { opacity: .52; cursor: not-allowed; }
+    .tag { display: inline-block; padding: .05rem .42rem; border: 1px solid currentColor; border-radius: .25rem; font-size: .68rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; }
+    .tag.pine { color: var(--pine); background: var(--pinetint); }
+    .tag.gold { color: var(--goldtext); background: var(--goldtint); }
+    .tag.clay { color: var(--clay); background: var(--claytint); }
+    .tag.muted { color: var(--muted); background: var(--parchment); }
+    .notice { margin-top: .8rem; padding: .6rem .85rem; border-left: 4px solid var(--pine); background: var(--wash); font-size: .88rem; }
+    .notice.gold { border-color: var(--gold); background: var(--goldtint); }
+    .notice.clay { border-color: var(--clay); background: var(--claytint); }
+    .notice p { margin: 0; } .notice p + p { margin-top: .25rem; }
+
+    /* Portal chrome */
+    .app { display: grid; grid-template-columns: 12.75rem minmax(0, 1fr); margin-top: 1rem; border: 1px solid var(--line); border-radius: .55rem; overflow: hidden; background: var(--paper); }
+    .rail { background: var(--rail); color: #d5dbd7; padding: .9rem .6rem; font-size: .83rem; }
+    .rail b { display: block; color: #fff; font-family: Georgia, serif; font-size: .98rem; margin: 0 .4rem .8rem; }
+    .rail span { display: block; padding: .34rem .55rem; border-radius: .3rem; }
+    .rail span.on { background: rgb(255 255 255 / .12); color: #fff; box-shadow: inset 3px 0 0 var(--gold); }
+    .rail .grp { margin: .8rem .55rem .2rem; color: #aeb7b1; font-size: .72rem; font-weight: 700; }
+    .page { padding: 1.1rem 1.25rem 1.35rem; min-width: 0; }
+    .pagehead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .6rem; border-bottom: 1px solid var(--line); padding-bottom: .75rem; }
+    .pagehead h2 { font-size: 1.6rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+    .tabs { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .85rem; border-bottom: 1px solid var(--line); }
+    .tabs span { padding: .42rem .85rem; border: 1px solid transparent; border-bottom: 0; border-radius: .35rem .35rem 0 0; font-size: .88rem; font-weight: 650; color: var(--muted); }
+    .tabs span.on { border-color: var(--line); background: #fff; color: var(--ink); margin-bottom: -1px; box-shadow: inset 0 3px 0 var(--pine); }
+    .tabs span.new::after { content: "new"; margin-left: .4rem; padding: 0 .28rem; border-radius: .2rem; background: var(--gold); color: #fff; font-size: .6rem; font-weight: 750; text-transform: uppercase; }
+
+    /* Layout helpers */
+    .grid2 { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1rem; }
+    .split-preview { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 1fr); margin-top: 1rem; align-items: start; }
+    .kpis { display: grid; gap: .65rem; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: .85rem; }
+    .kpi { border: 1px solid var(--line); border-radius: .45rem; background: #fff; padding: .6rem .75rem; }
+    .kpi strong { display: block; font-size: 1.35rem; font-family: Georgia, serif; line-height: 1.1; }
+    .kpi span { font-size: .78rem; color: var(--muted); }
+    .card { border: 1px solid var(--line); border-radius: .5rem; background: #fff; overflow: hidden; }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding: .6rem .85rem; border-bottom: 1px solid var(--line); background: var(--sheet); }
+    .card-body { padding: .85rem; }
+    .field-label { display: block; font-size: .82rem; font-weight: 650; color: var(--ink2); margin-top: .65rem; }
+    .field-label:first-child { margin-top: 0; }
+    .input { display: block; width: 100%; margin-top: .22rem; padding: .4rem .55rem; border: 1px solid #8a948c; border-radius: .3rem; background: #fff; font: inherit; font-size: .86rem; color: var(--ink); }
+    .pair { display: grid; gap: .55rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .triple { display: grid; gap: .55rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .region { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    th, td { text-align: left; vertical-align: top; padding: .48rem .55rem; border-bottom: 1px solid var(--linesoft); }
+    th { font-size: .71rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--sheet); }
+    tr.active-row { background: var(--pinetint); }
+    tr.err-row { background: #fdf3ef; }
+    tr.void-row { opacity: .68; background: var(--parchment); }
+    .seg { display: inline-flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+    .seg span { padding: .36rem .75rem; border: 1px solid var(--line); border-radius: .35rem; font-size: .84rem; font-weight: 650; background: #fff; color: var(--ink2); }
+    .seg span.on { border-color: var(--pine); background: var(--pinetint); color: var(--pine); }
+
+    /* Progress bar */
+    .progress-box { margin-top: .7rem; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--wash); }
+    .bar-track { height: .55rem; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: .4rem; }
+    .bar-fill { height: 100%; width: 44%; background: var(--pine); }
+
+    /* Certificate canvas (exact 297:210 A4 landscape aspect) */
+    .cert-stage { background: #e8e4d8; padding: .85rem; border-radius: .45rem; border: 1px solid var(--line); }
+    .cert-sheet {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 297 / 210;
+      background:
+        radial-gradient(circle at 12% 14%, rgb(179 121 31 / .08), transparent 38%),
+        radial-gradient(circle at 88% 86%, rgb(19 66 40 / .09), transparent 40%),
+        #fffef9;
+      border: 1px solid #b5a685;
+      box-shadow: 0 6px 20px rgb(16 29 22 / .14);
+      overflow: hidden;
+      container-type: inline-size;
+    }
+    .cert-border-outer { position: absolute; inset: 3.5%; border: 2px solid #134228; pointer-events: none; }
+    .cert-border-inner { position: absolute; inset: 5.2%; border: 1px solid #b3791f; pointer-events: none; }
+    .cert-crest { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); font-size: 1.9cqw; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #134228; font-family: Georgia, serif; white-space: nowrap; }
+    .cert-title { position: absolute; left: 10%; top: 21%; width: 80%; text-align: center; font: 700 3.3cqw/1.2 Georgia, serif; color: #134228; }
+    .cert-name { position: absolute; left: 10%; top: 39%; width: 80%; text-align: center; font: 700 4.6cqw/1.2 Georgia, serif; color: #101d16; }
+    .cert-body { position: absolute; left: 12%; top: 55%; width: 76%; text-align: center; font: 400 2cqw/1.35 system-ui, sans-serif; color: #33423a; }
+    .cert-award { position: absolute; left: 18%; top: 65%; width: 64%; text-align: center; font: 700 2.1cqw/1.25 Georgia, serif; color: #7a5212; }
+    .cert-serial { position: absolute; left: 8%; top: 85%; font: 600 1.45cqw/1.2 ui-monospace, monospace; color: #33423a; }
+    .cert-date { position: absolute; right: 8%; top: 85%; font: 600 1.55cqw/1.2 system-ui, sans-serif; color: #33423a; }
+    .cert-sig { position: absolute; left: 50%; top: 76%; transform: translateX(-50%); text-align: center; width: 22%; }
+    .cert-sig svg { width: 100%; height: auto; display: block; }
+    .cert-sig-line { border-top: 1px solid #33423a; font-size: 1.25cqw; color: #33423a; padding-top: .25cqw; }
+    .preview-ribbon { display: inline-block; margin-bottom: .5rem; padding: .15rem .55rem; border: 1.5px solid var(--gold); border-radius: .25rem; background: var(--goldtint); color: var(--goldtext); font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .page-break { display: flex; align-items: center; gap: .6rem; margin: .85rem 0; color: var(--muted); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
+    .page-break::before, .page-break::after { content: ""; flex: 1; border-top: 1px dashed var(--gold); }
+
+    /* Phones & states */
+    .phones { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: 1rem; }
+    .phone { width: min(100%, 390px); margin: 0 auto; border: 10px solid #1e2420; border-radius: 1.5rem; background: var(--paper); overflow: hidden; }
+    .phone .bar { display: flex; justify-content: space-between; align-items: center; padding: .55rem .8rem; background: var(--rail); color: #fff; font-size: .84rem; font-weight: 650; }
+    .phone .screen { padding: .75rem; }
+    .phone .screen h3 { font-size: 1.12rem; }
+    .phone .card { margin-top: .65rem; }
+    .states { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: 1rem; }
+
+    @media (max-width: 68rem) {
+      .app { grid-template-columns: 1fr; }
+      .rail { display: none; }
+      .grid2, .split-preview, .kpis, .pair, .triple { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">CERT-01B · Issue #42 (final slice) · Static workflow sketches for owner review</p>
+    <h1>Bulk Certificate Generation, Multi-page PDF/ZIP &amp; Run History</h1>
+    <p class="muted">Reuses the portal's paper, ink, pine and gold language and CERT-01A's exact <code>&lt;CertificateCanvas&gt;</code> projection. No code or schema change has been applied yet.</p>
+    <nav class="toc" aria-label="Sketch sections">
+      <a href="#bulk-runs">1. Bulk runs tab</a>
+      <a href="#bulk-source">2. Bulk issue — Source &amp; mapping</a>
+      <a href="#bulk-preview">3. Preview, duplicates &amp; confirm</a>
+      <a href="#bulk-detail">4. Run detail, ZIP &amp; bulk actions</a>
+      <a href="#bulk-print">5. Multi-page A4 print packet</a>
+      <a href="#mobile-states">6. Mobile (390 px) &amp; edge states</a>
+    </nav>
+  </header>
+
+  <!-- 1. Bulk runs tab -->
+  <section id="bulk-runs" class="panel">
+    <div class="caption">
+      <h2>1. Bulk runs history (<code>/certificates/bulk</code>)</h2>
+      <p>New <strong>Bulk runs</strong> tab inside Administration → Certificates, plus <strong>Bulk issue</strong> action in the header and on each active template card.</p>
+      <span class="who">manage_certificates (System Admin, Academic Admin, Department Approver)</span>
+    </div>
+
+    <div class="app">
+      <aside class="rail" aria-hidden="true">
+        <b>CSE Operations</b>
+        <span>My day</span>
+        <span>Tasks &amp; duties</span>
+        <div class="grp">Academic</div>
+        <span>Routine</span>
+        <span>Attendance</span>
+        <span>Students</span>
+        <div class="grp">Administration</div>
+        <span>Terms &amp; calendar</span>
+        <span class="on">Certificates</span>
+        <span>Users &amp; roles</span>
+      </aside>
+      <div class="page">
+        <div class="pagehead">
+          <div>
+            <p class="context">Administration</p>
+            <h2>Certificates</h2>
+          </div>
+          <div class="actions">
+            <span class="button quiet">+ New template</span>
+            <span class="button">Bulk issue</span>
+            <span class="button primary">Issue certificate</span>
+          </div>
+        </div>
+        <div class="tabs">
+          <span>Templates (4)</span>
+          <span class="on new">Bulk runs (3)</span>
+          <span>Issue register (89)</span>
+          <span>Signatures &amp; seals (3)</span>
+        </div>
+
+        <div class="card" style="margin-top:1rem">
+          <div class="card-head">
+            <h3>Issued bulk runs (CSE)</h3>
+            <span class="muted">Immutable run headers · Click a run to print, download ZIP or inspect certificates</span>
+          </div>
+          <div class="region">
+            <table>
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Template &amp; version</th>
+                  <th>Source</th>
+                  <th>Serial range</th>
+                  <th>Certificates</th>
+                  <th>Issued</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>#12 · IoT Workshop 2026 — HSC-22B</strong></td>
+                  <td>Workshop Participation <span class="mono muted">v1</span></td>
+                  <td><span class="tag pine">Portal batch</span><br><span class="muted">HSC-22B</span></td>
+                  <td class="mono">CSE-WKS-2026-0008<br>– 0049</td>
+                  <td><strong>41</strong> active · <span class="tag clay">1 voided</span></td>
+                  <td>11 Dec 2026<br><span class="muted">Academic Admin</span></td>
+                  <td>
+                    <div class="actions">
+                      <span class="button small primary">Open</span>
+                      <span class="button small">Print all</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>#11 · CSE-3101 Top Performers</strong></td>
+                  <td>Course Completion <span class="mono muted">v2</span></td>
+                  <td><span class="tag pine">Portal course</span><br><span class="muted">CSE-3101 · Summer 2026</span></td>
+                  <td class="mono">CSE-CMP-2026-0001<br>– 0028</td>
+                  <td><strong>28</strong> active</td>
+                  <td>10 Dec 2026<br><span class="muted">System Admin</span></td>
+                  <td>
+                    <div class="actions">
+                      <span class="button small primary">Open</span>
+                      <span class="button small">Print all</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>#10 · আন্তঃবিভাগ প্রোগ্রামিং প্রতিযোগিতা ২০২৬</strong></td>
+                  <td>Contest Merit (Bangla) <span class="mono muted">v1</span></td>
+                  <td><span class="tag gold">Excel (.xlsx)</span><br><span class="muted">Spreadsheet upload</span></td>
+                  <td class="mono">CSE-PRG-2026-0001<br>– 0016</td>
+                  <td><strong>16</strong> active</td>
+                  <td>09 Dec 2026<br><span class="muted">Head of CSE</span></td>
+                  <td>
+                    <div class="actions">
+                      <span class="button small primary">Open</span>
+                      <span class="button small">Print all</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Bulk issue — Step 1 Source & Mapping -->
+  <section id="bulk-source" class="panel">
+    <div class="caption">
+      <h2>2. Bulk issue — Template, recipient source &amp; column mapping (<code>/certificates/bulk/new</code>)</h2>
+      <p>Portal batch and course sources require <code>manage_students</code>; CSV / <code>.xlsx</code> works for all <code>manage_certificates</code> holders with dynamic template-specific samples and shared run-wide defaults.</p>
+      <span class="who">D-1 · D-2 · D-3</span>
+    </div>
+
+    <div class="grid2">
+      <!-- Left: Template & CSV/.xlsx mapping -->
+      <div class="card">
+        <div class="card-head">
+          <h3>Step 1 · Template, run details &amp; source</h3>
+          <span class="tag pine">v1 Active · A4 landscape</span>
+        </div>
+        <div class="card-body">
+          <div class="pair">
+            <label class="field-label">Certificate template *
+              <span class="input">Workshop Participation (CSE-WKS · v1)</span>
+            </label>
+            <label class="field-label">Run title *
+              <span class="input">Embedded Systems &amp; IoT Workshop — Dec 2026</span>
+            </label>
+          </div>
+          <div class="pair">
+            <label class="field-label">Default issue date *
+              <span class="input mono">2026-12-11</span>
+            </label>
+            <label class="field-label">Academic term (optional)
+              <span class="input">Summer 2026 (Active)</span>
+            </label>
+          </div>
+
+          <p class="field-label">Recipient source</p>
+          <div class="seg">
+            <span>Portal batch</span>
+            <span>Portal course</span>
+            <span class="on">Upload CSV / Excel (.xlsx)</span>
+          </div>
+
+          <div class="notice" style="margin-top:.75rem">
+            <p><strong>Template-specific sample files</strong> (exact columns for <em>Workshop Participation v1</em>, pre-formatted as text cells with English &amp; Bangla examples):</p>
+            <div class="actions" style="margin-top:.45rem">
+              <span class="button small">Download sample CSV (UTF-8)</span>
+              <span class="button small">Download sample Excel (.xlsx)</span>
+            </div>
+          </div>
+
+          <label class="field-label">Upload file (.csv or .xlsx, up to 256 KiB, max 200 rows)
+            <span class="input">workshop-awardees.xlsx (18 KB) · 2 visible worksheets</span>
+          </label>
+          <label class="field-label">Worksheet
+            <span class="input">Awardees (selected) — hidden/filtered rows in this sheet are included</span>
+          </label>
+
+          <p class="field-label">Column mapping (auto-suggested from headings)</p>
+          <table>
+            <thead>
+              <tr><th>Template field</th><th>Spreadsheet column</th><th>Shared default (optional)</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Recipient name</strong> *</td>
+                <td><span class="input" style="margin:0">B — Full Name</span></td>
+                <td class="muted">Per-row required</td>
+              </tr>
+              <tr>
+                <td>Student ID</td>
+                <td><span class="input" style="margin:0">A — Student ID</span></td>
+                <td class="muted">Optional</td>
+              </tr>
+              <tr>
+                <td>Grade / Award</td>
+                <td><span class="input" style="margin:0">C — Position / Award</span></td>
+                <td><span class="input" style="margin:0">Participant</span></td>
+              </tr>
+              <tr>
+                <td>Event / Reason *</td>
+                <td><span class="input" style="margin:0">— Use shared default —</span></td>
+                <td><span class="input" style="margin:0">Embedded Systems &amp; IoT Workshop 2026</span></td>
+              </tr>
+              <tr>
+                <td>Duration <span class="tag muted">Custom</span></td>
+                <td><span class="input" style="margin:0">— Use shared default —</span></td>
+                <td><span class="input" style="margin:0">12 Contact Hours</span></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="actions" style="margin-top:.85rem">
+            <span class="button primary">Build preview →</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Portal Batch / Course panel + Role boundary note -->
+      <div style="display:flex; flex-direction:column; gap:1rem">
+        <div class="card">
+          <div class="card-head">
+            <h3>Portal source option (when <code>manage_students</code> held)</h3>
+            <span class="tag pine">Admin only</span>
+          </div>
+          <div class="card-body">
+            <div class="seg" style="margin-top:0">
+              <span class="on">Portal batch</span>
+              <span>Portal course</span>
+            </div>
+            <label class="field-label">Choose batch (active or graduated)
+              <span class="input">HSC-22B · Active (42 active students)</span>
+            </label>
+            <p class="muted" style="margin-top:.5rem">Or choose <strong>Portal course</strong> → Term (<em>Summer 2026</em> or a completed term) → Teaching group (<em>CSE-3101 · Database Systems — HSC-22B + DIP-22A</em>). Loads active enrolled members using the attendance roster rule. Private phones and legacy notes are never loaded.</p>
+            <label class="field-label">Shared Event / Reason (applied to all loaded students)
+              <span class="input">Embedded Systems &amp; IoT Workshop 2026</span>
+            </label>
+            <div class="actions" style="margin-top:.75rem">
+              <span class="button primary">Load 42 students into preview →</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Role view · Department Approver (Head of CSE)</h3>
+            <span class="tag gold">No student directory access</span>
+          </div>
+          <div class="card-body">
+            <div class="notice gold" style="margin-top:0">
+              <p><strong>CSV / Excel bulk upload only.</strong> Loading portal batches or course rosters requires student-directory permission. Upload a UTF-8 CSV or plain <code>.xlsx</code> file to issue bulk certificates for CSE; uploaded rows are stored verbatim without reading the student directory.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Preview, duplicates & atomic confirm -->
+  <section id="bulk-preview" class="panel">
+    <div class="caption">
+      <h2>3. Row preview, duplicate warnings, live certificate check &amp; atomic confirm</h2>
+      <p>Every row is validated before issuing. Issuers can uncheck rows, add inline per-row overrides (e.g. Bangla spelling or individual awards), inspect any row on the live <code>&lt;CertificateCanvas&gt;</code>, and commit atomically once zero included rows have blocking errors.</p>
+      <span class="who">D-3 · D-4 · AC-04 · AC-05</span>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><strong style="color:var(--pine)">42</strong><span>Ready to issue (included)</span></div>
+      <div class="kpi"><strong style="color:var(--goldtext)">2</strong><span>Duplicate warnings (non-blocking)</span></div>
+      <div class="kpi"><strong style="color:var(--clay)">1</strong><span>Blocking error (must fix or exclude)</span></div>
+      <div class="kpi"><strong style="color:var(--muted)">1</strong><span>Excluded by issuer</span></div>
+    </div>
+
+    <div class="split-preview">
+      <!-- Recipient validation table -->
+      <div class="card">
+        <div class="card-head">
+          <h3>Recipients preview (44 rows loaded)</h3>
+          <span class="muted">Uncheck any row to skip · Inline overrides never change the student directory</span>
+        </div>
+        <div class="region">
+          <table>
+            <thead>
+              <tr>
+                <th>Use</th>
+                <th>Row / ID</th>
+                <th>Recipient &amp; overrides</th>
+                <th>Status</th>
+                <th>Canvas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="active-row">
+                <td>☑</td>
+                <td class="mono">Row 2<br>221014018</td>
+                <td><strong class="bn">তানভীর আহমেদ</strong><br><span class="muted">Award:</span> <span class="input" style="display:inline-block;width:auto;padding:.12rem .4rem;margin:0">প্রথম স্থান</span></td>
+                <td><span class="tag pine">Ready</span></td>
+                <td><span class="button small primary">Viewing</span></td>
+              </tr>
+              <tr>
+                <td>☑</td>
+                <td class="mono">Row 3<br>00221014004</td>
+                <td><strong>Nusrat Jahan</strong><br><span class="muted">Award: Participant · Leading zero kept</span></td>
+                <td><span class="tag gold">Warning</span><br><span class="muted">Already issued on this template (CSE-WKS-2026-0003)</span></td>
+                <td><span class="button small">Preview</span></td>
+              </tr>
+              <tr class="err-row">
+                <td>☑</td>
+                <td class="mono">Row 4<br>—</td>
+                <td><strong>Farhan Kabir</strong><br><span style="color:var(--clay)">Student ID cell is numeric in Excel. Format as text to keep leading zeroes, or uncheck this row.</span></td>
+                <td><span class="tag clay">Error</span></td>
+                <td><span class="button small disabled">Preview</span></td>
+              </tr>
+              <tr class="void-row">
+                <td>☐</td>
+                <td class="mono">Row 5<br>221014029</td>
+                <td><strong>Mahmudul Hasan</strong><br><span class="muted">Unchecked — skipped from this run</span></td>
+                <td><span class="tag muted">Excluded</span></td>
+                <td><span class="button small">Preview</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-body" style="border-top:1px solid var(--line); background:var(--sheet)">
+          <div class="notice clay" style="margin-top:0">
+            <p><strong>1 included row has a blocking error (Row 4).</strong> Fix and re-upload your spreadsheet, or uncheck Row 4 to issue the remaining 42 ready certificates atomically.</p>
+          </div>
+          <div class="actions" style="margin-top:.7rem; justify-content:space-between">
+            <span class="muted">Serials allocated atomically on confirm · Single-use review token active</span>
+            <span class="button primary disabled">Issue 42 certificates (blocked by 1 error)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live certificate canvas preview -->
+      <div class="card">
+        <div class="card-head">
+          <h3>Live certificate preview</h3>
+          <span class="mono muted">Row 2 of 44</span>
+        </div>
+        <div class="card-body">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.4rem; margin-bottom:.5rem">
+            <span class="preview-ribbon" style="margin:0">Preview — Not issued</span>
+            <div class="actions">
+              <span class="button small quiet">← Prev</span>
+              <span class="button small quiet">Next →</span>
+              <span class="button small">Preview longest name</span>
+            </div>
+          </div>
+
+          <div class="cert-stage">
+            <div class="cert-sheet">
+              <div class="cert-border-outer"></div>
+              <div class="cert-border-inner"></div>
+              <div class="cert-crest">Department of Computer Science &amp; Engineering</div>
+              <div class="cert-title">Certificate of Participation</div>
+              <div class="cert-name bn">তানভীর আহমেদ</div>
+              <div class="cert-body">Student ID: 221014018 · Embedded Systems &amp; IoT Workshop 2026</div>
+              <div class="cert-award bn">পুরস্কার: প্রথম স্থান · 12 Contact Hours</div>
+              <div class="cert-sig">
+                <svg viewBox="0 0 180 42" aria-hidden="true"><path d="M12 29 C38 8, 52 36, 82 20 C106 8, 125 32, 166 15" fill="none" stroke="#101d16" stroke-width="2.6" stroke-linecap="round"/></svg>
+                <div class="cert-sig-line">Head of Department, CSE</div>
+              </div>
+              <div class="cert-serial">CSE-WKS-2026-####</div>
+              <div class="cert-date">11 December 2026</div>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:.55rem">Exact <code>&lt;CertificateCanvas&gt;</code> projection. No serial number is consumed until you confirm.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Bulk run detail & outputs -->
+  <section id="bulk-detail" class="panel">
+    <div class="caption">
+      <h2>4. Bulk run detail, multi-page PDF, ZIP progress, bulk reprint &amp; void remaining (<code>/certificates/bulk/12</code>)</h2>
+      <p>Voided certificates inside a run are automatically skipped by Print all, ZIP download and bulk reprint while staying permanently in the register.</p>
+      <span class="who">D-5 · D-6 · D-7 · AC-06 · AC-07 · AC-08</span>
+    </div>
+
+    <div class="notice" style="margin-top:0">
+      <p><strong>Issued 42 certificates</strong> (<span class="mono">CSE-WKS-2026-0008</span> – <span class="mono">CSE-WKS-2026-0049</span>) using <em>Workshop Participation v1</em>. Print all pages as one PDF or download individual PDFs in a ZIP below.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head">
+          <h3>Outputs (41 active certificates · 1 voided skipped)</h3>
+          <span class="tag pine">v1 Frozen</span>
+        </div>
+        <div class="card-body">
+          <div class="actions">
+            <span class="button primary">Print all / Save multi-page PDF (41 pages)</span>
+            <span class="button">Download ZIP (41 PDFs + register.csv)</span>
+            <span class="button quiet">Export run CSV (UTF-8)</span>
+          </div>
+
+          <div class="progress-box" role="status" aria-live="polite">
+            <div style="display:flex; justify-content:space-between; font-size:.84rem; font-weight:650">
+              <span>Building ZIP with native Bangla fonts (200 DPI)…</span>
+              <span class="mono">18 / 41</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill"></div></div>
+            <p class="muted" style="margin-top:.35rem; font-size:.8rem">Audit event <code>certificate.bulk_zip_download</code> recorded. Each PDF matches exact A4 landscape dimensions (297 × 210 mm).</p>
+          </div>
+
+          <div style="margin-top:.9rem; padding-top:.8rem; border-top:1px solid var(--linesoft)">
+            <label class="field-label">Record audited bulk reprint (optional note, 0–300 chars)
+              <span class="input">Department color printer jam — reprinted full batch</span>
+            </label>
+            <div class="actions" style="margin-top:.5rem">
+              <span class="button small">Record reprint for 41 active &amp; open print</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Run metadata &amp; void safety valve</h3>
+          <span class="mono muted">Run #12</span>
+        </div>
+        <div class="card-body">
+          <p style="margin-top:0"><strong>Source:</strong> Portal batch · HSC-22B · <strong>Issued by:</strong> Academic Admin (11 Dec 2026, 11:42)</p>
+          <p><strong>Serial range:</strong> <span class="mono">CSE-WKS-2026-0008</span> – <span class="mono">CSE-WKS-2026-0049</span></p>
+          <p><strong>Status:</strong> 41 Issued · 1 Voided (1 certificate voided individually)</p>
+
+          <div style="margin-top:.85rem; padding:.7rem; border:1px solid #d9a194; border-radius:.4rem; background:var(--claytint)">
+            <p style="margin:0; font-weight:700; color:var(--clay)">Void remaining 41 certificates in this run</p>
+            <p class="muted" style="color:var(--ink2); font-size:.82rem">Use only if the entire run had a shared mistake (wrong event date or template). All 41 serials stay permanently retired.</p>
+            <label class="field-label" style="color:var(--clay)">Reason (3–300 characters) *
+              <span class="input">Event date printed as 10 November instead of 10 December</span>
+            </label>
+            <div class="actions" style="margin-top:.5rem">
+              <span class="button small danger">Void remaining 41 certificates…</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem">
+      <div class="card-head">
+        <h3>Certificates in Run #12 (42)</h3>
+        <span class="muted">Ordered by serial number · Open any certificate to reprint or void/reissue individually</span>
+      </div>
+      <div class="region">
+        <table>
+          <thead>
+            <tr><th>Serial</th><th>Recipient</th><th>Student ID</th><th>Reprints</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">CSE-WKS-2026-0008</td>
+              <td><strong class="bn">তানভীর আহমেদ</strong></td>
+              <td class="mono">221014018</td>
+              <td class="mono">1</td>
+              <td><span class="tag pine">Issued</span></td>
+              <td><span class="button small">Open</span></td>
+            </tr>
+            <tr class="void-row">
+              <td class="mono" style="text-decoration:line-through">CSE-WKS-2026-0009</td>
+              <td><strong>Nusrat Jahan</strong> <span class="muted">(voided: spelling fix; reissued as -0050)</span></td>
+              <td class="mono">00221014004</td>
+              <td class="mono">0</td>
+              <td><span class="tag clay">Voided</span></td>
+              <td><span class="button small quiet">Open</span></td>
+            </tr>
+            <tr>
+              <td class="mono">CSE-WKS-2026-0010</td>
+              <td><strong>Ariful Islam</strong></td>
+              <td class="mono">221014019</td>
+              <td class="mono">1</td>
+              <td><span class="tag pine">Issued</span></td>
+              <td><span class="button small">Open</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Multi-page A4 print packet -->
+  <section id="bulk-print" class="panel">
+    <div class="caption">
+      <h2>5. Multi-page exact A4/Letter print packet (<code>/certificates/bulk/12/print</code>)</h2>
+      <p>Served <code>Cache-Control: private, no-store, max-age=0</code>. Each active certificate renders at exact physical dimensions with <code>break-after: page</code> between sheets and zero blank trailing page.</p>
+      <span class="who">D-6 · AC-06 · Print → Save as PDF</span>
+    </div>
+
+    <div class="card" style="margin-bottom:.9rem">
+      <div class="card-head">
+        <div class="actions">
+          <strong>← Run #12 · IoT Workshop 2026</strong>
+          <span class="tag pine">41 active sheets · A4 landscape (297 × 210 mm)</span>
+          <span class="tag gold">1 voided certificate omitted</span>
+        </div>
+        <span class="button primary small">Print or save multi-page PDF</span>
+      </div>
+    </div>
+
+    <div class="cert-stage">
+      <div class="cert-sheet">
+        <div class="cert-border-outer"></div>
+        <div class="cert-border-inner"></div>
+        <div class="cert-crest">Department of Computer Science &amp; Engineering</div>
+        <div class="cert-title">Certificate of Participation</div>
+        <div class="cert-name bn">তানভীর আহমেদ</div>
+        <div class="cert-body">Student ID: 221014018 · Embedded Systems &amp; IoT Workshop 2026</div>
+        <div class="cert-award bn">পুরস্কার: প্রথম স্থান · 12 Contact Hours</div>
+        <div class="cert-sig">
+          <svg viewBox="0 0 180 42" aria-hidden="true"><path d="M12 29 C38 8, 52 36, 82 20 C106 8, 125 32, 166 15" fill="none" stroke="#101d16" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <div class="cert-sig-line">Head of Department, CSE</div>
+        </div>
+        <div class="cert-serial">CSE-WKS-2026-0008</div>
+        <div class="cert-date">11 December 2026</div>
+      </div>
+
+      <div class="page-break">Physical page break (<code>break-after: page</code>) · Sheet 2 of 41</div>
+
+      <div class="cert-sheet">
+        <div class="cert-border-outer"></div>
+        <div class="cert-border-inner"></div>
+        <div class="cert-crest">Department of Computer Science &amp; Engineering</div>
+        <div class="cert-title">Certificate of Participation</div>
+        <div class="cert-name">Ariful Islam</div>
+        <div class="cert-body">Student ID: 221014019 · Embedded Systems &amp; IoT Workshop 2026</div>
+        <div class="cert-award">Award: Participant · 12 Contact Hours</div>
+        <div class="cert-sig">
+          <svg viewBox="0 0 180 42" aria-hidden="true"><path d="M12 29 C38 8, 52 36, 82 20 C106 8, 125 32, 166 15" fill="none" stroke="#101d16" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <div class="cert-sig-line">Head of Department, CSE</div>
+        </div>
+        <div class="cert-serial">CSE-WKS-2026-0010</div>
+        <div class="cert-date">11 December 2026</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Narrow mobile & edge states -->
+  <section id="mobile-states" class="panel">
+    <div class="caption">
+      <h2>6. Narrow mobile layouts (390 px / 320 px) &amp; refused/edge states</h2>
+      <p>Single-column stacking, full-width primary actions, stacked ledger rows and zero horizontal page overflow at 390 px and 320 px.</p>
+      <span class="who">AC-10 · WCAG 2.1 AA</span>
+    </div>
+
+    <div class="phones">
+      <div class="phone">
+        <div class="bar"><span>☰ Certificates</span><span>390 px</span></div>
+        <div class="screen">
+          <h3>Bulk runs (3)</h3>
+          <div class="actions" style="margin-top:.45rem">
+            <span class="button primary small" style="width:100%">Bulk issue certificates</span>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <strong>#12 · IoT Workshop 2026</strong>
+              <p class="muted" style="font-size:.8rem">Workshop Participation v1 · Batch HSC-22B</p>
+              <p class="mono" style="font-size:.76rem">CSE-WKS-2026-0008 – 0049</p>
+              <p style="font-size:.82rem"><span class="tag pine">41 active</span> <span class="tag clay">1 voided</span></p>
+              <div class="actions" style="margin-top:.5rem">
+                <span class="button small primary" style="flex:1">Open</span>
+                <span class="button small" style="flex:1">Print all</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone">
+        <div class="bar"><span>← Run #12</span><span>390 px</span></div>
+        <div class="screen">
+          <h3>IoT Workshop 2026</h3>
+          <p class="muted" style="font-size:.8rem">41 active · 1 voided · A4 landscape</p>
+          <div class="card">
+            <div class="card-body" style="display:flex; flex-direction:column; gap:.45rem">
+              <span class="button primary small">Print all / Multi-page PDF (41)</span>
+              <span class="button small">Download ZIP (41 PDFs + CSV)</span>
+              <span class="button quiet small">Export run CSV (UTF-8)</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <strong class="bn">তানভীর আহমেদ</strong>
+              <p class="mono muted" style="font-size:.76rem">CSE-WKS-2026-0008 · 221014018</p>
+              <div class="actions" style="margin-top:.4rem">
+                <span class="tag pine">Issued</span>
+                <span class="button small">Open</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="states">
+      <div class="card">
+        <div class="card-head"><h3>Refused spreadsheet states</h3><span class="tag clay">Zero writes</span></div>
+        <div class="card-body">
+          <div class="notice clay" style="margin-top:0">
+            <p><strong>Cap exceeded:</strong> “This file has 248 data rows. Split it into runs of up to 200 recipients.”</p>
+          </div>
+          <div class="notice clay">
+            <p><strong>Unsafe workbook:</strong> “Save a copy without macros or external links.”</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Stale version &amp; replay guard</h3><span class="tag gold">Atomic</span></div>
+        <div class="card-body">
+          <div class="notice gold" style="margin-top:0">
+            <p><strong>Template changed:</strong> “Workshop Participation was updated to v2 while you were preparing this run. Reload and review v2 before issuing.”</p>
+          </div>
+          <div class="notice gold">
+            <p><strong>Already submitted:</strong> “This preview was already issued. Open Bulk runs to view the issued certificates.”</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Fully voided run &amp; denied roles</h3><span class="tag muted">Blocked</span></div>
+        <div class="card-body">
+          <div class="notice" style="margin-top:0">
+            <p><strong>All 42 certificates voided:</strong> Print packet, ZIP download and bulk reprint are disabled. Register CSV remains available for audit records.</p>
+          </div>
+          <div class="notice clay">
+            <p><strong>Teacher / Coordinator / Viewer:</strong> Refused on every bulk page, sample download, print route and CSV export.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
