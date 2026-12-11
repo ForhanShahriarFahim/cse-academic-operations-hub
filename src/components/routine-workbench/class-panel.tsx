@@ -10,6 +10,7 @@ import { daysFor, periodsFor, type Stream, type TimeGrid } from "@/lib/time-grid
 import type { MeetingView } from "@/lib/serialize";
 import type { ActionResult } from "@/lib/action-result";
 
+import { roomFit } from "@/lib/room-records";
 import {
   candidateMeeting, knownAudienceSize, precheck, roomAvailability, suitableRooms, teacherAvailability,
   type EngineContext, type Placement, type WorkbenchRoom, type WorkbenchTeacher,
@@ -20,7 +21,16 @@ import type { WorkbenchGroup } from "./workbench";
 
 export type PanelMode =
   | { kind: "edit"; meetingId: number }
-  | { kind: "new"; day: number; batchId: number; start: number; end: number; groupId?: number };
+  | {
+      kind: "new";
+      day: number;
+      start: number;
+      end: number;
+      batchId?: number;
+      presetTeacherId?: number;
+      presetRoomId?: number;
+      groupId?: number;
+    };
 
 export interface ChangeReport {
   result: ActionResult;
@@ -61,7 +71,7 @@ export function recreate(m: MeetingView, createMeetingAction: (form: FormData) =
   return () => createMeetingAction(form);
 }
 
-export function ClassPanel({ mode, stream, grid, meetings, groups, teachers, rooms, context, onChange, onClose, headingId }: {
+export function ClassPanel({ mode, grid, meetings, groups, teachers, rooms, context, onChange, onClose, headingId, canManage = true }: {
   mode: PanelMode;
   stream: Stream;
   grid: TimeGrid;
@@ -73,19 +83,68 @@ export function ClassPanel({ mode, stream, grid, meetings, groups, teachers, roo
   onChange: (report: ChangeReport) => void;
   onClose: () => void;
   headingId: string;
+  canManage?: boolean;
 }) {
   const { createMeetingAction, deleteMeetingAction, moveMeetingAction, updateMeetingAction } = useTermActions();
   const existing = mode.kind === "edit" ? meetings.find((m) => m.id === mode.meetingId) ?? null : null;
   const router = useRouter();
-  const batchGroups = mode.kind === "new"
-    ? groups.filter((g) => g.template.audiences.some((a) => a.batchId === mode.batchId) && g.template.deliveryMode !== "teacher_managed")
-      .sort((a, b) => Number(b.coverage.status !== "scheduled") - Number(a.coverage.status !== "scheduled") || a.template.courseCode.localeCompare(b.template.courseCode))
-    : [];
+  const sortGroups = (list: WorkbenchGroup[]) =>
+    [...list].sort((a, b) => Number(b.coverage.status !== "scheduled") - Number(a.coverage.status !== "scheduled") || a.template.courseCode.localeCompare(b.template.courseCode));
+  const fixedGroups = groups.filter((g) => g.template.deliveryMode !== "teacher_managed");
+  const presetTeacher = mode.kind === "new" && mode.presetTeacherId != null ? teachers.find((t) => t.id === mode.presetTeacherId) ?? null : null;
+  const presetRoom = mode.kind === "new" && mode.presetRoomId != null ? rooms.find((r) => r.id === mode.presetRoomId) ?? null : null;
+
+  const { primaryGroups, secondaryGroups, primaryLabel, secondaryLabel } = (() => {
+    if (mode.kind !== "new") return { primaryGroups: [] as WorkbenchGroup[], secondaryGroups: [] as WorkbenchGroup[], primaryLabel: null as string | null, secondaryLabel: null as string | null };
+    if (mode.batchId != null) {
+      return {
+        primaryGroups: sortGroups(fixedGroups.filter((g) => g.template.audiences.some((a) => a.batchId === mode.batchId))),
+        secondaryGroups: [] as WorkbenchGroup[],
+        primaryLabel: null,
+        secondaryLabel: null,
+      };
+    }
+    if (mode.presetTeacherId != null) {
+      const assigned = sortGroups(fixedGroups.filter((g) => g.teacherIds.includes(mode.presetTeacherId!)));
+      const assignedIds = new Set(assigned.map((g) => g.template.teachingGroupId));
+      const others = sortGroups(fixedGroups.filter((g) => !assignedIds.has(g.template.teachingGroupId)));
+      return {
+        primaryGroups: assigned,
+        secondaryGroups: others,
+        primaryLabel: presetTeacher ? `Allocated to ${presetTeacher.shortCode}` : "Allocated groups",
+        secondaryLabel: "Other teaching groups",
+      };
+    }
+    if (mode.presetRoomId != null && presetRoom) {
+      const compatible = sortGroups(fixedGroups.filter((g) => roomFit(presetRoom, {
+        courseType: g.template.courseType,
+        requiredRoomCapability: g.template.requiredRoomCapability,
+        audienceSize: knownAudienceSize(g.template),
+      }).length === 0));
+      const compatIds = new Set(compatible.map((g) => g.template.teachingGroupId));
+      const others = sortGroups(fixedGroups.filter((g) => !compatIds.has(g.template.teachingGroupId)));
+      return {
+        primaryGroups: compatible,
+        secondaryGroups: others,
+        primaryLabel: `Suitable for ${presetRoom.code}`,
+        secondaryLabel: "Other teaching groups",
+      };
+    }
+    return { primaryGroups: sortGroups(fixedGroups), secondaryGroups: [] as WorkbenchGroup[], primaryLabel: null, secondaryLabel: null };
+  })();
+
   const [groupId, setGroupId] = useState<number | null>(mode.kind === "new" ? mode.groupId ?? null : existing?.teachingGroupId ?? null);
   const group = groups.find((g) => g.template.teachingGroupId === groupId) ?? null;
+  const presetTeacherIds = mode.kind === "new" && mode.presetTeacherId != null ? [mode.presetTeacherId] : [];
+  const presetRoomIds = mode.kind === "new" && mode.presetRoomId != null ? [mode.presetRoomId] : [];
   const initial: Placement = existing ? placementOf(existing) : {
-    dayOfWeek: 0, startMinutes: mode.kind === "new" ? mode.start : 0, endMinutes: mode.kind === "new" ? mode.end : 0,
-    teacherIds: group?.teacherIds ?? [], roomIds: [], isException: false, exceptionNote: null,
+    dayOfWeek: mode.kind === "new" ? mode.day : 0,
+    startMinutes: mode.kind === "new" ? mode.start : 0,
+    endMinutes: mode.kind === "new" ? mode.end : 0,
+    teacherIds: [...new Set([...(group?.teacherIds ?? []), ...presetTeacherIds])],
+    roomIds: presetRoomIds,
+    isException: false,
+    exceptionNote: null,
   };
   const [day, setDay] = useState(existing?.dayOfWeek ?? (mode.kind === "new" ? mode.day : 0));
   const [start, setStart] = useState(toClock(initial.startMinutes));
@@ -162,6 +221,79 @@ export function ClassPanel({ mode, stream, grid, meetings, groups, teachers, roo
 
   const audience = base ? base.audiences.map((a) => batchName(a.stream, a.batchLabel)).join(" + ") + (base.externalAudienceLabel ? ` + ${base.externalAudienceLabel}` : "") : "";
 
+  if (!canManage) {
+    if (!existing) {
+      return (
+        <div className="p-4">
+          <h2 id={headingId} className="font-display text-[17px] font-semibold leading-snug">View only</h2>
+          <p className="mt-2 rounded-md border border-[var(--color-line)] bg-wash px-3 py-2 text-[12.5px] text-ink-2">
+            Routine coordinators edit the working draft.
+          </p>
+          <div className="mt-4">
+            <button type="button" onClick={onClose} className="min-h-9 rounded-md border border-[var(--color-line)] bg-sheet px-4 text-[13.5px] font-medium">
+              Close
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="p-4">
+        <h2 id={headingId} className="font-display text-[17px] font-semibold leading-snug">
+          {existing.courseCode} · {existing.courseTitle}
+        </h2>
+        <p className="mt-0.5 text-[12.5px] text-muted">
+          {audience} · {DAY_NAMES[existing.dayOfWeek]} · {fmtRange(existing.startMinutes, existing.endMinutes)}
+        </p>
+        {issues.length ? <IssueList issues={issues} /> : (
+          <div role="status" className="mt-3 flex items-start gap-2 rounded-md bg-pine-tint px-3 py-2 text-[13px] text-[var(--color-pine)]">
+            <CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+            <span>No blocking clashes recorded for this class.</span>
+          </div>
+        )}
+        <dl className="mt-4 space-y-2.5 text-[13px]">
+          <div>
+            <dt className="text-[12px] font-medium text-muted">Teachers</dt>
+            <dd className="mt-0.5 text-[var(--color-ink)]">
+              {existing.teachers.length
+                ? existing.teachers.map((t) => `${t.shortCode} (${t.fullName})`).join(", ")
+                : "No teacher assigned"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[12px] font-medium text-muted">Rooms</dt>
+            <dd className="mt-0.5 text-[var(--color-ink)]">
+              {existing.rooms.length
+                ? existing.rooms.map((r) => `${r.code} (${r.roomType}${r.capacity != null ? `, ${r.capacity} seats` : ", seats unrecorded"})`).join(", ")
+                : "No room assigned"}
+            </dd>
+          </div>
+          {existing.isException ? (
+            <div>
+              <dt className="text-[12px] font-medium text-muted">Approved exception</dt>
+              <dd className="mt-0.5 text-gold-text">{existing.exceptionNote || "Recorded as an approved exception"}</dd>
+            </div>
+          ) : null}
+        </dl>
+        <p className="mt-4 rounded-md border border-[var(--color-line)] bg-wash px-3 py-2 text-[12.5px] text-ink-2">
+          View only — routine coordinators edit the working draft.
+        </p>
+        <div className="mt-4">
+          <button type="button" onClick={onClose} className="min-h-9 rounded-md border border-[var(--color-line)] bg-sheet px-4 text-[13.5px] font-medium">
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const renderGroupOption = (g: WorkbenchGroup) => (
+    <option key={g.template.teachingGroupId} value={g.template.teachingGroupId}>
+      {g.template.courseCode} · {g.template.courseTitle} — {g.coverage.audience}
+      {g.coverage.status === "scheduled" ? "" : g.coverage.status === "vacancy" ? " (no teacher yet)" : ` (${g.coverage.scheduledMinutes} of ${g.coverage.expectedWeeklyMinutes ?? "?"} min placed)`}
+    </option>
+  );
+
   return (
     <div className="p-4">
       {confirmDialog}
@@ -179,16 +311,16 @@ export function ClassPanel({ mode, stream, grid, meetings, groups, teachers, roo
           <select id="panel-group" value={groupId ?? ""} onChange={(event) => {
             const next = groups.find((g) => g.template.teachingGroupId === Number(event.target.value));
             setGroupId(next?.template.teachingGroupId ?? null);
-            setTeacherIds(next?.teacherIds ?? []);
-            setRoomIds([]);
+            setTeacherIds([...new Set([...(next?.teacherIds ?? []), ...presetTeacherIds])]);
+            setRoomIds(presetRoomIds);
           }} className="min-h-9 w-full rounded-md border border-[var(--color-line)] bg-white px-2 text-[13px]">
             <option value="" disabled>Select a course and batch…</option>
-            {batchGroups.map((g) => (
-              <option key={g.template.teachingGroupId} value={g.template.teachingGroupId}>
-                {g.template.courseCode} · {g.template.courseTitle} — {g.coverage.audience}
-                {g.coverage.status === "scheduled" ? "" : g.coverage.status === "vacancy" ? " (no teacher yet)" : ` (${g.coverage.scheduledMinutes} of ${g.coverage.expectedWeeklyMinutes ?? "?"} min placed)`}
-              </option>
-            ))}
+            {primaryLabel && secondaryLabel ? (
+              <>
+                {primaryGroups.length ? <optgroup label={primaryLabel}>{primaryGroups.map(renderGroupOption)}</optgroup> : null}
+                {secondaryGroups.length ? <optgroup label={secondaryLabel}>{secondaryGroups.map(renderGroupOption)}</optgroup> : null}
+              </>
+            ) : primaryGroups.map(renderGroupOption)}
           </select>
         </div>
       ) : null}

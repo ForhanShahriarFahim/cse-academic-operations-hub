@@ -33,6 +33,7 @@ export interface GridProps {
   onDragEnd: () => void;
   onDragOverCell: (batchId: number, slot: SlotDef) => boolean;
   onDrop: (batchId: number, slot: SlotDef) => void;
+  canManage?: boolean;
 }
 
 const batchName = (stream: string, label: string) => `${stream === "HSC" ? "HSC" : "DIP"}-${label}`;
@@ -47,7 +48,7 @@ const visibleStatus = (status: ClassStatus | undefined, showWarnings: boolean): 
   status === "blocker" || (status === "warning" && showWarnings) ? status : "clear";
 
 export function RoutineGrid(props: GridProps) {
-  const { group } = props;
+  const { group, canManage = true } = props;
   const slots = group.slots;
   const breakAfter = (index: number) => group.breaks.filter((b) => b.afterSlot === index);
   const breaksInside = (cell: GridCell) => group.breaks.filter((b) => b.afterSlot >= cell.first && b.afterSlot < cell.last).length;
@@ -100,17 +101,18 @@ export function RoutineGrid(props: GridProps) {
                     <Fragment key={cell.first}>
                       <td
                         colSpan={cell.last - cell.first + 1 + breaksInside(cell)}
-                        onDragOver={(event) => { if (props.onDragOverCell(batch.id, slot)) event.preventDefault(); }}
-                        onDrop={(event) => { event.preventDefault(); props.onDrop(batch.id, slot); }}
+                        onDragOver={canManage ? (event) => { if (props.onDragOverCell(batch.id, slot)) event.preventDefault(); } : undefined}
+                        onDrop={canManage ? (event) => { event.preventDefault(); props.onDrop(batch.id, slot); } : undefined}
                         className={`relative border-b border-r border-[var(--color-line-soft)] p-1.5 align-top ${isTarget ? (props.dropPreview?.ok ? "bg-pine-tint outline outline-2 -outline-offset-2 outline-[var(--color-pine)]" : "bg-clay-tint outline outline-2 -outline-offset-2 outline-[var(--color-clay)]") : ""}`}
                       >
                         {cell.meetings.map((m) => (
                           <ClassCard key={m.id} meeting={m} status={visibleStatus(props.statusById.get(m.id), props.showWarnings)} batchId={batch.id}
                             exact={matchesColumns(m, slots, cell)} selected={props.selectedId === m.id}
                             related={props.related.meetingIds.has(m.id)} dim={!props.matches(m)}
+                            canManage={canManage}
                             onSelect={props.onSelect} onDragStart={props.onDragStart} onDragEnd={props.onDragEnd} />
                         ))}
-                        {cell.meetings.length === 0 && !unplanned ? (
+                        {canManage && cell.meetings.length === 0 && !unplanned ? (
                           <AddButton label={props.fits.get(key)} batch={batchName(batch.stream, batch.label)} time={clock(slot.start, slot.end)}
                             onClick={(trigger) => props.onAdd(batch.id, slot, trigger)} />
                         ) : null}
@@ -153,8 +155,8 @@ export function RoutineGrid(props: GridProps) {
   );
 }
 
-function ClassCard({ meeting: m, status, batchId, exact, selected, related, dim, onSelect, onDragStart, onDragEnd }: {
-  meeting: MeetingView; status: ClassStatus; batchId: number; exact: boolean; selected: boolean; related: boolean; dim: boolean;
+function ClassCard({ meeting: m, status, batchId, exact, selected, related, dim, canManage, onSelect, onDragStart, onDragEnd }: {
+  meeting: MeetingView; status: ClassStatus; batchId: number; exact: boolean; selected: boolean; related: boolean; dim: boolean; canManage: boolean;
   onSelect: GridProps["onSelect"]; onDragStart: GridProps["onDragStart"]; onDragEnd: GridProps["onDragEnd"];
 }) {
   const others = m.audiences.filter((a) => a.batchId !== batchId).map((a) => batchName(a.stream, a.batchLabel));
@@ -164,9 +166,9 @@ function ClassCard({ meeting: m, status, batchId, exact, selected, related, dim,
   return (
     <button
       type="button"
-      draggable
-      onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(m.id)); onDragStart(m); }}
-      onDragEnd={onDragEnd}
+      draggable={canManage}
+      onDragStart={canManage ? (event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(m.id)); onDragStart(m); } : undefined}
+      onDragEnd={canManage ? onDragEnd : undefined}
       onClick={(event) => onSelect(m, event.currentTarget)}
       aria-pressed={selected}
       aria-label={`${m.courseCode}, ${m.teachers.map((t) => t.shortCode).join(" and ") || "no teacher"}, ${m.rooms.map((r) => r.code).join(" and ") || "no room"}, ${fmtRange(m.startMinutes, m.endMinutes)}${statusWord ? `, ${statusWord === "Clash" ? "has a blocking clash" : "has a warning"}` : ""}${others.length ? `, merged with ${others.join(", ")}` : ""}`}

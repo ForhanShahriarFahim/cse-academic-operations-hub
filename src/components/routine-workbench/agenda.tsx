@@ -8,7 +8,7 @@ import type { ClassStatus } from "./grid";
 const batchName = (stream: string, label: string) => `${stream === "HSC" ? "HSC" : "DIP"}-${label}`;
 
 /** Phone layout: the chosen day as a list per batch. Editing opens the full-screen panel. */
-export function RoutineAgenda({ day, meetings, statusById, showWarnings, matches, onSelect, onAdd }: {
+export function RoutineAgenda({ day, meetings, statusById, showWarnings, matches, onSelect, onAdd, canManage = true }: {
   day: RoutineDayProjection;
   meetings: MeetingView[];
   statusById: Map<number, ClassStatus>;
@@ -16,6 +16,7 @@ export function RoutineAgenda({ day, meetings, statusById, showWarnings, matches
   matches: (m: MeetingView) => boolean;
   onSelect: (meeting: MeetingView, trigger: HTMLElement) => void;
   onAdd: (batchId: number, trigger: HTMLElement) => void;
+  canManage?: boolean;
 }) {
   return (
     <div className="space-y-2">
@@ -51,11 +52,13 @@ export function RoutineAgenda({ day, meetings, statusById, showWarnings, matches
                   </li>
                 );
               })}
-              <li>
-                <button type="button" onClick={(event) => onAdd(batch.id, event.currentTarget)} className="mt-1.5 w-full rounded-md border border-dashed border-[var(--color-line)] py-2 text-[13px] font-medium text-[var(--color-pine)]">
-                  + Add a class to {batchName(batch.stream, batch.label)}
-                </button>
-              </li>
+              {canManage ? (
+                <li>
+                  <button type="button" onClick={(event) => onAdd(batch.id, event.currentTarget)} className="mt-1.5 w-full rounded-md border border-dashed border-[var(--color-line)] py-2 text-[13px] font-medium text-[var(--color-pine)]">
+                    + Add a class to {batchName(batch.stream, batch.label)}
+                  </button>
+                </li>
+              ) : null}
             </ol>
           </details>
         );

@@ -1,13 +1,13 @@
 "use client";
 
-import { XCircle, AlertTriangle } from "lucide-react";
+import { AlertTriangle, XCircle } from "lucide-react";
 import { DAY_NAMES } from "@/lib/time";
 import type { Issue } from "@/lib/conflicts";
 import type { MeetingView } from "@/lib/serialize";
 import type { WorkbenchGroup } from "./workbench";
 
 /** What needs doing on this day: clashes to fix, then groups still to place. */
-export function AttentionList({ day, issues, meetings, unplaced, fitGroupId, fitCount, onShow, onFit, headingId }: {
+export function AttentionList({ day, issues, meetings, unplaced, fitGroupId, fitCount, onShow, onFit, headingId, scopeNote }: {
   day: number;
   issues: Issue[];
   meetings: MeetingView[];
@@ -17,6 +17,7 @@ export function AttentionList({ day, issues, meetings, unplaced, fitGroupId, fit
   onShow: (meetingId: number) => void;
   onFit: (groupId: number | null) => void;
   headingId: string;
+  scopeNote?: string;
 }) {
   const blockers = issues.filter((i) => i.severity === "blocker");
   const warnings = issues.filter((i) => i.severity === "warning");
@@ -25,7 +26,7 @@ export function AttentionList({ day, issues, meetings, unplaced, fitGroupId, fit
   return (
     <div className="p-4">
       <h2 id={headingId} className="font-display text-[17px] font-semibold">Needs attention</h2>
-      <p className="mt-0.5 text-[12.5px] text-muted">{DAY_NAMES[day]} in this stream, and classes not yet fully placed.</p>
+      <p className="mt-0.5 text-[12.5px] text-muted">{scopeNote ?? `${DAY_NAMES[day]} in this stream, and classes not yet fully placed.`}</p>
 
       <section aria-labelledby="att-clashes" className="mt-4">
         <h3 id="att-clashes" className="text-[13px] font-semibold">Clashes on {DAY_NAMES[day]} · {blockers.length}</h3>
@@ -51,7 +52,7 @@ export function AttentionList({ day, issues, meetings, unplaced, fitGroupId, fit
 
       <section aria-labelledby="att-unplaced" className="mt-5">
         <h3 id="att-unplaced" className="text-[13px] font-semibold">Not fully placed · {unplaced.length}</h3>
-        {unplaced.length === 0 ? <p className="mt-1 text-[13px] text-ink-2">Every class in this stream is placed.</p> : (
+        {unplaced.length === 0 ? <p className="mt-1 text-[13px] text-ink-2">Every class in this scope is placed.</p> : (
           <ul className="mt-1 divide-y divide-[var(--color-line-soft)]">
             {unplaced.map((group) => {
               const { coverage } = group;
