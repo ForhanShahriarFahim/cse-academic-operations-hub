@@ -4,6 +4,7 @@ import { PrintButton } from "@/components/print-button";
 import { INSTITUTION } from "@/lib/constants";
 import { getExtraLoadData } from "@/lib/academic-operations";
 import { can, requireActor } from "@/lib/auth";
+import { isFrozenClaimStatus } from "@/lib/extra-load-claims";
 import { fmtTime } from "@/lib/time";
 import { validTermDate } from "@/lib/term-records";
 
@@ -30,6 +31,7 @@ export default async function TeacherExtraLoadPrintPage({ params, searchParams }
   const teacher = source.data.teachers.find((row) => row.id === teacherId);
   if (!teacher) notFound();
   const entries = source.classes.filter((row) => row.teacherId === teacherId);
+  const hasUnapproved = entries.some((row) => !row.claim || !isFrozenClaimStatus(row.claim.status));
   const courses = [...new Map(entries.map((row) => [row.courseCodeSnapshot, { code: row.courseCodeSnapshot, title: row.courseTitleSnapshot }])).values()];
   const blankCount = Math.max(0, 18 - entries.length);
   return <div className="teacher-sheet mx-auto max-w-[210mm] bg-white text-black">
@@ -40,6 +42,7 @@ export default async function TeacherExtraLoadPrintPage({ params, searchParams }
         <p className="mt-1 text-[13pt] font-bold">{INSTITUTION.departmentName}</p>
         <p className="text-[12pt]">{INSTITUTION.universityName}</p>
         <p className="text-[11pt]">Gokul, Bogura-5800</p>
+        {hasUnapproved && <p className="mt-2 inline-block border border-[#8f3b25] px-2 py-0.5 font-sans text-[8.5pt] font-bold tracking-wide text-[#8f3b25]">DRAFT — INCLUDES UNAPPROVED CLASSES</p>}
       </header>
       <p className="mt-5 font-bold">{teacher.designation ?? "Teacher"}: {teacher.fullName}</p>
       <table className="official-grid mt-3 w-full table-fixed">

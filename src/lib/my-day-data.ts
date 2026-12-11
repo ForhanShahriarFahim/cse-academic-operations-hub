@@ -18,6 +18,8 @@ import { loadLeaveCalendars, loadLeaveRequests } from "./leave-store";
 import { leavePageContext, visibleViews } from "./leave-data";
 import { leaveWords, teacherWeek, type VisibleLeave, type WeekDay } from "./leave-calendar";
 import { getPublicationReview, overviewNotice } from "./publication-review-data";
+import { loadExtraLoadCues } from "./extra-load-claim-store";
+import { formatTaka } from "./policy-versions";
 import { LOOKBACK_DAYS, UPCOMING_COUNT, dhakaMinutes, leaveInWindow, nowAndNext, rollCallState, rollCallsNotTaken, slotKeyOf, ROLL_CALL_LABELS, type RollCallState, type SessionRef } from "./my-day";
 import { fmtRange } from "./time";
 import { taskContextFrom } from "./task-store";
@@ -169,6 +171,47 @@ export async function loadMyDay(showAll: ReadonlySet<string>, now = new Date()):
     key: `p${notice.request.id}`, title: notice.kind === "approve" ? "Routine draft awaits your approval" : "Approved routine ready to publish",
     detail: notice.kind === "approve" ? `Submitted by ${notice.request.submittedBy}: ${notice.request.changeSummary}` : `Approved by ${notice.request.decidedBy}. Publishing makes it the public routine.`,
     tag: null, href: "/publications", button: notice.kind === "approve" ? "Review" : "Open" }] });
+
+  // GOV-01B D-7: read-only extra-load review & payment cues.
+  const extraCues = await loadExtraLoadCues(actor, data.term.id, now);
+  if (extraCues.reviewClaims.length) {
+    groups.push({
+      id: "extra-claims",
+      label: "Extra-load claims to review",
+      items: extraCues.reviewClaims.map((c) => ({
+        key: `ec${c.id}`,
+        title: `Claim #${c.claimNumber} · ${c.teacherCode ? `${c.teacherCode} · ` : ""}${c.teacherName}`,
+        detail: `${c.classCount} ${c.classCount === 1 ? "class" : "classes"} · ৳${formatTaka(c.totalAmount)} · submitted by ${c.submittedByName}`,
+        tag: c.drifted ? { label: "Policy changed", tone: "clay" as const } : null,
+        href: `/extra-load/claims/${c.id}`,
+        button: "Review",
+      })),
+    });
+  }
+  if (extraCues.approvedUnbatchedCount > 0 || extraCues.preparedBatchCount > 0) {
+    const payItems: ActionItem[] = [];
+    if (extraCues.approvedUnbatchedCount > 0) {
+      payItems.push({
+        key: "ep-unbatched",
+        title: `${extraCues.approvedUnbatchedCount} approved ${extraCues.approvedUnbatchedCount === 1 ? "claim" : "claims"} ready for payment batching`,
+        detail: `Frozen total ৳${formatTaka(extraCues.approvedUnbatchedAmount)} in ${data.term.name}.`,
+        tag: null,
+        href: "/extra-load?tab=payments",
+        button: "Open payments",
+      });
+    }
+    if (extraCues.preparedBatchCount > 0) {
+      payItems.push({
+        key: "ep-prepared",
+        title: `${extraCues.preparedBatchCount} prepared payment ${extraCues.preparedBatchCount === 1 ? "batch" : "batches"} awaiting disbursement`,
+        detail: `Total ৳${formatTaka(extraCues.preparedBatchAmount)} in ${data.term.name}.`,
+        tag: { label: "Prepared", tone: "gold" as const },
+        href: "/extra-load?tab=payments",
+        button: "Open batches",
+      });
+    }
+    groups.push({ id: "extra-payments", label: "Approved claims ready for payment", items: payItems });
+  }
 
   if (teacherId != null) {
     for (const v of views.filter(v => v.teacherId === teacherId).sort((a, b) => a.firstDate.localeCompare(b.firstDate))) {
