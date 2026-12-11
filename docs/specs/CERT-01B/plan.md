@@ -1,6 +1,6 @@
 # CERT-01B — Implementation plan
 
-[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Approved for implementation · 11 December 2026, Asia/Dhaka
+[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Implemented & verified; awaiting owner inspection/acceptance · 11 December 2026, Asia/Dhaka
 
 Branch `codex/cert-01b` from local `main` at `4fcc1e3`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -48,17 +48,17 @@ Branch `codex/cert-01b` from local `main` at `4fcc1e3`. [Specification and decis
 
 ## Tasks
 
-- [x] T-01 — Inspect issue #42, CERT-01A schema/store/actions/canvas/print, STU-01B workbook/CSV/proof patterns, auth policy, safety checks and Next.js 16 route handler docs. Propose `spec.md` (D-1–D-7, AC-01–AC-10), `plan.md`, `verification.md` and `mockups/index.html`.
-- [x] T-02 — Record and commit the owner's decisions on D-1–D-7 and implementation approval.
-- [ ] T-03 — Migration `0032_certificate-bulk-runs`, schema updates, `next.config.ts` print header, `reset-access.ts`, `time-zone.check.ts` and `certificates.check.ts` demigrate guard; verify migration, constraints and immutability triggers on populated `0031` PGlite and PostgreSQL copies. Covers AC-09.
-- [ ] T-04 — Pure rules in `src/lib/certificates-bulk.ts` (CSV parsing, dynamic mapping, shared defaults, duplicate detection, sample generation, minimal exact-mm single-page PDF wrapper, filename deduplication) and `src/lib/certificate-workbook.ts` (bounded `.xlsx` reader/writer) + `scripts/verify-certificates-bulk.ts` and DB-free check. Covers AC-02, AC-04, AC-07.
-- [ ] T-05 — Store extensions (`allocateSerialBlock`, bulk run loaders, portal batch/course student loaders, duplicate lookup, register run filter), audited bulk Server Actions (`certificate-bulk-actions.ts`), sample route (`/certificates/bulk/sample`) and run CSV export route (`/certificates/bulk/[runId]/export`). Covers AC-01, AC-02, AC-03, AC-05, AC-07, AC-08.
-- [ ] T-06 — Bulk runs tab & history (`/certificates/bulk`), Bulk issue workbench (`/certificates/bulk/new`: Portal batch/course + CSV/`.xlsx` upload & mapping + shared defaults + row preview/overrides + live `<CertificateCanvas>` stepper & longest-name check + atomic confirm) and Certificates/Template links. Covers AC-01, AC-02, AC-03, AC-04, AC-05.
-- [ ] T-07 — Bulk run detail (`/certificates/bulk/[runId]`), multi-page A4/Letter print packet (`/certificates/bulk/[runId]/print`), browser 200 DPI Bangla-accurate individual-PDF ZIP bundler (`certificate-canvas-renderer.ts`), bulk reprint, Void remaining in run, and register/detail cross-links. Covers AC-06, AC-07, AC-08.
-- [ ] T-08 — Verify on disposable data:
+- [x] T-01 — Inspect issue #42, CERT-01A schema/store/actions/canvas/print, STU-01B workbook/CSV/proof patterns, auth policy, safety checks and Next.js 16 route handler docs. Propose `spec.md` (D-1–D-7, AC-01–AC-10), `plan.md`, `verification.md` and `mockups/index.html`. (`8ea9e77`)
+- [x] T-02 — Record and commit the owner's decisions on D-1–D-7 and implementation approval. (`3e78fff`)
+- [x] T-03 — Migration `0032_certificate-bulk-runs`, schema updates, `next.config.ts` print header, `reset-access.ts`, `time-zone.check.ts` and `certificates.check.ts` demigrate guard; verify migration, constraints and immutability triggers on populated `0031` PGlite and PostgreSQL copies. Covers AC-09. (`ebf7c1e`)
+- [x] T-04 — Pure rules in `src/lib/certificates-bulk.ts` (CSV parsing, dynamic mapping, shared defaults, duplicate detection, sample generation, minimal exact-mm single-page PDF wrapper, filename deduplication) and `src/lib/certificate-workbook.ts` (bounded `.xlsx` reader/writer) + `scripts/verify-certificates-bulk.ts` and DB-free check. Covers AC-02, AC-04, AC-07. (`d191c2e`)
+- [x] T-05 — Store extensions (`allocateSerialBlock`, bulk run loaders, portal batch/course student loaders, duplicate lookup, register run filter), audited bulk Server Actions (`certificate-bulk-actions.ts`), sample route (`/certificates/bulk/sample`) and run CSV export route (`/certificates/bulk/[runId]/export`). Covers AC-01, AC-02, AC-03, AC-05, AC-07, AC-08. (`09ef436`)
+- [x] T-06 — Bulk runs tab & history (`/certificates/bulk`), Bulk issue workbench (`/certificates/bulk/new`: Portal batch/course + CSV/`.xlsx` upload & mapping + shared defaults + row preview/overrides + live `<CertificateCanvas>` stepper & longest-name check + atomic confirm) and Certificates/Template links. Covers AC-01, AC-02, AC-03, AC-04, AC-05. (`330aaf8`)
+- [x] T-07 — Bulk run detail (`/certificates/bulk/[runId]`), multi-page A4/Letter print packet (`/certificates/bulk/[runId]/print`), browser 200 DPI Bangla-accurate individual-PDF ZIP bundler (`certificate-canvas-renderer.ts`), bulk reprint, Void remaining in run, and register/detail cross-links. Covers AC-06, AC-07, AC-08. (`cea55b9`)
+- [x] T-08 — Verify on disposable data (`aa0c845`):
   - new `CERT-01B` safety group on both PGlite and PostgreSQL 17.11 (migration `0031 → 0032`, immutability triggers, role & department matrix, `manage_students` boundary and phone exclusion, `.xlsx`/CSV security & non-text rejections, stale template & double-submit replay refusal, concurrent single+bulk serial allocation, audit rollback, bulk reprint, bulk void, backup/restore parity, unchanged existing rows and publication fingerprints);
-  - affected safety regression groups on both adapters (`SAFE-01 isolation`, `BUG-26 reset`, `BUG-29 time-zone`, `STU-01B`, `CERT-01A`, `CERT-01B`, `AUTH-02`);
-  - compiled Edge review (`scripts/review-certificates-bulk.ts`) at 1440, 390 and 320 px across roles, real multi-page A4 PDF print inspection (English + Bangla, active-only after partial void), real ZIP download with unzip/PDF-header/MediaBox/CSV readback verification, and axe WCAG 2.1 AA checks.
+  - affected safety regression groups on both adapters (`T-01 isolation`, `BUG-26 reset`, `BUG-29 time zones`, `CERT-01A`, `CERT-01B`, `AUTH-02` — 11/11 passed);
+  - compiled Edge review (`scripts/review-certificates-bulk.ts`) at 1440, 390 and 320 px across 5 roles, real multi-page A4 PDF print inspection (3-page & 2-page after void, English + Bangla), real ZIP download with unzip/PDF-header/MediaBox/CSV readback verification, and WCAG 2.1 AA axe checks (0 violations).
 
   Record verification evidence and runnable owner review path. Covers AC-01–AC-10.
 - [ ] T-09 — Record owner acceptance, merge into local `main` and update handoff (closing #42 at the next owner-requested GitHub synchronization).
@@ -70,6 +70,6 @@ Branch `codex/cert-01b` from local `main` at `4fcc1e3`. [Specification and decis
 
 ## Current checkpoint and exact handoff
 
-- **State.** T-01 and T-02 complete on `codex/cert-01b` (from local `main` `4fcc1e3`). Owner approved D-1–D-7 as recommended on 11 December 2026, authorizing T-03–T-08.
-- **Next.** Implement T-03–T-08 on `codex/cert-01b` and present runnable review and evidence for owner acceptance.
-- **Not authorized.** Public/QR verification, institutional database migration (`0022`–`0032`), or GitHub push/issue closure.
+- **State.** T-01–T-08 complete and verified on `codex/cert-01b` (from local `main` `4fcc1e3`). Typecheck, lint, all 33 domain tests, default Turbopack build, 11 affected safety groups on both PGlite and PostgreSQL 17.11 (including `CERT-01B`, `CERT-01A`, `BUG-26`, `BUG-29`, `AUTH-02`, `T-01`) and compiled Edge + multi-page A4 PDF + real ZIP readback + axe review passed. Pre-existing unrelated working-tree files (`next-env.d.ts`, `output/perf-01/verified-*.json`) remain untouched.
+- **Next.** Owner reviews via `npx tsx scripts/review-certificates-bulk.ts --serve` (`http://localhost:3263`) and accepts; then T-09 records acceptance and merges `codex/cert-01b` into local `main` (#42 completes locally and closes at the next owner-requested GitHub synchronization).
+- **Not authorized.** Public/QR verification, institutional database migration (`0022`–`0032`), or GitHub push/issue closure unless requested.
