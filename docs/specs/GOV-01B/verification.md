@@ -2,7 +2,7 @@
 
 [Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · [Specification](spec.md) · [Implementation plan](plan.md) · [Workflow sketches](mockups/index.html)
 
-Verified revision: Delivered T-01–T-08 on `codex/gov-01b` (from local `main` `5e6f1aa`, commits `744ed3d`, `f883257`, `654a17d`, `21fee80`, `827147f`, `6f4e569`, `e7fb361`, plus T-08 tests & verification) · 11 December 2026, Asia/Dhaka
+Verified revision: Accepted delivery (`2faf69f`, T-01–T-08) on `codex/gov-01b` from local `main` (`5e6f1aa`) · 11 December 2026, Asia/Dhaka
 
 ## Inspection, 11 December 2026 (Asia/Dhaka)
 
@@ -92,7 +92,7 @@ npx tsx scripts/review-extra-load-gov.ts --serve
 - Branch: `codex/gov-01b` (base `5e6f1aa`)
 - Implementation approval: **Approved as recommended** on 11 December 2026 (D-1–D-7, authorizing T-03–T-08)
 - Implementation & verification: **Completed (T-03–T-08)** on 11 December 2026
-- Owner acceptance: **Pending**
-- Local merge (T-09): **Pending owner acceptance**
+- Owner acceptance: **Accepted** (`"accepted."`, 11 December 2026) covering delivery `2faf69f`
+- Local merge (T-09): **Merged locally into `main`** on 11 December 2026
 - Institutional database migration (`0022`–`0033`): **Not performed** (separate backed-up, owner-approved operation)
-- GitHub synchronization / issue #15 status: Open as read on 11 December 2026; local-first policy defers remote updates until an agreed synchronization boundary.
+- GitHub synchronization / issue #15 status: Complete locally (GOV-01A + GOV-01B); remote push and closing #15 remain deferred until an owner-requested synchronization boundary.

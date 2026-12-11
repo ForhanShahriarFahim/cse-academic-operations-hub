@@ -1,6 +1,6 @@
 # GOV-01B — Implementation plan
 
-[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Implemented and verified (awaiting owner acceptance) · 11 December 2026, Asia/Dhaka
+[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Accepted and merged locally · 11 December 2026, Asia/Dhaka
 
 Branch `codex/gov-01b` from local `main` at `5e6f1aa`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -43,6 +43,7 @@ Branch `codex/gov-01b` from local `main` at `5e6f1aa`. [Specification and decisi
 
 - **11 December 2026, owner:** Selected `GOV-01B / #15 — Extra-load claim review & payment status lifecycle` as the next bounded item to inspect and specify from local `main` (`5e6f1aa`). Authorized T-01 (`744ed3d`).
 - **11 December 2026, owner:** `"Approve as recommended"`. D-1–D-7 are approved as recommended, authorizing T-02–T-08 on `codex/gov-01b` and recording extra-load claim review/payment separation of duties in [D-06](../../decisions/INSTITUTIONAL_DECISIONS.md#d-06--policy-authority-and-separation-of-duties). Institutional database migration (`0022`–`0033`), remote GitHub pushes and issue closure remain unauthorized.
+- **11 December 2026, owner:** `"accepted."` Owner accepted delivery `2faf69f` on `codex/gov-01b`, authorizing T-09 (recording acceptance and merging into local `main`). Issue #15 is complete locally; remote GitHub push/closure and institutional migration (`0022`–`0033`) remain separate and unauthorized.
 
 ## Tasks
 
@@ -58,8 +59,8 @@ Branch `codex/gov-01b` from local `main` at `5e6f1aa`. [Specification and decisi
   - affected regression safety groups on both adapters (`T-01`, `T-03`, `BUG-26`, `BUG-29`, `BUG-LOAD-BASIS`, `SET-01A`, `SET-01B`, `GOV-01A`, `RUT-05B`, `TASK-01A`, `AUTH-02`);
   - compiled Edge review (`scripts/review-extra-load-gov.ts`) across 1440, 390 and 320 px for teacher, department approver, accounts officer, admin and denied roles, real Letter Top Sheet & A4 Claim Sheet PDFs, real CSV download verification, and WCAG 2.1 AA axe checks (0 violations).
 
-  Recorded verification evidence and runnable owner review path in [verification.md](verification.md). Covers AC-01–AC-10.
-- [ ] T-09 — Record owner acceptance and merge `codex/gov-01b` into local `main` (issue #15 becomes complete locally; remote GitHub push/closure happens only when owner requests or agrees). Depends on owner acceptance after T-08.
+  Recorded verification evidence and runnable owner review path in [verification.md](verification.md). Covers AC-01–AC-10. (`2faf69f`)
+- [x] T-09 — Record owner acceptance (`"accepted."`, 11 December 2026) and merge `codex/gov-01b` into local `main` (issue #15 is complete locally; remote GitHub push/closure happens only when owner requests or agrees).
 
 ## Verification and delivery
 
@@ -68,9 +69,7 @@ Branch `codex/gov-01b` from local `main` at `5e6f1aa`. [Specification and decisi
 
 ## Current checkpoint and exact handoff
 
-- **Approved scope:** D-1–D-7 approved as recommended on 11 December 2026 (`"Approve as recommended"`), authorizing T-03–T-08 on `codex/gov-01b`.
-- **Branch / base:** `codex/gov-01b` from local `main` (`5e6f1aa`). Pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) are left untouched.
-- **Completed tasks:** T-01 (`744ed3d`), T-02 (`f883257`), T-03 (`654a17d`), T-04 (`21fee80`), T-05 (`827147f`), T-06 (`6f4e569`), T-07 (`e7fb361`), T-08 (this checkpoint — both-adapter safety suite, compiled Edge/PDF/CSV/axe review and verification record).
-- **Owner review path:** Run `npx tsx scripts/review-extra-load-gov.ts --serve` and open the synthetic persona switcher at `http://localhost:3265` (app at `http://localhost:3264`, disposable PostgreSQL 17.11 only; never opens the institutional database).
-- **Next action:** Owner inspection and acceptance, then T-09 records acceptance and merges `codex/gov-01b` into local `main` (completing issue #15 locally).
-- **Blockers / open decisions:** None. Institutional database migration (`0022`–`0033`), remote GitHub push and closing #15 remain separate and unauthorized until explicitly requested.
+- **Status:** **Accepted and merged locally** (`"accepted."`, 11 December 2026). Issue #15 (GOV-01A + GOV-01B) is complete locally; remote GitHub push and closing #15 are deferred until an owner-requested synchronization boundary.
+- **Branch / base:** `codex/gov-01b` (from local `main` `5e6f1aa`) merged into local `main`. Pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched.
+- **Completed tasks:** T-01 (`744ed3d`), T-02 (`f883257`), T-03 (`654a17d`), T-04 (`21fee80`), T-05 (`827147f`), T-06 (`6f4e569`), T-07 (`e7fb361`), T-08 (`2faf69f`), T-09 (this acceptance record and local merge into `main`).
+- **Next session handoff:** Start from local `main`. The owner selects the next bounded item for inspection and specification only (for example: an individually scoped `RB-02 / #33` routine-builder improvement, remaining `CAL-01 / #38` scope such as day swaps/CSV/term copy, an external-gate item `AUTH-01 / #1`, `RUT-03 / #3`, `DEP-01 / #19`, or an owner-requested GitHub synchronization / backed-up institutional migration `0022`–`0033`). Nothing new is authorized yet.
