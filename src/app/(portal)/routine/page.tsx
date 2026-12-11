@@ -3,11 +3,13 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { courseOfferings, teachingGroupOfferings, teachingGroups } from "@/db/schema";
+import { can, getOptionalActor } from "@/lib/auth";
 import { getPortalData } from "@/lib/data";
 import { PageHeader } from "@/components/ui";
 import { RoutineExportMenu, RoutineWorkbench, type WorkbenchGroup } from "@/components/routine-workbench/workbench";
 import { RoutineDocument } from "@/components/routine-document";
 import { parseRoutineSelection, projectRoutine } from "@/lib/routine-projection";
+import { parseBuilderRowMode, parseResourceDay, resourceDays } from "@/lib/routine-resource-projection";
 import { draftRoutineSource } from "@/lib/routine-sources";
 import { streamDays } from "@/lib/time-grid";
 import type { GroupTemplate } from "@/lib/routine-workbench";
@@ -20,8 +22,14 @@ export default async function RoutinePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const data = await getPortalData();
+  const actor = await getOptionalActor();
+  const canManageRoutine = actor ? await can(actor, "manage_routine") : false;
   const source = draftRoutineSource(data);
-  const { selection } = parseRoutineSelection(await searchParams, source);
+  const rawSearchParams = await searchParams;
+  const { selection } = parseRoutineSelection(rawSearchParams, source);
+  const rowMode = parseBuilderRowMode(rawSearchParams, selection.view);
+  const allResourceDays = resourceDays(source.timeGrid, source.meetings, source.externals);
+  const activeResourceDay = parseResourceDay(rawSearchParams, allResourceDays, selection.day);
   const projection = projectRoutine({ source, selection });
 
   const [links, groupRows] = await Promise.all([
@@ -57,7 +65,9 @@ export default async function RoutinePage({
       externalAudienceLabel: group.externalAudienceLabel,
       externalStudentCount: group.externalStudentCount,
     };
-    const teacherIds = data.teachers.filter((t) => coverage.teacherCodes.includes(t.shortCode)).map((t) => t.id);
+    const allocatedIds = data.allocations.filter((a) => a.teachingGroupId === group.id).map((a) => a.teacherId);
+    const scheduledIds = data.teachers.filter((t) => coverage.teacherCodes.includes(t.shortCode)).map((t) => t.id);
+    const teacherIds = [...new Set([...allocatedIds, ...scheduledIds])];
     return [{ template, coverage, teacherIds }];
   });
 
@@ -73,8 +83,10 @@ export default async function RoutinePage({
         title="Routine builder"
         actions={
           <>
-            <RoutineExportMenu selection={selection} />
-            <Link href="/routine/auto" className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-line)] bg-sheet px-3.5 text-[13.5px] font-medium">Suggest placements</Link>
+            <RoutineExportMenu selection={selection} rowMode={rowMode} />
+            {canManageRoutine ? (
+              <Link href="/routine/auto" className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-line)] bg-sheet px-3.5 text-[13.5px] font-medium">Suggest placements</Link>
+            ) : null}
             <Link href="/public/routine" target="_blank" className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-line)] bg-sheet px-3.5 text-[13.5px] font-medium">
               Public view<span className="sr-only"> (opens in a new tab)</span>
             </Link>
@@ -83,6 +95,9 @@ export default async function RoutinePage({
       />
       <RoutineWorkbench
         projection={projection}
+        rowMode={rowMode}
+        resourceDay={activeResourceDay}
+        canManageRoutine={canManageRoutine}
         groups={groups}
         teachers={data.teachers.map((t) => ({
           id: t.id, shortCode: t.shortCode, fullName: t.fullName, homeDepartmentCode: t.homeDepartmentCode, designation: t.designation, status: t.status,
@@ -96,7 +111,11 @@ export default async function RoutinePage({
         blockersByDay={blockersByDay}
         weekTotals={projection.issueCount}
       >
-        {selection.view === "week" ? <RoutineDocument projection={projection} /> : <RoutineDocument projection={projection} printOnly />}
+        {selection.view === "week"
+          ? <RoutineDocument projection={projection} />
+          : rowMode === "batches"
+            ? <RoutineDocument projection={projection} printOnly />
+            : null}
       </RoutineWorkbench>
     </div>
   )}</TermWriteProvider>;
