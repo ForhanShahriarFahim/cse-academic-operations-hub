@@ -17,8 +17,9 @@ const nextConfig: NextConfig = {
       { source: "/attendance/roster/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
       // LEAVE-01B D-4: the printed application carries the private reason.
       { source: "/leave/:id/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
-      // CERT-01A D-7: issued certificate prints carry private recipient identity and signature overlays.
+      // CERT-01A D-7 & CERT-01B D-6: issued certificate prints carry private recipient identity and signature overlays.
       { source: "/certificates/issued/:id/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
+      { source: "/certificates/bulk/:runId/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
     ];
   },
 };
