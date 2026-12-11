@@ -361,7 +361,7 @@ export function BulkRunDetailPanel({
             </thead>
             <tbody>
               {run.certificates.map((cert) => (
-                <tr key={cert.id} className={cert.status === "voided" ? "opacity-70" : ""}>
+                <tr key={cert.id} className={cert.status === "voided" ? "bg-sheet" : ""}>
                   <td data-label="Serial">
                     <Link
                       href={`/certificates/issued/${cert.id}`}

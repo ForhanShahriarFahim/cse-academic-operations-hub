@@ -81,7 +81,10 @@ export function BulkIssueWorkbench({
   // Source mode: portal batch, portal course, or spreadsheet (csv/xlsx)
   const [sourceMode, setSourceMode] = useState<"batch" | "course" | "spreadsheet">(canPickStudents ? "batch" : "spreadsheet");
   const [sourceKind, setSourceKind] = useState<CertBulkSourceKind>(canPickStudents ? "batch" : "csv");
-  const [selectedBatchId, setSelectedBatchId] = useState<string>(portalBatches[0] ? String(portalBatches[0].id) : "");
+  const [selectedBatchId, setSelectedBatchId] = useState<string>(() => {
+    const first = portalBatches.find((b) => b.activeStudentCount > 0) ?? portalBatches[0];
+    return first ? String(first.id) : "";
+  });
   const [courseTermId, setCourseTermId] = useState<string>(defaultTermId ? String(defaultTermId) : (terms[0] ? String(terms[0].id) : ""));
 
   const groupsForTerm = useMemo(
@@ -89,7 +92,9 @@ export function BulkIssueWorkbench({
     [portalCourseGroups, courseTermId],
   );
   const [selectedGroupId, setSelectedGroupId] = useState<string>(() => {
-    const first = portalCourseGroups.find((g) => String(g.termId) === (defaultTermId ? String(defaultTermId) : String(terms[0]?.id ?? "")));
+    const tId = defaultTermId ? String(defaultTermId) : String(terms[0]?.id ?? "");
+    const inTerm = portalCourseGroups.filter((g) => String(g.termId) === tId);
+    const first = inTerm.find((g) => g.activeStudentCount > 0) ?? inTerm[0];
     return first ? String(first.teachingGroupId) : "";
   });
 
@@ -888,7 +893,7 @@ export function BulkIssueWorkbench({
                               : row.status === "error"
                                 ? "bg-clay-tint/40"
                                 : !row.included
-                                  ? "opacity-65"
+                                  ? "bg-sheet"
                                   : ""
                           }
                         >
