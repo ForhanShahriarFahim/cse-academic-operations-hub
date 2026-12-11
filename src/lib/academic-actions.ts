@@ -13,6 +13,8 @@ import {
   attendanceSessions,
   auditEvents,
   batches,
+  extraLoadClaimItems,
+  extraLoadClaims,
   extraLoadClasses,
   extraLoadManualSummaries,
   meetingRooms,
@@ -25,6 +27,8 @@ import { getAttendanceData, getExtraLoadData, getTermPolicyView, groupOptions } 
 import { lockTermPolicy } from "./policy-store";
 import { versionOn } from "./policy-versions";
 import { getActiveTerm, getPortalData } from "./data";
+import { CLAIM_STATUS_LABELS, type ClaimStatus } from "./extra-load-claims";
+import { lockExtraLoad } from "./extra-load-claim-store";
 import { isExtraLoadEligible } from "./extra-load";
 import { formatWorkloadUnits } from "./workload";
 import { fmtRange, parseTimeToMinutes } from "./time";
@@ -137,7 +141,22 @@ async function deleteExtraLoadClassActionInTerm(id: number): Promise<ActionResul
   const denied = await guardAction("submit_extra_load", { kind: "extra_load_class", classId: id });
   if (denied) return denied;
   if (!await isInActiveTerm("extra_load_class", id)) return { ...OUTSIDE_ACTIVE_TERM };
-  await lockTermPolicy((await getActiveTerm()).id, "share");
+  const term = await getActiveTerm();
+  await lockTermPolicy(term.id, "share");
+  await lockExtraLoad(term.id);
+  const [locked] = await db
+    .select({ claimNumber: extraLoadClaims.claimNumber, status: extraLoadClaims.status })
+    .from(extraLoadClaimItems)
+    .innerJoin(extraLoadClaims, eq(extraLoadClaims.id, extraLoadClaimItems.claimId))
+    .where(and(eq(extraLoadClaimItems.extraLoadClassId, id), eq(extraLoadClaimItems.isActive, true)))
+    .limit(1);
+  if (locked) {
+    const label = CLAIM_STATUS_LABELS[locked.status as ClaimStatus] ?? locked.status;
+    const message = locked.status === "submitted"
+      ? `This class is part of Claim #${locked.claimNumber} (${label}) and cannot be removed. Withdraw or reject the claim first.`
+      : `This class is locked in Claim #${locked.claimNumber} (${label}) and cannot be removed.`;
+    return conflicted(message, [{ severity: "blocker", title: "Locked by claim", detail: message }]);
+  }
   await auditedChange("extra_load.delete", "extra_load_class", async (tx) => {
     const [previous] = await tx.delete(extraLoadClasses).where(eq(extraLoadClasses.id, id)).returning();
     return { result: null, entityId: id, before: previous ?? null };
@@ -184,7 +203,21 @@ async function deleteManualTopSheetRowActionInTerm(id: number): Promise<ActionRe
   const denied = await guardAction("review_extra_load");
   if (denied) return denied;
   if (!await isInActiveTerm("extra_load_manual_summary", id)) return { ...OUTSIDE_ACTIVE_TERM };
-  await lockTermPolicy((await getActiveTerm()).id, "share");
+  const term = await getActiveTerm();
+  await lockTermPolicy(term.id, "share");
+  await lockExtraLoad(term.id);
+  const [locked] = await db
+    .select({ claimNumber: extraLoadClaims.claimNumber, status: extraLoadClaims.status })
+    .from(extraLoadClaims)
+    .where(and(eq(extraLoadClaims.manualSummaryId, id), eq(extraLoadClaims.isActive, true)))
+    .limit(1);
+  if (locked) {
+    const label = CLAIM_STATUS_LABELS[locked.status as ClaimStatus] ?? locked.status;
+    const message = locked.status === "submitted"
+      ? `This manual entry is part of Claim #${locked.claimNumber} (${label}) and cannot be removed. Withdraw or reject the claim first.`
+      : `This manual entry is locked in Claim #${locked.claimNumber} (${label}) and cannot be removed.`;
+    return conflicted(message, [{ severity: "blocker", title: "Locked by claim", detail: message }]);
+  }
   await auditedChange("extra_load.manual.delete", "extra_load_manual_summary", async (tx) => {
     const [previous] = await tx.delete(extraLoadManualSummaries).where(eq(extraLoadManualSummaries.id, id)).returning();
     return { result: null, entityId: id, before: previous ?? null };

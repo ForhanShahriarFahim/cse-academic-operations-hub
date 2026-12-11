@@ -154,6 +154,9 @@ export interface ImpactInput {
   today: string;
   classes: ReadonlyArray<{ id: number; teacherId: number; teacherName: string; classDate: string }>;
   manual: ReadonlyArray<{ id: number; teacherName: string; classCount: number; rateOverride: number | null; amountOverride: number | null; recordedDate: string }>;
+  /** GOV-01B D-3: count of classes / manual rows in approved, in-payment or paid claims kept at their frozen rate. */
+  frozenClassCount?: number;
+  frozenManualCount?: number;
   workloads: ReadonlyArray<{ teacherId: number; teacherName: string; units: number }>;
   attendance: ReadonlyArray<{ groupId: number; courseCode: string; audience: string; courseType: string; lockedSessions: number;
     students: ReadonlyArray<{ studentId: number; attended: number; counted: number }> }>;
@@ -165,6 +168,7 @@ export interface PolicyImpact {
     classIds: number[];
     manual: Array<{ id: number; teacherName: string; before: number; after: number }>;
     totalBefore: number; totalAfter: number;
+    frozenClasses: number; frozenManual: number;
   };
   threshold: {
     evaluationDate: string;
@@ -240,7 +244,11 @@ export function policyImpact(before: PolicyTimeline, after: PolicyTimeline, inpu
   });
 
   const impact: PolicyImpact = {
-    payments: { teachers, classIds, manual, totalBefore, totalAfter },
+    payments: {
+      teachers, classIds, manual, totalBefore, totalAfter,
+      frozenClasses: input.frozenClassCount ?? 0,
+      frozenManual: input.frozenManualCount ?? 0,
+    },
     threshold: { evaluationDate: when, changed, recordedUnderEarlier },
     attendance: { evaluationDate: when, courses },
     empty: !classIds.length && !manual.length && !changed.length && !recordedUnderEarlier.length && !courses.length,
