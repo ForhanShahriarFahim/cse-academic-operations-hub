@@ -34,7 +34,7 @@ const ACADEMIC_TABLES = sql.raw(`
   certificate_reprints, issued_certificates, certificate_bulk_runs, certificate_serial_counters, certificate_template_versions, certificate_templates, certificate_files,
   personal_task_items, personal_tasks, duty_assignees, duties,
   class_change_rooms, class_change_teachers, routine_publication_requests, term_calendar_entries, term_calendars, term_rollovers, schedule_versions, attendance_records, attendance_sessions, class_changes,
-  course_enrollments, extra_load_classes, extra_load_manual_summaries, students,
+  course_enrollments, extra_load_claim_items, extra_load_claims, extra_load_payment_batches, extra_load_classes, extra_load_manual_summaries, students,
   class_representatives, department_contacts, routine_source_reconciliations,
   academic_policy_versions, academic_policies, workload_allocations, meeting_rooms, meeting_teachers, meetings,
   teaching_requirements, teaching_group_offerings, teaching_groups,

@@ -232,6 +232,13 @@
       "when": 1795910400000,
       "tag": "0032_certificate-bulk-runs",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795996800000,
+      "tag": "0033_extra-load-claims-and-payments",
+      "breakpoints": true
     }
   ]
 }

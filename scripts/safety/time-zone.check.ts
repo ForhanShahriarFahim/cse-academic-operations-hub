@@ -58,6 +58,12 @@ const ADDED_AFTER_BUG29 = new Set([
   "issued_certificates.issue_date", "issued_certificates.issued_at", "issued_certificates.voided_at",
   "certificate_reprints.reprinted_at",
   "certificate_bulk_runs.issue_date", "certificate_bulk_runs.created_at", // 0032 (CERT-01B)
+  "extra_load_payment_batches.created_at", "extra_load_payment_batches.paid_date", // 0033 (GOV-01B)
+  "extra_load_payment_batches.paid_at", "extra_load_payment_batches.cancelled_at",
+  "extra_load_claims.period_from", "extra_load_claims.period_to",
+  "extra_load_claims.submitted_at", "extra_load_claims.reviewed_at",
+  "extra_load_claims.approved_at", "extra_load_claims.closed_at", "extra_load_claims.paid_at",
+  "extra_load_claim_items.class_date",
 ]);
 const JOURNAL_LENGTH = (JSON.parse(readFileSync(path.join(MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")) as { entries: unknown[] }).entries.length;
 
