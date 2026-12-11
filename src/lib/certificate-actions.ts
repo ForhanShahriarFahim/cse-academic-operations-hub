@@ -961,6 +961,7 @@ export async function voidCertificateAction(raw: { certificateId: number; reason
 export async function searchRegisterAction(raw: {
   query?: string;
   templateId?: string | number | null;
+  bulkRunId?: string | number | null;
   category?: string | null;
   status?: string | null;
   fromDate?: string | null;
@@ -975,6 +976,7 @@ export async function searchRegisterAction(raw: {
   const filter: RegisterFilter = {
     query: String(raw?.query ?? ""),
     templateId: positiveId(raw?.templateId),
+    bulkRunId: positiveId(raw?.bulkRunId),
     category: raw?.category && ["participation", "completion", "appreciation", "achievement", "academic", "other"].includes(raw.category)
       ? (raw.category as CertCategory)
       : null,
