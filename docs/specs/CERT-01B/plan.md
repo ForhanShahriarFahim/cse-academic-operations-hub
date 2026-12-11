@@ -1,6 +1,6 @@
 # CERT-01B — Implementation plan
 
-[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Implemented & verified; awaiting owner inspection/acceptance · 11 December 2026, Asia/Dhaka
+[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Accepted & merged · 11 December 2026, Asia/Dhaka
 
 Branch `codex/cert-01b` from local `main` at `4fcc1e3`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -45,6 +45,7 @@ Branch `codex/cert-01b` from local `main` at `4fcc1e3`. [Specification and decis
 
 - 11 December 2026, owner: "Go for the next task." Row 26 of the local delivery plan still has CERT-01B open (the rest of #42), and the CERT-01A handoff named it next. This starts CERT-01B inspection and specification from local `main` (`4fcc1e3`). It does not authorize implementation.
 - 11 December 2026, owner: "Approve as recommended". D-1–D-7 are approved as recommended. Implementation and verification of T-03–T-08 are authorized on `codex/cert-01b`. Institutional database migration, public/QR verification and GitHub pushes/issue closure remain unauthorized.
+- 11 December 2026, owner: "Accept, merge and sync with GitHub". Authorizes T-09: record acceptance, merge `codex/cert-01b` into `main`, push `main` to `origin`, close issue #42 as completed and update the roadmap index #16. Institutional database migration (`0022`–`0032`) remains separate and unauthorized.
 
 ## Tasks
 
@@ -61,7 +62,7 @@ Branch `codex/cert-01b` from local `main` at `4fcc1e3`. [Specification and decis
   - compiled Edge review (`scripts/review-certificates-bulk.ts`) at 1440, 390 and 320 px across 5 roles, real multi-page A4 PDF print inspection (3-page & 2-page after void, English + Bangla), real ZIP download with unzip/PDF-header/MediaBox/CSV readback verification, and WCAG 2.1 AA axe checks (0 violations).
 
   Record verification evidence and runnable owner review path. Covers AC-01–AC-10.
-- [ ] T-09 — Record owner acceptance, merge into local `main` and update handoff (closing #42 at the next owner-requested GitHub synchronization).
+- [x] T-09 — Record owner acceptance, merge into local `main`, push `main` to `origin` and close issue #42 as completed.
 
 ## Verification and delivery
 
@@ -70,6 +71,6 @@ Branch `codex/cert-01b` from local `main` at `4fcc1e3`. [Specification and decis
 
 ## Current checkpoint and exact handoff
 
-- **State.** T-01–T-08 complete and verified on `codex/cert-01b` (from local `main` `4fcc1e3`). Typecheck, lint, all 33 domain tests, default Turbopack build, 11 affected safety groups on both PGlite and PostgreSQL 17.11 (including `CERT-01B`, `CERT-01A`, `BUG-26`, `BUG-29`, `AUTH-02`, `T-01`) and compiled Edge + multi-page A4 PDF + real ZIP readback + axe review passed. Pre-existing unrelated working-tree files (`next-env.d.ts`, `output/perf-01/verified-*.json`) remain untouched.
-- **Next.** Owner reviews via `npx tsx scripts/review-certificates-bulk.ts --serve` (`http://localhost:3263`) and accepts; then T-09 records acceptance and merges `codex/cert-01b` into local `main` (#42 completes locally and closes at the next owner-requested GitHub synchronization).
-- **Not authorized.** Public/QR verification, institutional database migration (`0022`–`0032`), or GitHub push/issue closure unless requested.
+- **State.** Accepted ("Accept, merge and sync with GitHub") on 11 December 2026, merged into `main` from `codex/cert-01b`, pushed to `origin/main` and issue #42 closed as completed (CERT-01A + CERT-01B complete).
+- **Next.** The next session starts from local `main`; the owner chooses the next bounded item (such as an individually scoped `RB-02 / #33` routine-builder improvement, `GOV-01B` claim review/payment status, `CAL-01` remaining scope, or an external-gate readiness item like `AUTH-01 / #1`, `RUT-03 / #3`, `DEP-01 / #19`), with inspection and specification only. Nothing new is authorized.
+- **Not authorized.** Public/QR certificate verification, institutional database migration (`0022`–`0032`), or any new feature implementation without its own approved plan.

@@ -1,6 +1,6 @@
 # CERT-01B — Bulk certificate generation, multi-page PDF/ZIP output and run history
 
-[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Approved by the owner · 11 December 2026, Asia/Dhaka
+[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Accepted & merged · 11 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop, phone and print sketches](mockups/index.html) · Builds on: [CERT-01A](../CERT-01A/spec.md) (templates, field designer, single issue, register), [STU-01A](../STU-01A/spec.md) (private student directory), [STU-01B](../STU-01B/spec.md) (hardened `.xlsx`/CSV intake and output) · Delivery sequence: [row 26](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
