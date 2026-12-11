@@ -20,5 +20,16 @@ assert.equal(hasCapability(future, "manage_users", 2, now), false);
 const admin: Actor = { ...base, assignments: [{ role: "system_administrator", departmentId: null, activeFrom: new Date("2026-01-01"), activeTo: null }] };
 assert.equal(hasCapability(admin, "manage_users", 2, now), true);
 assert.equal(hasCapability(admin, "manage_users", 99, now), true);
+assert.equal(hasCapability(admin, "record_extra_load_payments", 2, now), true);
 
-console.log("Auth policy verification passed: roles, multi-role union, department scope, time bounds.");
+const approver: Actor = { ...base, assignments: [{ role: "department_approver", departmentId: 2, activeFrom: new Date("2026-01-01"), activeTo: null }] };
+assert.equal(hasCapability(approver, "review_extra_load", 2, now), true);
+assert.equal(hasCapability(approver, "view_payment_reports", 2, now), true);
+assert.equal(hasCapability(approver, "record_extra_load_payments", 2, now), false);
+
+const accounts: Actor = { ...base, assignments: [{ role: "accounts_officer", departmentId: 2, activeFrom: new Date("2026-01-01"), activeTo: null }] };
+assert.equal(hasCapability(accounts, "view_payment_reports", 2, now), true);
+assert.equal(hasCapability(accounts, "record_extra_load_payments", 2, now), true);
+assert.equal(hasCapability(accounts, "review_extra_load", 2, now), false);
+
+console.log("Auth policy verification passed: roles, multi-role union, department scope, time bounds, GOV-01B capabilities.");
