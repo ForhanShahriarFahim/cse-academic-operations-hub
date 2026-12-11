@@ -1,6 +1,6 @@
 # CAL-01B — Implementation plan
 
-[Issue #38](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/38) · Proposed · 11 December 2026, Asia/Dhaka
+[Issue #38](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/38) · Approved · 11 December 2026, Asia/Dhaka
 
 Branch `codex/cal-01b` from local `main` at `b1da8d5`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -36,13 +36,13 @@ Branch `codex/cal-01b` from local `main` at `b1da8d5`. [Specification and decisi
 
 ## Approval record
 
-- **11 December 2026, owner:** Selected `CAL-01B / #38 — Remaining term calendar scope (copy from previous term, CSV, expected class counts, optional day swaps) — inspect & specify` as the next bounded task from local `main` (`b1da8d5`). Authorizes T-01 only.
-- **Implementation authorization:** **Pending.** Owner decisions on D-1–D-6 in [spec.md](spec.md#owner-decisions) are required before T-02 commits the approved plan and before any schema, application or test code is written. Remote GitHub pushes, issue closure and institutional database operations remain unauthorized.
+- **11 December 2026, owner:** Selected `CAL-01B / #38 — Remaining term calendar scope (copy from previous term, CSV, expected class counts, optional day swaps) — inspect & specify` as the next bounded task from local `main` (`b1da8d5`). Authorizes T-01 (`e068c48`).
+- **11 December 2026, owner:** `"Approve as recommended"`. D-1–D-6 in [spec.md](spec.md#owner-decisions-approved-as-recommended-on-11-december-2026) are approved as recommended (including whole-day routine swaps with additive idempotent migration `0034_calendar-day-swaps`), authorizing T-02–T-07 on `codex/cal-01b`. Remote GitHub pushes, issue closure, local merge before acceptance, and institutional database operations remain unauthorized.
 
 ## Tasks
 
-- [x] T-01 — Inspect issue `#38`, `CAL-01` schema/store/actions/UI/print/tests and downstream schedule consumers (`attendance-schedule`, `class-changes`, `leave`, `my-day`, `term-actions`). Create `codex/cal-01b` and propose `spec.md` (D-1–D-6, AC-01–AC-10), `plan.md`, `verification.md` and `mockups/index.html`.
-- [ ] T-02 — Record and commit the owner's decisions on D-1–D-6 and implementation approval before any code or migration changes. Depends on T-01 and owner approval.
+- [x] T-01 — Inspect issue `#38`, `CAL-01` schema/store/actions/UI/print/tests and downstream schedule consumers (`attendance-schedule`, `class-changes`, `leave`, `my-day`, `term-actions`). Create `codex/cal-01b` and propose `spec.md` (D-1–D-6, AC-01–AC-10), `plan.md`, `verification.md` and `mockups/index.html`. (`e068c48`)
+- [x] T-02 — Record and commit the owner's decisions on D-1–D-6 (`"Approve as recommended"`, 11 December 2026) and implementation approval before any code or migration changes. Depends on T-01 and owner approval.
 - [ ] T-03 — *(Conditional on D-1)* Implement additive idempotent migration `0034_calendar-day-swaps`, update `src/db/schema.ts` and `drizzle/meta/_journal.json`, extend `src/lib/calendar-records.ts` and propagate `effectiveWeekday` / `daySwap` through `attendance-schedule.ts`, `class-changes.ts`, `class-change-actions.ts`, `academic-operations.ts` and `attendance-schedule-ui.tsx` with domain tests. Covers AC-01, AC-02. Depends on T-02.
 - [ ] T-04 — Implement pure DB-free `src/lib/calendar-csv.ts`, `src/lib/calendar-copy.ts` and `src/lib/calendar-expected.ts`, register all pure modules in `scripts/verify-db-free.ts`, and add comprehensive domain unit suites (`verify-calendar-csv.ts`, `verify-calendar-expected.ts`, plus updates to `verify-calendar-records.ts`) wired into `npm run test:domain`. Covers AC-02, AC-03, AC-04, AC-05, AC-06. Depends on T-03 (or T-02 if D-1 omits swaps).
 - [ ] T-05 — Implement transactional store writes (`importCalendarInTransaction`, `copyCalendarInTransaction`, `day_swap` handling in `calendar-store.ts`), data loaders (`calendar-data.ts`), guarded Server Actions (`calendar-actions.ts`), and authenticated CSV/sample Route Handlers (`calendar/export`, `calendar/import/sample`, `calendar/expected/export`). Covers AC-01–AC-08. Depends on T-04.
@@ -61,7 +61,7 @@ Branch `codex/cal-01b` from local `main` at `b1da8d5`. [Specification and decisi
 
 ## Current checkpoint and exact handoff
 
-- **Status:** **Proposed (T-01 complete); awaiting owner decisions on D-1–D-6.** Nothing is implemented, migrated or pushed.
+- **Status:** **Approved (T-02 complete; `"Approve as recommended"`, 11 December 2026); T-03–T-07 authorized on `codex/cal-01b`.** Nothing is pushed.
 - **Branch / base:** `codex/cal-01b` from local `main` (`b1da8d5`). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
-- **Completed tasks:** T-01 (specification, plan, inspection record and static sketches).
-- **Next action:** Owner reviews [spec.md](spec.md#owner-decisions) (D-1–D-6) and [mockups/index.html](mockups/index.html), then replies with approval or amendments. Once approved, T-02 commits the approval record before T-03–T-07 execute on `codex/cal-01b`.
+- **Completed tasks:** T-01 (`e068c48`), T-02 (this approval commit).
+- **Next action:** Execute T-03–T-07 on `codex/cal-01b`, then present runnable synthetic review and evidence for owner acceptance (T-08).

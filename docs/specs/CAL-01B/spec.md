@@ -1,6 +1,6 @@
 # CAL-01B — Term calendar swaps, CSV, previous-term copy and expected class counts
 
-[Issue #38](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/38) · Proposed · 11 December 2026, Asia/Dhaka
+[Issue #38](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/38) · Approved by owner (`"Approve as recommended"`) · 11 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop, phone and print sketches](mockups/index.html) · First slice: [CAL-01](../CAL-01/spec.md) · Delivery sequence: [CAL-01 / #38](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
@@ -194,9 +194,9 @@ Inspected on branch `codex/cal-01b` from local `main` (`b1da8d5`). Issue `#38` w
 | AC-09 | Desktop (`1440px`) and phone (`390px`, `320px`) views for calendar, import, copy and expected counts have `0 px` page-wide horizontal overflow, keyboard focus & error-summary restoration, accessible announcements, non-color status badges, and `0` axe WCAG 2.1 A/AA violations. | Compiled Edge multi-viewport captures + keyboard + `axe-core` audit. |
 | AC-10 | `npx tsc --noEmit`, `npm run lint`, `npm run test:domain` (including `verify-db-free.ts` and new calendar/expected tests), `npm run build`, affected safety groups across PGlite and PostgreSQL 17.11, and compiled Edge/PDF/CSV review pass on disposable synthetic data with institutional storage untouched. | CLI verification suite + both-adapter safety run + verification record. |
 
-## Owner decisions
+## Owner decisions (approved as recommended on 11 December 2026)
 
-Please approve as recommended or amend any item before implementation begins:
+On 11 December 2026 (Asia/Dhaka), the owner replied `"Approve as recommended"`, approving D-1–D-6 below as recommended (including whole-day routine swaps with additive idempotent migration `0034_calendar-day-swaps`).
 
 | ID | Decision & recommended choice | Alternative / note |
 | --- | --- | --- |
