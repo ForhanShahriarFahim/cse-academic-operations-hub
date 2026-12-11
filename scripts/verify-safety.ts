@@ -50,6 +50,7 @@ import { checkCommitments, checkCommitmentsPostgres, checkCommitmentContinuity, 
 import { checkAttendanceMarks, checkAttendanceMarksPostgres } from "./safety/attendance-marks.check";
 import { checkAttendanceLedger, checkAttendanceLedgerPostgres } from "./safety/attendance-ledger.check";
 import { checkPublicationReview, checkPublicationReviewPostgres } from "./safety/publication-review.check";
+import { checkExtraLoadGovernance, checkExtraLoadGovernancePostgres } from "./safety/extra-load-gov.check";
 
 function metadataFingerprint(directory: string): string {
   if (!existsSync(directory)) return "absent";
@@ -75,6 +76,8 @@ async function main() {
   const groups: Array<[string, () => Promise<string[]>, boolean?]> = [
     ["GOV-01A publication review (PGlite)", checkPublicationReview],
     ["GOV-01A publication review (PostgreSQL)", () => checkPublicationReviewPostgres(process.env.SAFE01_PG_BIN), true],
+    ["GOV-01B extra-load claims & payments (PGlite)", checkExtraLoadGovernance],
+    ["GOV-01B extra-load claims & payments (PostgreSQL)", () => checkExtraLoadGovernancePostgres(process.env.SAFE01_PG_BIN), true],
     ["PERF-01 reads (PGlite)", () => checkPerformance()],
     ["PERF-01 reads (PostgreSQL)", () => checkPerformancePostgres(process.env.SAFE01_PG_BIN), true],
     ["CAL-01 term calendar (PGlite)", checkCalendar],

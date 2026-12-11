@@ -1,6 +1,6 @@
 # GOV-01B — Implementation plan
 
-[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Approved · 11 December 2026, Asia/Dhaka
+[Issue #15](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/15) · Implemented and verified (awaiting owner acceptance) · 11 December 2026, Asia/Dhaka
 
 Branch `codex/gov-01b` from local `main` at `5e6f1aa`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -47,18 +47,18 @@ Branch `codex/gov-01b` from local `main` at `5e6f1aa`. [Specification and decisi
 ## Tasks
 
 - [x] T-01 — Inspect issue #15, extra-load schema/operations/actions/prints, auth policy, `SET-01B`, `RUT-05B`, `GOV-01A`, `TASK-01A`, `term-actions` and safety suites. Create `codex/gov-01b` and propose `spec.md` (D-1–D-7, AC-01–AC-10), `plan.md`, `verification.md` and `mockups/index.html`. (`744ed3d`)
-- [x] T-02 — Record and commit the owner's decisions on D-1–D-7 and implementation approval, and update `docs/decisions/INSTITUTIONAL_DECISIONS.md` D-06 for extra-load claims.
-- [ ] T-03 — Migration `0033_extra-load-claims-and-payments`, schema updates, triggers, `reset-access.ts`, `term-protection.ts`, `term-scope.ts`, `time-zone.check.ts` and `next.config.ts` print headers; verify migration, constraints, immutability triggers and recovery on populated `0032` PGlite and PostgreSQL copies. Covers AC-09. Depends on T-02.
-- [ ] T-04 — Capability updates (`policy.ts`, `access-summary.ts`, `nav.tsx`, `verify-account-rules.ts`), DB-free `src/lib/extra-load-claims.ts` and `scripts/verify-extra-load-claims.ts` (`verify-db-free.ts` + `npm run test:domain`). Covers AC-01, AC-02, AC-03, AC-04. Depends on T-03.
-- [ ] T-05 — Store (`extra-load-claim-store.ts`), audited Server Actions (`extra-load-claim-actions.ts`), `academic-operations.ts` / `academic-actions.ts` claimed-class guards & frozen rates, `SET-01B` frozen-claim exclusion & disclosure (`policy-store.ts`, `policy-versions.ts`), `term-actions.ts` term-switch closure, `TermWriteContext` wiring and `POST` CSV export routes. Covers AC-01–AC-08. Depends on T-04.
-- [ ] T-06 — Tabbed `/extra-load` UI (`Recorded classes` + claim submission, `Claims & review`, `Payments & top sheets`, `Manual entries`) and `/extra-load/claims/[id]` review detail + `/extra-load/claims/[id]/print`. Covers AC-01, AC-02, AC-03, AC-05, AC-07, AC-10. Depends on T-05.
-- [ ] T-07 — Payment batch detail `/extra-load/batches/[id]`, official Batch Top Sheet `/extra-load/batches/[id]/print`, updated `/extra-load/top-sheet/print` (`approved` default + stamped `draft`) and `/extra-load/teacher/[id]/print`, completed-term `/terms/[id]/extra-load` settlement view, Settings frozen-claim impact note, and `My day` / `Dashboard` cues. Covers AC-04, AC-07, AC-08, AC-10. Depends on T-06.
-- [ ] T-08 — Verify on disposable data:
+- [x] T-02 — Record and commit the owner's decisions on D-1–D-7 and implementation approval, and update `docs/decisions/INSTITUTIONAL_DECISIONS.md` D-06 for extra-load claims. (`f883257`)
+- [x] T-03 — Migration `0033_extra-load-claims-and-payments`, schema updates, triggers, `reset-access.ts`, `term-protection.ts`, `term-scope.ts`, `time-zone.check.ts` and `next.config.ts` print headers; verify migration, constraints, immutability triggers and recovery on populated `0032` PGlite and PostgreSQL copies. Covers AC-09. (`654a17d`)
+- [x] T-04 — Capability updates (`policy.ts`, `access-summary.ts`, `nav.tsx`, `verify-auth-policy.ts`), DB-free `src/lib/extra-load-claims.ts` and `scripts/verify-extra-load-claims.ts` (`verify-db-free.ts` + `npm run test:domain`). Covers AC-01, AC-02, AC-03, AC-04. (`21fee80`)
+- [x] T-05 — Store (`extra-load-claim-store.ts`), audited Server Actions (`extra-load-claim-actions.ts`), `academic-operations.ts` / `academic-actions.ts` claimed-class guards & frozen rates, `SET-01B` frozen-claim exclusion & disclosure (`policy-store.ts`, `policy-versions.ts`), `term-actions.ts` term-switch closure, `TermWriteContext` wiring and `POST` CSV export routes. Covers AC-01–AC-08. (`827147f`)
+- [x] T-06 — Tabbed `/extra-load` UI (`Recorded classes` + claim submission, `Claims & review`, `Payments & top sheets`, `Manual entries`) and `/extra-load/claims/[id]` review detail + `/extra-load/claims/[id]/print`. Covers AC-01, AC-02, AC-03, AC-05, AC-07, AC-10. (`6f4e569`)
+- [x] T-07 — Payment batch detail `/extra-load/batches/[id]`, official Batch Top Sheet `/extra-load/batches/[id]/print`, updated `/extra-load/top-sheet/print` (`approved` default + stamped `draft`) and `/extra-load/teacher/[id]/print`, completed-term `/terms/[id]/extra-load` settlement view, Settings frozen-claim impact note, and `My day` / `Dashboard` cues. Covers AC-04, AC-07, AC-08, AC-10. (`e7fb361`)
+- [x] T-08 — Verify on disposable data:
   - new `GOV-01B` safety group on both PGlite and PostgreSQL 17.11 (populated `0032 → 0033` migration, triggers & DB-level separation of duties, 7-role permission matrix including Accounts academic-write denial, submit/withdraw/approve/reject/revoke/policy-drift/frozen-SET-01B, manual claim flow, concurrent double-claim & batch races, RUT-05B withdrawal protection, term-switch closure & completed-term settlement, audit-fault rollback, POST CSV export security & parity, cold PGlite & encrypted PostgreSQL backup/restore parity);
-  - affected regression safety groups on both adapters (`T-01`, `BUG-26`, `BUG-29`, `BUG-LOAD-BASIS`, `SET-01A`, `SET-01B`, `GOV-01A`, `RUT-05B`, `AUTH-02`, `history`);
+  - affected regression safety groups on both adapters (`T-01`, `T-03`, `BUG-26`, `BUG-29`, `BUG-LOAD-BASIS`, `SET-01A`, `SET-01B`, `GOV-01A`, `RUT-05B`, `TASK-01A`, `AUTH-02`);
   - compiled Edge review (`scripts/review-extra-load-gov.ts`) across 1440, 390 and 320 px for teacher, department approver, accounts officer, admin and denied roles, real Letter Top Sheet & A4 Claim Sheet PDFs, real CSV download verification, and WCAG 2.1 AA axe checks (0 violations).
 
-  Record verification evidence and a runnable owner review path. Covers AC-01–AC-10. Depends on T-07.
+  Recorded verification evidence and runnable owner review path in [verification.md](verification.md). Covers AC-01–AC-10.
 - [ ] T-09 — Record owner acceptance and merge `codex/gov-01b` into local `main` (issue #15 becomes complete locally; remote GitHub push/closure happens only when owner requests or agrees). Depends on owner acceptance after T-08.
 
 ## Verification and delivery
@@ -70,6 +70,7 @@ Branch `codex/gov-01b` from local `main` at `5e6f1aa`. [Specification and decisi
 
 - **Approved scope:** D-1–D-7 approved as recommended on 11 December 2026 (`"Approve as recommended"`), authorizing T-03–T-08 on `codex/gov-01b`.
 - **Branch / base:** `codex/gov-01b` from local `main` (`5e6f1aa`). Pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) are left untouched.
-- **Completed tasks:** T-01 (`744ed3d`), T-02 (approval & D-06 update).
-- **Next action:** Execute T-03 (migration `0033_extra-load-claims-and-payments`, schema updates, triggers, registries and print headers).
-- **Blockers / open decisions:** None for T-03–T-08. Institutional migration and GitHub synchronization remain separate.
+- **Completed tasks:** T-01 (`744ed3d`), T-02 (`f883257`), T-03 (`654a17d`), T-04 (`21fee80`), T-05 (`827147f`), T-06 (`6f4e569`), T-07 (`e7fb361`), T-08 (this checkpoint — both-adapter safety suite, compiled Edge/PDF/CSV/axe review and verification record).
+- **Owner review path:** Run `npx tsx scripts/review-extra-load-gov.ts --serve` and open the synthetic persona switcher at `http://localhost:3265` (app at `http://localhost:3264`, disposable PostgreSQL 17.11 only; never opens the institutional database).
+- **Next action:** Owner inspection and acceptance, then T-09 records acceptance and merges `codex/gov-01b` into local `main` (completing issue #15 locally).
+- **Blockers / open decisions:** None. Institutional database migration (`0022`–`0033`), remote GitHub push and closing #15 remain separate and unauthorized until explicitly requested.
