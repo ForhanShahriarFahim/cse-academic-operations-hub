@@ -6,6 +6,7 @@ import {
   authorizedCertDepartments,
   canManageAnyCerts,
   certDepartments,
+  loadBulkRuns,
   loadSignatures,
   loadTemplates,
   searchIssuedCertificates,
@@ -25,10 +26,11 @@ export default async function CertificateSignaturesPage() {
     );
   }
 
-  const [signatures, departments, templates, register] = await Promise.all([
+  const [signatures, departments, templates, bulkRuns, register] = await Promise.all([
     loadSignatures(depts),
     authorizedCertDepartments(depts),
     loadTemplates(depts),
+    loadBulkRuns(depts),
     searchIssuedCertificates(depts, { page: 1, pageSize: 1 }),
   ]);
 
@@ -36,7 +38,7 @@ export default async function CertificateSignaturesPage() {
     <div className="min-w-0 space-y-5">
       <CertificatesHeader
         activeTab="signatures"
-        counts={{ templates: templates.length, register: register.total, signatures: signatures.length }}
+        counts={{ templates: templates.length, bulkRuns: bulkRuns.length, register: register.total, signatures: signatures.length }}
       />
       <SignaturesManager signatures={signatures} departments={departments} />
     </div>
