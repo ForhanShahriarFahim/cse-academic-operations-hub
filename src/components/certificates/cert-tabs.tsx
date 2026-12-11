@@ -1,16 +1,17 @@
 import Link from "next/link";
-import { Award, Plus } from "lucide-react";
+import { Award, Files, Plus } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 
 export function CertificatesHeader({
   activeTab,
   counts,
 }: {
-  activeTab: "templates" | "register" | "signatures";
-  counts?: { templates?: number; register?: number; signatures?: number };
+  activeTab: "templates" | "bulk" | "register" | "signatures";
+  counts?: { templates?: number; bulkRuns?: number; register?: number; signatures?: number };
 }) {
   const tabs = [
     { key: "templates", href: "/certificates", label: "Templates", count: counts?.templates },
+    { key: "bulk", href: "/certificates/bulk", label: "Bulk runs", count: counts?.bulkRuns },
     { key: "register", href: "/certificates/register", label: "Issue register", count: counts?.register },
     { key: "signatures", href: "/certificates/signatures", label: "Signatures & seals", count: counts?.signatures },
   ] as const;
@@ -20,15 +21,22 @@ export function CertificatesHeader({
       <PageHeader
         context="Administration"
         title="Certificates"
-        description="Versioned department certificate templates with Bangla and Latin fonts, single-certificate issuing and an immutable issue register."
+        description="Versioned department certificate templates with Bangla and Latin fonts, single and bulk issuing, multi-page PDF/ZIP output and an immutable issue register."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/certificates/templates/new"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--color-pine)] bg-white px-3.5 text-[13.5px] font-semibold text-[var(--color-pine)] hover:bg-wash"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--color-line)] bg-white px-3.5 text-[13.5px] font-semibold text-[var(--color-ink)] hover:bg-wash"
             >
               <Plus size={15} aria-hidden="true" />
               New template
+            </Link>
+            <Link
+              href="/certificates/bulk/new"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--color-pine)] bg-white px-3.5 text-[13.5px] font-semibold text-[var(--color-pine)] hover:bg-wash"
+            >
+              <Files size={15} aria-hidden="true" />
+              Bulk issue
             </Link>
             <Link
               href="/certificates/issue"

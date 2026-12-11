@@ -14,11 +14,15 @@ export function RegisterBrowser({
   initialTotal,
   initialMore,
   templates,
+  bulkRuns = [],
+  initialBulkRunId = null,
 }: {
   initialRows: IssuedCertificateSummary[];
   initialTotal: number;
   initialMore: boolean;
   templates: TemplateListItem[];
+  bulkRuns?: Array<{ id: number; title: string }>;
+  initialBulkRunId?: number | null;
 }) {
   const [pending, startTransition] = useTransition();
   const [rows, setRows] = useState(initialRows);
@@ -28,6 +32,7 @@ export function RegisterBrowser({
 
   const [query, setQuery] = useState("");
   const [templateId, setTemplateId] = useState("");
+  const [bulkRunId, setBulkRunId] = useState(initialBulkRunId ? String(initialBulkRunId) : "");
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState<"all" | "issued" | "voided">("all");
   const [fromDate, setFromDate] = useState("");
@@ -40,6 +45,7 @@ export function RegisterBrowser({
       const res = await searchRegisterAction({
         query,
         templateId: templateId || null,
+        bulkRunId: bulkRunId || null,
         category: category || null,
         status,
         fromDate: fromDate || null,
@@ -67,6 +73,7 @@ export function RegisterBrowser({
   function onReset() {
     setQuery("");
     setTemplateId("");
+    setBulkRunId("");
     setCategory("");
     setStatus("all");
     setFromDate("");
@@ -157,6 +164,19 @@ export function RegisterBrowser({
             <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)}
               className="mt-1 block min-h-10 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 font-mono text-[13px]" />
           </label>
+          {bulkRuns.length > 0 ? (
+            <label className="block text-[12.5px] font-semibold text-ink-2 lg:col-span-2">
+              Bulk run
+              <select
+                value={bulkRunId}
+                onChange={(e) => setBulkRunId(e.target.value)}
+                className="mt-1 block min-h-10 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[13px] font-normal"
+              >
+                <option value="">All runs &amp; single issues</option>
+                {bulkRuns.map((r) => <option key={r.id} value={r.id}>Run #{r.id} · {r.title}</option>)}
+              </select>
+            </label>
+          ) : null}
         </form>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-line-soft)] pt-3">
@@ -166,6 +186,7 @@ export function RegisterBrowser({
           <form method="post" action="/certificates/register/export">
             <input type="hidden" name="query" value={query} />
             <input type="hidden" name="templateId" value={templateId} />
+            <input type="hidden" name="bulkRunId" value={bulkRunId} />
             <input type="hidden" name="category" value={category} />
             <input type="hidden" name="status" value={status} />
             <input type="hidden" name="fromDate" value={fromDate} />
@@ -214,6 +235,14 @@ export function RegisterBrowser({
                         {r.serialNumber}
                       </Link>
                       {r.replacesSerial ? <span className="block text-[11.5px] text-muted">Replaces {r.replacesSerial}</span> : null}
+                      {r.bulkRunId ? (
+                        <Link
+                          href={`/certificates/bulk/${r.bulkRunId}`}
+                          className="block text-[11.5px] font-semibold text-muted underline-offset-4 hover:text-[var(--color-pine)] hover:underline"
+                        >
+                          Run #{r.bulkRunId}
+                        </Link>
+                      ) : null}
                     </td>
                     <td data-label="Recipient" className="wrap">
                       <strong className="font-semibold">{r.recipientName}</strong>

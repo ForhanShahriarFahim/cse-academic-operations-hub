@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, Layers, Pencil } from "lucide-react";
+import { Award, Files, Layers, Pencil } from "lucide-react";
 import { Badge, EmptyNote, PageHeader } from "@/components/ui";
 import { CertificatesHeader } from "@/components/certificates/cert-tabs";
 import { requireActor } from "@/lib/auth";
@@ -7,6 +7,7 @@ import { CERT_CATEGORY_LABELS, pageGeometry } from "@/lib/certificates";
 import {
   canManageAnyCerts,
   certDepartments,
+  loadBulkRuns,
   loadSignatures,
   loadTemplates,
   searchIssuedCertificates,
@@ -33,8 +34,9 @@ export default async function CertificatesTemplatesPage({
   const { view } = await searchParams;
   const showArchived = view === "archived";
 
-  const [templates, register, signatures] = await Promise.all([
+  const [templates, bulkRuns, register, signatures] = await Promise.all([
     loadTemplates(depts),
+    loadBulkRuns(depts),
     searchIssuedCertificates(depts, { page: 1, pageSize: 1 }),
     loadSignatures(depts),
   ]);
@@ -47,7 +49,7 @@ export default async function CertificatesTemplatesPage({
     <div className="min-w-0 space-y-5">
       <CertificatesHeader
         activeTab="templates"
-        counts={{ templates: templates.length, register: register.total, signatures: signatures.length }}
+        counts={{ templates: templates.length, bulkRuns: bulkRuns.length, register: register.total, signatures: signatures.length }}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -130,13 +132,22 @@ export default async function CertificatesTemplatesPage({
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {t.status === "active" && t.activeVersion ? (
-                      <Link
-                        href={`/certificates/issue?template=${t.id}`}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[var(--color-pine)] px-3 text-[13px] font-semibold text-white hover:bg-[var(--color-pine-2)]"
-                      >
-                        <Award size={14} aria-hidden="true" />
-                        Issue
-                      </Link>
+                      <>
+                        <Link
+                          href={`/certificates/issue?template=${t.id}`}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[var(--color-pine)] px-3 text-[13px] font-semibold text-white hover:bg-[var(--color-pine-2)]"
+                        >
+                          <Award size={14} aria-hidden="true" />
+                          Issue
+                        </Link>
+                        <Link
+                          href={`/certificates/bulk/new?template=${t.id}`}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--color-pine)] bg-white px-3 text-[13px] font-semibold text-[var(--color-pine)] hover:bg-wash"
+                        >
+                          <Files size={14} aria-hidden="true" />
+                          Bulk issue
+                        </Link>
+                      </>
                     ) : null}
                     {t.draftVersion ? (
                       <Link

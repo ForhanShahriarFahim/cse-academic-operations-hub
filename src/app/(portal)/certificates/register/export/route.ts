@@ -52,6 +52,8 @@ export async function POST(request: Request) {
 
   const rawTemplate = String(form.get("templateId") ?? "").trim();
   const templateId = /^[1-9]\d{0,9}$/.test(rawTemplate) ? Number(rawTemplate) : null;
+  const rawBulkRun = String(form.get("bulkRunId") ?? "").trim();
+  const bulkRunId = /^[1-9]\d{0,9}$/.test(rawBulkRun) ? Number(rawBulkRun) : null;
   const rawCategory = String(form.get("category") ?? "").trim();
   const category = ["participation", "completion", "appreciation", "achievement", "academic", "other"].includes(rawCategory)
     ? (rawCategory as CertCategory)
@@ -65,6 +67,7 @@ export async function POST(request: Request) {
   const { rows } = await searchIssuedCertificates(depts, {
     query,
     templateId,
+    bulkRunId,
     category,
     status,
     fromDate,
@@ -79,6 +82,7 @@ export async function POST(request: Request) {
     detail: {
       rowCount: rows.length,
       templateId,
+      bulkRunId,
       category,
       status,
       fromDate,

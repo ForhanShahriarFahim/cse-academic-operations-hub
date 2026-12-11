@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Archive, Award, CheckCircle2, CopyPlus, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, Award, CheckCircle2, CopyPlus, Files, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { useConfirm } from "@/components/confirm-dialog";
 import {
@@ -187,13 +187,22 @@ export function TemplateDetailPanel({ template }: { template: TemplateDetailView
           </div>
           <div className="flex flex-wrap gap-2">
             {template.status === "active" && template.activeVersion ? (
-              <Link
-                href={`/certificates/issue?template=${template.id}`}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[var(--color-pine)] px-3.5 text-[13px] font-semibold text-white hover:bg-[var(--color-pine-2)]"
-              >
-                <Award size={14} aria-hidden="true" />
-                Issue certificate
-              </Link>
+              <>
+                <Link
+                  href={`/certificates/issue?template=${template.id}`}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[var(--color-pine)] px-3.5 text-[13px] font-semibold text-white hover:bg-[var(--color-pine-2)]"
+                >
+                  <Award size={14} aria-hidden="true" />
+                  Issue certificate
+                </Link>
+                <Link
+                  href={`/certificates/bulk/new?template=${template.id}`}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--color-pine)] bg-white px-3.5 text-[13px] font-semibold text-[var(--color-pine)] hover:bg-wash"
+                >
+                  <Files size={14} aria-hidden="true" />
+                  Bulk issue
+                </Link>
+              </>
             ) : null}
             <button
               type="button"

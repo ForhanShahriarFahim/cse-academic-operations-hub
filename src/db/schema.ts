@@ -1127,6 +1127,30 @@ export const certificateSerialCounters = pgTable("certificate_serial_counters", 
   lastNumber: integer("last_number").notNull(),
 }, (t) => [primaryKey({ columns: [t.departmentId, t.serialPrefix, t.issueYear] })]);
 
+export const certificateBulkRuns = pgTable("certificate_bulk_runs", {
+  id: serial("id").primaryKey(),
+  departmentId: integer("department_id").notNull().references(() => departments.id),
+  templateId: integer("template_id").notNull().references(() => certificateTemplates.id),
+  templateVersionId: integer("template_version_id").notNull().references(() => certificateTemplateVersions.id),
+  title: text("title").notNull(),
+  sourceKind: text("source_kind").notNull(), // batch | course | csv | xlsx
+  sourceLabel: text("source_label").notNull(),
+  sourceBatchId: integer("source_batch_id").references(() => batches.id),
+  sourceTeachingGroupId: integer("source_teaching_group_id").references(() => teachingGroups.id),
+  termId: integer("term_id").references(() => academicTerms.id),
+  issueDate: date("issue_date").notNull(),
+  issuedCount: integer("issued_count").notNull(),
+  firstSerial: text("first_serial").notNull(),
+  lastSerial: text("last_serial").notNull(),
+  reviewDigest: text("review_digest").notNull(),
+  createdByUserId: integer("created_by_user_id").notNull().references(() => portalUsers.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("certificate_bulk_runs_review_digest_uq").on(t.reviewDigest),
+  index("certificate_bulk_runs_dept_created_idx").on(t.departmentId, t.createdAt),
+  index("certificate_bulk_runs_template_idx").on(t.templateId),
+]);
+
 export const issuedCertificates = pgTable("issued_certificates", {
   id: serial("id").primaryKey(),
   departmentId: integer("department_id").notNull().references(() => departments.id),
@@ -1146,11 +1170,13 @@ export const issuedCertificates = pgTable("issued_certificates", {
   voidedAt: timestamp("voided_at", { withTimezone: true }),
   voidReason: text("void_reason"),
   replacesCertificateId: integer("replaces_certificate_id").references((): AnyPgColumn => issuedCertificates.id),
+  bulkRunId: integer("bulk_run_id").references(() => certificateBulkRuns.id),
 }, (t) => [
   uniqueIndex("issued_certificates_serial_uq").on(t.serialNumber),
   index("issued_certificates_dept_issued_idx").on(t.departmentId, t.issuedAt),
   index("issued_certificates_template_idx").on(t.templateId, t.status),
   index("issued_certificates_student_idx").on(t.studentId),
+  index("issued_certificates_bulk_run_idx").on(t.bulkRunId),
 ]);
 
 export const certificateReprints = pgTable("certificate_reprints", {

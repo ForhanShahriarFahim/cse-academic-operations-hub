@@ -57,6 +57,7 @@ const ADDED_AFTER_BUG29 = new Set([
   "certificate_template_versions.activated_at", "certificate_template_versions.superseded_at",
   "issued_certificates.issue_date", "issued_certificates.issued_at", "issued_certificates.voided_at",
   "certificate_reprints.reprinted_at",
+  "certificate_bulk_runs.issue_date", "certificate_bulk_runs.created_at", // 0032 (CERT-01B)
 ]);
 const JOURNAL_LENGTH = (JSON.parse(readFileSync(path.join(MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")) as { entries: unknown[] }).entries.length;
 

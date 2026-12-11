@@ -17,14 +17,16 @@ import { createOwnedRun, migrateOwned, openOwnedPglite, removeOwnedRun } from ".
 import { createColdBackup, newBackupLocation, removeBackup, restoreColdBackup } from "./pglite-backup";
 import { createEncryptedBackup, createKeyFile, restoreEncryptedBackup } from "./pg-backup";
 
-// Exact 0030 state: 0031's tables and guard functions removed.
+// Exact 0030 state: 0031 and 0032's tables and guard functions removed.
 const DEMIGRATE = `
   drop table certificate_reprints;
   drop table issued_certificates;
+  drop table if exists certificate_bulk_runs;
   drop table certificate_serial_counters;
   drop table certificate_template_versions;
   drop table certificate_templates;
   drop table certificate_files;
+  drop function if exists certificate_bulk_runs_guard();
   drop function if exists certificate_reprints_guard();
   drop function if exists issued_certificates_guard();
   drop function if exists certificate_template_versions_guard();

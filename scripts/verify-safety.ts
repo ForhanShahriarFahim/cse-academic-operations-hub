@@ -27,6 +27,7 @@ import { checkActiveTerms, checkActiveTermsPostgres } from "./safety/active-term
 import { checkMyDay, checkMyDayPostgres } from "./safety/my-day.check";
 import { checkTasks, checkTasksPostgres } from "./safety/tasks.check";
 import { checkCertificates, checkCertificatesPostgres } from "./safety/certificates.check";
+import { checkCertificatesBulk, checkCertificatesBulkPostgres } from "./safety/certificates-bulk.check";
 import { checkTermWorkspace, checkTermWorkspacePostgres } from "./safety/term-workspace.check";
 import { checkRollover, checkRolloverPostgres } from "./safety/rollover.check";
 import { checkBatches, checkBatchesPostgres } from "./safety/batch.check";
@@ -107,6 +108,8 @@ async function main() {
     ["TASK-01B tasks and duties (PostgreSQL)", () => checkTasksPostgres(process.env.SAFE01_PG_BIN), true],
     ["CERT-01A certificates (PGlite)", checkCertificates],
     ["CERT-01A certificates (PostgreSQL)", () => checkCertificatesPostgres(process.env.SAFE01_PG_BIN), true],
+    ["CERT-01B bulk certificates (PGlite)", checkCertificatesBulk],
+    ["CERT-01B bulk certificates (PostgreSQL)", () => checkCertificatesBulkPostgres(process.env.SAFE01_PG_BIN), true],
     ["ATT-03B attendance schedule (PGlite)", checkAttendanceSchedule],
     ["ATT-03B attendance schedule (PostgreSQL)", () => checkAttendanceSchedulePostgres(process.env.SAFE01_PG_BIN), true],
     ["SET-01B policy versions (PGlite)", checkPolicyVersions],

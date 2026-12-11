@@ -8,15 +8,20 @@ import {
   academicTerms,
   auditEvents,
   batches,
+  certificateBulkRuns,
   certificateFiles,
   certificateReprints,
   certificateSerialCounters,
   certificateTemplates,
   certificateTemplateVersions,
+  courseEnrollments,
+  courseOfferings,
   courses,
   departments,
   issuedCertificates,
   portalUsers,
+  students,
+  teachingGroupOfferings,
   teachingGroups,
 } from "@/db/schema";
 import { hasCapability, type Actor } from "./auth/policy";
@@ -32,6 +37,11 @@ import {
   type CertPageSize,
   type CertificateLayout,
 } from "./certificates";
+import {
+  CERT_BULK_SOURCE_KINDS,
+  type CertBulkSourceKind,
+  type ExistingTemplateCertRef,
+} from "./certificates-bulk";
 
 export type CertDepartments = "all" | number[];
 export const certDepartments = (actor: Actor, now = new Date()): CertDepartments =>
@@ -43,7 +53,7 @@ export const canManageAnyCerts = (depts: CertDepartments): boolean =>
 export const canPickCertStudents = (actor: Actor, now = new Date()): boolean =>
   hasCapability(actor, "manage_students", null, now);
 
-const deptFilter = <T extends { departmentId: typeof certificateTemplates.departmentId | typeof certificateFiles.departmentId | typeof issuedCertificates.departmentId }>(
+const deptFilter = <T extends { departmentId: typeof certificateTemplates.departmentId | typeof certificateFiles.departmentId | typeof issuedCertificates.departmentId | typeof certificateBulkRuns.departmentId }>(
   table: T,
   depts: CertDepartments,
 ) => (depts === "all" ? undefined : depts.length ? inArray(table.departmentId, depts) : sql`false`);
@@ -163,6 +173,8 @@ export interface IssuedCertificateSummary {
   voidedByName: string | null;
   replacesCertificateId: number | null;
   replacesSerial: string | null;
+  bulkRunId: number | null;
+  bulkRunTitle: string | null;
   reprintCount: number;
 }
 
@@ -187,6 +199,8 @@ const asPageSize = (v: string): CertPageSize =>
   (CERT_PAGE_SIZES as readonly string[]).includes(v) ? (v as CertPageSize) : "a4";
 const asOrientation = (v: string): CertOrientation =>
   (CERT_ORIENTATIONS as readonly string[]).includes(v) ? (v as CertOrientation) : "landscape";
+const asSourceKind = (v: string): CertBulkSourceKind =>
+  (CERT_BULK_SOURCE_KINDS as readonly string[]).includes(v) ? (v as CertBulkSourceKind) : "csv";
 
 async function userNames(ids: Array<number | null | undefined>): Promise<Map<number, string>> {
   const unique = [...new Set(ids.filter((x): x is number => typeof x === "number" && x > 0))];
@@ -489,6 +503,7 @@ export async function loadActiveIssueTemplates(depts: CertDepartments) {
 export interface RegisterFilter {
   query?: string;
   templateId?: number | null;
+  bulkRunId?: number | null;
   category?: CertCategory | null;
   status?: "all" | "issued" | "voided";
   fromDate?: string | null;
@@ -508,6 +523,7 @@ export async function searchIssuedCertificates(depts: CertDepartments, filter: R
   const conditions = [
     deptFilter(issuedCertificates, depts),
     filter.templateId ? eq(issuedCertificates.templateId, filter.templateId) : undefined,
+    filter.bulkRunId ? eq(issuedCertificates.bulkRunId, filter.bulkRunId) : undefined,
     filter.category ? eq(certificateTemplates.category, filter.category) : undefined,
     filter.status && filter.status !== "all" ? eq(issuedCertificates.status, filter.status) : undefined,
     filter.fromDate && /^\d{4}-\d{2}-\d{2}$/.test(filter.fromDate) ? gte(issuedCertificates.issueDate, filter.fromDate) : undefined,
@@ -550,7 +566,8 @@ export async function searchIssuedCertificates(depts: CertDepartments, filter: R
 
   const certIds = slice.map((r) => r.cert.id);
   const replacesIds = [...new Set(slice.flatMap((r) => r.cert.replacesCertificateId ? [r.cert.replacesCertificateId] : []))];
-  const [names, deptsMap, reprintRows, replacedRows] = await Promise.all([
+  const bulkRunIds = [...new Set(slice.flatMap((r) => r.cert.bulkRunId ? [r.cert.bulkRunId] : []))];
+  const [names, deptsMap, reprintRows, replacedRows, bulkRunRows] = await Promise.all([
     userNames(slice.flatMap((r) => [r.cert.issuedByUserId, r.cert.voidedByUserId])),
     departmentCodes(slice.map((r) => r.cert.departmentId)),
     db.select({ certificateId: certificateReprints.certificateId, count: sql<number>`count(*)::integer` })
@@ -559,10 +576,15 @@ export async function searchIssuedCertificates(depts: CertDepartments, filter: R
       ? db.select({ id: issuedCertificates.id, serialNumber: issuedCertificates.serialNumber })
         .from(issuedCertificates).where(inArray(issuedCertificates.id, replacesIds))
       : Promise.resolve([]),
+    bulkRunIds.length
+      ? db.select({ id: certificateBulkRuns.id, title: certificateBulkRuns.title })
+        .from(certificateBulkRuns).where(inArray(certificateBulkRuns.id, bulkRunIds))
+      : Promise.resolve([]),
   ]);
 
   const reprintMap = new Map(reprintRows.map((r) => [r.certificateId, Number(r.count)]));
   const replacesMap = new Map(replacedRows.map((r) => [r.id, r.serialNumber]));
+  const bulkRunMap = new Map(bulkRunRows.map((r) => [r.id, r.title]));
 
   const rows: IssuedCertificateSummary[] = slice.map(({ cert, templateName, templateCategory, versionNumber, versionStatus, termName }) => ({
     id: cert.id,
@@ -589,6 +611,8 @@ export async function searchIssuedCertificates(depts: CertDepartments, filter: R
     voidedByName: cert.voidedByUserId ? (names.get(cert.voidedByUserId) ?? "Unknown user") : null,
     replacesCertificateId: cert.replacesCertificateId,
     replacesSerial: cert.replacesCertificateId ? (replacesMap.get(cert.replacesCertificateId) ?? null) : null,
+    bulkRunId: cert.bulkRunId ?? null,
+    bulkRunTitle: cert.bulkRunId ? (bulkRunMap.get(cert.bulkRunId) ?? null) : null,
     reprintCount: reprintMap.get(cert.id) ?? 0,
   }));
 
@@ -614,7 +638,7 @@ export async function loadIssuedCertificateDetail(certificateId: number, depts: 
   if (!row || !canManageCertsIn(depts, row.cert.departmentId)) return null;
   const { cert, templateName, templateCategory, versionRow, termName } = row;
 
-  const [hydratedVersions, reprintsRaw, replacedByRows, replacesRow, deptMap, events] = await Promise.all([
+  const [hydratedVersions, reprintsRaw, replacedByRows, replacesRow, bulkRunRow, deptMap, events] = await Promise.all([
     hydrateVersions([versionRow]),
     db.select().from(certificateReprints)
       .where(eq(certificateReprints.certificateId, cert.id))
@@ -624,6 +648,10 @@ export async function loadIssuedCertificateDetail(certificateId: number, depts: 
     cert.replacesCertificateId
       ? db.select({ serialNumber: issuedCertificates.serialNumber }).from(issuedCertificates)
         .where(eq(issuedCertificates.id, cert.replacesCertificateId)).limit(1)
+      : Promise.resolve([]),
+    cert.bulkRunId
+      ? db.select({ title: certificateBulkRuns.title }).from(certificateBulkRuns)
+        .where(eq(certificateBulkRuns.id, cert.bulkRunId)).limit(1)
       : Promise.resolve([]),
     departmentCodes([cert.departmentId]),
     db.select().from(auditEvents)
@@ -660,6 +688,8 @@ export async function loadIssuedCertificateDetail(certificateId: number, depts: 
     voidedByName: cert.voidedByUserId ? (names.get(cert.voidedByUserId) ?? "Unknown user") : null,
     replacesCertificateId: cert.replacesCertificateId,
     replacesSerial: replacesRow[0]?.serialNumber ?? null,
+    bulkRunId: cert.bulkRunId ?? null,
+    bulkRunTitle: bulkRunRow[0]?.title ?? null,
     reprintCount: reprintsRaw.length,
     version: hydratedVersions[0],
     reprints: reprintsRaw.map((r) => ({
@@ -691,6 +721,25 @@ export async function lockCertificateTemplate(templateId: number): Promise<void>
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+/** Atomically allocate a contiguous block of `count` serial numbers for (department, prefix, year). Returns first sequence number. */
+export async function allocateSerialBlock(
+  tx: Tx,
+  departmentId: number,
+  serialPrefix: string,
+  issueYear: number,
+  count: number,
+): Promise<number> {
+  if (!Number.isSafeInteger(count) || count < 1) throw new Error("Invalid serial block size");
+  const [row] = await tx.insert(certificateSerialCounters)
+    .values({ departmentId, serialPrefix, issueYear, lastNumber: count })
+    .onConflictDoUpdate({
+      target: [certificateSerialCounters.departmentId, certificateSerialCounters.serialPrefix, certificateSerialCounters.issueYear],
+      set: { lastNumber: sql`${certificateSerialCounters.lastNumber} + ${count}` },
+    })
+    .returning({ lastNumber: certificateSerialCounters.lastNumber });
+  return row.lastNumber - count + 1;
+}
+
 /** Atomically allocate the next sequential serial counter for (department, prefix, year). */
 export async function allocateNextSerialSequence(
   tx: Tx,
@@ -698,12 +747,456 @@ export async function allocateNextSerialSequence(
   serialPrefix: string,
   issueYear: number,
 ): Promise<number> {
-  const [row] = await tx.insert(certificateSerialCounters)
-    .values({ departmentId, serialPrefix, issueYear, lastNumber: 1 })
-    .onConflictDoUpdate({
-      target: [certificateSerialCounters.departmentId, certificateSerialCounters.serialPrefix, certificateSerialCounters.issueYear],
-      set: { lastNumber: sql`${certificateSerialCounters.lastNumber} + 1` },
+  return allocateSerialBlock(tx, departmentId, serialPrefix, issueYear, 1);
+}
+
+// ---------------------------------------------------------------------------
+// CERT-01B Bulk runs, duplicate lookups & portal batch/course sources
+// ---------------------------------------------------------------------------
+
+export interface BulkRunListItem {
+  id: number;
+  departmentId: number;
+  departmentCode: string;
+  templateId: number;
+  templateName: string;
+  templateCategory: CertCategory;
+  templateVersionId: number;
+  versionNumber: number;
+  versionStatus: "draft" | "active" | "superseded";
+  pageSize: CertPageSize;
+  orientation: CertOrientation;
+  title: string;
+  sourceKind: CertBulkSourceKind;
+  sourceLabel: string;
+  termId: number | null;
+  termName: string | null;
+  issueDate: string;
+  issuedCount: number;
+  activeCount: number;
+  voidedCount: number;
+  firstSerial: string;
+  lastSerial: string;
+  createdByName: string;
+  createdAt: string;
+}
+
+export interface BulkRunCertificateItem {
+  id: number;
+  serialNumber: string;
+  recipientName: string;
+  recipientCode: string | null;
+  studentId: number | null;
+  issueDate: string;
+  fieldValues: Record<string, string>;
+  status: "issued" | "voided";
+  issuedByName: string;
+  issuedAt: string;
+  reprintCount: number;
+  voidReason: string | null;
+  voidedAt: string | null;
+  replacesSerial: string | null;
+}
+
+export interface BulkRunDetailView extends BulkRunListItem {
+  serialPrefix: string;
+  version: TemplateVersionView;
+  certificates: BulkRunCertificateItem[];
+  history: AuditEntryView[];
+}
+
+export async function loadBulkRuns(depts: CertDepartments): Promise<BulkRunListItem[]> {
+  if (!canManageAnyCerts(depts)) return [];
+  const rows = await db.select({
+    run: certificateBulkRuns,
+    templateName: certificateTemplates.name,
+    templateCategory: certificateTemplates.category,
+    versionNumber: certificateTemplateVersions.versionNumber,
+    versionStatus: certificateTemplateVersions.status,
+    pageSize: certificateTemplateVersions.pageSize,
+    orientation: certificateTemplateVersions.orientation,
+    termName: academicTerms.name,
+  })
+    .from(certificateBulkRuns)
+    .innerJoin(certificateTemplates, eq(certificateTemplates.id, certificateBulkRuns.templateId))
+    .innerJoin(certificateTemplateVersions, eq(certificateTemplateVersions.id, certificateBulkRuns.templateVersionId))
+    .leftJoin(academicTerms, eq(academicTerms.id, certificateBulkRuns.termId))
+    .where(deptFilter(certificateBulkRuns, depts))
+    .orderBy(desc(certificateBulkRuns.createdAt), desc(certificateBulkRuns.id))
+    .limit(200);
+
+  if (!rows.length) return [];
+  const runIds = rows.map((r) => r.run.id);
+  const [names, deptsMap, statusCounts] = await Promise.all([
+    userNames(rows.map((r) => r.run.createdByUserId)),
+    departmentCodes(rows.map((r) => r.run.departmentId)),
+    db.select({
+      bulkRunId: issuedCertificates.bulkRunId,
+      status: issuedCertificates.status,
+      count: sql<number>`count(*)::integer`,
     })
-    .returning({ lastNumber: certificateSerialCounters.lastNumber });
-  return row.lastNumber;
+      .from(issuedCertificates)
+      .where(inArray(issuedCertificates.bulkRunId, runIds))
+      .groupBy(issuedCertificates.bulkRunId, issuedCertificates.status),
+  ]);
+
+  const activeMap = new Map<number, number>();
+  const voidedMap = new Map<number, number>();
+  for (const c of statusCounts) {
+    if (c.bulkRunId == null) continue;
+    if (c.status === "voided") voidedMap.set(c.bulkRunId, Number(c.count));
+    else activeMap.set(c.bulkRunId, Number(c.count));
+  }
+
+  return rows.map(({ run, templateName, templateCategory, versionNumber, versionStatus, pageSize, orientation, termName }) => ({
+    id: run.id,
+    departmentId: run.departmentId,
+    departmentCode: deptsMap.get(run.departmentId) ?? "CSE",
+    templateId: run.templateId,
+    templateName,
+    templateCategory: asCategory(templateCategory),
+    templateVersionId: run.templateVersionId,
+    versionNumber,
+    versionStatus: versionStatus === "active" ? "active" : versionStatus === "superseded" ? "superseded" : "draft",
+    pageSize: asPageSize(pageSize),
+    orientation: asOrientation(orientation),
+    title: run.title,
+    sourceKind: asSourceKind(run.sourceKind),
+    sourceLabel: run.sourceLabel,
+    termId: run.termId,
+    termName: termName ?? null,
+    issueDate: run.issueDate,
+    issuedCount: run.issuedCount,
+    activeCount: activeMap.get(run.id) ?? 0,
+    voidedCount: voidedMap.get(run.id) ?? 0,
+    firstSerial: run.firstSerial,
+    lastSerial: run.lastSerial,
+    createdByName: names.get(run.createdByUserId) ?? "Unknown user",
+    createdAt: run.createdAt.toISOString(),
+  }));
+}
+
+export async function loadBulkRunDetail(runId: number, depts: CertDepartments): Promise<BulkRunDetailView | null> {
+  if (!canManageAnyCerts(depts)) return null;
+  const [row] = await db.select({
+    run: certificateBulkRuns,
+    templateName: certificateTemplates.name,
+    templateCategory: certificateTemplates.category,
+    serialPrefix: certificateTemplates.serialPrefix,
+    versionRow: certificateTemplateVersions,
+    termName: academicTerms.name,
+  })
+    .from(certificateBulkRuns)
+    .innerJoin(certificateTemplates, eq(certificateTemplates.id, certificateBulkRuns.templateId))
+    .innerJoin(certificateTemplateVersions, eq(certificateTemplateVersions.id, certificateBulkRuns.templateVersionId))
+    .leftJoin(academicTerms, eq(academicTerms.id, certificateBulkRuns.termId))
+    .where(eq(certificateBulkRuns.id, runId))
+    .limit(1);
+
+  if (!row || !canManageCertsIn(depts, row.run.departmentId)) return null;
+  const { run, templateName, templateCategory, serialPrefix, versionRow, termName } = row;
+
+  const [hydratedVersions, certRows, deptMap, events] = await Promise.all([
+    hydrateVersions([versionRow]),
+    db.select().from(issuedCertificates)
+      .where(eq(issuedCertificates.bulkRunId, run.id))
+      .orderBy(asc(issuedCertificates.id)),
+    departmentCodes([run.departmentId]),
+    db.select().from(auditEvents)
+      .where(and(eq(auditEvents.entity, "certificate_bulk_run"), eq(auditEvents.entityId, run.id)))
+      .orderBy(desc(auditEvents.at), desc(auditEvents.id))
+      .limit(40),
+  ]);
+
+  const certIds = certRows.map((c) => c.id);
+  const replacesIds = [...new Set(certRows.flatMap((c) => c.replacesCertificateId ? [c.replacesCertificateId] : []))];
+  const [names, reprintRows, replacedRows] = await Promise.all([
+    userNames([run.createdByUserId, ...certRows.map((c) => c.issuedByUserId)]),
+    certIds.length
+      ? db.select({ certificateId: certificateReprints.certificateId, count: sql<number>`count(*)::integer` })
+        .from(certificateReprints).where(inArray(certificateReprints.certificateId, certIds)).groupBy(certificateReprints.certificateId)
+      : Promise.resolve([]),
+    replacesIds.length
+      ? db.select({ id: issuedCertificates.id, serialNumber: issuedCertificates.serialNumber })
+        .from(issuedCertificates).where(inArray(issuedCertificates.id, replacesIds))
+      : Promise.resolve([]),
+  ]);
+
+  const reprintMap = new Map(reprintRows.map((r) => [r.certificateId, Number(r.count)]));
+  const replacesMap = new Map(replacedRows.map((r) => [r.id, r.serialNumber]));
+
+  let activeCount = 0;
+  let voidedCount = 0;
+  const certificates: BulkRunCertificateItem[] = certRows.map((c) => {
+    const status = c.status === "voided" ? "voided" : "issued";
+    if (status === "voided") voidedCount++;
+    else activeCount++;
+    return {
+      id: c.id,
+      serialNumber: c.serialNumber,
+      recipientName: c.recipientName,
+      recipientCode: c.recipientCode,
+      studentId: c.studentId,
+      issueDate: c.issueDate,
+      fieldValues: (c.fieldValues ?? {}) as Record<string, string>,
+      status,
+      issuedByName: names.get(c.issuedByUserId) ?? "Unknown user",
+      issuedAt: c.issuedAt.toISOString(),
+      reprintCount: reprintMap.get(c.id) ?? 0,
+      voidReason: c.voidReason,
+      voidedAt: c.voidedAt?.toISOString() ?? null,
+      replacesSerial: c.replacesCertificateId ? (replacesMap.get(c.replacesCertificateId) ?? null) : null,
+    };
+  });
+
+  const version = hydratedVersions[0];
+  return {
+    id: run.id,
+    departmentId: run.departmentId,
+    departmentCode: deptMap.get(run.departmentId) ?? "CSE",
+    templateId: run.templateId,
+    templateName,
+    templateCategory: asCategory(templateCategory),
+    serialPrefix,
+    templateVersionId: run.templateVersionId,
+    versionNumber: versionRow.versionNumber,
+    versionStatus: versionRow.status === "active" ? "active" : versionRow.status === "superseded" ? "superseded" : "draft",
+    pageSize: version.pageSize,
+    orientation: version.orientation,
+    title: run.title,
+    sourceKind: asSourceKind(run.sourceKind),
+    sourceLabel: run.sourceLabel,
+    termId: run.termId,
+    termName: termName ?? null,
+    issueDate: run.issueDate,
+    issuedCount: run.issuedCount,
+    activeCount,
+    voidedCount,
+    firstSerial: run.firstSerial,
+    lastSerial: run.lastSerial,
+    createdByName: names.get(run.createdByUserId) ?? "Unknown user",
+    createdAt: run.createdAt.toISOString(),
+    version,
+    certificates,
+    history: events.map((e) => ({
+      id: e.id,
+      at: e.at.toISOString(),
+      actor: e.actorDisplayName ?? e.actor,
+      action: e.action,
+      detail: (e.detail as Record<string, unknown> | null) ?? null,
+    })),
+  };
+}
+
+/** Load non-voided certificates for one (department, template) to flag register duplicate warnings. */
+export async function loadExistingTemplateCertRefs(
+  departmentId: number,
+  templateId: number,
+): Promise<ExistingTemplateCertRef[]> {
+  const rows = await db.select({
+    serialNumber: issuedCertificates.serialNumber,
+    recipientName: issuedCertificates.recipientName,
+    recipientCode: issuedCertificates.recipientCode,
+    issueDate: issuedCertificates.issueDate,
+  })
+    .from(issuedCertificates)
+    .where(and(
+      eq(issuedCertificates.departmentId, departmentId),
+      eq(issuedCertificates.templateId, templateId),
+      eq(issuedCertificates.status, "issued"),
+    ))
+    .orderBy(desc(issuedCertificates.id))
+    .limit(5000);
+  return rows;
+}
+
+export interface PortalBatchOption {
+  id: number;
+  label: string;
+  stream: string;
+  status: string;
+  activeStudentCount: number;
+}
+
+export interface PortalCourseGroupOption {
+  teachingGroupId: number;
+  termId: number;
+  termName: string;
+  courseLabel: string;
+  audienceLabel: string;
+  activeStudentCount: number;
+}
+
+/** Non-PII summary options for Portal batch & Portal course pickers (callers must gate with `manage_students`). */
+export async function loadPortalBulkSourceOptions(): Promise<{
+  batches: PortalBatchOption[];
+  courseGroups: PortalCourseGroupOption[];
+}> {
+  const [batchRows, batchCounts, groupRows, groupLinks, groupEnrollCounts] = await Promise.all([
+    db.select({ id: batches.id, stream: batches.stream, label: batches.label, status: batches.status })
+      .from(batches)
+      .where(inArray(batches.status, ["active", "graduated"]))
+      .orderBy(asc(batches.status), asc(batches.stream), asc(batches.sortOrder), asc(batches.label)),
+    db.select({ homeBatchId: students.homeBatchId, count: sql<number>`count(*)::integer` })
+      .from(students)
+      .where(eq(students.status, "active"))
+      .groupBy(students.homeBatchId),
+    db.select({
+      teachingGroupId: teachingGroups.id,
+      termId: teachingGroups.termId,
+      termName: academicTerms.name,
+      termStart: academicTerms.startDate,
+      courseCode: courses.code,
+      courseTitle: courses.title,
+      externalAudienceLabel: teachingGroups.externalAudienceLabel,
+    })
+      .from(teachingGroups)
+      .innerJoin(academicTerms, eq(academicTerms.id, teachingGroups.termId))
+      .innerJoin(courses, eq(courses.id, teachingGroups.courseId))
+      .orderBy(desc(academicTerms.startDate), asc(courses.code), asc(teachingGroups.id)),
+    db.select({
+      teachingGroupId: teachingGroupOfferings.teachingGroupId,
+      stream: batches.stream,
+      label: batches.label,
+    })
+      .from(teachingGroupOfferings)
+      .innerJoin(courseOfferings, eq(courseOfferings.id, teachingGroupOfferings.offeringId))
+      .innerJoin(batches, eq(batches.id, courseOfferings.batchId))
+      .orderBy(asc(batches.stream), asc(batches.sortOrder), asc(batches.label)),
+    db.select({
+      teachingGroupId: courseEnrollments.teachingGroupId,
+      termId: courseEnrollments.termId,
+      count: sql<number>`count(*)::integer`,
+    })
+      .from(courseEnrollments)
+      .innerJoin(students, eq(students.id, courseEnrollments.studentId))
+      .where(and(eq(courseEnrollments.status, "active"), eq(students.status, "active")))
+      .groupBy(courseEnrollments.teachingGroupId, courseEnrollments.termId),
+  ]);
+
+  const batchCountMap = new Map<number, number>();
+  for (const row of batchCounts) {
+    if (row.homeBatchId != null) batchCountMap.set(row.homeBatchId, Number(row.count));
+  }
+
+  const audienceMap = new Map<number, string[]>();
+  for (const link of groupLinks) {
+    const list = audienceMap.get(link.teachingGroupId) ?? [];
+    list.push(`${link.stream === "HSC" ? "HSC" : "DIP"}-${link.label}`);
+    audienceMap.set(link.teachingGroupId, list);
+  }
+
+  const enrollCountMap = new Map<string, number>();
+  for (const row of groupEnrollCounts) {
+    enrollCountMap.set(`${row.termId}:${row.teachingGroupId}`, Number(row.count));
+  }
+
+  return {
+    batches: batchRows.map((b) => ({
+      id: b.id,
+      label: `${b.stream === "HSC" ? "HSC" : "DIP"}-${b.label}`,
+      stream: b.stream,
+      status: b.status,
+      activeStudentCount: batchCountMap.get(b.id) ?? 0,
+    })),
+    courseGroups: groupRows.map((g) => {
+      const audiences = [...(audienceMap.get(g.teachingGroupId) ?? [])];
+      if (g.externalAudienceLabel) audiences.push(g.externalAudienceLabel);
+      return {
+        teachingGroupId: g.teachingGroupId,
+        termId: g.termId,
+        termName: g.termName,
+        courseLabel: `${g.courseCode} · ${g.courseTitle}`,
+        audienceLabel: audiences.length ? audiences.join(" + ") : "Direct roster",
+        activeStudentCount: enrollCountMap.get(`${g.termId}:${g.teachingGroupId}`) ?? 0,
+      };
+    }),
+  };
+}
+
+export interface PortalRecipientRow {
+  studentId: number;
+  studentCode: string;
+  fullName: string;
+  batchLabel: string | null;
+}
+
+/** Load active students in one batch without private phone numbers or legacy notes (caller MUST verify manage_students). */
+export async function loadPortalBatchStudents(batchId: number): Promise<{
+  batch: { id: number; label: string; status: string };
+  students: PortalRecipientRow[];
+} | null> {
+  const [batch] = await db.select({ id: batches.id, stream: batches.stream, label: batches.label, status: batches.status })
+    .from(batches)
+    .where(and(eq(batches.id, batchId), inArray(batches.status, ["active", "graduated"])))
+    .limit(1);
+  if (!batch) return null;
+
+  const batchLabel = `${batch.stream === "HSC" ? "HSC" : "DIP"}-${batch.label}`;
+  const rows = await db.select({
+    studentId: students.id,
+    studentCode: students.studentCode,
+    fullName: students.fullName,
+  })
+    .from(students)
+    .where(and(eq(students.homeBatchId, batch.id), eq(students.status, "active")))
+    .orderBy(asc(students.studentCode), asc(students.id));
+
+  return {
+    batch: { id: batch.id, label: batchLabel, status: batch.status },
+    students: rows.map((r) => ({ ...r, batchLabel })),
+  };
+}
+
+/** Load active enrolled students in one term teaching group without private phones or notes (caller MUST verify manage_students). */
+export async function loadPortalCourseStudents(termId: number, teachingGroupId: number): Promise<{
+  group: { id: number; termId: number; termName: string; courseLabel: string };
+  students: PortalRecipientRow[];
+} | null> {
+  const [group] = await db.select({
+    id: teachingGroups.id,
+    termId: teachingGroups.termId,
+    termName: academicTerms.name,
+    courseCode: courses.code,
+    courseTitle: courses.title,
+  })
+    .from(teachingGroups)
+    .innerJoin(academicTerms, eq(academicTerms.id, teachingGroups.termId))
+    .innerJoin(courses, eq(courses.id, teachingGroups.courseId))
+    .where(and(eq(teachingGroups.id, teachingGroupId), eq(teachingGroups.termId, termId)))
+    .limit(1);
+  if (!group) return null;
+
+  const rows = await db.select({
+    studentId: students.id,
+    studentCode: students.studentCode,
+    fullName: students.fullName,
+    batchStream: batches.stream,
+    batchLabel: batches.label,
+  })
+    .from(courseEnrollments)
+    .innerJoin(students, eq(students.id, courseEnrollments.studentId))
+    .leftJoin(batches, eq(batches.id, students.homeBatchId))
+    .where(and(
+      eq(courseEnrollments.termId, termId),
+      eq(courseEnrollments.teachingGroupId, teachingGroupId),
+      eq(courseEnrollments.status, "active"),
+      eq(students.status, "active"),
+    ))
+    .orderBy(asc(students.studentCode), asc(students.id));
+
+  return {
+    group: {
+      id: group.id,
+      termId: group.termId,
+      termName: group.termName,
+      courseLabel: `${group.courseCode} · ${group.courseTitle}`,
+    },
+    students: rows.map((r) => ({
+      studentId: r.studentId,
+      studentCode: r.studentCode,
+      fullName: r.fullName,
+      batchLabel: r.batchLabel ? `${r.batchStream === "HSC" ? "HSC" : "DIP"}-${r.batchLabel}` : null,
+    })),
+  };
 }
