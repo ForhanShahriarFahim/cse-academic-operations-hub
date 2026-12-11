@@ -5,6 +5,7 @@ import { requireActor } from "@/lib/auth";
 import {
   canManageAnyCerts,
   certDepartments,
+  loadBulkRuns,
   loadSignatures,
   loadTemplates,
   searchIssuedCertificates,
@@ -12,7 +13,11 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function CertificateRegisterPage() {
+export default async function CertificateRegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ run?: string }>;
+}) {
   const actor = await requireActor();
   const depts = certDepartments(actor);
   if (!canManageAnyCerts(depts)) {
@@ -24,9 +29,13 @@ export default async function CertificateRegisterPage() {
     );
   }
 
-  const [register, templates, signatures] = await Promise.all([
-    searchIssuedCertificates(depts, { page: 1, pageSize: 25 }),
+  const { run: rawRun } = await searchParams;
+  const initialBulkRunId = rawRun && /^\d{1,9}$/.test(rawRun) ? Number(rawRun) : null;
+
+  const [register, templates, bulkRuns, signatures] = await Promise.all([
+    searchIssuedCertificates(depts, { bulkRunId: initialBulkRunId, page: 1, pageSize: 25 }),
     loadTemplates(depts),
+    loadBulkRuns(depts),
     loadSignatures(depts),
   ]);
 
@@ -34,13 +43,15 @@ export default async function CertificateRegisterPage() {
     <div className="min-w-0 space-y-5">
       <CertificatesHeader
         activeTab="register"
-        counts={{ templates: templates.length, register: register.total, signatures: signatures.length }}
+        counts={{ templates: templates.length, bulkRuns: bulkRuns.length, register: register.total, signatures: signatures.length }}
       />
       <RegisterBrowser
         initialRows={register.rows}
         initialTotal={register.total}
         initialMore={register.more}
         templates={templates}
+        bulkRuns={bulkRuns.map((r) => ({ id: r.id, title: r.title }))}
+        initialBulkRunId={initialBulkRunId}
       />
     </div>
   );

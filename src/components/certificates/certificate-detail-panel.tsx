@@ -266,6 +266,16 @@ export function CertificateDetailPanel({
               ) : null}
               <dt className="font-semibold text-muted">Issued by</dt>
               <dd>{certificate.issuedByName} · {stamp(certificate.issuedAt)}</dd>
+              {certificate.bulkRunId ? (
+                <>
+                  <dt className="font-semibold text-muted">Bulk run</dt>
+                  <dd>
+                    <Link href={`/certificates/bulk/${certificate.bulkRunId}`} className="font-semibold text-[var(--color-pine)] underline-offset-4 hover:underline">
+                      Run #{certificate.bulkRunId}{certificate.bulkRunTitle ? ` · ${certificate.bulkRunTitle}` : ""}
+                    </Link>
+                  </dd>
+                </>
+              ) : null}
               {certificate.replacesSerial && certificate.replacesCertificateId ? (
                 <>
                   <dt className="font-semibold text-muted">Replaces</dt>
