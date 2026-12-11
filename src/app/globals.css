@@ -438,3 +438,24 @@ body {
   .term-calendar-sheet { box-shadow: none; padding: 0; max-width: none; }
   .term-calendar-head, .term-calendar-foot { flex-direction: row; }
 }
+
+/* CAL-01B A4 landscape expected class counts copy: same table on screen and paper. */
+.expected-classes-sheet { page: expected-classes; max-width: 297mm; margin: 0 auto; background: #fff; color: #000; padding: 10mm; box-shadow: 0 1px 3px rgb(0 0 0 / .12); font-size: 9pt; line-height: 1.38; }
+.expected-classes-head { display: flex; justify-content: space-between; gap: 6mm; border-bottom: 1.5pt solid #000; padding-bottom: 2.5mm; font-size: 8.5pt; }
+.expected-classes-table { width: 100%; border-collapse: collapse; margin-top: 3mm; }
+.expected-classes-table th, .expected-classes-table td { border: .65pt solid #000; padding: 1.5mm 2mm; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.expected-classes-table th { background: #f0f0f0; font-size: 8.2pt; }
+.expected-classes-table th.num, .expected-classes-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.expected-classes-table tr { break-inside: avoid; page-break-inside: avoid; }
+.expected-classes-table thead { display: table-header-group; }
+.expected-classes-foot { display: flex; justify-content: space-between; gap: 6mm; margin-top: 3.5mm; border-top: .75pt solid #000; padding-top: 1.8mm; font-size: 7.5pt; color: #333; }
+@media (max-width: 640px) {
+  .expected-classes-sheet { padding: 4mm; font-size: 8.5pt; }
+  .expected-classes-head, .expected-classes-foot { flex-direction: column; gap: 1.5mm; }
+  .expected-classes-head .text-right { text-align: left; }
+}
+@page expected-classes { size: A4 landscape; margin: 10mm; }
+@media print {
+  .expected-classes-sheet { box-shadow: none; padding: 0; max-width: none; }
+  .expected-classes-head, .expected-classes-foot { flex-direction: row; }
+}

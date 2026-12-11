@@ -29,7 +29,7 @@ export default async function TermPage({params,searchParams}:{params:Promise<{id
       {term.status==="active"&&<Link className="underline" href="/routine/periods">Open Days &amp; periods</Link>}
       {term.status==="completed"&&<Link className="underline" href={attendanceMarksHref(id)}>Attendance marks</Link>}
       {canViewPayments&&term.status!=="draft"&&<Link className="underline" href={`/terms/${id}/extra-load`}>Extra-load claims &amp; payments</Link>}
-      <Link className="underline" href={`/terms/${id}/offerings`}>Term offerings</Link><Link className="underline" href={`/terms/${id}/groups`}>Class groups</Link><Link className="underline" href={`/terms/${id}/calendar`}>Academic calendar</Link></div>
+      <Link className="underline" href={`/terms/${id}/offerings`}>Term offerings</Link><Link className="underline" href={`/terms/${id}/groups`}>Class groups</Link><Link className="underline" href={`/terms/${id}/calendar`}>Academic calendar</Link><Link className="underline" href={`/terms/${id}/calendar/expected`}>Expected class counts</Link></div>
       {!summary.editable&&<p className="mt-3 text-xs text-muted">Identity and dates are read-only: {term.status!=="draft"?"this term is not an unused draft":"business records already use this draft"}.</p>}
       {!["draft","active","completed"].includes(term.status)&&<p className="mt-3 text-xs text-muted">Legacy status retained as stored. Lifecycle controls are unavailable.</p>}
     </Panel></div>

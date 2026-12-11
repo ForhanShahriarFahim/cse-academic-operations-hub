@@ -1,11 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarCheck, CalendarRange, CalendarX, CircleHelp } from "lucide-react";
-import { Notice, PageHeader } from "@/components/ui";
+import { ArrowLeftRight, CalendarCheck, CalendarRange, CalendarX, CircleHelp } from "lucide-react";
+import { Badge, Notice, PageHeader } from "@/components/ui";
 import { buttonClass, inputClass } from "@/components/account/styles";
 import { EntrySummary, SourceRef } from "@/components/calendar/calendar-view";
 import { getTermCalendar } from "@/lib/calendar-data";
-import { civilDate, dateRange, dhakaToday, kindLabel, longDate, lookupDate, type LookupStatus } from "@/lib/calendar-records";
+import { summarizeTeachingRange } from "@/lib/calendar-expected";
+import {
+  civilDate,
+  dateRange,
+  dhakaToday,
+  followsRoutineLabel,
+  kindLabel,
+  longDate,
+  lookupDate,
+  weekdayName,
+  type LookupStatus,
+} from "@/lib/calendar-records";
 
 export const dynamic = "force-dynamic";
 
@@ -27,15 +38,25 @@ export default async function TermCalendarPage({ params, searchParams }: { param
   const lookup = date ? lookupDate(date, term, teaching, entries) : null;
   const done = typeof search.done === "string" ? search.done.slice(0, 300) : null;
   const style = lookup ? STATUS_STYLE[lookup.status] : null, Icon = style?.icon;
+  const summary = summarizeTeachingRange(term, teaching, entries);
+
   return <div className="mx-auto min-w-0 max-w-[1080px]">
     <Link href={`/terms/${term.id}`} className="mb-3 inline-block text-sm underline">← {term.name}</Link>
     <PageHeader context={`Terms / ${term.name} · ${term.status}`} title="Academic calendar"
-      description="Regular teaching dates and dated notices for this term. Weekly routines, attendance and publications keep using their own records."
-      actions={<><Link className={buttonClass.secondary} href={`${base}/print`}>Print calendar</Link>{editor && <Link className={buttonClass.secondary} href={`${base}/history`}>Change history</Link>}{canEdit && <Link className={buttonClass.primary} href={`${base}/new`}>Add calendar entry</Link>}</>} />
+      description="Regular teaching dates, holidays, exam periods and whole-day routine swaps for this term. Weekly routines, attendance and publications keep using their own records."
+      actions={<>
+        <Link className={buttonClass.secondary} href={`${base}/expected`}>Expected classes</Link>
+        <a className={buttonClass.secondary} href={`${base}/export`}>Download CSV</a>
+        <Link className={buttonClass.secondary} href={`${base}/print`}>Print calendar</Link>
+        {canEdit && <Link className={buttonClass.secondary} href={`${base}/import`}>Import CSV</Link>}
+        {canEdit && <Link className={buttonClass.secondary} href={`${base}/copy`}>Copy from term</Link>}
+        {editor && <Link className={buttonClass.secondary} href={`${base}/history`}>Change history</Link>}
+        {canEdit && <Link className={buttonClass.primary} href={`${base}/new`}>Add calendar entry</Link>}
+      </>} />
     {done && <Notice tone="success" className="mb-4">{done}</Notice>}
     {!data.editable && <Notice className="mb-4" title="Read-only calendar">{term.name} is {term.status}. Its calendar is shown as recorded and cannot be changed.</Notice>}
-    {data.editable && !editor && <Notice className="mb-4" title="View only">You can view and print this calendar. Changing it needs a university-wide term management role.</Notice>}
-    {canEdit && term.status === "draft" && <Notice className="mb-4">This is a draft term. Its calendar can be prepared before activation; saving it does not activate or publish anything.</Notice>}
+    {data.editable && !editor && <Notice className="mb-4" title="View only">You can view, export and print this calendar. Changing it needs a university-wide term management role.</Notice>}
+    {canEdit && term.status === "draft" && <Notice className="mb-4">This is a draft term. Its calendar can be prepared before activation; saving it does not activate, freeze or publish anything.</Notice>}
 
     <div className="grid min-w-0 gap-5 lg:grid-cols-2">
       <section aria-labelledby="cal-teaching" className="ruled min-w-0 rounded-lg p-4 sm:p-5">
@@ -44,7 +65,14 @@ export default async function TermCalendarPage({ params, searchParams }: { param
         {teaching
           ? <><p className="font-display mt-2 text-[22px] font-semibold leading-tight">{dateRange(teaching.start, teaching.end)}</p><p className="mt-2 text-[13px] text-ink-2">Source · <SourceRef source={teaching.source} url={teaching.sourceUrl} /></p></>
           : <p className="mt-2 text-[14px]">Teaching dates have not been recorded.</p>}
-        {canEdit && <p className="mt-4"><Link className={buttonClass.secondary} href={`${base}/teaching`}>{teaching ? "Edit teaching dates" : "Record teaching dates"}</Link></p>}
+        {summary && <div className="mt-3 rounded-md border border-[var(--color-line-soft)] bg-wash px-3 py-2 text-[12.5px]">
+          <p><strong>Teaching-range summary:</strong> {summary.totalDays} calendar {summary.totalDays === 1 ? "day" : "days"} · {summary.openDays} open · {summary.suspendedDays} suspended{summary.daySwapDays ? ` · ${summary.daySwapDays} day ${summary.daySwapDays === 1 ? "swap" : "swaps"}` : ""}</p>
+          <p className="mt-1"><Link className="font-semibold text-[var(--color-pine)] underline" href={`${base}/expected`}>View expected class counts by course →</Link></p>
+        </div>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {canEdit && <Link className={buttonClass.secondary} href={`${base}/teaching`}>{teaching ? "Edit teaching dates" : "Record teaching dates"}</Link>}
+          {!summary && <Link className={buttonClass.secondary} href={`${base}/expected`}>Expected class counts</Link>}
+        </div>
       </section>
 
       <section aria-labelledby="cal-check" className="ruled min-w-0 rounded-lg p-4 sm:p-5">
@@ -57,9 +85,14 @@ export default async function TermCalendarPage({ params, searchParams }: { param
           {!date && <p id="cal-date-error" className="mt-3 text-[13px] font-semibold text-[var(--color-clay)]">Enter a real date, for example 2027-03-10.</p>}
           {lookup && style && Icon && <div className={`mt-3 rounded-md border-l-4 px-3 py-2.5 ${style.className}`}>
             <p className="flex items-center gap-2 text-[14.5px] font-semibold"><Icon size={17} strokeWidth={2} aria-hidden="true" />{lookup.label}</p>
-            <p className="mt-0.5 text-[12.5px] text-ink-2">{longDate(lookup.date)}{asked == null ? " · today" : ""}</p>
-            {lookup.entries.length > 0 && <ul className="mt-2 grid gap-1 text-[13px]">{lookup.entries.map(entry => <li key={entry.id} className="break-words"><strong>{entry.title}</strong> · {kindLabel(entry.kind)}{lookup.closures.includes(entry) ? " · closes regular classes" : ""}</li>)}</ul>}
-            {lookup.status === "teaching" && <p className="mt-2 text-[12.5px] text-muted">The calendar does not record weekends or individual meetings. Check the weekly routine for classes on this day.</p>}
+            <p className="mt-0.5 text-[12.5px] text-ink-2">{lookup.calendarWeekday != null ? `${weekdayName(lookup.calendarWeekday)}, ` : ""}{longDate(lookup.date)}{asked == null ? " · today" : ""}</p>
+            {lookup.entries.length > 0 && <ul className="mt-2 grid gap-1 text-[13px]">{lookup.entries.map(entry => <li key={entry.id} className="break-words"><strong>{entry.title}</strong> · {kindLabel(entry.kind)}{entry.kind === "day_swap" ? ` · ${followsRoutineLabel(entry.followsWeekday)}` : ""}{lookup.closures.includes(entry) ? " · closes regular classes" : ""}</li>)}</ul>}
+            {lookup.status === "teaching" && !lookup.daySwap && <p className="mt-2 text-[12.5px] text-muted">The calendar does not record weekends or individual meetings. Check the weekly routine for classes on this day.</p>}
+          </div>}
+          {lookup?.daySwap && <div className="mt-2.5 rounded-md border-l-4 border-[var(--color-gold)] bg-[var(--color-gold-tint)] px-3 py-2.5 text-[13px]">
+            <p className="flex flex-wrap items-center gap-2 font-semibold"><ArrowLeftRight size={15} strokeWidth={2} aria-hidden="true" /><Badge tone="gold">Day swap</Badge>{followsRoutineLabel(lookup.daySwap.followsWeekday)}</p>
+            <p className="mt-1 text-ink-2">{lookup.daySwap.title} · <SourceRef source={lookup.daySwap.source} url={lookup.daySwap.sourceUrl} /></p>
+            <p className="mt-1 text-[12px] text-muted">{lookup.status === "suspended" ? "Regular classes remain suspended on this date because a closure takes precedence." : "Attendance, Class changes, Find free, Leave and My day automatically load the swapped weekday's classes. Room maintenance stays on this calendar date."}</p>
           </div>}
         </div>
       </section>
@@ -78,6 +111,6 @@ export default async function TermCalendarPage({ params, searchParams }: { param
         </li>)}</ul>
       </div>
     </section>
-    <p className="mt-5 max-w-[80ch] text-[12.5px] text-muted">An exam period does not say that any individual exam takes place or is cancelled. Day swaps, CSV import and copying from a previous term are not part of this calendar yet.</p>
+    <p className="mt-5 max-w-[80ch] text-[12.5px] text-muted">An exam period does not say that any individual exam takes place or is cancelled. Closures always take precedence over whole-day routine swaps.</p>
   </div>;
 }
