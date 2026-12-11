@@ -66,8 +66,8 @@ npx tsx scripts/review-routine-rows.ts --serve
 
 ## Delivery and acceptance
 
-- Branch: `codex/rb-02a` (base `8b8f19b`), commits `7c7c429` (T-01), `668ce21` (T-02), `10d759c` (T-03), `aa252fe` (T-04/T-05), plus T-06 verification commit.
-- Remaining gates: Owner inspection and acceptance before T-07 local merge into `main`.
-- Owner acceptance: **Pending**
-- Local merge: **Pending**
-- GitHub synchronization / issue #33 status: Open as read on 11 December 2026; `#33` stays open after `RB-02A` for remaining `L3`/`L5`/`L6` slices, and remote updates are deferred until an agreed synchronization boundary.
+- Branch: `codex/rb-02a` (base `8b8f19b`), commits `7c7c429` (T-01), `668ce21` (T-02), `10d759c` (T-03), `aa252fe` (T-04/T-05), `28f7316` (T-06), plus T-07 acceptance commit.
+- Remaining gates: None for `RB-02A`; parent `#33` remains open for `L3`/`L5`/`L6`.
+- Owner acceptance: **Accepted** (`"accept"`, 11 December 2026, covering delivery `28f7316`).
+- Local merge: Merged into local `main` via `--no-ff` from `codex/rb-02a` (branch retained; zero conflicts, zero source edits at merge).
+- GitHub synchronization / issue #33 status: Open as read on 11 December 2026; `#33` stays open after `RB-02A` for remaining `L3`/`L5`/`L6` slices, and remote synchronization is deferred until an agreed boundary.

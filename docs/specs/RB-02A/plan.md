@@ -1,6 +1,6 @@
 # RB-02A — Implementation plan
 
-[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Approved · 11 December 2026, Asia/Dhaka
+[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Accepted and merged locally · 11 December 2026, Asia/Dhaka
 
 Branch `codex/rb-02a` from local `main` at `8b8f19b`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -40,6 +40,7 @@ Branch `codex/rb-02a` from local `main` at `8b8f19b`. [Specification and decisio
 
 - **11 December 2026, owner:** Selected `RB-02 / #33 (L1) — Routine builder teacher & room rows view (inspect & specify)` as the next bounded item from local `main` (`8b8f19b`). Authorizes T-01 (`7c7c429`).
 - **11 December 2026, owner:** `"Approve as recommended"`. D-1–D-6 in [spec.md](spec.md#owner-decisions) are approved as recommended, authorizing T-02–T-06 on `codex/rb-02a`. Remote GitHub pushes, issue closure, and institutional database operations remain unauthorized.
+- **11 December 2026, owner:** `"accept"`. Owner accepted delivery `28f7316` on `codex/rb-02a`, authorizing T-07 (recording acceptance and merging into local `main`). Parent issue #33 stays open for remaining `L3`/`L5`/`L6` slices; remote GitHub push/sync and institutional database operations remain separate and unauthorized.
 
 ## Tasks
 
@@ -52,8 +53,8 @@ Branch `codex/rb-02a` from local `main` at `8b8f19b`. [Specification and decisio
   - `npx tsc --noEmit`, `npm run lint`, `npm run test:domain` (all 35 scripts), default Turbopack `npm run build`;
   - 13 affected safety groups on both PGlite and PostgreSQL 17.11 (`T-01`, `T-03`, `T-04`, `AUTH-02`, `ROM-01C`, `OD-01A`, `GOV-01A`, `TCH-01`; remaining 71 untouched older groups disclosed);
   - compiled Edge review (`scripts/review-routine-rows.ts --check`) across `1440px`, `390px`, and `320px` for coordinator (`manage_routine`) and read-only viewer roles, covering Saturday cross-stream overlap, OD/maintenance/UT/unassigned rows, `Free during`, edit/add/delete, `Batches` CSV parity, A4 landscape print PDFs, keyboard/Esc focus, zero private contact leaks, and `axe-core` WCAG 2.1 A/AA (`0` violations);
-  - recorded full evidence and runnable owner review command in [verification.md](verification.md). Covers AC-01–AC-09. Depends on T-05.
-- [ ] T-07 — Obtain owner delivery acceptance, record acceptance, and merge `codex/rb-02a` into local `main` (keep parent issue #33 open for remaining `L3`/`L5`/`L6` slices; no remote push unless requested). Depends on T-06.
+  - recorded full evidence and runnable owner review command in [verification.md](verification.md). Covers AC-01–AC-09. Depends on T-05. (`28f7316`)
+- [x] T-07 — Obtain owner delivery acceptance (`"accept"`, 11 December 2026), record acceptance, and merge `codex/rb-02a` into local `main` (keep parent issue #33 open for remaining `L3`/`L5`/`L6` slices; no remote push). Depends on T-06.
 
 ## Verification and delivery
 
@@ -62,8 +63,7 @@ Branch `codex/rb-02a` from local `main` at `8b8f19b`. [Specification and decisio
 
 ## Current checkpoint and exact handoff
 
-- **Status:** **Implemented and verified (T-03–T-06 complete)** — awaiting owner inspection and acceptance before T-07 local merge into `main`.
-- **Branch / base:** `codex/rb-02a` from local `main` (`8b8f19b`). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
-- **Completed tasks:** T-01 (`7c7c429`), T-02 (`668ce21`), T-03 (`10d759c`), T-04 & T-05 (`aa252fe`), T-06 (verification record & `scripts/review-routine-rows.ts`).
-- **Next action:** Owner inspects via `npx tsx scripts/review-routine-rows.ts --serve` (`http://localhost:3267` / `http://localhost:3266/routine?rows=teachers&day=0`) and accepts; T-07 then records acceptance and merges `codex/rb-02a` into local `main` (keeping `#33` open for remaining `L3`/`L5`/`L6` slices).
-- **Blockers / gates:** Owner delivery acceptance. Nothing is pushed; zero schema/migration changes.
+- **Status:** **Accepted and merged locally** (`"accept"`, 11 December 2026). Parent issue #33 stays open for remaining `L3`/`L5`/`L6` slices; nothing is pushed.
+- **Branch / base:** `codex/rb-02a` (from local `main` `8b8f19b`) merged into local `main`. Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
+- **Completed tasks:** T-01 (`7c7c429`), T-02 (`668ce21`), T-03 (`10d759c`), T-04 & T-05 (`aa252fe`), T-06 (`28f7316`), T-07 (this acceptance record and local merge into `main`).
+- **Next session handoff:** Start from local `main`. The owner selects the next bounded item for inspection and specification only (for example: remaining `CAL-01 / #38` scope such as term copy/CSV/expected class counts/optional day swaps, another individually scoped `RB-02 / #33` slice such as `L3` copy/bulk move, `L5` keyboard grid navigation, or `L6` concurrent-edit warnings, an external-gate item `AUTH-01 / #1`, `RUT-03 / #3`, `DEP-01 / #19`, or an owner-requested GitHub synchronization / backed-up institutional migration `0022`–`0033`). Nothing new is authorized yet.
