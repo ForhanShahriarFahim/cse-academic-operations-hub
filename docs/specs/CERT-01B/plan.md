@@ -1,6 +1,6 @@
 # CERT-01B — Implementation plan
 
-[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Planning proposed · 11 December 2026, Asia/Dhaka
+[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Approved for implementation · 11 December 2026, Asia/Dhaka
 
 Branch `codex/cert-01b` from local `main` at `4fcc1e3`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -44,12 +44,12 @@ Branch `codex/cert-01b` from local `main` at `4fcc1e3`. [Specification and decis
 ## Approval record
 
 - 11 December 2026, owner: "Go for the next task." Row 26 of the local delivery plan still has CERT-01B open (the rest of #42), and the CERT-01A handoff named it next. This starts CERT-01B inspection and specification from local `main` (`4fcc1e3`). It does not authorize implementation.
-- Implementation approval: **pending** — awaiting owner decisions on D-1–D-7 in [spec.md](spec.md).
+- 11 December 2026, owner: "Approve as recommended". D-1–D-7 are approved as recommended. Implementation and verification of T-03–T-08 are authorized on `codex/cert-01b`. Institutional database migration, public/QR verification and GitHub pushes/issue closure remain unauthorized.
 
 ## Tasks
 
 - [x] T-01 — Inspect issue #42, CERT-01A schema/store/actions/canvas/print, STU-01B workbook/CSV/proof patterns, auth policy, safety checks and Next.js 16 route handler docs. Propose `spec.md` (D-1–D-7, AC-01–AC-10), `plan.md`, `verification.md` and `mockups/index.html`.
-- [ ] T-02 — Record and commit the owner's decisions on D-1–D-7 and implementation approval.
+- [x] T-02 — Record and commit the owner's decisions on D-1–D-7 and implementation approval.
 - [ ] T-03 — Migration `0032_certificate-bulk-runs`, schema updates, `next.config.ts` print header, `reset-access.ts`, `time-zone.check.ts` and `certificates.check.ts` demigrate guard; verify migration, constraints and immutability triggers on populated `0031` PGlite and PostgreSQL copies. Covers AC-09.
 - [ ] T-04 — Pure rules in `src/lib/certificates-bulk.ts` (CSV parsing, dynamic mapping, shared defaults, duplicate detection, sample generation, minimal exact-mm single-page PDF wrapper, filename deduplication) and `src/lib/certificate-workbook.ts` (bounded `.xlsx` reader/writer) + `scripts/verify-certificates-bulk.ts` and DB-free check. Covers AC-02, AC-04, AC-07.
 - [ ] T-05 — Store extensions (`allocateSerialBlock`, bulk run loaders, portal batch/course student loaders, duplicate lookup, register run filter), audited bulk Server Actions (`certificate-bulk-actions.ts`), sample route (`/certificates/bulk/sample`) and run CSV export route (`/certificates/bulk/[runId]/export`). Covers AC-01, AC-02, AC-03, AC-05, AC-07, AC-08.
@@ -70,6 +70,6 @@ Branch `codex/cert-01b` from local `main` at `4fcc1e3`. [Specification and decis
 
 ## Current checkpoint and exact handoff
 
-- **State.** T-01 complete on `codex/cert-01b` (from local `main` `4fcc1e3`). Specification (`D-1–D-7`, `AC-01–AC-10`), plan, inspection record and static desktop/mobile/print sketches are proposed. Pre-existing unrelated working-tree modifications (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) are left untouched.
-- **Next.** Owner decides D-1–D-7 in [spec.md](spec.md) and approves implementation. Then T-02 records and commits the actual approval before any code, migration or test is written.
-- **Not authorized.** Any CERT-01B code or migration `0032`, public/QR verification, institutional database migration (`0022`–`0031`), or GitHub push/issue closure.
+- **State.** T-01 and T-02 complete on `codex/cert-01b` (from local `main` `4fcc1e3`). Owner approved D-1–D-7 as recommended on 11 December 2026, authorizing T-03–T-08.
+- **Next.** Implement T-03–T-08 on `codex/cert-01b` and present runnable review and evidence for owner acceptance.
+- **Not authorized.** Public/QR verification, institutional database migration (`0022`–`0032`), or GitHub push/issue closure.

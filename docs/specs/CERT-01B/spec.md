@@ -1,6 +1,6 @@
 # CERT-01B — Bulk certificate generation, multi-page PDF/ZIP output and run history
 
-[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Proposed specification awaiting owner approval · 11 December 2026, Asia/Dhaka
+[Issue #42](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/42) · Approved by the owner · 11 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop, phone and print sketches](mockups/index.html) · Builds on: [CERT-01A](../CERT-01A/spec.md) (templates, field designer, single issue, register), [STU-01A](../STU-01A/spec.md) (private student directory), [STU-01B](../STU-01B/spec.md) (hardened `.xlsx`/CSV intake and output) · Delivery sequence: [row 26](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
@@ -150,7 +150,7 @@ Every screen works at desktop (1440 px), 390 px and 320 px with keyboard access,
 | AC-09 | Forward-only migration `0032` applies to populated `0031` PGlite and PostgreSQL copies, preserves existing single-issued rows (`bulk_run_id = NULL`), enforces `certificate_bulk_runs_guard` and extended `issued_certificates_guard` triggers, preserves full fingerprints and binary checksums across backup/restore, passes BUG-26 reset, BUG-29 time-zone and CERT-01A regression checks, and leaves all unrelated outputs unchanged. | Both-adapter migration, backup/restore and regression safety checks |
 | AC-10 | All listed screens and states work at 1440, 390 and 320 px with keyboard access, labels, focus, announcements, no page-wide overflow and zero WCAG 2.1 AA axe violations. Typecheck, lint, domain tests, default build and safety checks pass (or unavailable checks are recorded honestly). No institutional database is opened or migrated. | Recorded commands, compiled Edge review and axe checks |
 
-## Owner decisions needed before implementation
+## Owner decisions (approved as recommended on 11 December 2026)
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
