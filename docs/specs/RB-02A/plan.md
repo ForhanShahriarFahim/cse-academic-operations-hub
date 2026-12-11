@@ -45,14 +45,14 @@ Branch `codex/rb-02a` from local `main` at `8b8f19b`. [Specification and decisio
 
 - [x] T-01 — Inspect issue #33, routine builder components, `time-grid`, `routine-projection`, `routine-workbench`, `room-maintenance`, `commitment-records`, `data.ts`, `auth/policy.ts` and UX tests. Create `codex/rb-02a` and propose `spec.md` (D-1–D-6, AC-01–AC-09), `plan.md`, `verification.md` and `mockups/index.html`. (`7c7c429`)
 - [x] T-02 — Record and commit the owner's decisions on D-1–D-6 and implementation approval before any code changes.
-- [ ] T-03 — Implement pure DB-free `src/lib/routine-resource-projection.ts` (register in `scripts/verify-db-free.ts`) and unit suite `scripts/verify-routine-resource-projection.ts` (wire into `test:domain` and `test:routine`). Covers AC-01, AC-02, AC-03, AC-04, AC-09. Depends on T-02.
-- [ ] T-04 — Wire `src/app/(portal)/routine/page.tsx` (`rows` parsing, `canManageRoutine`, allocated `teacherIds`) and extend `class-panel.tsx` (teacher/room prefilled `new` mode + read-only view) and `attention.tsx` (cross-stream day issues & unplaced groups). Covers AC-01, AC-05, AC-06. Depends on T-03.
-- [ ] T-05 — Build `resource-grid.tsx`, `resource-agenda.tsx`, `resource-print.tsx`, and integrate the `Rows` switcher, cross-stream day tabs, filters, `Free during`, fit highlights, related highlights, and print/export wiring in `workbench.tsx`. Covers AC-01–AC-08. Depends on T-04.
-- [ ] T-06 — Verify on disposable synthetic data:
-  - `npx tsc --noEmit`, `npm run lint`, `npm run test:domain`, `npm run build`;
-  - relevant safety groups on both PGlite and PostgreSQL 17.11 (including auth/privacy, routine actions, room maintenance, OD commitments, active-term/export parity; disclose any untouched older groups not rerun);
-  - compiled Edge review (`scripts/review-routine-rows.ts`) across `1440px`, `390px`, and `320px` for coordinator (`manage_routine`) and read-only viewer roles, covering Saturday cross-stream overlap, OD/maintenance/UT/unassigned rows, `Free during`, edit/add/Undo, `Batches` parity, A4 landscape print PDF, keyboard/Esc focus, and `axe-core` WCAG 2.1 A/AA (0 violations);
-  - record full evidence and runnable owner review command in [verification.md](verification.md). Covers AC-01–AC-09. Depends on T-05.
+- [x] T-03 — Implement pure DB-free `src/lib/routine-resource-projection.ts` (register in `scripts/verify-db-free.ts`) and unit suite `scripts/verify-routine-resource-projection.ts` (wire into `test:domain` and `test:routine`). Covers AC-01, AC-02, AC-03, AC-04, AC-09. Depends on T-02. (`10d759c`)
+- [x] T-04 — Wire `src/app/(portal)/routine/page.tsx` (`rows` parsing, `canManageRoutine`, allocated `teacherIds`) and extend `class-panel.tsx` (teacher/room prefilled `new` mode + read-only view) and `attention.tsx` (cross-stream day issues & unplaced groups). Covers AC-01, AC-05, AC-06. Depends on T-03. (`aa252fe`)
+- [x] T-05 — Build `resource-grid.tsx`, `resource-agenda.tsx`, `resource-print.tsx`, and integrate the `Rows` switcher, cross-stream day tabs, filters, `Free during`, fit highlights, related highlights, and print/export wiring in `workbench.tsx`. Covers AC-01–AC-08. Depends on T-04. (`aa252fe`)
+- [x] T-06 — Verify on disposable synthetic data:
+  - `npx tsc --noEmit`, `npm run lint`, `npm run test:domain` (all 35 scripts), default Turbopack `npm run build`;
+  - 13 affected safety groups on both PGlite and PostgreSQL 17.11 (`T-01`, `T-03`, `T-04`, `AUTH-02`, `ROM-01C`, `OD-01A`, `GOV-01A`, `TCH-01`; remaining 71 untouched older groups disclosed);
+  - compiled Edge review (`scripts/review-routine-rows.ts --check`) across `1440px`, `390px`, and `320px` for coordinator (`manage_routine`) and read-only viewer roles, covering Saturday cross-stream overlap, OD/maintenance/UT/unassigned rows, `Free during`, edit/add/delete, `Batches` CSV parity, A4 landscape print PDFs, keyboard/Esc focus, zero private contact leaks, and `axe-core` WCAG 2.1 A/AA (`0` violations);
+  - recorded full evidence and runnable owner review command in [verification.md](verification.md). Covers AC-01–AC-09. Depends on T-05.
 - [ ] T-07 — Obtain owner delivery acceptance, record acceptance, and merge `codex/rb-02a` into local `main` (keep parent issue #33 open for remaining `L3`/`L5`/`L6` slices; no remote push unless requested). Depends on T-06.
 
 ## Verification and delivery
@@ -62,8 +62,8 @@ Branch `codex/rb-02a` from local `main` at `8b8f19b`. [Specification and decisio
 
 ## Current checkpoint and exact handoff
 
-- **Status:** **Approved (T-02 recorded)** — owner approved D-1–D-6 as recommended on 11 December 2026; T-03–T-06 authorized on `codex/rb-02a`.
+- **Status:** **Implemented and verified (T-03–T-06 complete)** — awaiting owner inspection and acceptance before T-07 local merge into `main`.
 - **Branch / base:** `codex/rb-02a` from local `main` (`8b8f19b`). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
-- **Completed tasks:** T-01 (`7c7c429`), T-02.
-- **Next action:** T-03 — implement pure DB-free `src/lib/routine-resource-projection.ts` and domain test suite `scripts/verify-routine-resource-projection.ts`.
-- **Blockers / gates:** None. No external or institutional gate blocks `RB-02A`.
+- **Completed tasks:** T-01 (`7c7c429`), T-02 (`668ce21`), T-03 (`10d759c`), T-04 & T-05 (`aa252fe`), T-06 (verification record & `scripts/review-routine-rows.ts`).
+- **Next action:** Owner inspects via `npx tsx scripts/review-routine-rows.ts --serve` (`http://localhost:3267` / `http://localhost:3266/routine?rows=teachers&day=0`) and accepts; T-07 then records acceptance and merges `codex/rb-02a` into local `main` (keeping `#33` open for remaining `L3`/`L5`/`L6` slices).
+- **Blockers / gates:** Owner delivery acceptance. Nothing is pushed; zero schema/migration changes.

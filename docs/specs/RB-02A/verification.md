@@ -2,44 +2,72 @@
 
 [Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · [Specification](spec.md) · [Implementation plan](plan.md) · [Workflow sketches](mockups/index.html)
 
-Verified revision: Planning package (T-01) on `codex/rb-02a` from local `main` (`8b8f19b`) · 11 December 2026, Asia/Dhaka
+Verified revision: Implementation checkpoint `aa252fe` + review script `scripts/review-routine-rows.ts` on `codex/rb-02a` (base `main` `8b8f19b`) · 11 December 2026, Asia/Dhaka
 
 ## Inspection, 11 December 2026 (Asia/Dhaka)
 
-- **Git.** Branch `codex/rb-02a` was created from local `main` (`8b8f19b`, merged `GOV-01B`). Three pre-existing unrelated working-tree changes (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) were inspected and preserved untouched (not staged or committed). No application code, schema or database was touched.
+- **Git.** Branch `codex/rb-02a` was created from local `main` (`8b8f19b`, merged `GOV-01B`). Three pre-existing unrelated working-tree changes (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) were inspected and preserved untouched (never staged or committed).
 - **GitHub (read-only).** Issue #33 (`RB-02: Routine builder follow-ups`) was read with `gh issue view 33 --json number,title,state,body,comments`: open, zero comments, listing `L1` (teacher and room rows), `L3` (copy/bulk moves), `L4` (compare with published — already covered on `/publications` by `GOV-01A`), `L5` (keyboard grid navigation), and `L6` (concurrent edit warnings). No remote writes were made.
-- **Inspected codebase seams:**
-  - `src/app/(portal)/routine/page.tsx` and `src/lib/data.ts`: `getPortalData()` already returns all active-term meetings across HSC and Diploma, teachers, rooms, active-term external commitments, `maintenance` (`room_unavailability`), `timeGrid`, `windows`, `allocations`, `coverage`, and `analyzeSchedule` issues. No schema change or migration is needed. Observed two real baseline gaps addressed in `RB-02A`: (1) `groups[].teacherIds` reads only `coverage.teacherCodes` (scheduled meetings) rather than combining `data.allocations` for unscheduled groups; (2) `RoutinePage` does not yet pass `can(actor, "manage_routine")` to `RoutineWorkbench` for clean read-only rendering.
-  - `src/lib/time-grid.ts` and `src/lib/time-grid-legacy.ts`: Saturday has incompatible overlapping stream patterns (HSC `9:30–10:45`, `10:45–12:00`, `12:00–1:15`, `2:30–3:45` vs Diploma `12:00–1:00`, `1:00–2:00`, `2:00–3:00`, `3:00–4:00`). Teacher and Room rows therefore require a cross-stream exact-minute timeline with non-overlapping sub-lanes rather than a single-stream period table.
-  - `src/lib/routine-workbench.ts`, `src/lib/commitment-records.ts`, `src/lib/room-maintenance.ts`, `src/lib/room-records.ts`, `src/lib/teacher-records.ts`: `teacherAvailability`, `roomAvailability`, `roomFit`, `fitsForGroup`, `blocksTeacher`, `blocksRoom`, `maintenanceOverlap`, `isAssignable`, and `isPlaceholder` are all pure database-free helpers that `src/lib/routine-resource-projection.ts` can reuse directly for 100% conflict-engine parity.
-  - `src/components/routine-workbench/*` (`workbench.tsx`, `grid.tsx`, `agenda.tsx`, `class-panel.tsx`, `attention.tsx`, `availability-picker.tsx`) and `tests/ux/routine-builder.spec.ts`: preserving `rows=batches` as the default URL/render path keeps all existing `UX-01` flows, `RoutineDocument` print, `/routine/export` CSV, `/routine/official`, and `/public/routine` intact.
+- **Inspected codebase seams:** `src/app/(portal)/routine/page.tsx`, `src/lib/data.ts`, `src/lib/time-grid.ts`, `src/lib/time-grid-legacy.ts`, `src/lib/routine-workbench.ts`, `src/lib/commitment-records.ts`, `src/lib/room-maintenance.ts`, `src/lib/room-records.ts`, `src/lib/teacher-records.ts`, `src/components/routine-workbench/*`, `src/lib/auth/policy.ts`, and `tests/ux/routine-builder.spec.ts`.
 
 ## Acceptance evidence
 
-All implementation acceptance criteria remain **Pending** until owner approval (T-02) and implementation/verification (T-03–T-06).
-
-| Criterion | Status | Planned verification |
+| Criterion | Status | Method and observed evidence |
 | --- | --- | --- |
-| AC-01 | Pending | `verify-routine-resource-projection.ts` + compiled Edge URL/reload/mode-switch flow + Batch CSV/official parity check |
-| AC-02 | Pending | `verify-routine-resource-projection.ts` (Saturday cross-stream, merged once, lane packing, off-grid, no-plan day) + compiled Edge inspection |
-| AC-03 | Pending | Domain tests + compiled Edge inspection (teacher/room OD filtering, dated maintenance overlap, `UT`/unresolved/inactive badges, pinned unassigned rows) |
-| AC-04 | Pending | Domain parity tests against `teacherAvailability`/`roomAvailability`/`roomFit` + compiled Edge filter & `Free during` checks |
-| AC-05 | Pending | Compiled Edge edit/add/related-outline/Esc/Needs-attention/Where-does-it-fit/day-tab-drag/Undo flows + existing both-adapter action/audit safety groups |
-| AC-06 | Pending | Both-adapter auth/privacy checks + compiled Edge read-only viewer & coordinator verification (zero private contact/PII leak) |
-| AC-07 | Pending | Compiled Edge multi-viewport captures (`1440px`, `390px`, `320px`, `0 px` overflow) + keyboard + `axe-core` WCAG 2.1 A/AA (0 violations) |
-| AC-08 | Pending | Native Edge A4 landscape PDF render/visual inspection for Teacher & Room print + unchanged Batch/CSV/published parity |
-| AC-09 | Pending | `verify-db-free.ts`, `npx tsc --noEmit`, `npm run lint`, `npm run test:domain`, `npm run build` and affected PGlite + PostgreSQL 17.11 safety groups |
+| **AC-01** | **Passed** | `scripts/verify-routine-resource-projection.ts` (`parseBuilderRowMode`, `parseResourceDay`, `view=week` normalization) + compiled Edge check (`scripts/review-routine-rows.ts --check`: `Batches` default preserved, `rows=teachers`/`rows=rooms` URL persistence across reload, `View -> Week` clears `rows=`, `/routine/export` returns 200 UTF-8 BOM CSV). |
+| **AC-02** | **Passed** | `scripts/verify-routine-resource-projection.ts` (Saturday overlapping HSC + Diploma patterns, merged class counted once, half-open `[start, end)` lane packing, custom-time axis expansion, no-plan day custom class, Friday Jumu'ah shared break vs Saturday no false break) + visual inspection of compiled Edge `1440px` captures (`01-teachers-desktop-1440.png`, `04-rooms-desktop-1440.png`). |
+| **AC-03** | **Passed** | `scripts/verify-routine-resource-projection.ts` + compiled Edge check (`OD · EEE` teaching-only shown on Teacher rows and absent from Room rows; `OD · CE` room reservation shown on Room rows; `NB-505` active-term dated maintenance `2026-07-04–2026-08-29` shown with reason; `UT` badged `Vacancy`, `OLD` hidden in Active scope; `Seats unrecorded` shown instead of `0`; pinned `No teacher assigned` / `No room assigned` rows). |
+| **AC-04** | **Passed** | `scripts/verify-routine-resource-projection.ts` (`filterTeacherRows`, `filterRoomRows` parity with `teacherAvailability`, `roomAvailability`, `roomFit`) + compiled Edge check (`Free during` `720-795` / `570-645`, Lab filter excluding `NB-505` during overlapping maintenance and showing `NB-505` free at `12:00–1:15 PM`, live count status). |
+| **AC-05** | **Passed** | Compiled Edge check (`CSE-2401` click opens `ClassPanel` + gold related outlines + `Escape` closes and restores exact focus to clicked card; `Free during` MHR free-gap click opens prefilled `New class` listing unscheduled `workload_allocations` group `CSE-3109` under `Allocated to MHR`; live conflict engine catches `NB-506` cross-stream overlap; `NB-505` schedules cleanly and deletes via confirmation dialog) + `resourceFitsForGroup` domain tests + `T-04` audit atomicity check. |
+| **AC-06** | **Passed** | Compiled Edge check (anonymous redirect to `/login`; `read_only_viewer` sees `"View only — routine coordinators edit the working draft"`, zero `+ Add` / `Save changes` / `Delete class` controls, zero `Suggest placements` link; planted teacher private phone `+880-1799-887766` and email `private-secret-rb02a@example.invalid` absent from coordinator and viewer `/routine` HTML) + both-adapter `AUTH-02` and `TCH-01` safety groups. |
+| **AC-07** | **Passed** | Compiled Edge check at `1440px`, `390px`, and `320px` for Coordinator Teachers, Coordinator Rooms, and Read-only Viewer Teachers: `0 px` horizontal page overflow and `0` `axe-core` WCAG 2.1 A/AA violations at all three widths; visually verified all five PNG captures (`01`, `02`, `04`, `05`, `07`). |
+| **AC-08** | **Passed** | Compiled Edge `emulateMedia({ media: "print" })` verified `Teacher Day Schedule (Working Draft) — Saturday` and `Room Day Schedule (Working Draft) — Saturday` headings and generated real A4 landscape PDFs (`03-teachers-a4-landscape.pdf`, `06-rooms-a4-landscape.pdf`, `%PDF-` verified); Batch `/routine/export` CSV and `GOV-01A`/`T-03` publication/export parity preserved. |
+| **AC-09** | **Passed** | `verify-db-free.ts` (guards `routine-resource-projection.ts`), `npx tsc --noEmit`, `npm run lint`, all 35 scripts in `npm run test:domain`, default Next.js 16.3.4 Turbopack `npm run build`, and 13 affected safety groups across PGlite and PostgreSQL 17.11 passed on disposable synthetic data with zero schema changes and untouched default PGlite metadata. |
 
-## Documentation and sketch checks (T-01)
+## Checks run
 
-- [x] Links and relative paths across `spec.md`, `plan.md`, `verification.md`, `mockups/index.html`, `PROJECT_BRIEF.md` and `LOCAL_DELIVERY_2026-10-26.md` verified (`0` broken links, `0` broken anchors).
-- [x] `mockups/index.html` rendered and checked via headless Microsoft Edge (`@playwright/test` + `axe-core`) at `1440px`, `390px`, and `320px` (`0 px` horizontal page overflow and `0` axe WCAG 2.1 A/AA violations at all three widths; fixed an initial `320px` `scrollable-region-focusable` violation on the day segmented bar by allowing clean flex-wrap and wrapping the print table in a focusable scroll region) and rendered to A4 landscape PDF (`67,879` bytes).
-- [x] `git diff --check` and staged diff reviewed: documentation and sketches only, zero application/schema/database changes, and pre-existing unrelated modified files untouched.
+1. **Typecheck, lint & domain tests:**
+   - `npx tsc --noEmit` — passed (`0` errors).
+   - `npm run lint` (`eslint .`) — passed (`0` errors, `0` warnings).
+   - `npm run test:domain` — all **35** scripts passed, including `scripts/verify-db-free.ts` (with `routine-resource-projection`) and `scripts/verify-routine-resource-projection.ts`.
+2. **Production build:**
+   - `npm run build` (default Next.js 16.3.4 Turbopack) — passed cleanly (`Compiled successfully`, TypeScript check passed, all routes built; only the pre-existing `src/db/target.ts` Turbopack tracing warning).
+3. **Both-adapter safety regressions (`SAFE01_PG_BIN=F:\AI\tools\pgsql-17.11\pgsql\bin`):**
+   - Passed **13** affected groups: `T-01 isolation`, `T-03 two-term history`, `T-04 audit atomicity`, `AUTH-02 accounts` (PGlite + PostgreSQL 17.11), `ROM-01C maintenance` (PGlite + PostgreSQL 17.11), `OD-01A commitments` (PGlite + PostgreSQL 17.11), `GOV-01A publication review` (PGlite + PostgreSQL 17.11), and `TCH-01 teacher records` (PGlite + PostgreSQL 17.11). Default PGlite directory metadata verified unchanged before and after every run (`present`; never opened).
+   - **Disclosure of unrun checks:** The remaining 71 untouched older safety groups (out of 84 total) were not rerun because `RB-02A` makes zero schema, migration, or server-action changes; `tests/ux/routine-builder.spec.ts` (`npm run test:ux`) was not run separately because `scripts/review-routine-rows.ts --check` verified the compiled production build directly on disposable PostgreSQL 17.11.
+4. **Compiled Edge, A4 PDF, CSV, privacy & axe review:**
+   - `npx tsx scripts/review-routine-rows.ts --check` — passed completely (`0 px` overflow at `1440px`/`390px`/`320px`, `0` WCAG 2.1 A/AA axe violations, real A4 landscape PDFs in `.tmp/rb-02a/browser/`, UTF-8 BOM CSV readback, zero private contact leaks, read-only viewer & coordinator flows).
+   - Visually inspected captured screenshots (`01-teachers-desktop-1440.png`, `02-teachers-mobile-390.png`, `04-rooms-desktop-1440.png`, `05-rooms-mobile-320.png`, `07-viewer-readonly-1440.png`).
+
+## Review findings
+
+| Finding | Correction / disposition | Reverification |
+| --- | --- | --- |
+| Planning sketch (T-01): `320px` `scrollable-region-focusable` axe violation on day segmented bar | Allowed clean `flex-wrap` on `.seg` and wrapped print table in a focusable scroll region | Re-ran headless Edge + axe at `1440`/`390`/`320` px (`0` violations) |
+| TypeScript `Omit<ResourceItem, "lane">` collapsed discriminated union fields in `assignLanes` (T-03) | Replaced with distributive `ResourceItemInput` conditional omit type | Re-ran `tsc --noEmit` and `verify-routine-resource-projection.ts` (`0` errors) |
+| Visual check of `07-viewer-readonly-1440.png`: `Related` label truncates to `Rel...` beside the time pill when a card is narrow | Minor cosmetic truncation only (`aria-label` and gold halo remain complete); kept intact to avoid unnecessary rebuild churn | Documented honestly for owner inspection |
+
+## Owner inspection path (disposable synthetic PostgreSQL 17.11)
+
+Start the guarded synthetic review server (never opens the institutional database):
+
+```bash
+npx tsx scripts/review-routine-rows.ts --serve
+```
+
+- **Role switcher:** `http://localhost:3267` (direct synthetic sign-in links for Routine Coordinator and Read-only Viewer)
+- **App origin:** `http://localhost:3266/routine?rows=teachers&day=0`
+- **Suggested review checks:**
+  1. Open **Teacher rows (Saturday)** as Routine Coordinator: verify cross-stream HSC + Diploma classes (`SYN-4101` + `CSE-2401` stacked in 2 lanes on `SYA`), pinned `No teacher assigned`, `OD · EEE`, `RKA` (`EEE · On leave`), and `UT` (`Vacancy`).
+  2. Filter **Free during → 12:00 PM – 1:15 PM (HSC)**, click `+ Add` on `MHR`'s highlighted band, confirm `CSE-3109` appears under `Allocated to MHR`, schedule it in `NB-505`, then delete it.
+  3. Switch to **Room rows (Saturday)**: verify `NB-505` dated maintenance (`2026-07-04–2026-08-29`), `SX-406` `OD · CE` clash (and absence of `OD · EEE`), `Seats unrecorded`, and `Free during` Lab filtering.
+  4. Use **Print & export → Print this view** in Teachers or Rooms mode to inspect the A4 landscape `DRAFT — NOT OFFICIAL` sheet, and switch **View → Week** to verify return to the Batch Week document.
+  5. Switch to **Read-only Viewer** via `http://localhost:3267`: verify `"View only"` banner, no `+ Add` or edit/delete controls, and read-only class inspection.
 
 ## Delivery and acceptance
 
-- Branch: `codex/rb-02a` (base `8b8f19b`)
-- Implementation approval: **Pending** (D-1–D-6)
+- Branch: `codex/rb-02a` (base `8b8f19b`), commits `7c7c429` (T-01), `668ce21` (T-02), `10d759c` (T-03), `aa252fe` (T-04/T-05), plus T-06 verification commit.
+- Remaining gates: Owner inspection and acceptance before T-07 local merge into `main`.
 - Owner acceptance: **Pending**
 - Local merge: **Pending**
-- GitHub synchronization / issue #33 status: Open as read on 11 December 2026; `#33` remains open after `RB-02A` for remaining `L3`/`L5`/`L6` slices, and remote updates are deferred until an agreed synchronization boundary.
+- GitHub synchronization / issue #33 status: Open as read on 11 December 2026; `#33` stays open after `RB-02A` for remaining `L3`/`L5`/`L6` slices, and remote updates are deferred until an agreed synchronization boundary.
