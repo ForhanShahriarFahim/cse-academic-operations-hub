@@ -1,6 +1,6 @@
 # RB-02B — Implementation plan
 
-[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Approved for implementation · 13 December 2026, Asia/Dhaka
+[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Implemented and verified, awaiting owner acceptance · 13 December 2026, Asia/Dhaka
 
 Branch `codex/rb-02b` from local `main` at `0d4f4a5`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -47,16 +47,16 @@ Branch `codex/rb-02b` from local `main` at `0d4f4a5`. [Specification and decisio
 ## Tasks
 
 - [x] T-01: Inspect the meeting schema, the four meeting actions, period-change moves, automatic scheduling, snapshot/fingerprint construction, the Routine builder panel, Undo and drag paths, existing revision/stale patterns and the safety callers. Create `codex/rb-02b` and propose `spec.md` (D-1–D-5, AC-01–AC-09), `plan.md`, `verification.md` and `mockups/index.html`. (`e04a1e9`)
-- [x] T-02: Record and commit the owner's decisions on D-1–D-5 (`"Approve as recommended"`, 13 December 2026) and the implementation approval before any code changes.
-- [ ] T-03: Migration `0035`, schema/journal, `src/lib/meeting-revision.ts` and `scripts/verify-meeting-revision.ts` (register in `verify-db-free.ts`, `test:domain`, `test:routine`). Covers AC-01 and AC-09. Depends on T-02.
-- [ ] T-04: Server checks and increments in `actions.ts` and `time-grid-actions.ts`, `meetingRevisions` in `data.ts`, the new signatures in `term-write-context.tsx`, updates to all safety callers, and the new `RB-02B` safety group. Covers AC-02–AC-05 and AC-08. Depends on T-03.
-- [ ] T-05: Workbench and panel: revision plumbing, conflict comparison, recovery actions, removed state, the changed-since-opened notice with focus refresh, Undo and drag refusal. Covers AC-05–AC-07. Depends on T-04.
-- [ ] T-06: Verify on disposable synthetic data:
-  - `npx tsc --noEmit`, `npm run lint`, `npm run test:domain` and default `npm run build`.
-  - the affected safety groups on PGlite and PostgreSQL 17.11 (`RB-02B`, `T-01`, `T-03`, `T-04`, `AUTH-02`, `ROM-01A/B/C`, `GOV-01A`, `TCH-01`, `ATT-03B`, and every group whose callers changed), with the untouched groups disclosed.
-  - `scripts/review-routine-concurrency.ts --check`.
-  - record the evidence and the owner review command in [verification.md](verification.md).
-  Covers AC-01–AC-09. Depends on T-05.
+- [x] T-02: Record and commit the owner's decisions on D-1–D-5 (`"Approve as recommended"`, 13 December 2026) and the implementation approval before any code changes. (`2510428`)
+- [x] T-03: Migration `0035`, schema/journal, `src/lib/meeting-revision.ts` and `scripts/verify-meeting-revision.ts` (register in `verify-db-free.ts`, `test:domain`, `test:routine`). Covers AC-01 and AC-09. Depends on T-02. (`e4352db`)
+- [x] T-04: Server checks and increments in `actions.ts` and `time-grid-actions.ts`, `meetingRevisions` in `data.ts`, the new signatures in `term-write-context.tsx`, updates to all safety callers, and the new `RB-02B` safety group. Covers AC-02–AC-05 and AC-08. Depends on T-03. (`d5cb41a`)
+- [x] T-05: Workbench and panel: revision plumbing, conflict comparison, recovery actions, removed state, the changed-since-opened notice with focus refresh, Undo and drag refusal. Covers AC-05–AC-07. Depends on T-04. (`e22ec5b`)
+- [x] T-06: Verify on disposable synthetic data:
+  - `npx tsc --noEmit`, `npm run lint`, `npm run test:domain` (all 38 scripts) and default `npm run build`;
+  - 25 affected safety groups on PGlite and PostgreSQL 17.11 (`RB-02B`, `T-01`, `T-03`, `T-04`, `AUTH-02`, `ROM-01A/B/C`, `GOV-01A`, `TCH-01`, `ATT-03B`, `BUG-27`, `BUG-28`, `SET-01A`; remaining 63 untouched groups disclosed);
+  - `scripts/review-routine-concurrency.ts --check` (two Edge contexts on disposable PostgreSQL 17.11, `0 px` overflow at 1440/390/320 px, `0` axe WCAG 2.1 A/AA violations, 7 visually inspected captures, read-only viewer & UTF-8 BOM CSV parity);
+  - recorded full evidence and the owner review command in [verification.md](verification.md).
+  Covers AC-01–AC-09. Depends on T-05. (`e22ec5b` + this verification commit)
 - [ ] T-07: Get the owner's delivery acceptance, record it, and merge `codex/rb-02b` into local `main`. #33 stays open for `L3`/`L5`, with no remote push. Depends on T-06.
 
 ## Verification and delivery
@@ -66,6 +66,6 @@ Branch `codex/rb-02b` from local `main` at `0d4f4a5`. [Specification and decisio
 
 ## Current checkpoint and exact handoff
 
-- **Status:** Approved (`"Approve as recommended"`, 13 December 2026). T-01 (`e04a1e9`) and T-02 are complete; T-03–T-06 are authorized on `codex/rb-02b`.
-- **Branch / base:** `codex/rb-02b` from local `main` `0d4f4a5`. Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) stay untouched and unstaged.
-- **Next action:** implement T-03–T-06 on `codex/rb-02b`. Nothing is pushed; institutional migration (`0022`–`0035`) remains separate.
+- **Status:** **Implemented and verified; awaiting owner inspection and acceptance (T-07).** T-01–T-06 are complete on `codex/rb-02b`.
+- **Branch / base:** `codex/rb-02b` from local `main` `0d4f4a5`. Checkpoints: T-01 (`e04a1e9`), T-02 (`2510428`), T-03 (`e4352db`), T-04 (`d5cb41a`), T-05/review script (`e22ec5b`), T-06 verification record (this commit). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) stay untouched and unstaged.
+- **Next action:** owner inspects via `npx tsx scripts/review-routine-concurrency.ts --serve` (`http://localhost:3271` / `http://localhost:3270/routine?stream=HSC&view=day&day=0`) and decides on acceptance; after acceptance, T-07 records acceptance and merges `codex/rb-02b` into local `main` (`#33` stays open for `L3`/`L5`; no remote push; institutional migration `0022`–`0035` remains separate).
