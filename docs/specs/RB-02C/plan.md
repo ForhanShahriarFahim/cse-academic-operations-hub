@@ -1,6 +1,6 @@
 # RB-02C — Implementation plan
 
-[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Proposed (T-01 inspection & specification only) · 13 December 2026, Asia/Dhaka
+[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Approved for implementation (T-02 recorded) · 13 December 2026, Asia/Dhaka
 
 Branch `codex/rb-02c` from local `main` at `8c39a1f`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -35,13 +35,13 @@ Branch `codex/rb-02c` from local `main` at `8c39a1f`. [Specification and decisio
 
 ## Approval record
 
-- **13 December 2026, owner:** selected `"(Recommended) RB-02C / #33 (L3): Copy day/batch pattern & bulk move with validation preview (medium, builds on RB-02B revisions)"` for inspection and specification only. This authorizes T-01 only.
-- **Implementation approval (D-1–D-5):** Pending. Do not start T-03–T-07 until the owner approves or amends D-1–D-5 in [spec.md](spec.md#owner-decisions) and T-02 commits that approval locally. Remote GitHub pushes, issue closure, and institutional database operations remain unauthorized.
+- **13 December 2026, owner:** selected `"(Recommended) RB-02C / #33 (L3): Copy day/batch pattern & bulk move with validation preview (medium, builds on RB-02B revisions)"` for inspection and specification only. This authorizes T-01 (`6624c64`).
+- **13 December 2026, owner:** `"Approve as recommended"`. D-1–D-5 in [spec.md](spec.md#owner-decisions) are approved as recommended, authorizing T-02–T-06 on `codex/rb-02c` (zero schema changes). Remote GitHub pushes, issue closure, local merge (T-07), and institutional database operations remain unauthorized.
 
 ## Tasks
 
-- [x] T-01: Inspect Routine builder components, `actions.ts`, `time-grid.ts`, `conflicts.ts`, `room-lifecycle-transaction.ts`, `room-maintenance-transaction.ts`, `auth/index.ts`, `data.ts`, `meeting-revision.ts` and safety suites. Create `codex/rb-02c` from local `main` (`8c39a1f`) and propose `spec.md` (D-1–D-5, AC-01–AC-09), `plan.md`, `verification.md` and `mockups/index.html`.
-- [ ] T-02: Record and commit the owner's decisions on D-1–D-5 and implementation approval before any code changes. Depends on owner decision.
+- [x] T-01: Inspect Routine builder components, `actions.ts`, `time-grid.ts`, `conflicts.ts`, `room-lifecycle-transaction.ts`, `room-maintenance-transaction.ts`, `auth/index.ts`, `data.ts`, `meeting-revision.ts` and safety suites. Create `codex/rb-02c` from local `main` (`8c39a1f`) and propose `spec.md` (D-1–D-5, AC-01–AC-09), `plan.md`, `verification.md` and `mockups/index.html`. (`6624c64`)
+- [x] T-02: Record and commit the owner's decisions on D-1–D-5 (`"Approve as recommended"`, 13 December 2026) and implementation approval before any code changes.
 - [ ] T-03: Implement pure module `src/lib/routine-bulk.ts` and domain unit suite `scripts/verify-routine-bulk.ts` (register in `scripts/verify-db-free.ts`, `test:domain`, `test:routine`). Covers AC-01. Depends on T-02.
 - [ ] T-04: Implement `src/lib/routine-bulk-actions.ts` (`copyRoutinePatternAction`, `bulkMoveMeetingsAction`, `undoCopiedMeetingsAction`), wire `TermWriteProvider` / `useTermActions()`, and add both-adapter safety group `RB-02C` (including PostgreSQL concurrent races and audit-fault rollback). Covers AC-02–AC-06 and AC-09. Depends on T-03.
 - [ ] T-05: Implement Routine builder selection mode (`grid.tsx`, `resource-grid.tsx`, `agenda.tsx`, `resource-agenda.tsx`), shared preview `<dialog>` (`bulk-dialog.tsx`), and `workbench.tsx` toolbar/selection-bar/Undo integration. Covers AC-05, AC-07 and AC-08. Depends on T-04.
@@ -55,6 +55,6 @@ Branch `codex/rb-02c` from local `main` at `8c39a1f`. [Specification and decisio
 
 ## Current checkpoint and exact handoff
 
-- **Status:** **Proposed (T-01 complete, awaiting owner decisions on D-1–D-5).** No application code, test, schema or database changes made.
-- **Branch / base:** `codex/rb-02c` from local `main` (`8c39a1f`). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
-- **Next action:** Owner reviews [spec.md](spec.md) (decisions D-1–D-5) and [mockups/index.html](mockups/index.html) and approves or amends them. Once approved, T-02 commits the recorded approval and authorizes T-03–T-06.
+- **Status:** **Approved for implementation (T-02 recorded, authorizing T-03–T-06).** No application code changes committed yet.
+- **Branch / base:** `codex/rb-02c` from local `main` (`8c39a1f`). Completed checkpoints: T-01 (`6624c64`), T-02 (this approval commit). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
+- **Next action:** Execute T-03 (`src/lib/routine-bulk.ts` + `scripts/verify-routine-bulk.ts`), T-04 (`src/lib/routine-bulk-actions.ts` + safety group), T-05 (Routine builder copy/move UI + review script), and T-06 (full verification).
