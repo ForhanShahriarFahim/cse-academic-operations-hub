@@ -1,6 +1,6 @@
 # RB-02B — Implementation plan
 
-[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Proposed, awaiting owner decisions · 13 December 2026, Asia/Dhaka
+[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Approved for implementation · 13 December 2026, Asia/Dhaka
 
 Branch `codex/rb-02b` from local `main` at `0d4f4a5`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -41,13 +41,13 @@ Branch `codex/rb-02b` from local `main` at `0d4f4a5`. [Specification and decisio
 
 ## Approval record
 
-- **13 December 2026, owner:** "Go for the next task". Every numbered item in the local delivery plan was done, so the owner was asked to choose. They chose "RB-02 L6: warn before saving over a class someone else changed at the same time … (small, protects data)". This authorizes T-01 (inspection and specification only).
-- Waiting for the owner's decision on D-1–D-5 and approval to implement.
+- **13 December 2026, owner:** "Go for the next task". Every numbered item in the local delivery plan was done, so the owner was asked to choose. They chose "RB-02 L6: warn before saving over a class someone else changed at the same time … (small, protects data)". This authorizes T-01 (`e04a1e9`).
+- **13 December 2026, owner:** `"Approve as recommended"`. D-1–D-5 in [spec.md](spec.md#owner-decisions) are approved as recommended, authorizing T-02–T-06 on `codex/rb-02b` (including additive idempotent migration `0035_meeting-revisions`). Remote GitHub pushes, issue closure, and institutional database operations remain unauthorized.
 
 ## Tasks
 
-- [x] T-01: Inspect the meeting schema, the four meeting actions, period-change moves, automatic scheduling, snapshot/fingerprint construction, the Routine builder panel, Undo and drag paths, existing revision/stale patterns and the safety callers. Create `codex/rb-02b` and propose `spec.md` (D-1–D-5, AC-01–AC-09), `plan.md`, `verification.md` and `mockups/index.html`.
-- [ ] T-02: Record and commit the owner's decisions on D-1–D-5 and the implementation approval before any code changes.
+- [x] T-01: Inspect the meeting schema, the four meeting actions, period-change moves, automatic scheduling, snapshot/fingerprint construction, the Routine builder panel, Undo and drag paths, existing revision/stale patterns and the safety callers. Create `codex/rb-02b` and propose `spec.md` (D-1–D-5, AC-01–AC-09), `plan.md`, `verification.md` and `mockups/index.html`. (`e04a1e9`)
+- [x] T-02: Record and commit the owner's decisions on D-1–D-5 (`"Approve as recommended"`, 13 December 2026) and the implementation approval before any code changes.
 - [ ] T-03: Migration `0035`, schema/journal, `src/lib/meeting-revision.ts` and `scripts/verify-meeting-revision.ts` (register in `verify-db-free.ts`, `test:domain`, `test:routine`). Covers AC-01 and AC-09. Depends on T-02.
 - [ ] T-04: Server checks and increments in `actions.ts` and `time-grid-actions.ts`, `meetingRevisions` in `data.ts`, the new signatures in `term-write-context.tsx`, updates to all safety callers, and the new `RB-02B` safety group. Covers AC-02–AC-05 and AC-08. Depends on T-03.
 - [ ] T-05: Workbench and panel: revision plumbing, conflict comparison, recovery actions, removed state, the changed-since-opened notice with focus refresh, Undo and drag refusal. Covers AC-05–AC-07. Depends on T-04.
@@ -66,6 +66,6 @@ Branch `codex/rb-02b` from local `main` at `0d4f4a5`. [Specification and decisio
 
 ## Current checkpoint and exact handoff
 
-- **Status:** Proposed. T-01 is done, and implementation is not authorized yet.
+- **Status:** Approved (`"Approve as recommended"`, 13 December 2026). T-01 (`e04a1e9`) and T-02 are complete; T-03–T-06 are authorized on `codex/rb-02b`.
 - **Branch / base:** `codex/rb-02b` from local `main` `0d4f4a5`. Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) stay untouched and unstaged.
-- **Next action:** the owner reviews [spec.md](spec.md#owner-decisions) and the [sketches](mockups/index.html), then approves or amends D-1–D-5. Record the actual approval (T-02) and commit it before any code changes.
+- **Next action:** implement T-03–T-06 on `codex/rb-02b`. Nothing is pushed; institutional migration (`0022`–`0035`) remains separate.
