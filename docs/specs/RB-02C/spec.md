@@ -1,6 +1,6 @@
 # RB-02C — Copy day or batch pattern and bulk move classes
 
-[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Approved (D-1–D-5 as recommended) · 13 December 2026, Asia/Dhaka
+[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Accepted, merged and pushed · 13 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop and phone sketches](mockups/index.html) · Parent amendment: [UX-01 Amendment A](../UX-01/amendment-a-routine-builder.md#recommendations) (`L3`) · Previous slices: [RB-02A](../RB-02A/spec.md), [RB-02B](../RB-02B/spec.md) · Delivery sequence: [RB-02 / #33](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
