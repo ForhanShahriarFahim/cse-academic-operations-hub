@@ -472,11 +472,13 @@ export const meetings = pgTable(
     customTimeLabel: text("custom_time_label"), // e.g. "10:00–11:15 AM*" — display only
     highlightColor: text("highlight_color"), // source highlight preserved; meaning unconfirmed
     status: text("status").notNull().default("active"),
+    revision: integer("revision").notNull().default(1),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("meetings_day_idx").on(t.dayOfWeek),
     index("meetings_tg_idx").on(t.teachingGroupId),
+    check("meetings_revision_ck", sql`${t.revision} > 0`),
   ],
 );
 
