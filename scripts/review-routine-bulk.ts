@@ -48,7 +48,7 @@ async function runAxe(page: Page, label: string) {
   assert.equal(
     results.violations.length,
     0,
-    `axe violations on ${label}: ${JSON.stringify(results.violations.map((v) => ({ id: v.id, impact: v.impact, count: v.nodes.length })))}`,
+    `axe violations on ${label}: ${JSON.stringify(results.violations.map((v) => ({ id: v.id, impact: v.impact, count: v.nodes.length, targets: (v.nodes as Array<{ target?: unknown; failureSummary?: string }>).slice(0, 4).map((n) => ({ target: n.target, summary: n.failureSummary })) })))}`,
   );
 }
 
@@ -115,6 +115,10 @@ async function main() {
 
       const hscBatches = (await h.client.query<{ id: number }>("select id from batches where stream = 'HSC' order by id")).rows;
       const batchA = Number(hscBatches[0].id);
+      await h.client.query(
+        "update batch_term_placements set student_count = 30, count_origin = 'manual', count_source = 'Synthetic RB-02C review', count_verified_at = now(), count_verified_by = $3 where term_id = $1 and batch_id = $2",
+        [summer.termId, batchA, summer.adminUserId],
+      );
       let batchB: number;
       if (hscBatches.length > 1) {
         batchB = Number(hscBatches[1].id);

@@ -51,7 +51,7 @@ function StatusBadge({ status }: { status: BulkRowStatus }) {
   }
   if (status === "blocked") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-clay-tint px-2 py-0.5 text-[11.5px] font-semibold text-[var(--color-clay)]">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-clay)]/35 bg-clay-tint px-2 py-0.5 text-[11.5px] font-semibold text-[#8e2813]">
         <XCircle size={12} aria-hidden="true" />Blocked
       </span>
     );
@@ -503,7 +503,7 @@ export function BulkRoutineDialog({
                 tabIndex={-1}
                 className="mt-3 rounded-md border border-[var(--color-clay)] border-l-4 bg-clay-tint px-3.5 py-2.5 text-[13px]"
               >
-                <p className="font-semibold text-[var(--color-clay)]">
+                <p className="font-semibold text-[#8e2813]">
                   {serverError.stale ? "Nothing was copied: a class changed first." : "Copy rejected."}
                 </p>
                 <p className="mt-0.5 text-[var(--color-ink)]">{serverError.message}</p>
@@ -521,7 +521,7 @@ export function BulkRoutineDialog({
                   {copyPreview.summary.warning > 0 ? (
                     <span className="rounded-full bg-gold-tint px-2 py-0.5 font-semibold text-gold-text">Check: {copyPreview.summary.warning}</span>
                   ) : null}
-                  <span className={`rounded-full px-2 py-0.5 font-semibold ${copyPreview.summary.blocked > 0 ? "bg-clay-tint text-[var(--color-clay)]" : "bg-white text-muted"}`}>
+                  <span className={`rounded-full px-2 py-0.5 font-semibold ${copyPreview.summary.blocked > 0 ? "border border-[var(--color-clay)]/35 bg-clay-tint text-[#8e2813]" : "bg-white text-muted"}`}>
                     Blocked: {copyPreview.summary.blocked}
                   </span>
                   <span className="rounded-full border border-[var(--color-line)] bg-white px-2 py-0.5 font-medium text-muted">
@@ -582,7 +582,7 @@ export function BulkRoutineDialog({
                             row.status === "blocked"
                               ? "bg-[#fff9f7]"
                               : row.status === "skipped"
-                                ? "bg-[#faf9f5] opacity-75"
+                                ? "bg-wash/75"
                                 : ""
                           }
                         >
@@ -650,7 +650,7 @@ export function BulkRoutineDialog({
                         row.status === "blocked"
                           ? "border-l-[var(--color-clay)] bg-[#fff9f7]"
                           : row.status === "skipped"
-                            ? "border-l-[var(--color-muted)] bg-[#faf9f5] opacity-80"
+                            ? "border-l-[var(--color-muted)] bg-wash/75"
                             : row.status === "warning"
                               ? "border-l-[var(--color-gold)] bg-white"
                               : "border-l-[var(--color-pine)] bg-white"
@@ -788,7 +788,7 @@ export function BulkRoutineDialog({
                 tabIndex={-1}
                 className="mt-3 rounded-md border border-[var(--color-clay)] border-l-4 bg-clay-tint px-3.5 py-2.5 text-[13px]"
               >
-                <p className="font-semibold text-[var(--color-clay)]">
+                <p className="font-semibold text-[#8e2813]">
                   {serverError.stale ? "Nothing was moved: a class changed first." : "Move rejected."}
                 </p>
                 <p className="mt-0.5 text-[var(--color-ink)]">{serverError.message}</p>
@@ -802,7 +802,7 @@ export function BulkRoutineDialog({
                   {movePreview.summary.warning > 0 ? (
                     <span className="rounded-full bg-gold-tint px-2 py-0.5 font-semibold text-gold-text">Check: {movePreview.summary.warning}</span>
                   ) : null}
-                  <span className={`rounded-full px-2 py-0.5 font-semibold ${movePreview.summary.blocked > 0 ? "bg-clay-tint text-[var(--color-clay)]" : "bg-white text-muted"}`}>
+                  <span className={`rounded-full px-2 py-0.5 font-semibold ${movePreview.summary.blocked > 0 ? "border border-[var(--color-clay)]/35 bg-clay-tint text-[#8e2813]" : "bg-white text-muted"}`}>
                     Blocked: {movePreview.summary.blocked}
                   </span>
                   {movePreview.summary.unchanged > 0 ? (
@@ -850,7 +850,7 @@ export function BulkRoutineDialog({
                             row.status === "blocked"
                               ? "bg-[#fff9f7]"
                               : row.status === "skipped"
-                                ? "bg-[#faf9f5] opacity-75"
+                                ? "bg-wash/75"
                                 : ""
                           }
                         >
@@ -921,7 +921,7 @@ export function BulkRoutineDialog({
                         row.status === "blocked"
                           ? "border-l-[var(--color-clay)] bg-[#fff9f7]"
                           : row.status === "skipped"
-                            ? "border-l-[var(--color-muted)] bg-[#faf9f5] opacity-80"
+                            ? "border-l-[var(--color-muted)] bg-wash/75"
                             : row.status === "warning"
                               ? "border-l-[var(--color-gold)] bg-white"
                               : "border-l-[var(--color-pine)] bg-white"
