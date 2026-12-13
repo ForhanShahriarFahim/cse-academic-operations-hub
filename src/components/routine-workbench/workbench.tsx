@@ -67,6 +67,7 @@ export function RoutineWorkbench({
   rowMode = "batches",
   resourceDay,
   canManageRoutine = true,
+  meetingRevisions = {},
   groups,
   teachers,
   rooms,
@@ -81,6 +82,7 @@ export function RoutineWorkbench({
   rowMode?: BuilderRowMode;
   resourceDay?: number;
   canManageRoutine?: boolean;
+  meetingRevisions?: Record<number, number>;
   groups: WorkbenchGroup[];
   teachers: WorkbenchTeacher[];
   rooms: WorkbenchRoom[];
@@ -319,7 +321,12 @@ export function RoutineWorkbench({
     if (!undo) return;
     startTransition(async () => {
       const result = await undo();
-      setNotice(result.ok ? { tone: "success", text: `Undone. ${result.message}` } : { tone: "error", text: `Could not undo: ${result.message}` });
+      if (result.ok) {
+        setNotice({ tone: "success", text: `Undone. ${result.message}` });
+      } else {
+        setNotice({ tone: "error", text: `Could not undo: ${result.message}` });
+        if (result.outcome?.kind === "stale") router.refresh();
+      }
     });
   }
 
@@ -341,11 +348,24 @@ export function RoutineWorkbench({
     if (!preview.ok) { setNotice({ tone: "error", text: `${meeting.courseCode} was not moved. ${preview.reason.replace("Can't move here: ", "")}.` }); return; }
     const end = start + (meeting.endMinutes - meeting.startMinutes);
     const back = { day: meeting.dayOfWeek, start: meeting.startMinutes, end: meeting.endMinutes };
+    const rev = meetingRevisions[meeting.id];
     startTransition(async () => {
-      const result = await moveMeetingAction(meeting.id, targetDay, start, end);
-      setNotice(result.ok
-        ? { tone: "success", text: `${meeting.courseCode} moved to ${DAY_NAMES[targetDay]} ${fmtClock(start)}.`, undo: () => moveMeetingAction(meeting.id, back.day, back.start, back.end) }
-        : { tone: "error", text: result.message });
+      const result = await moveMeetingAction(meeting.id, targetDay, start, end, rev);
+      if (result.ok) {
+        setNotice({
+          tone: "success",
+          text: `${meeting.courseCode} moved to ${DAY_NAMES[targetDay]} ${fmtClock(start)}.`,
+          undo: () => moveMeetingAction(meeting.id, back.day, back.start, back.end, rev + 1, "undo"),
+        });
+      } else if (result.outcome?.kind === "stale") {
+        setNotice({
+          tone: "error",
+          text: `${meeting.courseCode} was not moved. ${result.message} The grid now shows the saved version.`,
+        });
+        router.refresh();
+      } else {
+        setNotice({ tone: "error", text: result.message });
+      }
     });
   }
 
@@ -356,6 +376,7 @@ export function RoutineWorkbench({
       stream={stream}
       grid={source.timeGrid}
       meetings={source.meetings}
+      meetingRevisions={meetingRevisions}
       groups={groups}
       teachers={teachers}
       rooms={rooms}
