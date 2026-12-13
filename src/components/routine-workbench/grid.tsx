@@ -34,6 +34,9 @@ export interface GridProps {
   onDragOverCell: (batchId: number, slot: SlotDef) => boolean;
   onDrop: (batchId: number, slot: SlotDef) => void;
   canManage?: boolean;
+  selectionMode?: boolean;
+  selectedMeetingIds?: ReadonlySet<number>;
+  onToggleSelect?: (meeting: MeetingView) => void;
 }
 
 const batchName = (stream: string, label: string) => `${stream === "HSC" ? "HSC" : "DIP"}-${label}`;
@@ -48,7 +51,7 @@ const visibleStatus = (status: ClassStatus | undefined, showWarnings: boolean): 
   status === "blocker" || (status === "warning" && showWarnings) ? status : "clear";
 
 export function RoutineGrid(props: GridProps) {
-  const { group, canManage = true } = props;
+  const { group, canManage = true, selectionMode = false, selectedMeetingIds, onToggleSelect } = props;
   const slots = group.slots;
   const breakAfter = (index: number) => group.breaks.filter((b) => b.afterSlot === index);
   const breaksInside = (cell: GridCell) => group.breaks.filter((b) => b.afterSlot >= cell.first && b.afterSlot < cell.last).length;
@@ -110,9 +113,12 @@ export function RoutineGrid(props: GridProps) {
                             exact={matchesColumns(m, slots, cell)} selected={props.selectedId === m.id}
                             related={props.related.meetingIds.has(m.id)} dim={!props.matches(m)}
                             canManage={canManage}
+                            selectionMode={selectionMode}
+                            picked={Boolean(selectedMeetingIds?.has(m.id))}
+                            onToggleSelect={onToggleSelect}
                             onSelect={props.onSelect} onDragStart={props.onDragStart} onDragEnd={props.onDragEnd} />
                         ))}
-                        {canManage && cell.meetings.length === 0 && !unplanned ? (
+                        {canManage && !selectionMode && cell.meetings.length === 0 && !unplanned ? (
                           <AddButton label={props.fits.get(key)} batch={batchName(batch.stream, batch.label)} time={clock(slot.start, slot.end)}
                             onClick={(trigger) => props.onAdd(batch.id, slot, trigger)} />
                         ) : null}
@@ -155,26 +161,46 @@ export function RoutineGrid(props: GridProps) {
   );
 }
 
-function ClassCard({ meeting: m, status, batchId, exact, selected, related, dim, canManage, onSelect, onDragStart, onDragEnd }: {
+function ClassCard({ meeting: m, status, batchId, exact, selected, related, dim, canManage, selectionMode, picked, onToggleSelect, onSelect, onDragStart, onDragEnd }: {
   meeting: MeetingView; status: ClassStatus; batchId: number; exact: boolean; selected: boolean; related: boolean; dim: boolean; canManage: boolean;
+  selectionMode: boolean; picked: boolean; onToggleSelect?: (meeting: MeetingView) => void;
   onSelect: GridProps["onSelect"]; onDragStart: GridProps["onDragStart"]; onDragEnd: GridProps["onDragEnd"];
 }) {
   const others = m.audiences.filter((a) => a.batchId !== batchId).map((a) => batchName(a.stream, a.batchLabel));
   if (m.externalAudienceLabel) others.push(m.externalAudienceLabel);
   const edge = status === "blocker" ? "border-l-[var(--color-clay)] bg-[#fffaf7]" : others.length ? "border-l-[var(--color-gold)] bg-white" : "border-l-[var(--color-pine)] bg-white";
   const statusWord = status === "blocker" ? "Clash" : status === "warning" ? "Check" : null;
+  const baseLabel = `${m.courseCode}, ${m.teachers.map((t) => t.shortCode).join(" and ") || "no teacher"}, ${m.rooms.map((r) => r.code).join(" and ") || "no room"}, ${fmtRange(m.startMinutes, m.endMinutes)}${statusWord ? `, ${statusWord === "Clash" ? "has a blocking clash" : "has a warning"}` : ""}${others.length ? `, merged with ${others.join(", ")}` : ""}`;
   return (
     <button
       type="button"
-      draggable={canManage}
-      onDragStart={canManage ? (event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(m.id)); onDragStart(m); } : undefined}
-      onDragEnd={canManage ? onDragEnd : undefined}
-      onClick={(event) => onSelect(m, event.currentTarget)}
-      aria-pressed={selected}
-      aria-label={`${m.courseCode}, ${m.teachers.map((t) => t.shortCode).join(" and ") || "no teacher"}, ${m.rooms.map((r) => r.code).join(" and ") || "no room"}, ${fmtRange(m.startMinutes, m.endMinutes)}${statusWord ? `, ${statusWord === "Clash" ? "has a blocking clash" : "has a warning"}` : ""}${others.length ? `, merged with ${others.join(", ")}` : ""}`}
-      className={`mb-1.5 block w-full cursor-pointer rounded-[5px] border border-l-[3px] border-[var(--color-line)] px-2 py-1.5 text-left last:mb-0 ${edge} ${selected ? "outline outline-2 outline-offset-1 outline-[var(--color-pine)]" : ""} ${related && !selected ? "shadow-[0_0_0_2px_var(--color-gold-tint),0_0_0_3px_var(--color-gold)]" : ""} ${dim ? "opacity-35" : ""}`}
+      draggable={canManage && !selectionMode}
+      onDragStart={canManage && !selectionMode ? (event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(m.id)); onDragStart(m); } : undefined}
+      onDragEnd={canManage && !selectionMode ? onDragEnd : undefined}
+      onClick={(event) => (selectionMode && onToggleSelect ? onToggleSelect(m) : onSelect(m, event.currentTarget))}
+      aria-pressed={selectionMode ? picked : selected}
+      aria-label={selectionMode ? `${picked ? "Selected" : "Select"} ${baseLabel}` : baseLabel}
+      className={`mb-1.5 block w-full cursor-pointer rounded-[5px] border border-l-[3px] border-[var(--color-line)] px-2 py-1.5 text-left last:mb-0 ${edge} ${
+        selectionMode && picked
+          ? "bg-[#f3f8f2] outline outline-2 outline-offset-1 outline-[var(--color-pine)]"
+          : selected
+            ? "outline outline-2 outline-offset-1 outline-[var(--color-pine)]"
+            : ""
+      } ${related && !selected && !selectionMode ? "shadow-[0_0_0_2px_var(--color-gold-tint),0_0_0_3px_var(--color-gold)]" : ""} ${dim ? "opacity-35" : ""}`}
     >
       <span className="flex items-center gap-1.5 font-mono text-[13px] font-semibold">
+        {selectionMode ? (
+          <span
+            aria-hidden="true"
+            className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border text-[11px] font-bold ${
+              picked
+                ? "border-[var(--color-pine)] bg-[var(--color-pine)] text-white"
+                : "border-[var(--color-pine)]/60 bg-white text-transparent"
+            }`}
+          >
+            ✓
+          </span>
+        ) : null}
         {m.courseCode}
         {statusWord ? (
           <span className={`ml-auto inline-flex items-center gap-0.5 font-sans text-[11.5px] font-semibold ${status === "blocker" ? "text-[var(--color-clay)]" : "text-gold-text"}`}>

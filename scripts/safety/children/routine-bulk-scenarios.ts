@@ -85,7 +85,7 @@ async function runMain() {
   // Create a second department + out-of-department coordinator to prove department scoping.
   const [otherDept] = await db
     .insert(s.departments)
-    .values({ code: "EEE-RB2C", name: "Electrical Engineering (Synthetic)", isOwn: false })
+    .values({ code: "EEE-RB2C", name: "Electrical Engineering (Synthetic)" })
     .returning();
 
   const [coordA] = await db
@@ -132,7 +132,7 @@ async function runMain() {
 
   const [b1] = await db
     .insert(s.batches)
-    .values({ stream: "HSC", label: "99B", intake: "Fall", semester: 4, studentCount: 30, sortOrder: 99, status: "active" })
+    .values({ stream: "HSC", label: "99B", intake: "Fall", studentCount: 30, sortOrder: 99, status: "active" })
     .returning();
   await db.insert(s.batchTermPlacements).values({
     termId: activeTerm.id,
@@ -365,7 +365,6 @@ async function runMain() {
     teachingGroupId: g2.id,
     meetingId: again2.meetingId,
     classDate: "2026-08-17",
-    periodLabel: "10:00–11:00 AM",
     status: "draft",
   });
   const blockedUndoCopy = await bulk.undoCopiedMeetingsAction({
