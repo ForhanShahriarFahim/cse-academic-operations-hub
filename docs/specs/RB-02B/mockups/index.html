@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Concurrent class edit warnings sketches · RB-02B</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f3ec; --sheet: #fffdf8; --wash: #f7f4ea; --ink: #101d16; --ink2: #33423a; --muted: #56615a;
+      --line: #d9d3c3; --linesoft: #e6e1d2; --pine: #134228; --pinetint: #e3ebe2; --gold: #b3791f; --goldtext: #7a5212;
+      --goldtint: #f6ecd6; --clay: #b43a1f; --claytint: #f7e4dc;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.48 system-ui, -apple-system, sans-serif; }
+    main { max-width: 84rem; margin: auto; padding: clamp(.85rem, 3vw, 2.2rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: .95rem; }
+    h1, h2, h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; line-height: 1.2; }
+    h1 { font-size: clamp(1.6rem, 4.2vw, 2.35rem); }
+    h2 { font-size: clamp(1.2rem, 3.2vw, 1.55rem); }
+    h3 { font-size: 1.02rem; }
+    p { margin: .4rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .18em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .muted { color: var(--muted); font-size: .86rem; }
+    .context { margin: 0 0 .3rem; color: var(--pine); font-weight: 700; font-size: .85rem; }
+    .toc { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .8rem; font-size: .9rem; }
+    .panel { margin-top: 1.4rem; padding: clamp(.8rem, 2.5vw, 1.35rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .caption { margin: 0 0 .9rem; padding-bottom: .55rem; border-bottom: 1px dashed var(--line); }
+    .caption p { color: var(--muted); font-size: .88rem; }
+    .wb { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: 1rem; align-items: start; }
+    .wb > *, .two > * { min-width: 0; }
+    @media (max-width: 1080px) { .wb { grid-template-columns: minmax(0, 1fr); } }
+    .grid { border: 1px solid var(--line); border-radius: .5rem; background: var(--sheet); padding: .7rem; min-height: 14rem; overflow-x: auto; max-width: 100%; }
+    .grid-inner { min-width: 28rem; }
+    .grid .row { display: grid; grid-template-columns: 5.5rem repeat(4, minmax(0, 1fr)); gap: .35rem; margin-bottom: .35rem; font-size: .78rem; }
+    .grid .row > span { padding: .4rem; border: 1px solid var(--linesoft); border-radius: .3rem; background: #fff; min-height: 2.6rem; min-width: 0; }
+    .grid .row > span.head { background: var(--wash); font-weight: 700; border-color: var(--line); min-height: 0; }
+    .grid .row > span.cls { border-left: 3px solid var(--pine); }
+    .grid .row > span.sel { outline: 2px solid var(--pine); outline-offset: 1px; }
+    .side { border: 1px solid var(--line); border-radius: .5rem; background: #fff; padding: clamp(.7rem, 2.5vw, 1rem); font-size: .86rem; min-width: 0; max-width: 100%; }
+    .side h3 { font-size: 1.05rem; }
+    .field { margin-top: .55rem; }
+    .field label { display: block; font-size: .78rem; font-weight: 600; color: var(--ink2); margin-bottom: .15rem; }
+    .field .box { padding: .38rem .55rem; border: 1px solid var(--line); border-radius: .35rem; background: #fff; }
+    .chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+    .chip { padding: .1rem .45rem; border: 1px solid var(--line); border-radius: .25rem; background: var(--wash); font-size: .76rem; font-weight: 600; }
+    .alert { margin-top: .7rem; padding: .65rem .7rem; border: 1px solid var(--clay); border-left-width: 4px; border-radius: .4rem; background: var(--claytint); }
+    .alert strong { color: var(--clay); }
+    .notice { margin-top: .7rem; padding: .6rem .7rem; border: 1px solid var(--gold); border-left-width: 4px; border-radius: .4rem; background: var(--goldtint); color: var(--goldtext); }
+    .ok { margin-top: .7rem; padding: .5rem .7rem; border-radius: .4rem; background: var(--pinetint); color: var(--pine); }
+    table.cmp { width: 100%; table-layout: fixed; margin-top: .5rem; border-collapse: collapse; font-size: .78rem; background: #fff; }
+    table.cmp th, table.cmp td { padding: .3rem .35rem; border: 1px solid var(--linesoft); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    table.cmp thead th { background: var(--wash); font-size: .74rem; }
+    table.cmp tr.diff td:first-child::after { content: " · Changed"; color: var(--clay); font-weight: 700; }
+    .btns { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .7rem; }
+    .btn { display: inline-flex; align-items: center; min-height: 2.25rem; padding: .2rem .75rem; border-radius: .38rem; border: 1px solid var(--line); background: var(--sheet); font-weight: 600; font-size: .82rem; color: var(--ink); max-width: 100%; }
+    .btn.primary { background: var(--pine); border-color: var(--pine); color: #fff; }
+    .btn.danger { border: 0; background: none; color: var(--clay); margin-left: auto; padding: 0 .2rem; }
+    .btn.disabled { opacity: .45; }
+    .toast { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding: .55rem .75rem; border-radius: .4rem; font-size: .84rem; margin-bottom: .55rem; }
+    .toast.err { background: var(--claytint); border: 1px solid var(--clay); color: var(--ink); }
+    .toast.suc { background: var(--pinetint); border: 1px solid var(--pine); color: var(--pine); }
+    .phone { width: min(100%, 390px); margin: 0 auto; border: 8px solid #1f2a24; border-radius: 1.4rem; background: #fff; overflow: hidden; }
+    .phone .bar { padding: .55rem .8rem; background: var(--ink); color: #fff; font-size: .78rem; font-weight: 700; display: flex; justify-content: space-between; }
+    .phone .body { padding: .7rem; font-size: .82rem; }
+    .phone table.cmp { font-size: .73rem; }
+    .narrow { width: min(100%, 320px); }
+    ul.notes { margin: .6rem 0 0; padding-left: 1.1rem; font-size: .88rem; color: var(--ink2); }
+    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">RB-02B · Issue #33 (L6) · Sketches for owner review · Not the real application</p>
+    <h1>Warn before saving over someone else's class change</h1>
+    <p class="muted">Paper/ink/pine/gold design language. Synthetic names and classes only. No print changes in this slice: the routine documents and exports are unchanged.</p>
+    <nav class="toc" aria-label="Sketches">
+      <a href="#s1">1 · Refused save (desktop)</a>
+      <a href="#s2">2 · Review my edit again</a>
+      <a href="#s3">3 · Changed since you opened it</a>
+      <a href="#s4">4 · Removed by someone else</a>
+      <a href="#s5">5 · Undo and drag refused</a>
+      <a href="#s6">6 · Phone 390 and 320 px</a>
+    </nav>
+  </header>
+
+  <section id="s1" class="panel" aria-labelledby="s1h">
+    <div class="caption">
+      <h2 id="s1h">1 · Refused save: someone changed the class first</h2>
+      <p>Coordinator FSF opened CSE-2401 at 2:10 PM and moved it to room NB-506. Meanwhile MHR changed its teacher at 2:14 PM. FSF presses Save. Nothing is saved, and FSF's entered values stay in the form.</p>
+    </div>
+    <div class="wb">
+      <div class="grid" aria-label="Routine builder grid (simplified)">
+        <div class="grid-inner">
+          <div class="row"><span class="head">Saturday</span><span class="head mono">9:30</span><span class="head mono">10:45</span><span class="head mono">12:00</span><span class="head mono">2:30</span></div>
+          <div class="row"><span class="head">HSC-27A</span><span class="cls sel"><b>CSE-2401</b><br>MHR · NB-504</span><span></span><span class="cls"><b>CSE-2403</b><br>AKS · NB-505</span><span></span></div>
+          <div class="row"><span class="head">HSC-27B</span><span></span><span class="cls"><b>CSE-2405</b><br>RIA · NB-506</span><span></span><span class="cls"><b>CSE-2407</b><br>FSF · Lab-2</span></div>
+        </div>
+        <p class="muted">The grid already shows the saved version after the background refresh (teacher MHR).</p>
+      </div>
+      <div class="side" role="region" aria-labelledby="p1">
+        <h3 id="p1">CSE-2401 · Data Structures</h3>
+        <p class="muted">HSC-27A · Saturday · 9:30–10:45 AM</p>
+        <div class="alert" role="alert">
+          <strong>Not saved: someone changed this class first.</strong>
+          <p>MHR (Routine coordinator) changed this class at 2:14 PM. Your entries are kept below. Nothing was saved.</p>
+          <table class="cmp">
+            <thead><tr><th scope="col">Field</th><th scope="col">Saved now</th><th scope="col">Your edit</th></tr></thead>
+            <tbody>
+              <tr><td>Day and time</td><td>Sat 9:30–10:45 AM</td><td>Sat 9:30–10:45 AM</td></tr>
+              <tr class="diff"><td>Teachers</td><td>MHR</td><td>AKS</td></tr>
+              <tr class="diff"><td>Rooms</td><td>NB-504</td><td>NB-506</td></tr>
+              <tr><td>Exception</td><td>None</td><td>None</td></tr>
+            </tbody>
+          </table>
+          <p class="muted">Opened with: teacher AKS · room NB-504.</p>
+          <div class="btns">
+            <span class="btn primary">Use the saved version</span>
+            <span class="btn">Review my edit again</span>
+          </div>
+        </div>
+        <div class="field"><label>Teachers</label><div class="box chips"><span class="chip">AKS</span></div></div>
+        <div class="field"><label>Room</label><div class="box chips"><span class="chip">NB-506</span></div></div>
+        <div class="btns"><span class="btn primary disabled" aria-disabled="true">Save changes</span><span class="btn">Cancel</span></div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>The comparison marks differing rows with the word "Changed", not by colour alone. The alert is announced and focus moves to its heading.</li>
+      <li>Save stays disabled until the coordinator chooses one of the two actions. There is no "overwrite anyway" button (D-3).</li>
+      <li>Without a newer <code>meeting.*</code> audit event (for example after a period change), the line reads "This class changed after you opened it (for example through a change to the class periods)." (D-5)</li>
+    </ul>
+  </section>
+
+  <section id="s2" class="panel" aria-labelledby="s2h">
+    <div class="caption">
+      <h2 id="s2h">2 · After "Review my edit again"</h2>
+      <p>FSF's values are kept and checked again against the saved data. Saving needs a second, deliberate press. "Use the saved version" would instead reload the panel with MHR / NB-504.</p>
+    </div>
+    <div class="two">
+      <div class="side">
+        <h3>CSE-2401 · Data Structures</h3>
+        <p class="muted">HSC-27A · Saturday · 9:30–10:45 AM</p>
+        <div class="notice" role="status">Reviewing your edit against MHR's change of 2:14 PM. Saving replaces the teacher MHR with AKS and the room NB-504 with NB-506.</div>
+        <div class="field"><label>Teachers</label><div class="box chips"><span class="chip">AKS</span></div></div>
+        <div class="field"><label>Room</label><div class="box chips"><span class="chip">NB-506</span></div></div>
+        <div class="ok" role="status">No clashes. Saving checks again on the server.</div>
+        <div class="btns"><span class="btn primary">Save my version</span><span class="btn">Cancel</span><span class="btn danger">Delete class</span></div>
+      </div>
+      <div class="side">
+        <h3>If someone changes it yet again</h3>
+        <p>Pressing <b>Save my version</b> uses the new revision. If a third change lands before then, the refusal in sketch 1 appears again, so nothing is ever overwritten without being seen.</p>
+        <p class="muted">The success message keeps Undo. Undo expects the revision this save produced.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="s3" class="panel" aria-labelledby="s3h">
+    <div class="caption">
+      <h2 id="s3h">3 · Changed since you opened it (before pressing Save)</h2>
+      <p>The panel has unsaved edits. The tab regains focus and refreshes once, or newer data arrives after another action, and the class's revision is now higher (D-4). There is no background polling.</p>
+    </div>
+    <div class="two">
+      <div class="side">
+        <h3>CSE-2405 · Algorithms</h3>
+        <p class="muted">HSC-27B · Saturday · 10:45 AM–12:00 PM</p>
+        <div class="field"><label>Starts</label><div class="box mono">11:00</div></div>
+        <div class="notice" role="status">
+          <b>This class changed since you opened it.</b> Review the saved values below before saving.
+          <table class="cmp">
+            <thead><tr><th scope="col">Field</th><th scope="col">Saved now</th><th scope="col">Your edit</th></tr></thead>
+            <tbody>
+              <tr class="diff"><td>Day and time</td><td>Sun 10:45 AM–12:00 PM</td><td>Sat 11:00 AM–12:15 PM</td></tr>
+              <tr><td>Teachers</td><td>RIA</td><td>RIA</td></tr>
+              <tr><td>Rooms</td><td>NB-506</td><td>NB-506</td></tr>
+            </tbody>
+          </table>
+          <div class="btns"><span class="btn primary">Use the saved version</span><span class="btn">Review my edit again</span></div>
+        </div>
+      </div>
+      <div class="side">
+        <h3>Without unsaved edits</h3>
+        <p>If the panel is only open for viewing (nothing entered), it shows the saved version straight away, with no notice. The comparison would have nothing to compare.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="s4" class="panel" aria-labelledby="s4h">
+    <div class="caption">
+      <h2 id="s4h">4 · Removed by someone else</h2>
+      <p>The class was deleted after FSF opened it. FSF's entries are listed as text so they can be noted. The class is not recreated automatically (D-3).</p>
+    </div>
+    <div class="side" style="max-width: 26rem">
+      <h3>CSE-2407 · Networks Lab</h3>
+      <p class="muted">HSC-27B · Saturday · 2:30–3:45 PM</p>
+      <div class="alert" role="alert">
+        <strong>Not saved: this class was removed.</strong>
+        <p>AKS (Routine coordinator) removed it from the working draft at 2:22 PM. Nothing was saved.</p>
+        <p class="muted">Your entries: Saturday 2:30–3:45 PM · FSF · Lab-1.</p>
+        <p>The teaching group now appears as unplaced in <b>Needs attention</b>, where you can add it again on purpose.</p>
+        <div class="btns"><span class="btn primary">Close</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s5" class="panel" aria-labelledby="s5h">
+    <div class="caption">
+      <h2 id="s5h">5 · Workbench notices: Undo and drag refused</h2>
+      <p>The notice bar above the grid, which today shows success with Undo.</p>
+    </div>
+    <div class="toast suc" role="status">CSE-2401 updated. <u>Undo</u></div>
+    <div class="toast err" role="alert"><b>Could not undo:</b> MHR changed this class at 2:16 PM after your edit. Their change is kept.</div>
+    <div class="toast err" role="alert"><b>CSE-2403 was not moved.</b> RIA changed this class at 2:18 PM. The grid now shows the saved version.</div>
+    <ul class="notes">
+      <li>Undo after a delete still re-adds the class as a new class, with the usual clash check.</li>
+      <li>The drag preview ("Drop to move here") is unchanged. The refusal comes from the server check, after which the grid refreshes.</li>
+    </ul>
+  </section>
+
+  <section id="s6" class="panel" aria-labelledby="s6h">
+    <div class="caption">
+      <h2 id="s6h">6 · Phone (390 px) and narrow (320 px) full-screen panel</h2>
+      <p>Same content, stacked. The comparison table keeps three short columns, with no page-wide horizontal scrolling. The buttons wrap full width.</p>
+    </div>
+    <div class="two">
+      <div class="phone" aria-label="390 pixel phone">
+        <div class="bar"><span>CSE-2401</span><span>Close ✕</span></div>
+        <div class="body">
+          <p class="muted">HSC-27A · Sat · 9:30–10:45 AM</p>
+          <div class="alert" role="alert">
+            <strong>Not saved: someone changed this class first.</strong>
+            <p>MHR changed it at 2:14 PM. Your entries are kept.</p>
+            <table class="cmp">
+              <thead><tr><th scope="col">Field</th><th scope="col">Saved now</th><th scope="col">Yours</th></tr></thead>
+              <tbody>
+                <tr class="diff"><td>Teachers</td><td>MHR</td><td>AKS</td></tr>
+                <tr class="diff"><td>Rooms</td><td>NB-504</td><td>NB-506</td></tr>
+              </tbody>
+            </table>
+            <div class="btns"><span class="btn primary">Use the saved version</span><span class="btn">Review my edit again</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="phone narrow" aria-label="320 pixel phone">
+        <div class="bar"><span>CSE-2407</span><span>✕</span></div>
+        <div class="body">
+          <div class="alert" role="alert">
+            <strong>Not saved: this class was removed.</strong>
+            <p>AKS removed it at 2:22 PM.</p>
+            <p class="muted">Your entries: Sat 2:30–3:45 PM · FSF · Lab-1.</p>
+            <div class="btns"><span class="btn primary">Close</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="muted">On phones, unchanged rows are hidden from the comparison to save space. "Show all fields" reveals them.</p>
+  </section>
+</main>
+</body>
+</html>
