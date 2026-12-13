@@ -201,9 +201,10 @@ async function actionRaces(lines: string[]) {
         await db.insert(s.workloadAllocations).values({ termId: term.id, teacherId: teachers[1].id, teachingGroupId: group.id, units: "1" });
         assert.ok((await buildAutoSchedulePlan()).plan.suggestions.some((item) => item.teachingGroupId === group.id), "real auto plan includes known sessional");
       }
+      const baseRevision = (await db.select({ revision: s.meetings.revision }).from(s.meetings).where(eq(s.meetings.id, baseMeeting.id)))[0]!.revision;
       const edit = () => saveRoomAction(null, form(target, { capacity: writer === "od" ? "60" : "1" }));
       const write = () => writer === "create" ? createMeetingAction(form(undefined, { teachingGroupId: groupId, dayOfWeek: "0", startTime: "11:00", endTime: "12:15", teacherIds: [teachers[0].id], roomIds: [target.id] }))
-        : writer === "update" ? updateMeetingAction(baseMeeting.id, { dayOfWeek: baseMeeting.dayOfWeek, startMinutes: baseMeeting.startMinutes, endMinutes: baseMeeting.endMinutes, teacherIds: [teachers[0].id, teachers[1].id], roomIds: [target.id], isException: false, exceptionNote: null })
+        : writer === "update" ? updateMeetingAction(baseMeeting.id, { dayOfWeek: baseMeeting.dayOfWeek, startMinutes: baseMeeting.startMinutes, endMinutes: baseMeeting.endMinutes, teacherIds: [teachers[0].id, teachers[1].id], roomIds: [target.id], isException: false, exceptionNote: null }, baseRevision)
         : writer === "auto" ? applyAutoScheduleAction()
         : createExternalAction(form(undefined, { kind: "room_reservation", counterpartDepartment: "Synthetic OD", roomId: target.id, dayOfWeek: "0", startTime: "4:00 PM", endTime: "5:00 PM" }));
       const action = editFirst ? "room.update" : writer === "create" ? "meeting.create" : writer === "update" ? "meeting.update" : writer === "auto" ? "meeting.auto_create" : "external.create";

@@ -112,9 +112,9 @@ async function crossTerm(ids: Record<string, number>) {
   meetingForm.append("roomIds", String(ids.roomId));
   const attempts: Array<[string, () => Promise<{ ok: boolean; message: string }>]> = [
     ["createMeeting", () => actions.createMeetingAction(meetingForm)],
-    ["moveMeeting", () => actions.moveMeetingAction(ids.meetingId, 3, 900, 975)],
-    ["updateMeeting", () => actions.updateMeetingAction(ids.meetingId, { dayOfWeek: 3, startMinutes: 900, endMinutes: 975, teacherIds: [ids.teacherId], roomIds: [ids.roomId], isException: false, exceptionNote: null })],
-    ["deleteMeeting", () => actions.deleteMeetingAction(ids.meetingId)],
+    ["moveMeeting", () => actions.moveMeetingAction(ids.meetingId, 3, 900, 975, 1)],
+    ["updateMeeting", () => actions.updateMeetingAction(ids.meetingId, { dayOfWeek: 3, startMinutes: 900, endMinutes: 975, teacherIds: [ids.teacherId], roomIds: [ids.roomId], isException: false, exceptionNote: null }, 1)],
+    ["deleteMeeting", () => actions.deleteMeetingAction(ids.meetingId, 1)],
     ["verifyExternal", () => commitments.verifyExternalAction(ids.externalId, odForm({ note: "Cross-term" }))],
     ["editExternal", () => commitments.editExternalAction(ids.externalId, odForm({ kind: "unresolved_note", counterpartDepartment: "Cross-term", notes: "Cross-term" }))],
     ["archiveExternal", () => commitments.archiveExternalAction(ids.externalId, odForm({ reason: "Cross-term" }))],

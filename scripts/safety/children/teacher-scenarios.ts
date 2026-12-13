@@ -107,7 +107,7 @@ async function all(adminEmail: string, coordinatorEmail: string, teacherEmail: s
   const assign = keep(await updateMeetingAction(meeting.meetingId, {
     dayOfWeek: meetingRow.dayOfWeek, startMinutes: meetingRow.startMinutes, endMinutes: meetingRow.endMinutes,
     teacherIds: [sya.id, zzn.id], roomIds, isException: meetingRow.isException, exceptionNote: meetingRow.exceptionNote,
-  }));
+  }, meetingRow.revision));
   assert.equal(assign.ok, false);
   assert.match(assign.message, /ZZN is inactive/);
   const reactivated = keep(await setTeacherStatusAction(null, form({ teacherId: zzn.id, expectedUpdatedAt: inactive.updatedAt.toISOString(), action: "reactivate" })));

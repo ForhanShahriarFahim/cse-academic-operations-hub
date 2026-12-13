@@ -29,9 +29,9 @@ export function useTermActions(){
  const report=<T extends ActionResult,>(result:T): T => { scope?.report(result); return result; };
  return {
   createMeetingAction: (formData: Parameters<typeof a0.createMeetingAction>[0]) => a0.createMeetingAction(formData, context).then(report),
-  moveMeetingAction: (meetingId: Parameters<typeof a0.moveMeetingAction>[0], dayOfWeek: Parameters<typeof a0.moveMeetingAction>[1], startMinutes: Parameters<typeof a0.moveMeetingAction>[2], endMinutes: Parameters<typeof a0.moveMeetingAction>[3]) => a0.moveMeetingAction(meetingId, dayOfWeek, startMinutes, endMinutes, context).then(report),
-  updateMeetingAction: (meetingId: Parameters<typeof a0.updateMeetingAction>[0], update: Parameters<typeof a0.updateMeetingAction>[1]) => a0.updateMeetingAction(meetingId, update, context).then(report),
-  deleteMeetingAction: (meetingId: Parameters<typeof a0.deleteMeetingAction>[0]) => a0.deleteMeetingAction(meetingId, context).then(report),
+  moveMeetingAction: (meetingId: Parameters<typeof a0.moveMeetingAction>[0], dayOfWeek: Parameters<typeof a0.moveMeetingAction>[1], startMinutes: Parameters<typeof a0.moveMeetingAction>[2], endMinutes: Parameters<typeof a0.moveMeetingAction>[3], expectedRevision: Parameters<typeof a0.moveMeetingAction>[4], intent?: Parameters<typeof a0.moveMeetingAction>[6]) => a0.moveMeetingAction(meetingId, dayOfWeek, startMinutes, endMinutes, expectedRevision, context, intent).then(report),
+  updateMeetingAction: (meetingId: Parameters<typeof a0.updateMeetingAction>[0], update: Parameters<typeof a0.updateMeetingAction>[1], expectedRevision: Parameters<typeof a0.updateMeetingAction>[2], intent?: Parameters<typeof a0.updateMeetingAction>[4]) => a0.updateMeetingAction(meetingId, update, expectedRevision, context, intent).then(report),
+  deleteMeetingAction: (meetingId: Parameters<typeof a0.deleteMeetingAction>[0], expectedRevision: Parameters<typeof a0.deleteMeetingAction>[1]) => a0.deleteMeetingAction(meetingId, expectedRevision, context).then(report),
   createExternalAction: (formData: FormData) => a4.createExternalAction(formData, context).then(report),
   editExternalAction: (id: number, formData: FormData) => a4.editExternalAction(id, formData, context).then(report),
   verifyExternalAction: (id: number, formData: FormData) => a4.verifyExternalAction(id, formData, context).then(report),

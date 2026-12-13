@@ -40,6 +40,7 @@ import { checkOfferings, checkOfferingsPostgres } from "./safety/offering.check"
 import { checkClassGroups, checkClassGroupsPostgres, checkClassGroupStart, checkClassGroupStartPostgres } from "./safety/class-group.check";
 import { checkCalendar, checkCalendarPostgres } from "./safety/calendar.check";
 import { checkCalendarComplete, checkCalendarCompletePostgres } from "./safety/calendar-complete.check";
+import { checkMeetingRevisions, checkMeetingRevisionsPostgres } from "./safety/meeting-revision.check";
 import { checkAttendanceLifecycle, checkAttendanceLifecyclePostgres } from "./safety/attendance-lifecycle.check";
 import { checkAttendanceSchedule, checkAttendanceSchedulePostgres } from "./safety/attendance-schedule.check";
 import { checkClassChanges, checkClassChangesPostgres } from "./safety/class-change.check";
@@ -85,6 +86,8 @@ async function main() {
     ["CAL-01 term calendar (PostgreSQL)", () => checkCalendarPostgres(process.env.SAFE01_PG_BIN), true],
     ["CAL-01B calendar swaps/CSV/copy/expected (PGlite)", checkCalendarComplete],
     ["CAL-01B calendar swaps/CSV/copy/expected (PostgreSQL)", () => checkCalendarCompletePostgres(process.env.SAFE01_PG_BIN), true],
+    ["RB-02B meeting revisions (PGlite)", checkMeetingRevisions],
+    ["RB-02B meeting revisions (PostgreSQL)", () => checkMeetingRevisionsPostgres(process.env.SAFE01_PG_BIN), true],
     ["CRS-01C class groups (PGlite)", checkClassGroups],
     ["CRS-01C class groups (PostgreSQL)", () => checkClassGroupsPostgres(process.env.SAFE01_PG_BIN), true],
     ["CRS-01D class group start (PGlite)", checkClassGroupStart],

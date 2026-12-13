@@ -187,9 +187,8 @@ export async function checkHistory(factory: DatabaseFactory = pgliteFactory): Pr
     const summerRows = await withHandle(run, (handle) => termRecordIds(handle, summer.termId, summer.mergedGroupId, summer));
     const crossTerm = await child<Results>(run, ["cross-term", ADMIN, JSON.stringify(summerRows)]);
     for (const [name, result] of Object.entries(crossTerm)) {
-      const expected = name === "moveMeeting" ? /Meeting not found/ : outside;
-      assert.ok(!result.ok && !result.threw && expected.test(result.message), `${name} was not refused for a Summer row: ${JSON.stringify(result)}`);
-      if (name !== "moveMeeting") assert.deepEqual(result.outcome, { kind: "stale", reason: "not_active_term" });
+      assert.ok(!result.ok && !result.threw && outside.test(result.message), `${name} was not refused for a Summer row: ${JSON.stringify(result)}`);
+      assert.deepEqual(result.outcome, { kind: "stale", reason: "not_active_term" });
     }
     assert.deepEqual(await withHandle(run, (handle) => history(handle, summer.termId, auditMaxId)), summerHistory);
 

@@ -151,6 +151,7 @@ async function checkApplicationPaths(factory: DatabaseFactory, lines: string[]):
     });
     const labUpdate = {
       meetingId: lab.meeting.id,
+      expectedRevision: lab.meeting.revision,
       update: {
         dayOfWeek: lab.meeting.dayOfWeek, startMinutes: 510, endMinutes: 660,
         teacherIds: lab.staff.map((row) => row.teacherId), roomIds: lab.rooms.map((row) => row.roomId),
@@ -169,7 +170,7 @@ async function checkApplicationPaths(factory: DatabaseFactory, lines: string[]):
     assert.equal(updateAudit.actorUserId, summer.adminUserId);
     // Moving the co-teacher's class onto the other department's booking of that teacher is refused and writes nothing.
     const external = await withHandle(run, async (handle) => (await handle.db.select().from(schema.externalCommitments))[0]);
-    const clash = { ...labUpdate, update: { ...labUpdate.update, dayOfWeek: external.dayOfWeek!, startMinutes: external.startMinutes!, endMinutes: external.endMinutes! } };
+    const clash = { ...labUpdate, expectedRevision: edited.meeting.revision, update: { ...labUpdate.update, dayOfWeek: external.dayOfWeek!, startMinutes: external.startMinutes!, endMinutes: external.endMinutes! } };
     const refused = await expectNoWrites(run, "updateMeeting onto an external booking", () => probe(run, ADMIN, "updateMeeting", clash));
     assert.ok(refused.result?.ok === false && /blocking conflict/.test(refused.result.message ?? ""), JSON.stringify(refused));
 

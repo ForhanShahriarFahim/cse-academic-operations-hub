@@ -58,9 +58,9 @@ async function main() {
   const [baseMeeting] = await db.select().from(s.meetings).where(eq(s.meetings.teachingGroupId, baseGroup.id));
   const baseRooms = await db.select().from(s.meetingRooms).where(eq(s.meetingRooms.meetingId, baseMeeting.id));
   await db.update(s.meetingRooms).set({ roomId: room.id }).where(eq(s.meetingRooms.meetingId, baseMeeting.id));
-  assert.equal((await actions.moveMeetingAction(baseMeeting.id, baseMeeting.dayOfWeek, baseMeeting.startMinutes, baseMeeting.endMinutes)).outcome?.kind, "conflict");
+  assert.equal((await actions.moveMeetingAction(baseMeeting.id, baseMeeting.dayOfWeek, baseMeeting.startMinutes, baseMeeting.endMinutes, baseMeeting.revision)).outcome?.kind, "conflict");
   const teachers = await db.select().from(s.teachers).orderBy(s.teachers.id);
-  assert.equal((await actions.updateMeetingAction(baseMeeting.id, { ...baseMeeting, teacherIds: [teachers[0].id, teachers[1].id], roomIds: [room.id], isException: false, exceptionNote: null })).ok, false);
+  assert.equal((await actions.updateMeetingAction(baseMeeting.id, { ...baseMeeting, teacherIds: [teachers[0].id, teachers[1].id], roomIds: [room.id], isException: false, exceptionNote: null }, baseMeeting.revision)).ok, false);
   await db.update(s.meetingRooms).set({ roomId: baseRooms[0].roomId }).where(eq(s.meetingRooms.meetingId, baseMeeting.id));
   const draftOD = await create(); assert.ok((await commitments.createExternalAction(form({ kind: "room_reservation", counterpartDepartment: "Synthetic first use", roomId: draftOD.id, dayOfWeek: 0, startTime: "4:00 PM", endTime: "5:00 PM" }))).ok);
   const [retained] = await db.select().from(s.rooms).where(eq(s.rooms.id, draftOD.id)); assert.equal(retained.isDraft, false); assert.equal(retained.revision, 2);
@@ -117,9 +117,10 @@ async function races(lines: string[], termId: number, baseGroupId: number, baseM
         await db.insert(s.workloadAllocations).values({ termId, teacherId: teacherIds[1], teachingGroupId: g.id, units: "1" });
         assert.ok((await buildAutoSchedulePlan()).plan.suggestions.some((x) => x.teachingGroupId === groupId));
       }
+      const meetingRevision = (await db.select({ revision: s.meetings.revision }).from(s.meetings).where(eq(s.meetings.id, baseMeeting.id)))[0]!.revision;
       const lifecycle = () => life(room, action);
       const write = () => writer === "create" ? actions.createMeetingAction(form({ teachingGroupId: groupId, dayOfWeek: 0, startTime: "11:00", endTime: "12:15", teacherIds: [teacherIds[0]], roomIds: [room.id] }))
-        : writer === "update" ? actions.updateMeetingAction(baseMeeting.id, { ...baseMeeting, teacherIds: teacherIds.slice(0, 2), roomIds: [room.id], isException: false, exceptionNote: null })
+        : writer === "update" ? actions.updateMeetingAction(baseMeeting.id, { ...baseMeeting, teacherIds: teacherIds.slice(0, 2), roomIds: [room.id], isException: false, exceptionNote: null }, meetingRevision)
         : writer === "auto" ? auto.applyAutoScheduleAction() : commitments.createExternalAction(form({ kind: "room_reservation", counterpartDepartment: "Synthetic race", roomId: room.id, dayOfWeek: 0, startTime: "4:00 PM", endTime: "5:00 PM" }));
       const [winner, loser] = await overlap(firstLife ? `room.${action}` : writer === "create" ? "meeting.create" : writer === "update" ? "meeting.update" : writer === "auto" ? "meeting.auto_create" : "external.create", firstLife ? lifecycle : write, firstLife ? write : lifecycle);
       assert.ok(winner.ok, `${writer}/${action}/${firstLife}: ${winner.message}`); assert.equal(loser.ok, false, `${writer}/${action}/${firstLife}: ${loser.message}`);

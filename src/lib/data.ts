@@ -175,6 +175,8 @@ export interface PortalData {
   courses: CourseRow[];
   batches: BatchView[];
   meetings: MeetingView[];
+  /** RB-02B: optimistic concurrency revision per meeting ID, kept out of MeetingView and publication snapshots. */
+  meetingRevisions: Record<number, number>;
   externals: ExternalCommitmentView[];
   coveredCommitmentIds?: number[];
   /** Breaks in the stream patterns, for summaries and snapshot compatibility. Validation uses `timeGrid`. */
@@ -592,6 +594,7 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
     })),
     batches: batchViews,
     meetings: meetingViews,
+    meetingRevisions: Object.fromEntries(meetingRows.map((m) => [m.id, m.revision])),
     externals,
     ...(coveredCommitmentIds.length ? { coveredCommitmentIds } : {}),
     breaks: breakViews,

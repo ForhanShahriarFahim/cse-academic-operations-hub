@@ -134,7 +134,7 @@ async function main() {
   const legacyOnly = sessions.map(row => ({ ...row, scheduleBasis: "unrecorded" }));
   assert.equal(selection.exactSlotSession(legacyOnly, moved), undefined, "pre-ATT-03B sessions keep the exact-time rule");
   signInAs("admin@example.invalid");
-  const blocked = await routineActions.deleteMeetingAction(theory.id, token);
+  const blocked = await routineActions.deleteMeetingAction(theory.id, theory.revision, token);
   assert.equal(blocked.ok, false, "a routine class with linked attendance cannot be deleted");
   assert.ok((await db.select().from(s.meetings).where(eq(s.meetings.id, theory.id))).length === 1);
   lines.push("Today matches a session linked to its routine class even after the class moves (pre-ATT-03B sessions keep exact time); deleting a routine class with linked attendance is refused.");
