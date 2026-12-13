@@ -19,7 +19,7 @@ async function run(ids: { meetingId: number; externalId: number }) {
       results[name] = { threw: true, message: (error as { cause?: { message?: string } }).cause?.message ?? String(error) };
     }
   };
-  await attempt("deleteMeeting", () => deleteMeetingAction(ids.meetingId));
+  await attempt("deleteMeeting", () => deleteMeetingAction(ids.meetingId, 1));
   await attempt("deleteExternal", () => deleteExternalAction(ids.externalId));
   report(results);
 }

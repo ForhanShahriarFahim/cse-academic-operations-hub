@@ -9,7 +9,7 @@ import type { TermWriteContext } from "./term-context-value";
  * the version the editor saw, validated, and written with its class hours,
  * any opted-in class moves and an audit record in one transaction.
  */
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, databaseReadBatch } from "@/db";
 import { academicTerms, batches, dayPlans, meetings, periodPatterns, permittedWindows } from "@/db/schema";
@@ -84,7 +84,9 @@ async function applyMoves(tx: Tx, impact: GridImpact): Promise<number> {
   await lockMoveRooms(tx, impact.moves.map((move) => move.meetingId));
   for (const move of impact.moves) await assertMeetingMaintenanceClear(tx, move.meetingId, move);
   for (const move of impact.moves) {
-    await tx.update(meetings).set({ startMinutes: move.startMinutes, endMinutes: move.endMinutes }).where(eq(meetings.id, move.meetingId));
+    await tx.update(meetings)
+      .set({ startMinutes: move.startMinutes, endMinutes: move.endMinutes, revision: sql`${meetings.revision} + 1` })
+      .where(eq(meetings.id, move.meetingId));
   }
   return impact.moves.length;
 }

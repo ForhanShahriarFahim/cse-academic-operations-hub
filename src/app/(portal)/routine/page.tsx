@@ -98,6 +98,7 @@ export default async function RoutinePage({
         rowMode={rowMode}
         resourceDay={activeResourceDay}
         canManageRoutine={canManageRoutine}
+        meetingRevisions={data.meetingRevisions}
         groups={groups}
         teachers={data.teachers.map((t) => ({
           id: t.id, shortCode: t.shortCode, fullName: t.fullName, homeDepartmentCode: t.homeDepartmentCode, designation: t.designation, status: t.status,

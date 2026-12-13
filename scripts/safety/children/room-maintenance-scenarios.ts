@@ -73,8 +73,8 @@ async function main() {
   assert.ok((await save(null, form({ ...input, fingerprint: fresh.fingerprint, acknowledge: "on" }))).ok);
   assert.equal(JSON.stringify(await db.select().from(s.scheduleVersions)), snapshots);
   const [entry] = await db.select().from(s.roomUnavailability).where(eq(s.roomUnavailability.roomId, r.id));
-  assert.equal((await actions.moveMeetingAction(meeting.id, 0, 540, 600)).ok, false);
-  assert.equal((await actions.updateMeetingAction(meeting.id, { ...meeting, teacherIds: [teacher.id], roomIds: [r.id], isException: true, exceptionNote: "Cannot bypass maintenance" })).ok, false);
+  assert.equal((await actions.moveMeetingAction(meeting.id, 0, 540, 600, meeting.revision)).ok, false);
+  assert.equal((await actions.updateMeetingAction(meeting.id, { ...meeting, teacherIds: [teacher.id], roomIds: [r.id], isException: true, exceptionNote: "Cannot bypass maintenance" }, meeting.revision)).ok, false);
   assert.equal((await commitments.createExternalAction(form({ kind: "room_reservation", counterpartDepartment: "Synthetic new", roomId: r.id, dayOfWeek: 0, startTime: "09:00", endTime: "10:00" }))).outcome?.kind, "conflict");
   // OD-01A: a new note can always be recorded and stores no room; the legacy room-bearing note above still gates publication.
   const unknownUse = await commitments.createExternalAction(form({ kind: "unresolved_note", counterpartDepartment: "Unknown use can be recorded", roomId: r.id, notes: "Room use not yet confirmed" })); assert.ok(unknownUse.ok, unknownUse.message);
@@ -146,8 +146,8 @@ async function races(lines: string[], termId: number, courseId: number, teacherI
       }
       const change = () => save(null, form(moveInput));
       const assignment = () => writer === "create" ? actions.createMeetingAction(form({ teachingGroupId: group.id, dayOfWeek: 0, startTime: "09:00", endTime: "10:00", teacherIds: [teacherId], roomIds: [r.id] }))
-        : writer === "update" ? actions.updateMeetingAction(m!.id, { dayOfWeek: 0, startMinutes: 550, endMinutes: 610, teacherIds: [teacherId], roomIds: [r.id], isException: false, exceptionNote: null })
-        : writer === "move" ? actions.moveMeetingAction(m!.id, 0, 550, 610)
+        : writer === "update" ? actions.updateMeetingAction(m!.id, { dayOfWeek: 0, startMinutes: 550, endMinutes: 610, teacherIds: [teacherId], roomIds: [r.id], isException: false, exceptionNote: null }, m!.revision)
+        : writer === "move" ? actions.moveMeetingAction(m!.id, 0, 550, 610, m!.revision)
         : writer === "od" ? commitments.createExternalAction(form({ kind: "combined", counterpartDepartment: "Synthetic race OD", teacherId, roomId: r.id, dayOfWeek: 0, startTime: "09:00", endTime: "10:00" }))
         : writer === "auto" ? auto.applyAutoScheduleAction()
         : grid.savePatternAction({ patternId: pattern!.id, expectedUpdatedAt: pattern!.updatedAt.toISOString(), name: pattern!.name, periods: pattern!.periods.map((p, i) => i === 0 ? { start: p.start + 1, end: p.end } : p), breaks: [], updateHours: true, moveClasses: true });

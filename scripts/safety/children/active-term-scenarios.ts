@@ -83,9 +83,9 @@ async function main() {
     const group = meeting.teachingGroupId;
     const attempts: Array<[string, () => Promise<ActionResult>]> = [
       ["createMeeting", () => actions.createMeetingAction(form({ teachingGroupId: group, dayOfWeek: 0, startTime: "9:00 AM", endTime: "10:00 AM", teacherIds: teacher.id, roomIds: room.id }))],
-      ["moveMeeting", () => actions.moveMeetingAction(meeting.id, 1, 900, 975)],
-      ["updateMeeting", () => actions.updateMeetingAction(meeting.id, { dayOfWeek: 1, startMinutes: 900, endMinutes: 975, teacherIds: [teacher.id], roomIds: [room.id], isException: false, exceptionNote: null })],
-      ["deleteMeeting", () => actions.deleteMeetingAction(meeting.id)],
+      ["moveMeeting", () => actions.moveMeetingAction(meeting.id, 1, 900, 975, meeting.revision)],
+      ["updateMeeting", () => actions.updateMeetingAction(meeting.id, { dayOfWeek: 1, startMinutes: 900, endMinutes: 975, teacherIds: [teacher.id], roomIds: [room.id], isException: false, exceptionNote: null }, meeting.revision)],
+      ["deleteMeeting", () => actions.deleteMeetingAction(meeting.id, meeting.revision)],
       ["createExternal", () => commitments.createExternalAction(form({ kind: "unresolved_note", counterpartDepartment: "Synthetic EEE", notes: "Unchanged" }))],
       ["verifyExternal", () => commitments.verifyExternalAction(external.id, form({ revision: external.revision, note: "Synthetic" }))], ["deleteExternal", () => actions.deleteExternalAction(external.id)],
       ["submitRoutine", () => review.submitRoutineRequestAction("Must refuse")], ["decideRoutine", () => review.decideRoutineRequestAction(1, { command: "approve", fingerprint: "0".repeat(64) })], ["publishRoutine", () => review.publishRoutineRequestAction(1, { fingerprint: "0".repeat(64), expectedLatestVersionId: null })],

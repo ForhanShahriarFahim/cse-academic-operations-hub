@@ -28,8 +28,8 @@ async function run(operation: string, argument: unknown): Promise<unknown> {
     case "publish":
       return reviewedPublish(String(argument));
     case "updateMeeting": {
-      const { meetingId, update } = argument as { meetingId: number; update: Parameters<typeof ActionsModule.updateMeetingAction>[1] };
-      return freshTermActions(loadApp<typeof ActionsModule>("src/lib/actions.ts")).updateMeetingAction(meetingId, update);
+      const { meetingId, update, expectedRevision = 1 } = argument as { meetingId: number; update: Parameters<typeof ActionsModule.updateMeetingAction>[1]; expectedRevision?: number };
+      return freshTermActions(loadApp<typeof ActionsModule>("src/lib/actions.ts")).updateMeetingAction(meetingId, update, expectedRevision);
     }
     case "autoSchedule":
       return freshTermActions(loadApp<typeof AcademicActionsModule>("src/lib/academic-actions.ts")).applyAutoScheduleAction();
