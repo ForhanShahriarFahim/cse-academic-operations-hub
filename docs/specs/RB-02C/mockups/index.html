@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Copy day/batch pattern &amp; bulk move sketches · RB-02C</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f3ec; --sheet: #fffdf8; --wash: #f7f4ea; --ink: #101d16; --ink2: #33423a; --muted: #56615a;
+      --line: #d9d3c3; --linesoft: #e6e1d2; --pine: #134228; --pinetint: #e3ebe2; --gold: #b3791f; --goldtext: #7a5212;
+      --goldtint: #f6ecd6; --clay: #b43a1f; --claytint: #f7e4dc;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.48 system-ui, -apple-system, sans-serif; }
+    main { max-width: 84rem; margin: auto; padding: clamp(.85rem, 3vw, 2.2rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: .95rem; }
+    h1, h2, h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; line-height: 1.2; }
+    h1 { font-size: clamp(1.55rem, 4.2vw, 2.3rem); }
+    h2 { font-size: clamp(1.18rem, 3.2vw, 1.5rem); }
+    h3 { font-size: 1rem; }
+    p { margin: .4rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .18em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .muted { color: var(--muted); font-size: .85rem; }
+    .context { margin: 0 0 .3rem; color: var(--pine); font-weight: 700; font-size: .85rem; }
+    .toc { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .8rem; font-size: .9rem; }
+    .panel { margin-top: 1.4rem; padding: clamp(.8rem, 2.5vw, 1.35rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .caption { margin: 0 0 .9rem; padding-bottom: .55rem; border-bottom: 1px dashed var(--line); }
+    .caption p { color: var(--muted); font-size: .88rem; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--paper); font-size: .82rem; margin-bottom: .65rem; }
+    .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: .4rem; background: var(--sheet); padding: 2px; gap: 2px; }
+    .seg span { padding: .22rem .55rem; border-radius: .28rem; font-weight: 600; color: var(--ink2); }
+    .seg span.on { background: var(--ink); color: #fff; }
+    .selbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .55rem .75rem; border: 1px solid var(--pine); border-left-width: 4px; border-radius: .45rem; background: var(--pinetint); font-size: .84rem; margin-bottom: .7rem; }
+    .selbar strong { color: var(--pine); }
+    .grid { border: 1px solid var(--line); border-radius: .5rem; background: var(--sheet); padding: .65rem; overflow-x: auto; max-width: 100%; }
+    .grid-inner { min-width: 34rem; }
+    .grid .row { display: grid; grid-template-columns: 5.5rem repeat(4, minmax(0, 1fr)); gap: .35rem; margin-bottom: .35rem; font-size: .78rem; }
+    .grid .row > span { padding: .4rem; border: 1px solid var(--linesoft); border-radius: .3rem; background: #fff; min-height: 3.1rem; min-width: 0; }
+    .grid .row > span.head { background: var(--wash); font-weight: 700; border-color: var(--line); min-height: 0; }
+    .grid .row > span.cls { border-left: 3px solid var(--pine); }
+    .grid .row > span.merged { border-left: 3px solid var(--gold); }
+    .grid .row > span.picked { outline: 2px solid var(--pine); outline-offset: 1px; background: #f4f9f4; }
+    .cb { display: inline-block; width: .85rem; height: .85rem; border: 1.5px solid var(--pine); border-radius: .18rem; vertical-align: -1px; margin-right: .3rem; background: #fff; text-align: center; line-height: .78rem; font-size: .7rem; font-weight: 700; }
+    .cb.checked { background: var(--pine); color: #fff; }
+    .cb.off { border-color: var(--muted); }
+    .modal { border: 1px solid var(--line); border-radius: .55rem; background: #fff; overflow: hidden; max-width: 100%; box-shadow: 0 12px 30px -22px rgba(16,29,22,.45); }
+    .modal-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; padding: .85rem 1rem; border-bottom: 1px solid var(--linesoft); background: var(--wash); }
+    .modal-body { padding: .9rem 1rem; }
+    .modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .75rem 1rem; border-top: 1px solid var(--linesoft); background: var(--wash); }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: .6rem; margin-bottom: .8rem; }
+    .ctrl label { display: block; font-size: .76rem; font-weight: 700; color: var(--ink2); margin-bottom: .18rem; }
+    .ctrl .box { padding: .36rem .55rem; border: 1px solid var(--line); border-radius: .35rem; background: #fff; font-size: .82rem; }
+    .summary { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--wash); font-size: .82rem; margin-bottom: .75rem; }
+    .badge { display: inline-flex; align-items: center; gap: .25rem; padding: .12rem .48rem; border-radius: 999px; font-size: .74rem; font-weight: 700; white-space: nowrap; }
+    .badge.ready { background: var(--pinetint); color: var(--pine); }
+    .badge.warn { background: var(--goldtint); color: var(--goldtext); }
+    .badge.block { background: var(--claytint); color: var(--clay); }
+    .badge.skip { background: var(--wash); color: var(--muted); border: 1px solid var(--line); }
+    .badge.merged { background: var(--goldtint); color: var(--goldtext); border: 1px solid var(--gold); }
+    .tbl-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: .42rem; }
+    table.preview { width: 100%; border-collapse: collapse; font-size: .8rem; background: #fff; min-width: 34rem; }
+    table.preview th, table.preview td { padding: .48rem .55rem; border-bottom: 1px solid var(--linesoft); text-align: left; vertical-align: top; }
+    table.preview thead th { background: var(--wash); font-size: .74rem; color: var(--ink2); }
+    table.preview tr.row-block { background: #fff9f7; }
+    table.preview tr.row-skip { opacity: .68; background: #faf9f5; }
+    .alert { margin: .65rem 0; padding: .6rem .75rem; border: 1px solid var(--clay); border-left-width: 4px; border-radius: .4rem; background: var(--claytint); font-size: .84rem; }
+    .alert strong { color: var(--clay); }
+    .toast { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: center; padding: .55rem .75rem; border-radius: .4rem; font-size: .84rem; margin-bottom: .55rem; }
+    .toast.suc { background: var(--pinetint); border: 1px solid var(--pine); color: var(--pine); }
+    .toast.err { background: var(--claytint); border: 1px solid var(--clay); color: var(--ink); }
+    .btns { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+    .btn { display: inline-flex; align-items: center; min-height: 2.15rem; padding: .2rem .72rem; border-radius: .38rem; border: 1px solid var(--line); background: var(--sheet); font-weight: 600; font-size: .82rem; color: var(--ink); max-width: 100%; }
+    .btn.primary { background: var(--pine); border-color: var(--pine); color: #fff; }
+    .btn.disabled { opacity: .48; }
+    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: 1rem; }
+    .two > * { min-width: 0; }
+    .phone { width: min(100%, 390px); margin: 0 auto; border: 8px solid #1f2a24; border-radius: 1.35rem; background: #fff; overflow: hidden; }
+    .narrow { width: min(100%, 320px); }
+    .phone .bar { padding: .5rem .75rem; background: var(--ink); color: #fff; font-size: .76rem; font-weight: 700; display: flex; justify-content: space-between; }
+    .phone .body { padding: .65rem; font-size: .8rem; }
+    .card { border: 1px solid var(--line); border-radius: .4rem; padding: .55rem .6rem; margin-top: .5rem; background: #fff; }
+    .card.block { border-left: 3px solid var(--clay); background: #fff9f7; }
+    .card.ready { border-left: 3px solid var(--pine); }
+    .card.skip { border-left: 3px solid var(--muted); opacity: .75; background: #faf9f5; }
+    .card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem; }
+    ul.notes { margin: .55rem 0 0; padding-left: 1.1rem; font-size: .86rem; color: var(--ink2); }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">RB-02C · Issue #33 (L3) · Sketches for owner review · Not the real application</p>
+    <h1>Copy day or batch pattern &amp; bulk move classes</h1>
+    <p class="muted">Paper/ink/pine/gold design language. Synthetic classes and teachers only. No print or CSV export changes in this slice.</p>
+    <nav class="toc" aria-label="Sketches">
+      <a href="#s1">1 · Copy day/batch preview (desktop)</a>
+      <a href="#s2">2 · Select to move on grid (desktop)</a>
+      <a href="#s3">3 · Bulk move chained shift &amp; stale alert</a>
+      <a href="#s4">4 · Success notice, View day &amp; Undo</a>
+      <a href="#s5">5 · Phone 390 and 320 px</a>
+    </nav>
+  </header>
+
+  <section id="s1" class="panel" aria-labelledby="s1h">
+    <div class="caption">
+      <h2 id="s1h">1 · Copy day or batch pattern with validation preview (desktop)</h2>
+      <p>Coordinator opens <b>Copy classes</b> from HSC Saturday to copy classes to Sunday. Period-position mapping aligns 9:30–10:45 AM to Sunday Period 1 (9:00–10:00 AM). A 1-class/week lab that already meets its weekly requirement starts unchecked (D-3); a class blocked by room maintenance shows a plain reason and one-click <b>Exclude blocked (1)</b> (D-4).</p>
+    </div>
+    <div class="modal" role="region" aria-labelledby="m1">
+      <div class="modal-head">
+        <div>
+          <h3 id="m1">Copy classes to another day</h3>
+          <p class="muted">Working draft · HSC · Source: Saturday → Target: Sunday</p>
+        </div>
+        <span class="btn">Close</span>
+      </div>
+      <div class="modal-body">
+        <div class="controls">
+          <div class="ctrl"><label>Stream</label><div class="box">HSC</div></div>
+          <div class="ctrl"><label>Scope</label><div class="box">All HSC batches (4 classes)</div></div>
+          <div class="ctrl"><label>From day</label><div class="box">Saturday</div></div>
+          <div class="ctrl"><label>To day</label><div class="box">Sunday</div></div>
+          <div class="ctrl"><label>Times</label><div class="box">Match period position</div></div>
+        </div>
+
+        <div class="summary" role="status">
+          <span class="badge ready">Ready: 2</span>
+          <span class="badge block">Blocked: 1</span>
+          <span class="badge skip">Skipped: 1</span>
+          <span class="btn" style="margin-left:auto">Exclude blocked (1)</span>
+        </div>
+
+        <div class="tbl-wrap">
+          <table class="preview">
+            <thead>
+              <tr>
+                <th scope="col" style="width:2.5rem">Use</th>
+                <th scope="col">Class &amp; audience</th>
+                <th scope="col">Target schedule</th>
+                <th scope="col">Validation &amp; coverage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="cb checked" aria-hidden="true">✓</span></td>
+                <td><b class="mono">CSE-2401</b> · HSC-27A<br><span class="muted mono">MHR · NB-504</span></td>
+                <td><span class="mono">Sun 9:00–10:00 AM</span><br><span class="muted">Period 1 (from Sat 9:30–10:45)</span></td>
+                <td><span class="badge ready">Ready</span><br><span class="muted">Weekly requirement: 1/2 → 2/2</span></td>
+              </tr>
+              <tr>
+                <td><span class="cb checked" aria-hidden="true">✓</span></td>
+                <td><b class="mono">CSE-2403</b> · HSC-27A + HSC-27B <span class="badge merged">Merged</span><br><span class="muted mono">AKS · NB-505</span></td>
+                <td><span class="mono">Sun 10:00–11:00 AM</span><br><span class="muted">Period 2 (from Sat 10:45–12:00)</span></td>
+                <td><span class="badge ready">Ready</span><br><span class="muted">Copied once for both batches · 1/2 → 2/2</span></td>
+              </tr>
+              <tr class="row-block">
+                <td><span class="cb checked" aria-hidden="true">✓</span></td>
+                <td><b class="mono">CSE-2405</b> · HSC-27B<br><span class="muted mono">RIA · NB-506</span></td>
+                <td><span class="mono">Sun 11:00–12:00 PM</span><br><span class="muted">Period 3 (from Sat 12:00–1:15)</span></td>
+                <td><span class="badge block">Blocked</span> <b>Room maintenance: NB-506</b><br><span class="muted">16–23 Aug · 10:30 AM–12:30 PM · Projector repair</span></td>
+              </tr>
+              <tr class="row-skip">
+                <td><span class="cb off" aria-hidden="true"></span></td>
+                <td><b class="mono">CSE-2402</b> · HSC-27A (Lab)<br><span class="muted mono">FSF · Lab-2</span></td>
+                <td><span class="mono">Sun 12:00–1:15 PM</span><br><span class="muted">Period 4 (from Sat 2:30–3:45)</span></td>
+                <td><span class="badge skip">Skipped</span><br><span class="muted">Already meets weekly requirement (1/1)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="muted">Resolve or uncheck 1 blocked class before copying. Nothing is saved yet.</span>
+        <div class="btns">
+          <span class="btn">Cancel</span>
+          <span class="btn primary disabled">Copy 3 classes to Sunday</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s2" class="panel" aria-labelledby="s2h">
+    <div class="caption">
+      <h2 id="s2h">2 · Select to move on the Routine builder grid (desktop)</h2>
+      <p>Clicking <b>Select to move</b> in the toolbar turns on canonical card checkboxes and shows a slim sticky selection bar. Selecting a merged class highlights both batch rows while counting it once. Works in Batches, Teachers and Rooms day views; hidden from read-only viewers.</p>
+    </div>
+    <div class="toolbar">
+      <span class="seg"><span class="on">Batches</span><span>Teachers</span><span>Rooms</span></span>
+      <span class="seg"><span class="on">HSC</span><span>Diploma</span></span>
+      <span class="seg"><span>Sat</span><span class="on">Sun</span><span>Mon</span><span>Tue</span></span>
+      <span class="btn">Copy classes</span>
+      <span class="btn primary">Select to move</span>
+    </div>
+    <div class="selbar" role="status">
+      <strong>3 classes selected</strong>
+      <span class="muted">Canonical meetings on Sunday</span>
+      <div class="btns" style="margin-left:auto">
+        <span class="btn primary">Move selected…</span>
+        <span class="btn">Select all on day</span>
+        <span class="btn">Clear</span>
+        <span class="btn">Done</span>
+      </div>
+    </div>
+    <div class="grid" aria-label="Routine builder grid in selection mode">
+      <div class="grid-inner">
+        <div class="row"><span class="head">Sunday</span><span class="head mono">9:00–10:00</span><span class="head mono">10:00–11:00</span><span class="head mono">11:00–12:00</span><span class="head mono">12:00–1:15</span></div>
+        <div class="row">
+          <span class="head">HSC-27A</span>
+          <span class="cls picked"><span class="cb checked">✓</span><b>CSE-2401</b><br>MHR · NB-504</span>
+          <span class="cls merged picked"><span class="cb checked">✓</span><b>CSE-2403</b><br>AKS · NB-505<br><span class="muted">With HSC-27B</span></span>
+          <span></span>
+          <span class="cls"><span class="cb"></span><b>CSE-2407</b><br>FSF · Lab-2</span>
+        </div>
+        <div class="row">
+          <span class="head">HSC-27B</span>
+          <span class="cls picked"><span class="cb checked">✓</span><b>CSE-2405</b><br>RIA · NB-506</span>
+          <span class="cls merged picked"><span class="cb checked">✓</span><b>CSE-2403</b><br>AKS · NB-505<br><span class="muted">With HSC-27A</span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s3" class="panel" aria-labelledby="s3h">
+    <div class="caption">
+      <h2 id="s3h">3 · Bulk move: chained shift passes cleanly &amp; stale-revision refusal (RB-02B)</h2>
+      <p>Left: shifting CSE-2401 (Period 1 → Period 2) and CSE-2403 (Period 2 → Period 3) together passes with zero false self-clashes. Right: if another coordinator edited CSE-2401 before Move was pressed, the entire batch rolls back atomically and names who changed it.</p>
+    </div>
+    <div class="two">
+      <div class="modal" role="region" aria-labelledby="m3a">
+        <div class="modal-head">
+          <div><h3 id="m3a">Move 2 selected classes</h3><p class="muted">Shift by periods on Sunday (+1 period)</p></div>
+        </div>
+        <div class="modal-body">
+          <div class="summary" role="status"><span class="badge ready">Ready: 2</span><span class="badge block">Blocked: 0</span></div>
+          <div class="card ready">
+            <div class="card-top"><b class="mono">CSE-2401 · HSC-27A</b><span class="badge ready">Ready</span></div>
+            <p class="mono muted">Sun 9:00–10:00 AM → Sun 10:00–11:00 AM (+1 period)</p>
+            <p class="muted">Slot vacated by CSE-2403 in this same move.</p>
+          </div>
+          <div class="card ready">
+            <div class="card-top"><b class="mono">CSE-2403 · HSC-27A + HSC-27B</b><span class="badge ready">Ready</span></div>
+            <p class="mono muted">Sun 10:00–11:00 AM → Sun 11:00–12:00 PM (+1 period)</p>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <span class="muted">Atomic move · revisions checked</span>
+          <div class="btns"><span class="btn">Cancel</span><span class="btn primary">Move 2 classes</span></div>
+        </div>
+      </div>
+
+      <div class="modal" role="region" aria-labelledby="m3b">
+        <div class="modal-head">
+          <div><h3 id="m3b">Move refused: class changed first</h3><p class="muted">RB-02B optimistic revision protection</p></div>
+        </div>
+        <div class="modal-body">
+          <div class="alert" role="alert">
+            <strong>Nothing was moved: CSE-2401 changed first.</strong>
+            <p>MHR (Routine coordinator) changed CSE-2401 at 2:14 PM. None of the 2 classes were moved. The preview has refreshed with the latest saved version.</p>
+          </div>
+          <ul class="notes">
+            <li>Zero partial commits: all selected classes stay at their saved positions and revisions.</li>
+            <li>No “term” or “context” wording, so the workspace term-switch banner is never falsely triggered.</li>
+            <li>Focus moves to the alert; coordinator reviews refreshed rows and presses Move again if still desired.</li>
+          </ul>
+        </div>
+        <div class="modal-foot">
+          <span class="muted">Refreshed automatically</span>
+          <div class="btns"><span class="btn">Close</span><span class="btn primary">Review refreshed move</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s4" class="panel" aria-labelledby="s4h">
+    <div class="caption">
+      <h2 id="s4h">4 · Context-preserving result notice, View target day &amp; Undo</h2>
+      <p>After committing a copy or bulk move, the builder stays on the current day and offers a one-click jump to the target day plus atomic Undo.</p>
+    </div>
+    <div class="toast suc" role="status">
+      <span>Copied 2 classes from Saturday to Sunday.</span>
+      <a href="#s4"><b>View Sunday</b></a>
+      <a href="#s4"><b>Undo</b></a>
+      <a href="#s4">Dismiss</a>
+    </div>
+    <div class="toast err" role="alert">
+      <span>Could not undo copy: MHR changed CSE-2401 at 2:18 PM after it was copied. All copied classes were kept intact.</span>
+      <a href="#s4">Dismiss</a>
+    </div>
+  </section>
+
+  <section id="s5" class="panel" aria-labelledby="s5h">
+    <div class="caption">
+      <h2 id="s5h">5 · Phone full-screen sheet at 390 px and 320 px</h2>
+      <p>Below 640 px the preview table switches to stacked cards so narrow phones have 0 px horizontal overflow while keeping checkboxes, status words and Exclude blocked reachable.</p>
+    </div>
+    <div class="two">
+      <div class="phone">
+        <div class="bar"><span>Copy classes · 390 px</span><span>Close</span></div>
+        <div class="body">
+          <div class="controls">
+            <div class="ctrl"><label>From → To</label><div class="box">Sat → Sun (Period pos.)</div></div>
+            <div class="ctrl"><label>Scope</label><div class="box">HSC-27A (3 classes)</div></div>
+          </div>
+          <div class="summary" role="status">
+            <span class="badge ready">Ready: 1</span>
+            <span class="badge block">Blocked: 1</span>
+            <span class="badge skip">Skipped: 1</span>
+            <span class="btn">Exclude blocked (1)</span>
+          </div>
+          <div class="card ready">
+            <div class="card-top"><span><span class="cb checked">✓</span><b class="mono">CSE-2401</b></span><span class="badge ready">Ready</span></div>
+            <p class="mono muted">Sun 9:00–10:00 AM · MHR · NB-504</p>
+            <p class="muted">Period 1 · Weekly: 1/2 → 2/2</p>
+          </div>
+          <div class="card block">
+            <div class="card-top"><span><span class="cb checked">✓</span><b class="mono">CSE-2405</b></span><span class="badge block">Blocked</span></div>
+            <p class="mono muted">Sun 11:00–12:00 PM · RIA · NB-506</p>
+            <p class="muted">Room maintenance: NB-506 (16–23 Aug)</p>
+          </div>
+          <div class="card skip">
+            <div class="card-top"><span><span class="cb off"></span><b class="mono">CSE-2402</b></span><span class="badge skip">Skipped</span></div>
+            <p class="muted">Already meets weekly requirement (1/1)</p>
+          </div>
+          <div class="btns" style="margin-top:.75rem">
+            <span class="btn primary disabled" style="width:100%;justify-content:center">Copy 2 classes to Sunday</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone narrow">
+        <div class="bar"><span>Move selected · 320 px</span><span>Close</span></div>
+        <div class="body">
+          <div class="ctrl"><label>Move 2 classes</label><div class="box">Shift +1 period (Sunday)</div></div>
+          <div class="summary" role="status" style="margin-top:.55rem">
+            <span class="badge ready">Ready: 2</span>
+            <span class="badge block">Blocked: 0</span>
+          </div>
+          <div class="card ready">
+            <div class="card-top"><span><span class="cb checked">✓</span><b class="mono">CSE-2401</b></span><span class="badge ready">Ready</span></div>
+            <p class="mono muted">9:00 → 10:00 AM</p>
+          </div>
+          <div class="card ready">
+            <div class="card-top"><span><span class="cb checked">✓</span><b class="mono">CSE-2403</b></span><span class="badge ready">Ready</span></div>
+            <p class="mono muted">10:00 → 11:00 AM</p>
+            <p class="muted">Merged: HSC-27A + HSC-27B</p>
+          </div>
+          <div class="btns" style="margin-top:.75rem">
+            <span class="btn primary" style="width:100%;justify-content:center">Move 2 classes</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

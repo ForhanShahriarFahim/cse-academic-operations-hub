@@ -12,6 +12,7 @@ import * as a4 from "@/lib/commitment-actions";
 import * as a5 from "@/lib/publication-review-actions";
 import * as a6 from "@/lib/class-change-actions";
 import * as a7 from "@/lib/extra-load-claim-actions";
+import * as a8 from "@/lib/routine-bulk-actions";
 import { setTeacherStatusAction as teacherStatus } from "@/lib/teacher-actions";
 
 const TermScope = createContext<{ value: TermWriteContext; report: (r: ActionResult) => ActionResult } | null>(null);
@@ -32,6 +33,9 @@ export function useTermActions(){
   moveMeetingAction: (meetingId: Parameters<typeof a0.moveMeetingAction>[0], dayOfWeek: Parameters<typeof a0.moveMeetingAction>[1], startMinutes: Parameters<typeof a0.moveMeetingAction>[2], endMinutes: Parameters<typeof a0.moveMeetingAction>[3], expectedRevision: Parameters<typeof a0.moveMeetingAction>[4], intent?: Parameters<typeof a0.moveMeetingAction>[6]) => a0.moveMeetingAction(meetingId, dayOfWeek, startMinutes, endMinutes, expectedRevision, context, intent).then(report),
   updateMeetingAction: (meetingId: Parameters<typeof a0.updateMeetingAction>[0], update: Parameters<typeof a0.updateMeetingAction>[1], expectedRevision: Parameters<typeof a0.updateMeetingAction>[2], intent?: Parameters<typeof a0.updateMeetingAction>[4]) => a0.updateMeetingAction(meetingId, update, expectedRevision, context, intent).then(report),
   deleteMeetingAction: (meetingId: Parameters<typeof a0.deleteMeetingAction>[0], expectedRevision: Parameters<typeof a0.deleteMeetingAction>[1]) => a0.deleteMeetingAction(meetingId, expectedRevision, context).then(report),
+  copyRoutinePatternAction: (input: Parameters<typeof a8.copyRoutinePatternAction>[0]) => a8.copyRoutinePatternAction(input, context).then(report),
+  bulkMoveMeetingsAction: (input: Parameters<typeof a8.bulkMoveMeetingsAction>[0]) => a8.bulkMoveMeetingsAction(input, context).then(report),
+  undoCopiedMeetingsAction: (input: Parameters<typeof a8.undoCopiedMeetingsAction>[0]) => a8.undoCopiedMeetingsAction(input, context).then(report),
   createExternalAction: (formData: FormData) => a4.createExternalAction(formData, context).then(report),
   editExternalAction: (id: number, formData: FormData) => a4.editExternalAction(id, formData, context).then(report),
   verifyExternalAction: (id: number, formData: FormData) => a4.verifyExternalAction(id, formData, context).then(report),

@@ -39,6 +39,9 @@ export function ResourceAgenda({
   onResetFilters,
   onSelect,
   onAdd,
+  selectionMode = false,
+  selectedMeetingIds,
+  onToggleSelect,
 }: {
   mode: "teachers" | "rooms";
   day: number;
@@ -51,6 +54,9 @@ export function ResourceAgenda({
   onResetFilters: () => void;
   onSelect: (meeting: MeetingView, trigger: HTMLElement) => void;
   onAdd: (resourceId: number, start: number, end: number, trigger: HTMLElement) => void;
+  selectionMode?: boolean;
+  selectedMeetingIds?: ReadonlySet<number>;
+  onToggleSelect?: (meeting: MeetingView) => void;
 }) {
   if (rows.length === 0) {
     return (
@@ -130,14 +136,30 @@ export function ResourceAgenda({
                 if (item.kind === "meeting") {
                   const m = item.meeting;
                   const status = visibleStatus(item.status, showWarnings);
+                  const picked = Boolean(selectedMeetingIds?.has(m.id));
                   return (
-                    <li key={item.key} className="border-t border-[var(--color-line-soft)]">
+                    <li key={item.key} className={`border-t border-[var(--color-line-soft)] ${selectionMode && picked ? "bg-[#f3f8f2]" : ""}`}>
                       <button
                         type="button"
-                        onClick={(event) => onSelect(m, event.currentTarget)}
+                        aria-pressed={selectionMode ? picked : undefined}
+                        onClick={(event) => (selectionMode && onToggleSelect ? onToggleSelect(m) : onSelect(m, event.currentTarget))}
                         className="grid w-full grid-cols-[minmax(0,98px)_minmax(0,1fr)] gap-2 px-1 py-2.5 text-left text-[13px]"
                       >
-                        <span className="font-mono text-[12px] text-ink-2">{fmtRange(m.startMinutes, m.endMinutes)}</span>
+                        <span className="flex items-start gap-1.5 font-mono text-[12px] text-ink-2">
+                          {selectionMode ? (
+                            <span
+                              aria-hidden="true"
+                              className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border text-[11px] font-bold ${
+                                picked
+                                  ? "border-[var(--color-pine)] bg-[var(--color-pine)] text-white"
+                                  : "border-[var(--color-pine)]/60 bg-white text-transparent"
+                              }`}
+                            >
+                              ✓
+                            </span>
+                          ) : null}
+                          <span>{fmtRange(m.startMinutes, m.endMinutes)}</span>
+                        </span>
                         <span className="min-w-0">
                           <span className={`font-mono font-semibold ${status === "blocker" ? "text-[var(--color-clay)]" : ""}`}>
                             {status === "blocker" ? "✕ " : status === "warning" ? "! " : ""}
@@ -193,7 +215,7 @@ export function ResourceAgenda({
                 {row.assignable ? formatFreeGapSummary(row.freeGaps) : "Not assignable"}
               </li>
 
-              {canManage && row.assignable ? (
+              {canManage && !selectionMode && row.assignable ? (
                 <li>
                   <button
                     type="button"

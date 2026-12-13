@@ -4,7 +4,7 @@ import { useTermActions } from "@/components/term-write-context";
 
 import { useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { AlertTriangle, ChevronDown, Undo2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckSquare, ChevronDown, Copy, Undo2, XCircle } from "lucide-react";
 import type { RoutineSelection } from "@/lib/routine-projection";
 import { DAY_NAMES, DAY_SHORT } from "@/lib/time";
 import { teachingDays, type Stream } from "@/lib/time-grid";
@@ -40,6 +40,8 @@ import { ClassPanel, type ChangeReport, type PanelMode } from "./class-panel";
 import { ResourceGrid } from "./resource-grid";
 import { ResourceAgenda } from "./resource-agenda";
 import { ResourcePrintDocument } from "./resource-print";
+import { BulkRoutineDialog, type BulkCompletion, type BulkDialogMode } from "./bulk-dialog";
+import type { CoverageSnapshot } from "@/lib/routine-bulk";
 
 export interface WorkbenchGroup {
   template: GroupTemplate;
@@ -48,7 +50,12 @@ export interface WorkbenchGroup {
   teacherIds: number[];
 }
 
-interface NoticeState { tone: "success" | "error"; text: string; undo?: () => Promise<ActionResult> }
+interface NoticeState {
+  tone: "success" | "error";
+  text: string;
+  viewDay?: { day: number; stream?: Stream; label: string };
+  undo?: () => Promise<ActionResult>;
+}
 
 function useWide(query: string): boolean {
   const [wide, setWide] = useState(false);
@@ -114,6 +121,10 @@ export function RoutineWorkbench({
   const [tab, setTab] = useState<"class" | "attention">("attention");
   const [fitGroupId, setFitGroupId] = useState<number | null>(null);
   const [notice, setNotice] = useState<NoticeState | null>(null);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedBulkIds, setSelectedBulkIds] = useState<Set<number>>(() => new Set());
+  const [bulkDialog, setBulkDialog] = useState<BulkDialogMode | null>(null);
+  const bulkTrigger = useRef<HTMLElement | null>(null);
   const [dragging, setDraggingState] = useState<MeetingView | null>(null);
   // Drag events can arrive before React re-renders, so the dragged class is also kept in a ref.
   const draggingRef = useRef<MeetingView | null>(null);
@@ -281,6 +292,52 @@ export function RoutineWorkbench({
     if (target?.isConnected) requestAnimationFrame(() => target.focus());
   }
 
+  const coverageByGroup = useMemo(() => {
+    const map = new Map<number, CoverageSnapshot>();
+    for (const g of groups) {
+      map.set(g.template.teachingGroupId, {
+        teachingGroupId: g.template.teachingGroupId,
+        requiredMeetings: g.coverage.requiredMeetings,
+        scheduledMeetings: g.coverage.scheduledMeetings,
+        expectedWeeklyMinutes: g.coverage.expectedWeeklyMinutes,
+        scheduledMinutes: g.coverage.scheduledMinutes,
+        status: g.coverage.status,
+      });
+    }
+    return map;
+  }, [groups]);
+
+  function toggleBulkSelect(meeting: MeetingView) {
+    setSelectedBulkIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(meeting.id)) next.delete(meeting.id);
+      else next.add(meeting.id);
+      return next;
+    });
+  }
+
+  function exitSelectionMode() {
+    setSelectionMode(false);
+    setSelectedBulkIds(new Set());
+  }
+
+  function closeBulkDialog() {
+    setBulkDialog(null);
+    const target = bulkTrigger.current;
+    bulkTrigger.current = null;
+    if (target?.isConnected) requestAnimationFrame(() => target.focus());
+  }
+
+  function handleBulkComplete(done: BulkCompletion) {
+    setBulkDialog(null);
+    exitSelectionMode();
+    const viewDay =
+      done.targetDay != null && (done.targetDay !== activeDay || (done.targetStream && done.targetStream !== stream))
+        ? { day: done.targetDay, stream: done.targetStream, label: `View ${DAY_NAMES[done.targetDay]}` }
+        : undefined;
+    setNotice({ tone: "success", text: done.message, viewDay, undo: done.undo });
+  }
+
   function navigate(changes: Record<string, string>) {
     const baseParams: Record<string, string> = {
       stream,
@@ -296,6 +353,7 @@ export function RoutineWorkbench({
     const params = new URLSearchParams(baseParams);
     setPanel(null);
     setFitGroupId(null);
+    exitSelectionMode();
     router.replace(`${pathname}?${params.toString()}`);
   }
 
@@ -594,6 +652,46 @@ export function RoutineWorkbench({
         ) : null}
 
         <span className="flex-1" />
+        {canManageRoutine && selection.view === "day" ? (
+          <span className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={(event) => {
+                bulkTrigger.current = event.currentTarget;
+                setPanel(null);
+                setBulkDialog({
+                  kind: "copy",
+                  stream,
+                  day: activeDay,
+                  ...(selection.batchId != null ? { batchId: selection.batchId } : {}),
+                });
+              }}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--color-line)] bg-sheet px-2.5 text-[13px] font-medium text-ink-2 hover:bg-wash"
+            >
+              <Copy size={13} aria-hidden="true" />Copy classes
+            </button>
+            <button
+              type="button"
+              aria-pressed={selectionMode}
+              onClick={() => {
+                if (selectionMode) {
+                  exitSelectionMode();
+                } else {
+                  setPanel(null);
+                  setSelectionMode(true);
+                  setSelectedBulkIds(new Set());
+                }
+              }}
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium ${
+                selectionMode
+                  ? "border-[var(--color-pine)] bg-[var(--color-pine)] text-white"
+                  : "border-[var(--color-line)] bg-sheet text-ink-2 hover:bg-wash"
+              }`}
+            >
+              <CheckSquare size={13} aria-hidden="true" />Select to move
+            </button>
+          </span>
+        ) : null}
         <span className="flex flex-wrap items-center gap-3 text-[13px]">
           <span className={`inline-flex items-center gap-1 font-semibold ${weekTotals.blockers ? "text-[var(--color-clay)]" : "text-[var(--color-pine)]"}`}>
             <XCircle size={14} aria-hidden="true" />{weekTotals.blockers} clashes this week
@@ -611,10 +709,88 @@ export function RoutineWorkbench({
         </p>
       ) : null}
 
+      {canManageRoutine && selection.view === "day" && selectionMode ? (
+        <div
+          role="region"
+          aria-label="Bulk move selection"
+          className="no-print mb-3 flex flex-wrap items-center gap-2 rounded-md border border-[var(--color-pine)]/45 border-l-4 border-l-[var(--color-pine)] bg-pine-tint px-3.5 py-2 text-[13px]"
+        >
+          <span role="status" className="font-semibold text-[var(--color-pine)]">
+            {selectedBulkIds.size} class{selectedBulkIds.size === 1 ? "" : "es"} selected
+          </span>
+          <span className="text-ink-2">Click any class card on {DAY_NAMES[activeDay]} to select or deselect it.</span>
+          <span className="flex-1" />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={selectedBulkIds.size === 0}
+              onClick={(event) => {
+                bulkTrigger.current = event.currentTarget;
+                setBulkDialog({
+                  kind: "move",
+                  meetingIds: [...selectedBulkIds],
+                  activeDay,
+                  stream,
+                });
+              }}
+              className="min-h-[32px] rounded-md bg-[var(--color-pine)] px-3 text-[12.5px] font-semibold text-white hover:bg-[var(--color-pine-2)] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              Move selected…
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const visibleIds = isResourceMode
+                  ? (rowMode === "teachers" ? (filteredTeachers?.rows ?? []) : (filteredRooms?.rows ?? []))
+                      .flatMap((r) => r.items)
+                      .filter((i): i is Extract<typeof i, { kind: "meeting" }> => i.kind === "meeting")
+                      .map((i) => i.meeting.id)
+                  : batchDayMeetings.filter(matches).map((m) => m.id);
+                setSelectedBulkIds(new Set(visibleIds));
+              }}
+              className="min-h-[32px] rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[12.5px] font-medium text-ink-2 hover:bg-wash"
+            >
+              Select all on day
+            </button>
+            {selectedBulkIds.size > 0 ? (
+              <button
+                type="button"
+                onClick={() => setSelectedBulkIds(new Set())}
+                className="min-h-[32px] rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[12.5px] font-medium text-ink-2 hover:bg-wash"
+              >
+                Clear
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={exitSelectionMode}
+              className="min-h-[32px] rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[12.5px] font-medium text-ink-2 hover:bg-wash"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {notice ? (
         <Notice tone={notice.tone} className="mb-3">
           <span>{notice.text}</span>
-          <span className="ml-2 inline-flex gap-2">
+          <span className="ml-2 inline-flex flex-wrap gap-2">
+            {notice.viewDay ? (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate({
+                    day: String(notice.viewDay!.day),
+                    ...(notice.viewDay!.stream ? { stream: notice.viewDay!.stream } : {}),
+                    ...(isResourceMode ? {} : { batch: "all" }),
+                  })
+                }
+                className="font-semibold underline underline-offset-2"
+              >
+                {notice.viewDay.label}
+              </button>
+            ) : null}
             {notice.undo ? <button type="button" disabled={pending} onClick={runUndo} className="inline-flex items-center gap-1 font-semibold underline underline-offset-2"><Undo2 size={13} aria-hidden="true" />Undo</button> : null}
             <button type="button" onClick={() => setNotice(null)} className="underline underline-offset-2">Dismiss</button>
           </span>
@@ -658,6 +834,9 @@ export function RoutineWorkbench({
                         dropTarget={dropTarget}
                         dropPreview={dropPreview}
                         canManage={canManageRoutine}
+                        selectionMode={selectionMode}
+                        selectedMeetingIds={selectedBulkIds}
+                        onToggleSelect={toggleBulkSelect}
                         onSelect={(m, el) => { trigger.current = el; setPanel({ kind: "edit", meetingId: m.id }); setTab("class"); }}
                         onAdd={(batchId, slot, el) => {
                           if (!canManageRoutine) return;
@@ -705,6 +884,9 @@ export function RoutineWorkbench({
                         showWarnings={showWarnings}
                         matches={matches}
                         canManage={canManageRoutine}
+                        selectionMode={selectionMode}
+                        selectedMeetingIds={selectedBulkIds}
+                        onToggleSelect={toggleBulkSelect}
                         onSelect={(m, el) => { trigger.current = el; setPanel({ kind: "edit", meetingId: m.id }); setTab("class"); }}
                         onAdd={(batchId, el) => {
                           if (!canManageRoutine) return;
@@ -744,6 +926,9 @@ export function RoutineWorkbench({
                       fitCourseCode={fitGroup?.template.courseCode ?? null}
                       fitGroupId={fitGroup?.template.teachingGroupId ?? null}
                       canManage={canManageRoutine}
+                      selectionMode={selectionMode}
+                      selectedMeetingIds={selectedBulkIds}
+                      onToggleSelect={toggleBulkSelect}
                       hasActiveFilters={rowMode === "teachers" ? teacherHasFilters : roomHasFilters}
                       onResetFilters={resetResourceFilters}
                       onSelect={(m, el) => { trigger.current = el; setPanel({ kind: "edit", meetingId: m.id }); setTab("class"); }}
@@ -773,6 +958,9 @@ export function RoutineWorkbench({
                       activePreset={rowMode === "teachers" ? (filteredTeachers?.activePreset ?? null) : (filteredRooms?.activePreset ?? null)}
                       showWarnings={showWarnings}
                       canManage={canManageRoutine}
+                      selectionMode={selectionMode}
+                      selectedMeetingIds={selectedBulkIds}
+                      onToggleSelect={toggleBulkSelect}
                       hasActiveFilters={rowMode === "teachers" ? teacherHasFilters : roomHasFilters}
                       onResetFilters={resetResourceFilters}
                       onSelect={(m, el) => { trigger.current = el; setPanel({ kind: "edit", meetingId: m.id }); setTab("class"); }}
@@ -848,6 +1036,21 @@ export function RoutineWorkbench({
               </div>
               {panelBody}
             </dialog>
+          ) : null}
+          {bulkDialog ? (
+            <BulkRoutineDialog
+              key={JSON.stringify(bulkDialog)}
+              mode={bulkDialog}
+              meetings={source.meetings}
+              meetingRevisions={meetingRevisions}
+              batches={source.batches}
+              teachers={teachers}
+              rooms={rooms}
+              coverageByGroup={coverageByGroup}
+              context={context}
+              onComplete={handleBulkComplete}
+              onClose={closeBulkDialog}
+            />
           ) : null}
         </>
       )}

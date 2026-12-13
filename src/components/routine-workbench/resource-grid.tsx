@@ -62,10 +62,13 @@ export interface ResourceGridProps {
   onAddGap: (resourceId: number, start: number, end: number, trigger: HTMLElement, fitGroupId?: number) => void;
   onDragStart: (meeting: MeetingView) => void;
   onDragEnd: () => void;
+  selectionMode?: boolean;
+  selectedMeetingIds?: ReadonlySet<number>;
+  onToggleSelect?: (meeting: MeetingView) => void;
 }
 
 export function ResourceGrid(props: ResourceGridProps) {
-  const { mode, day, axis, rows, commonBreaks, activePreset, canManage } = props;
+  const { mode, day, axis, rows, commonBreaks, activePreset, canManage, selectionMode = false, selectedMeetingIds, onToggleSelect } = props;
 
   if (!axis) {
     return (
@@ -147,8 +150,8 @@ export function ResourceGrid(props: ResourceGridProps) {
             {rows.map((row) => {
               const trackHeight = row.laneCount * LANE_HEIGHT + (row.laneCount - 1) * LANE_GAP + TRACK_PAD * 2;
               const rowFits = props.fits.get(row.id) ?? [];
-              const showPresetAdd = canManage && row.assignable && activePreset != null;
-              const showFreeGaps = canManage && row.assignable && !showPresetAdd && rowFits.length === 0;
+              const showPresetAdd = canManage && !selectionMode && row.assignable && activePreset != null;
+              const showFreeGaps = canManage && !selectionMode && row.assignable && !showPresetAdd && rowFits.length === 0;
 
               return (
                 <div
@@ -212,7 +215,7 @@ export function ResourceGrid(props: ResourceGridProps) {
                     ) : null}
 
                     {/* "Where does it fit?" highlighted bands */}
-                    {canManage && row.assignable && rowFits.map((band) => (
+                    {canManage && !selectionMode && row.assignable && rowFits.map((band) => (
                       <button
                         key={`fit-${band.start}-${band.end}`}
                         type="button"
@@ -277,6 +280,9 @@ export function ResourceGrid(props: ResourceGridProps) {
                             selected={props.selectedId === item.meeting.id}
                             related={props.related.meetingIds.has(item.meeting.id)}
                             canManage={canManage}
+                            selectionMode={selectionMode}
+                            picked={Boolean(selectedMeetingIds?.has(item.meeting.id))}
+                            onToggleSelect={onToggleSelect}
                             style={posStyle}
                             onSelect={props.onSelect}
                             onDragStart={props.onDragStart}
@@ -403,7 +409,7 @@ function RoomRowHeader({ row }: { row: RoomRowProjection }) {
   );
 }
 
-function TimelineMeetingCard({ item, mode, rowId, status, selected, related, canManage, style, onSelect, onDragStart, onDragEnd }: {
+function TimelineMeetingCard({ item, mode, rowId, status, selected, related, canManage, selectionMode, picked, onToggleSelect, style, onSelect, onDragStart, onDragEnd }: {
   item: ResourceMeetingItem;
   mode: "teachers" | "rooms";
   rowId: number;
@@ -411,6 +417,9 @@ function TimelineMeetingCard({ item, mode, rowId, status, selected, related, can
   selected: boolean;
   related: boolean;
   canManage: boolean;
+  selectionMode: boolean;
+  picked: boolean;
+  onToggleSelect?: (meeting: MeetingView) => void;
   style: React.CSSProperties;
   onSelect: ResourceGridProps["onSelect"];
   onDragStart: ResourceGridProps["onDragStart"];
@@ -428,26 +437,43 @@ function TimelineMeetingCard({ item, mode, rowId, status, selected, related, can
   const secondaryLine = mode === "teachers"
     ? `${audience} · ${m.rooms.map((r) => r.code).join("/") || "No room"}${coTeachers.length ? ` · +${coTeachers.join("+")}` : ""}`
     : `${audience} · ${m.teachers.map((t) => t.shortCode).join("+") || "No teacher"}`;
+  const baseLabel = `${m.courseCode}, ${audience}, ${m.teachers.map((t) => t.shortCode).join(" and ") || "no teacher"}, ${m.rooms.map((r) => r.code).join(" and ") || "no room"}, ${fmtRange(m.startMinutes, m.endMinutes)}${statusWord ? `, ${statusWord === "Clash" ? "has a blocking clash" : "has a warning"}` : ""}${item.merged ? ", merged class" : ""}`;
 
   return (
     <button
       type="button"
-      draggable={canManage}
-      onDragStart={canManage ? (event) => {
+      draggable={canManage && !selectionMode}
+      onDragStart={canManage && !selectionMode ? (event) => {
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("text/plain", String(m.id));
         onDragStart(m);
       } : undefined}
-      onDragEnd={canManage ? onDragEnd : undefined}
-      onClick={(event) => onSelect(m, event.currentTarget)}
-      aria-pressed={selected}
-      aria-label={`${m.courseCode}, ${audience}, ${m.teachers.map((t) => t.shortCode).join(" and ") || "no teacher"}, ${m.rooms.map((r) => r.code).join(" and ") || "no room"}, ${fmtRange(m.startMinutes, m.endMinutes)}${statusWord ? `, ${statusWord === "Clash" ? "has a blocking clash" : "has a warning"}` : ""}${item.merged ? ", merged class" : ""}`}
+      onDragEnd={canManage && !selectionMode ? onDragEnd : undefined}
+      onClick={(event) => (selectionMode && onToggleSelect ? onToggleSelect(m) : onSelect(m, event.currentTarget))}
+      aria-pressed={selectionMode ? picked : selected}
+      aria-label={selectionMode ? `${picked ? "Selected" : "Select"} ${baseLabel}` : baseLabel}
       style={style}
       className={`absolute z-[1] flex cursor-pointer flex-col justify-between overflow-hidden rounded-[5px] border border-l-[3px] border-[var(--color-line)] px-2 py-1 text-left ${edge} ${
-        selected ? "z-[2] outline outline-2 outline-offset-1 outline-[var(--color-pine)]" : ""
-      } ${related && !selected ? "shadow-[0_0_0_2px_var(--color-gold-tint),0_0_0_3px_var(--color-gold)]" : ""}`}
+        selectionMode && picked
+          ? "z-[2] bg-[#f3f8f2] outline outline-2 outline-offset-1 outline-[var(--color-pine)]"
+          : selected
+            ? "z-[2] outline outline-2 outline-offset-1 outline-[var(--color-pine)]"
+            : ""
+      } ${related && !selected && !selectionMode ? "shadow-[0_0_0_2px_var(--color-gold-tint),0_0_0_3px_var(--color-gold)]" : ""}`}
     >
       <span className="flex w-full items-center gap-1 font-mono text-[12.5px] font-semibold leading-tight">
+        {selectionMode ? (
+          <span
+            aria-hidden="true"
+            className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border text-[10px] font-bold ${
+              picked
+                ? "border-[var(--color-pine)] bg-[var(--color-pine)] text-white"
+                : "border-[var(--color-pine)]/60 bg-white text-transparent"
+            }`}
+          >
+            ✓
+          </span>
+        ) : null}
         <span className="truncate">{m.courseCode}</span>
         {statusWord ? (
           <span className={`ml-auto inline-flex shrink-0 items-center gap-0.5 font-sans text-[11px] font-semibold ${status === "blocker" ? "text-[var(--color-clay)]" : "text-gold-text"}`}>
