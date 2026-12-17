@@ -28,13 +28,14 @@ const PAGE_STALE = "This request changed while the page was open. Nothing was sa
 const OPEN = ["submitted", "approved"];
 
 /** Close an open request whose content changed (D-3). Audited; the caller then returns stale. */
-async function closeChanged(request: RequestView, termId: number, actorId: number, currentFingerprint: string) {
+async function closeChanged(request: RequestView, termId: number, actor: import("./auth/policy").Actor, currentFingerprint: string) {
+  const actorId = actor.id;
   await auditedChange("routine_request.close", "routine_publication_request", async (tx) => {
     const [after] = await tx.update(routinePublicationRequests).set({ status: "closed", closedAt: new Date(), closeNote: CHANGED_NOTE })
       .where(and(eq(routinePublicationRequests.id, request.id), inArray(routinePublicationRequests.status, OPEN))).returning();
     return { result: null, entityId: request.id, before: { status: request.status }, after,
       detail: { termId, reason: "changed", submittedFingerprint: request.fingerprint, currentFingerprint, noticedByUserId: actorId } };
-  });
+  }, actor);
 }
 
 // ---------------------------------------------------------------------------
@@ -68,7 +69,7 @@ async function submitInTerm(changeSummary: unknown, includePublicContacts: boole
       : "This routine is already awaiting approval. Withdraw that request first, or wait for the decision.";
     return conflicted(message, [{ severity: "blocker", title: "One open request per term", detail: message }]);
   }
-  if (open) await closeChanged(open, term.id, actor.id, candidate.fingerprint);
+  if (open) await closeChanged(open, term.id, actor, candidate.fingerprint);
   const id = await auditedChange("routine_request.submit", "routine_publication_request", async (tx) => {
     const [row] = await tx.insert(routinePublicationRequests).values({
       termId: term.id, contentFingerprint: candidate.fingerprint, changeSummary: summary, digest: candidate.digest,
@@ -86,7 +87,7 @@ async function submitInTerm(changeSummary: unknown, includePublicContacts: boole
         publicContactsSummary: candidate.publicContactsSummary,
       },
     };
-  });
+  }, actor);
   refresh();
   return succeeded("Submitted for approval. Nothing is public until another person approves it and it is published.", { entityId: id });
 }
@@ -120,7 +121,7 @@ async function decideInTerm(requestId: unknown, decision: RoutineDecision): Prom
   if (command === "approve" && request.status === "submitted") current = candidateFrom(await getPublicationData(), 0, request.includePublicContacts).fingerprint;
   const reason = refusal(command, { status: request.status, submittedById: request.submittedById, changed: current != null && current !== request.fingerprint },
     { id: actor.id, canManage: await can(actor, "manage_routine"), canApprove: await can(actor, "approve_publication") });
-  if (reason === CHANGED_SINCE_SUBMISSION) { await closeChanged(request, term.id, actor.id, current!); refresh(); return stale(reason); }
+  if (reason === CHANGED_SINCE_SUBMISSION) { await closeChanged(request, term.id, actor, current!); refresh(); return stale(reason); }
   if (reason) return /permission|Only the person|another person/.test(reason) ? denied(reason, "forbidden") : stale(`${reason} Refresh to see its current state.`);
   const status = command === "approve" ? "approved" : command === "reject" ? "rejected" : "withdrawn";
   const values = command === "withdraw"
@@ -131,7 +132,7 @@ async function decideInTerm(requestId: unknown, decision: RoutineDecision): Prom
       .where(and(eq(routinePublicationRequests.id, request.id), eq(routinePublicationRequests.status, request.status))).returning();
     if (!after) throw new Error("Routine request changed under the publication lock.");
     return { result: null, entityId: request.id, before: { status: request.status }, after, detail: { termId: term.id, note, fingerprint: request.fingerprint } };
-  });
+  }, actor);
   refresh();
   if (command === "approve") return succeeded("Approved. A coordinator or approver can now publish it.", { entityId: request.id });
   if (command === "reject") return succeeded("Rejected. The coordinator can see your note and submit again.", { entityId: request.id });
@@ -162,7 +163,7 @@ async function publishInTerm(requestId: unknown, page: { fingerprint?: string; e
   const candidate = candidateFrom(data, 0, request.includePublicContacts);
   const reason = refusal("publish" satisfies RequestCommand, { status: request.status, submittedById: request.submittedById, changed: candidate.fingerprint !== request.fingerprint },
     { id: actor.id, canManage: await can(actor, "manage_routine"), canApprove: await can(actor, "approve_publication") });
-  if (reason === CHANGED_SINCE_SUBMISSION) { await closeChanged(request, term.id, actor.id, candidate.fingerprint); refresh(); return stale(reason); }
+  if (reason === CHANGED_SINCE_SUBMISSION) { await closeChanged(request, term.id, actor, candidate.fingerprint); refresh(); return stale(reason); }
   if (reason) return /permission/.test(reason) ? denied(reason, "forbidden") : stale(`${reason} Refresh to see its current state.`);
   // The fingerprint includes the issues, so an unchanged request has no blockers; keep the gate explicit.
   if (candidate.blockers.length) return { ...conflicted(blockedMessage(candidate.blockers.length), candidate.blockers), issues: candidate.blockers };
@@ -229,7 +230,7 @@ async function setPublicContactOptOutInTerm(raw: unknown): Promise<ActionResult>
         after: { publishPhone: input.publishPhone },
         detail: { termId: term.id, kind: "class_representative", fullName: existing.fullName },
       };
-    });
+    }, actor);
     refresh();
     return succeeded(
       input.publishPhone
@@ -254,7 +255,7 @@ async function setPublicContactOptOutInTerm(raw: unknown): Promise<ActionResult>
       after: { publishPhone: input.publishPhone },
       detail: { termId: term.id, kind: "query_contact", fullName: existing.fullName },
     };
-  });
+  }, actor);
   refresh();
   return succeeded(
     input.publishPhone

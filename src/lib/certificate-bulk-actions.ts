@@ -77,7 +77,12 @@ const positiveId = (value: unknown): number | null => {
   const n = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value.trim()) : NaN;
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 };
-const signedIn = (): Promise<Actor | ActionResult> => actionActor("view_internal_portal");
+const signedIn = async (): Promise<Actor | ActionResult> => {
+  const actor = await actionActor("view_internal_portal");
+  if (isResult(actor)) return actor;
+  if (!canManageAnyCerts(actor)) return forbidden();
+  return actor;
+};
 const forbidden = (message = "You do not have permission to manage certificates for this department."): ActionResult =>
   denied(message, "forbidden");
 const conflict = (title: string, message: string): ActionResult =>

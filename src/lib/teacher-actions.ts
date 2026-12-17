@@ -107,7 +107,7 @@ async function saveTeacherActionInTerm(_previous: ActionResult | null, formData:
         after: resolving ? { ...change.after, status } : change.after,
         detail: { fields: change.fields, phoneChanged: change.phoneChanged },
       };
-    });
+    }, who.actor);
     refresh(result.id);
     if (!existing) return succeeded(`Teacher added: ${values.shortCode} · ${values.fullName}.`, { entityId: result.id });
     if (resolving) return succeeded(`${values.shortCode} is now recorded as ${values.fullName}. Its classes are unchanged.`, { entityId: result.id });
@@ -154,7 +154,7 @@ async function setTeacherStatusActionInTerm(_previous: ActionResult | null, form
       const status = NEXT_STATUS[action]!;
       await tx.update(teachers).set({ status, updatedAt: new Date() }).where(eq(teachers.id, current.id));
       return { result: current.shortCode, entityId: current.id, before: { status: current.status }, after: { status }, detail: reason ? { reason } : null };
-    });
+    }, who.actor);
     refresh(teacherId);
     return succeeded(STATUS_MESSAGES[action](code), { entityId: teacherId });
   } catch (error) {
@@ -185,7 +185,7 @@ async function deleteTeacherActionInTerm(_previous: ActionResult | null, formDat
       await tx.delete(teachers).where(eq(teachers.id, current.id));
       const { phonePrivate: _private, updatedAt: _updated, ...kept } = current;
       return { result: current.shortCode, entityId: current.id, before: { ...kept, advisoryLoadUnits: current.advisoryLoadUnits }, detail: { phoneChanged: current.phonePrivate != null } };
-    });
+    }, who.actor);
     refresh();
     return succeeded(`${code} deleted.`, { entityId: null });
   } catch (error) {

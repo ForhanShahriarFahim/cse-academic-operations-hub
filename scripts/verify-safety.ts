@@ -16,6 +16,7 @@ import { checkAudit } from "./safety/audit.check";
 import { checkPostgres } from "./safety/postgres.check";
 import { checkTimeZones, checkTimeZonesPostgres } from "./safety/time-zone.check";
 import { checkAuth, checkAuthPostgres } from "./safety/auth.check";
+import { checkAuthMatrix, checkAuthMatrixPostgres } from "./safety/auth-matrix.check";
 import { checkClusterCleanup } from "./safety/cluster.check";
 import { checkReset, checkResetPostgres } from "./safety/reset.check";
 import { checkTeachers, checkTeachersPostgres } from "./safety/teacher.check";
@@ -77,6 +78,8 @@ async function main() {
   const before = metadataFingerprint(DEFAULT_PGLITE_DIR);
   // [name, check, needs SAFE01_PG_BIN]
   const groups: Array<[string, () => Promise<string[]>, boolean?]> = [
+    ["AUTH-01A authorization matrix & public contacts (PGlite)", () => checkAuthMatrix()],
+    ["AUTH-01A authorization matrix & public contacts (PostgreSQL)", () => checkAuthMatrixPostgres(process.env.SAFE01_PG_BIN), true],
     ["GOV-01A publication review (PGlite)", checkPublicationReview],
     ["GOV-01A publication review (PostgreSQL)", () => checkPublicationReviewPostgres(process.env.SAFE01_PG_BIN), true],
     ["GOV-01B extra-load claims & payments (PGlite)", checkExtraLoadGovernance],
