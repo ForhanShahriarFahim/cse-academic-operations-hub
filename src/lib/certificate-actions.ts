@@ -72,7 +72,7 @@ const sha256Hex = (bytes: Uint8Array) => createHash("sha256").update(bytes).dige
 const signedIn = async (): Promise<Actor | ActionResult> => {
   const actor = await actionActor("view_internal_portal");
   if (isResult(actor)) return actor;
-  if (!canManageAnyCerts(actor)) return forbidden();
+  if (!canManageAnyCerts(certDepartments(actor))) return forbidden();
   return actor;
 };
 const forbidden = (message = "You do not have permission to manage certificates for this department."): ActionResult =>

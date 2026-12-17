@@ -80,7 +80,7 @@ const positiveId = (value: unknown): number | null => {
 const signedIn = async (): Promise<Actor | ActionResult> => {
   const actor = await actionActor("view_internal_portal");
   if (isResult(actor)) return actor;
-  if (!canManageAnyCerts(actor)) return forbidden();
+  if (!canManageAnyCerts(certDepartments(actor))) return forbidden();
   return actor;
 };
 const forbidden = (message = "You do not have permission to manage certificates for this department."): ActionResult =>

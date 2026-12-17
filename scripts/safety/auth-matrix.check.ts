@@ -15,6 +15,7 @@ import { factoryFor } from "./postgres.check";
 import { REPO_ROOT } from "./targets";
 
 const SCENARIOS = path.join(REPO_ROOT, "scripts", "safety", "children", "auth-matrix-scenarios.ts");
+const UNCONFIGURED = path.join(REPO_ROOT, "scripts", "safety", "children", "auth-unconfigured.ts");
 const ORIGIN = "http://auth01a.safe01.invalid";
 const LAST_BEFORE_AUTH01A = 35; // 0035_meeting-revisions
 
@@ -338,6 +339,9 @@ async function checkMatrixScenarios(factory: DatabaseFactory, lines: string[]) {
   const database = await factory("auth01a matrix");
   await using(database, async () => {
     await withHandle(database, (handle) => database.migrate(handle));
+    const unconf = await database.runChild(UNCONFIGURED, [], {});
+    assert.equal(unconf.status, 0, unconf.stderr.slice(-8000) || unconf.stdout.slice(-2000));
+    lines.push(...((unconf.report as { lines: string[] }).lines));
     const result = await database.runChild(SCENARIOS, [], envInputs());
     assert.equal(result.status, 0, result.stderr.slice(-16000) || result.stdout.slice(-2000));
     const report = result.report as { lines: string[] };

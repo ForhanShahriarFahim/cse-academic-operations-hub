@@ -284,7 +284,7 @@ async function seedWorld() {
 
   // Private student row (must NEVER leak into public routine!)
   const [student] = await db.insert(schema.students).values({
-    studentCode: "PRIV-STU-001", fullName: "Private Directory Student", phone: "01999-888777", homeDepartmentId: cse.id, isActive: true,
+    studentCode: "PRIV-STU-001", fullName: "Private Directory Student", phone: "01999-888777", homeDepartmentId: cse.id, status: "active",
   }).returning();
   await db.insert(schema.courseEnrollments).values({ termId: term.id, teachingGroupId: group.id, studentId: student.id, audienceType: "local", status: "enrolled" });
 
