@@ -1,6 +1,6 @@
 # RB-02D — Implementation plan
 
-[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Approved plan (T-02–T-05 authorized) · 17 December 2026, Asia/Dhaka
+[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Implemented and verified; awaiting owner inspection/acceptance · 17 December 2026, Asia/Dhaka
 
 Branch `codex/rb-02d` from `main` at `99aa507`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -36,10 +36,10 @@ Branch `codex/rb-02d` from `main` at `99aa507`. [Specification and decisions](sp
 ## Tasks
 
 - [x] T-01: Inspect `workbench.tsx`, `grid.tsx`, `resource-grid.tsx`, `class-panel.tsx`, `agenda.tsx`, `attention.tsx`, `routine-workbench.ts`, and `tests/ux/routine-builder.spec.ts`. Create `codex/rb-02d` from `main` (`99aa507`) and propose `spec.md` (D-1–D-5, AC-01–AC-08), `plan.md`, `verification.md`, and `mockups/index.html`. (`d0d6db1`)
-- [x] T-02: Record and commit the owner's decisions on D-1–D-5 (`"Approve as recommended"`, 17 December 2026) and implementation approval before any code changes.
-- [ ] T-03: Implement pure module `src/lib/routine-keyboard.ts` and domain unit suite `scripts/verify-routine-keyboard.ts` (register in `scripts/verify-db-free.ts`, `test:domain`, `test:routine`). Covers AC-01. Depends on T-02.
-- [ ] T-04: Implement roving `tabindex`, arrow-key navigation, Keyboard Move mode (`M`), docked `ClassPanel` focus-on-open, workbench shortcuts, polite live announcer, and `shortcuts-dialog.tsx` (`grid.tsx`, `resource-grid.tsx`, `class-panel.tsx`, `workbench.tsx`). Covers AC-02–AC-07. Depends on T-03.
-- [ ] T-05: Add compiled Edge review script `scripts/review-routine-keyboard.ts` (`--check` / `--serve`), run full verification on disposable synthetic data (`npx tsc --noEmit`, `npm run lint`, all `npm run test:domain` scripts, default `npm run build`, affected safety groups across PGlite and PostgreSQL 17.11, and `scripts/review-routine-keyboard.ts --check` with visual inspection of desktop/mobile captures, `0` axe violations, viewer isolation, and CSV parity) and record evidence plus owner review command in [verification.md](verification.md). Covers AC-01–AC-08. Depends on T-04.
+- [x] T-02: Record and commit the owner's decisions on D-1–D-5 (`"Approve as recommended"`, 17 December 2026) and implementation approval before any code changes. (`6a2bbba`)
+- [x] T-03: Implement pure module `src/lib/routine-keyboard.ts` and domain unit suite `scripts/verify-routine-keyboard.ts` (register in `scripts/verify-db-free.ts`, `test:domain`, `test:routine`). Covers AC-01. Depends on T-02. (`fb6c7f1`)
+- [x] T-04: Implement roving `tabindex`, arrow-key navigation, Keyboard Move mode (`M`), docked `ClassPanel` focus-on-open, workbench shortcuts, polite live announcer, and `shortcuts-dialog.tsx` (`grid.tsx`, `resource-grid.tsx`, `class-panel.tsx`, `attention.tsx`, `workbench.tsx`). Covers AC-02–AC-07. Depends on T-03. (`d66455d`)
+- [x] T-05: Add compiled Edge review script `scripts/review-routine-keyboard.ts` (`--check` / `--serve`), run full verification on disposable synthetic data (`npx tsc --noEmit`, `npm run lint`, all 40 `npm run test:domain` scripts, default `npm run build`, 13 affected safety groups across PGlite and PostgreSQL 17.11, and `scripts/review-routine-keyboard.ts --check` with visual inspection of 7 desktop/mobile captures, `0` axe violations, viewer isolation, and CSV parity) and record evidence plus owner review command in [verification.md](verification.md). Covers AC-01–AC-08. Depends on T-04.
 - [ ] T-06: After owner inspection and acceptance, record acceptance and merge `codex/rb-02d` into local `main` (completing `#33` locally; GitHub push and `#33` closure only when requested/agreed). Depends on T-05 and owner acceptance.
 
 ## Verification and delivery
@@ -49,7 +49,7 @@ Branch `codex/rb-02d` from `main` at `99aa507`. [Specification and decisions](sp
 
 ## Current checkpoint and exact handoff
 
-- **Status:** **T-02 approved (`"Approve as recommended"`, 17 December 2026)** on `codex/rb-02d` (base `main` `99aa507`); T-03–T-05 authorized.
-- **Branch / base:** `codex/rb-02d` from `main` (`99aa507`). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
-- **Completed:** T-01 (`d0d6db1`), T-02 (approval recorded before any code changes).
-- **Next action:** Execute T-03 (`src/lib/routine-keyboard.ts` & unit tests), T-04 (Routine builder UI integration), and T-05 (compiled Edge review & full verification).
+- **Status:** **Implemented and verified (`codex/rb-02d`, T-03–T-05); awaiting owner inspection and acceptance.**
+- **Branch / base:** `codex/rb-02d` from `main` (`99aa507`). Completed checkpoints: T-01 (`d0d6db1`), T-02 (`6a2bbba`), T-03 (`fb6c7f1`), T-04 (`d66455d`), T-05 (this verification commit). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
+- **Checks passed:** `tsc --noEmit`, `npm run lint`, all 40 `npm run test:domain` scripts, default Next.js 16.3.4 Turbopack `npm run build`, 13 affected safety groups across PGlite and PostgreSQL 17.11 (`RB-02C`, `RB-02B`, `T-01`, `T-03`, `T-04`, `AUTH-02`, `GOV-01A`, `BUG-27`; remaining 77 untouched older groups disclosed), and `scripts/review-routine-keyboard.ts --check` (`0 px` overflow at `1440`/`390`/`320 px`, `0` WCAG 2.1 A/AA axe violations, 7 visually inspected captures, read-only viewer isolation, two-coordinator stale `M`-move refusal, CSV parity) with institutional PGlite metadata unchanged.
+- **Next action:** Owner runs `npx tsx scripts/review-routine-keyboard.ts --serve` (`http://localhost:3275` / `http://localhost:3274/routine?stream=HSC&view=day&day=0`) and accepts; T-06 then records acceptance and merges `codex/rb-02d` into local `main` (completing `#33` locally; GitHub push & `#33` closure only if requested). Nothing is merged or pushed.
