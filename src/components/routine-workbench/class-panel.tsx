@@ -102,7 +102,7 @@ export function recreate(m: MeetingView, createMeetingAction: (form: FormData) =
   return () => createMeetingAction(form);
 }
 
-export function ClassPanel({ mode, grid, meetings, meetingRevisions = {}, groups, teachers, rooms, context, onChange, onClose, headingId, canManage = true }: {
+export function ClassPanel({ mode, grid, meetings, meetingRevisions = {}, groups, teachers, rooms, context, onChange, onClose, headingId, canManage = true, initialFocus = "heading" }: {
   mode: PanelMode;
   stream: Stream;
   grid: TimeGrid;
@@ -116,6 +116,7 @@ export function ClassPanel({ mode, grid, meetings, meetingRevisions = {}, groups
   onClose: () => void;
   headingId: string;
   canManage?: boolean;
+  initialFocus?: "heading" | "move";
 }) {
   const { createMeetingAction, deleteMeetingAction, moveMeetingAction, updateMeetingAction } = useTermActions();
   const existing = mode.kind === "edit" ? meetings.find((m) => m.id === mode.meetingId) ?? null : null;
@@ -199,6 +200,7 @@ export function ClassPanel({ mode, grid, meetings, meetingRevisions = {}, groups
   const [pending, startTransition] = useTransition();
   const [ask, confirmDialog] = useConfirm();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const moveHeadingRef = useRef<HTMLHeadingElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
   const lastFocusRefreshRef = useRef(0);
 
@@ -254,6 +256,22 @@ export function ClassPanel({ mode, grid, meetings, meetingRevisions = {}, groups
   useEffect(() => {
     if (staleAlertKey) alertRef.current?.focus();
   }, [staleAlertKey]);
+
+  // Move focus into ClassPanel on open (D-5) so Tab enters fields immediately and Esc closes on first press.
+  useEffect(() => {
+    if (staleAlertKey) return;
+    const frame = requestAnimationFrame(() => {
+      if (initialFocus === "move" && moveHeadingRef.current) {
+        moveHeadingRef.current.focus();
+        moveHeadingRef.current.scrollIntoView({ block: "nearest" });
+      } else {
+        headingRef.current?.focus();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+    // Intentionally runs on mount (ClassPanel is keyed by mode in RoutineWorkbench).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const base = existing ?? group?.template ?? null;
   const candidate = base && timesValid ? candidateMeeting(base, placement, teachers, rooms) : null;
@@ -610,7 +628,7 @@ export function ClassPanel({ mode, grid, meetings, meetingRevisions = {}, groups
 
       {existing ? (
         <section aria-labelledby="move-heading" className="mt-5 border-t border-[var(--color-line-soft)] pt-3">
-          <h3 id="move-heading" className="text-[13px] font-semibold">Move to a free time</h3>
+          <h3 id="move-heading" ref={moveHeadingRef} tabIndex={-1} className="text-[13px] font-semibold outline-none focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-pine)]">Move to a free time</h3>
           <p className="mt-0.5 text-[12.5px] text-muted">Same teachers, rooms and length. You can also drag the class on the grid.</p>
           {moveTargets.length === 0 ? <p className="mt-2 text-[12.5px] text-ink-2">No free slot this week for the same teachers and rooms. Change the room or teacher above.</p> : (
             <ul className="mt-2 flex flex-wrap gap-1.5">

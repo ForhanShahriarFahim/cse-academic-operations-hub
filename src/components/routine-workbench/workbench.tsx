@@ -2,11 +2,11 @@
 
 import { useTermActions } from "@/components/term-write-context";
 
-import { useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { AlertTriangle, CheckSquare, ChevronDown, Copy, Undo2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckSquare, ChevronDown, Copy, Keyboard, MoveRight, Undo2, XCircle } from "lucide-react";
 import type { RoutineSelection } from "@/lib/routine-projection";
-import { DAY_NAMES, DAY_SHORT } from "@/lib/time";
+import { DAY_NAMES, DAY_SHORT, fmtRange } from "@/lib/time";
 import { teachingDays, type Stream } from "@/lib/time-grid";
 import Link from "next/link";
 import type { MeetingView } from "@/lib/serialize";
@@ -41,7 +41,51 @@ import { ResourceGrid } from "./resource-grid";
 import { ResourceAgenda } from "./resource-agenda";
 import { ResourcePrintDocument } from "./resource-print";
 import { BulkRoutineDialog, type BulkCompletion, type BulkDialogMode } from "./bulk-dialog";
+import { ShortcutsDialog } from "./shortcuts-dialog";
 import type { CoverageSnapshot } from "@/lib/routine-bulk";
+import {
+  isEditableTarget,
+  isKeyboardMoveUnchanged,
+  resolveWorkbenchShortcut,
+  SINGLE_KEY_SHORTCUTS_STORAGE_KEY,
+  startKeyboardMove,
+  stepKeyboardMoveDay,
+  stepKeyboardMoveSlot,
+  type KeyboardMoveState,
+} from "@/lib/routine-keyboard";
+
+const singleKeyListeners = new Set<() => void>();
+function subscribeSingleKey(listener: () => void) {
+  singleKeyListeners.add(listener);
+  if (typeof window !== "undefined") {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === SINGLE_KEY_SHORTCUTS_STORAGE_KEY) listener();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      singleKeyListeners.delete(listener);
+      window.removeEventListener("storage", onStorage);
+    };
+  }
+  return () => {
+    singleKeyListeners.delete(listener);
+  };
+}
+function readSingleKeySnapshot(): boolean {
+  try {
+    return window.localStorage.getItem(SINGLE_KEY_SHORTCUTS_STORAGE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+function writeSingleKeyPreference(enabled: boolean) {
+  try {
+    window.localStorage.setItem(SINGLE_KEY_SHORTCUTS_STORAGE_KEY, enabled ? "on" : "off");
+  } catch {
+    // Restricted storage mode: keep in-memory fallback silent.
+  }
+  for (const listener of singleKeyListeners) listener();
+}
 
 export interface WorkbenchGroup {
   template: GroupTemplate;
@@ -118,6 +162,7 @@ export function RoutineWorkbench({
   const [roomScope, setRoomScope] = useState<RoomScopeFilter>("active");
   const [freePresetKey, setFreePresetKey] = useState("");
   const [panel, setPanel] = useState<PanelMode | null>(null);
+  const [panelFocus, setPanelFocus] = useState<"heading" | "move">("heading");
   const [tab, setTab] = useState<"class" | "attention">("attention");
   const [fitGroupId, setFitGroupId] = useState<number | null>(null);
   const [notice, setNotice] = useState<NoticeState | null>(null);
@@ -125,6 +170,15 @@ export function RoutineWorkbench({
   const [selectedBulkIds, setSelectedBulkIds] = useState<Set<number>>(() => new Set());
   const [bulkDialog, setBulkDialog] = useState<BulkDialogMode | null>(null);
   const bulkTrigger = useRef<HTMLElement | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const shortcutsTrigger = useRef<HTMLElement | null>(null);
+  const singleKeyEnabled = useSyncExternalStore(subscribeSingleKey, readSingleKeySnapshot, () => true);
+  const [keyboardMove, setKeyboardMove] = useState<KeyboardMoveState | null>(null);
+  const moveOriginTrigger = useRef<HTMLElement | null>(null);
+  const [liveAnnouncement, setLiveAnnouncement] = useState("");
+  const findInputRef = useRef<HTMLInputElement>(null);
+  const attentionHeadingRef = useRef<HTMLHeadingElement>(null);
+  const gridFocusCallbacks = useRef<Map<string, () => boolean>>(new Map());
   const [dragging, setDraggingState] = useState<MeetingView | null>(null);
   // Drag events can arrive before React re-renders, so the dragged class is also kept in a ref.
   const draggingRef = useRef<MeetingView | null>(null);
@@ -284,12 +338,39 @@ export function RoutineWorkbench({
     if ((!panel || docked) && element.open) element.close();
   }, [panel, docked]);
 
+  const announce = useCallback((message: string) => {
+    setLiveAnnouncement("");
+    requestAnimationFrame(() => setLiveAnnouncement(message));
+  }, []);
+
+  const focusFirstGrid = useCallback(() => {
+    for (const fn of gridFocusCallbacks.current.values()) {
+      if (fn()) return true;
+    }
+    return false;
+  }, []);
+
+  const registerGridFocus = useCallback((key: string, fn: (() => boolean) | null) => {
+    if (fn) gridFocusCallbacks.current.set(key, fn);
+    else gridFocusCallbacks.current.delete(key);
+  }, []);
+
   function closePanel() {
     setPanel(null);
+    setPanelFocus("heading");
     setTab("attention");
     const target = trigger.current;
     trigger.current = null;
     if (target?.isConnected) requestAnimationFrame(() => target.focus());
+    else requestAnimationFrame(() => { focusFirstGrid(); });
+  }
+
+  function closeShortcuts() {
+    setShortcutsOpen(false);
+    const target = shortcutsTrigger.current;
+    shortcutsTrigger.current = null;
+    if (target?.isConnected) requestAnimationFrame(() => target.focus());
+    else requestAnimationFrame(() => { focusFirstGrid(); });
   }
 
   const coverageByGroup = useMemo(() => {
@@ -352,7 +433,9 @@ export function RoutineWorkbench({
     }
     const params = new URLSearchParams(baseParams);
     setPanel(null);
+    setPanelFocus("heading");
     setFitGroupId(null);
+    setKeyboardMove(null);
     exitSelectionMode();
     router.replace(`${pathname}?${params.toString()}`);
   }
@@ -400,6 +483,56 @@ export function RoutineWorkbench({
     return blocker ? { ok: false, reason: `Can't move here: ${blocker.title}` } : { ok: true, reason: "Drop to move here" };
   }
 
+  const movingMeeting = keyboardMove ? source.meetings.find((m) => m.id === keyboardMove.meetingId) ?? null : null;
+  const keyboardMovePreview: DropPreview | null = (() => {
+    if (!keyboardMove || !movingMeeting) return null;
+    if (isKeyboardMoveUnchanged(keyboardMove)) {
+      return { ok: false, reason: "Current slot — use Left/Right arrows or [/] for another day" };
+    }
+    const res = previewMove(movingMeeting, keyboardMove.targetDay, keyboardMove.targetStart);
+    return res.ok ? { ok: true, reason: "Fits · Press Enter to move" } : res;
+  })();
+
+  function startBatchKeyboardMove(meeting: MeetingView, batchId: number, originEl: HTMLElement) {
+    if (!canManageRoutine || selectionMode) return;
+    const next = startKeyboardMove(meeting, batchId, source.timeGrid);
+    if (!next) {
+      announce(`No period slots configured to move ${meeting.courseCode} by keyboard.`);
+      return;
+    }
+    moveOriginTrigger.current = originEl;
+    setPanel(null);
+    setKeyboardMove(next);
+    announce(
+      `Keyboard move for ${meeting.courseCode}: ${DAY_NAMES[next.targetDay]} ${fmtRange(next.targetStart, next.targetEnd)}. Use Left or Right arrow for slots, [ or ] for another day, Enter to move, Escape to cancel.`,
+    );
+  }
+
+  function cancelKeyboardMove() {
+    setKeyboardMove(null);
+    announce("Move cancelled.");
+    const origin = moveOriginTrigger.current;
+    moveOriginTrigger.current = null;
+    if (origin?.isConnected) requestAnimationFrame(() => origin.focus());
+    else requestAnimationFrame(() => { focusFirstGrid(); });
+  }
+
+  function commitKeyboardMove() {
+    if (!keyboardMove || !movingMeeting || !keyboardMovePreview) return;
+    if (isKeyboardMoveUnchanged(keyboardMove)) {
+      announce("Same slot as now. Use Left or Right arrow, or [ or ] for another day, or Escape to cancel.");
+      return;
+    }
+    if (!keyboardMovePreview.ok) {
+      announce(`${keyboardMovePreview.reason}. Pick another slot or press Escape to cancel.`);
+      return;
+    }
+    const targetDay = keyboardMove.targetDay;
+    const targetStart = keyboardMove.targetStart;
+    setKeyboardMove(null);
+    move(movingMeeting, targetDay, targetStart);
+  }
+
   function move(meeting: MeetingView, targetDay: number, start: number) {
     if (!canManageRoutine) return;
     const preview = previewMove(meeting, targetDay, start);
@@ -429,7 +562,7 @@ export function RoutineWorkbench({
 
   const panelBody = panel ? (
     <ClassPanel
-      key={JSON.stringify(panel)}
+      key={`${JSON.stringify(panel)}:${panelFocus}`}
       mode={panel}
       stream={stream}
       grid={source.timeGrid}
@@ -440,6 +573,7 @@ export function RoutineWorkbench({
       rooms={rooms}
       context={context}
       canManage={canManageRoutine}
+      initialFocus={panelFocus}
       onChange={report}
       onClose={closePanel}
       headingId={headingId}
@@ -454,10 +588,12 @@ export function RoutineWorkbench({
       fitCount={totalFitCount}
       onFit={setFitGroupId}
       headingId={headingId}
+      headingRef={attentionHeadingRef}
       scopeNote={isResourceMode ? `${DAY_NAMES[activeDay]} across HSC and Diploma, and classes not yet fully placed.` : undefined}
       onShow={(meetingId) => {
         const m = source.meetings.find((x) => x.id === meetingId);
         if (m) {
+          setPanelFocus("heading");
           setPanel({ kind: "edit", meetingId });
           setTab("class");
           if (m.dayOfWeek !== activeDay) navigate({ day: String(m.dayOfWeek) });
@@ -476,6 +612,176 @@ export function RoutineWorkbench({
   const toolbarDays = isResourceMode ? allResourceDays : days[stream].all;
   const toolbarBlockers = isResourceMode ? crossStreamBlockers : blockersByDay;
   const resourcePresets = rowMode === "teachers" ? (teacherProjection?.presets ?? []) : rowMode === "rooms" ? (roomProjection?.presets ?? []) : [];
+
+  const keyHandlerRef = useRef<(event: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    keyHandlerRef.current = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (selection.view !== "day") return;
+      const target = event.target as HTMLElement | null;
+      const hasOpenModal = Boolean(document.querySelector("dialog[open]"));
+      const cmd = resolveWorkbenchShortcut(
+        {
+          key: event.key,
+          ctrlKey: event.ctrlKey,
+          metaKey: event.metaKey,
+          altKey: event.altKey,
+          shiftKey: event.shiftKey,
+        },
+        {
+          view: selection.view,
+          canManageRoutine,
+          singleKeyEnabled,
+          isEditable: isEditableTarget(target),
+          hasOpenModal,
+          shortcutsOpen: false,
+          hasKeyboardMove: Boolean(keyboardMove && movingMeeting),
+          selectionMode,
+          selectedBulkCount: selectedBulkIds.size,
+          hasDockedPanel: Boolean(panel && docked),
+          hasFitGroup: fitGroupId != null,
+          hasUndo: Boolean(notice?.undo),
+          isPending: pending,
+        },
+      );
+      if (!cmd) return;
+
+      event.preventDefault();
+      switch (cmd.type) {
+        case "move_step_slot": {
+          if (!keyboardMove || !movingMeeting) return;
+          const next = stepKeyboardMoveSlot(keyboardMove, cmd.delta);
+          setKeyboardMove(next);
+          const status = isKeyboardMoveUnchanged(next)
+            ? "current slot"
+            : previewMove(movingMeeting, next.targetDay, next.targetStart).reason.replace("Drop to move here", "fits, press Enter to move");
+          announce(`${movingMeeting.courseCode} to ${DAY_NAMES[next.targetDay]} ${fmtRange(next.targetStart, next.targetEnd)}: ${status}.`);
+          return;
+        }
+        case "move_step_day": {
+          if (!keyboardMove || !movingMeeting) return;
+          const next = stepKeyboardMoveDay(keyboardMove, movingMeeting, source.timeGrid, cmd.delta);
+          setKeyboardMove(next);
+          const status = isKeyboardMoveUnchanged(next)
+            ? "current slot"
+            : previewMove(movingMeeting, next.targetDay, next.targetStart).reason.replace("Drop to move here", "fits, press Enter to move");
+          announce(`${movingMeeting.courseCode} to ${DAY_NAMES[next.targetDay]} ${fmtRange(next.targetStart, next.targetEnd)}: ${status}.`);
+          return;
+        }
+        case "move_commit":
+          commitKeyboardMove();
+          return;
+        case "move_cancel":
+          cancelKeyboardMove();
+          return;
+        case "dismiss_panel":
+          closePanel();
+          return;
+        case "dismiss_selection":
+          exitSelectionMode();
+          announce("Exited selection mode.");
+          return;
+        case "dismiss_fit":
+          setFitGroupId(null);
+          announce("Cleared fit highlights.");
+          return;
+        case "focus_find":
+          findInputRef.current?.focus();
+          findInputRef.current?.select();
+          return;
+        case "step_day": {
+          const idx = toolbarDays.indexOf(activeDay);
+          if (idx < 0) return;
+          const nextIdx = Math.max(0, Math.min(toolbarDays.length - 1, idx + cmd.delta));
+          const nextDay = toolbarDays[nextIdx];
+          if (nextDay === activeDay) {
+            announce(`Already on ${DAY_NAMES[activeDay]}.`);
+            return;
+          }
+          announce(`Switched to ${DAY_NAMES[nextDay]}.`);
+          navigate({ day: String(nextDay) });
+          return;
+        }
+        case "switch_rows": {
+          const currentMode = isResourceMode ? rowMode : "batches";
+          if (cmd.mode === currentMode) return;
+          announce(`Switched to ${cmd.mode === "batches" ? "Batches" : cmd.mode === "teachers" ? "Teachers" : "Rooms"} rows.`);
+          switchRowMode(cmd.mode);
+          return;
+        }
+        case "toggle_warnings":
+          setShowWarnings((prev) => {
+            const next = !prev;
+            announce(next ? "Showing warnings on cards." : "Warnings hidden on cards.");
+            return next;
+          });
+          return;
+        case "focus_attention":
+          if (docked) {
+            setPanel(null);
+            setPanelFocus("heading");
+            setTab("attention");
+            requestAnimationFrame(() => attentionHeadingRef.current?.focus());
+          } else {
+            trigger.current = (document.activeElement as HTMLElement | null) ?? null;
+            setPanel(null);
+            setTab("attention");
+            dialog.current?.showModal();
+          }
+          announce("Focused Needs attention.");
+          return;
+        case "toggle_shortcuts":
+          shortcutsTrigger.current = (document.activeElement as HTMLElement | null) ?? null;
+          setShortcutsOpen(true);
+          return;
+        case "toggle_selection_mode":
+          if (selectionMode) {
+            exitSelectionMode();
+            announce("Exited selection mode.");
+          } else {
+            setPanel(null);
+            setKeyboardMove(null);
+            setSelectionMode(true);
+            setSelectedBulkIds(new Set());
+            announce("Select to move mode enabled. Press Space or Enter on classes to select them, then press M to move.");
+          }
+          return;
+        case "open_move_selected":
+          if (selectedBulkIds.size === 0) {
+            announce("Select at least one class first.");
+            return;
+          }
+          bulkTrigger.current = (document.activeElement as HTMLElement | null) ?? null;
+          setBulkDialog({
+            kind: "move",
+            meetingIds: [...selectedBulkIds],
+            activeDay,
+            stream,
+          });
+          return;
+        case "open_copy":
+          bulkTrigger.current = (document.activeElement as HTMLElement | null) ?? null;
+          setPanel(null);
+          setKeyboardMove(null);
+          setBulkDialog({
+            kind: "copy",
+            stream,
+            day: activeDay,
+            ...(selection.batchId != null ? { batchId: selection.batchId } : {}),
+          });
+          return;
+        case "undo":
+          runUndo();
+          return;
+      }
+    };
+  });
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => keyHandlerRef.current(event);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const teacherHasFilters = teacherScope !== "active" || teacherDept !== "all" || effectiveFreeKey !== "" || query.trim() !== "";
   const roomHasFilters = roomType !== "all" || roomScope !== "active" || effectiveFreeKey !== "" || query.trim() !== "";
@@ -630,9 +936,21 @@ export function RoutineWorkbench({
 
         {selection.view === "day" ? (
           <input
+            ref={findInputRef}
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") return;
+              event.preventDefault();
+              if (query.trim()) {
+                setQuery("");
+                announce("Search cleared.");
+              } else {
+                event.currentTarget.blur();
+                focusFirstGrid();
+              }
+            }}
             aria-label={isResourceMode ? (rowMode === "teachers" ? "Find teacher, course, room or batch" : "Find room, building, course or teacher") : "Find course, teacher or room"}
             placeholder={isResourceMode ? (rowMode === "teachers" ? "Find teacher, course, room…" : "Find room, course, teacher…") : "Find course, teacher or room"}
             className="min-h-[34px] w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[13px] sm:w-[210px]"
@@ -678,6 +996,7 @@ export function RoutineWorkbench({
                   exitSelectionMode();
                 } else {
                   setPanel(null);
+                  setKeyboardMove(null);
                   setSelectionMode(true);
                   setSelectedBulkIds(new Set());
                 }
@@ -691,6 +1010,21 @@ export function RoutineWorkbench({
               <CheckSquare size={13} aria-hidden="true" />Select to move
             </button>
           </span>
+        ) : null}
+        {selection.view === "day" ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              shortcutsTrigger.current = event.currentTarget;
+              setShortcutsOpen(true);
+            }}
+            aria-label="Keyboard shortcuts"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--color-line)] bg-sheet px-2.5 text-[13px] font-medium text-ink-2 hover:bg-wash"
+          >
+            <Keyboard size={13} aria-hidden="true" />
+            <span>Shortcuts</span>
+            <kbd aria-hidden="true" className="rounded border border-[var(--color-line)] bg-white px-1 font-mono text-[11px] font-semibold text-[var(--color-ink)]">?</kbd>
+          </button>
         ) : null}
         <span className="flex flex-wrap items-center gap-3 text-[13px]">
           <span className={`inline-flex items-center gap-1 font-semibold ${weekTotals.blockers ? "text-[var(--color-clay)]" : "text-[var(--color-pine)]"}`}>
@@ -772,6 +1106,58 @@ export function RoutineWorkbench({
         </div>
       ) : null}
 
+      <p role="status" aria-live="polite" className="sr-only">
+        {liveAnnouncement}
+      </p>
+
+      {canManageRoutine && selection.view === "day" && keyboardMove && movingMeeting && keyboardMovePreview ? (
+        <div
+          role="region"
+          aria-label="Keyboard move"
+          className={`no-print mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-l-4 px-3.5 py-2 text-[13px] ${
+            !isKeyboardMoveUnchanged(keyboardMove) && !keyboardMovePreview.ok
+              ? "border-[var(--color-clay)]/50 border-l-[var(--color-clay)] bg-clay-tint text-[var(--color-ink)]"
+              : "border-[var(--color-pine)]/45 border-l-[var(--color-pine)] bg-pine-tint text-[var(--color-ink)]"
+          }`}
+        >
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <MoveRight size={14} aria-hidden="true" className={!isKeyboardMoveUnchanged(keyboardMove) && !keyboardMovePreview.ok ? "text-[#8e2813]" : "text-[var(--color-pine)]"} />
+            <strong className={!isKeyboardMoveUnchanged(keyboardMove) && !keyboardMovePreview.ok ? "text-[#8e2813]" : "text-[var(--color-pine)]"}>
+              Moving {movingMeeting.courseCode}
+            </strong>
+            <span className="text-ink-2">
+              ({DAY_NAMES[keyboardMove.originDay]} {fmtRange(keyboardMove.originStart, keyboardMove.originStart + keyboardMove.duration)})
+            </span>
+            <span aria-hidden="true">→</span>
+            <strong>
+              {DAY_NAMES[keyboardMove.targetDay]} {fmtRange(keyboardMove.targetStart, keyboardMove.targetEnd)}
+            </strong>
+            <span>· {keyboardMovePreview.reason}</span>
+          </span>
+          <span className="text-[12px] text-ink-2">
+            ←/→ slot · [/] day · Enter move · Esc cancel
+          </span>
+          <span className="flex-1" />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={pending || isKeyboardMoveUnchanged(keyboardMove) || !keyboardMovePreview.ok}
+              onClick={commitKeyboardMove}
+              className="min-h-[32px] rounded-md bg-[var(--color-pine)] px-3 text-[12.5px] font-semibold text-white hover:bg-[var(--color-pine-2)] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              Move here
+            </button>
+            <button
+              type="button"
+              onClick={cancelKeyboardMove}
+              className="min-h-[32px] rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[12.5px] font-medium text-[var(--color-ink)] hover:bg-wash"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {notice ? (
         <Notice tone={notice.tone} className="mb-3">
           <span>{notice.text}</span>
@@ -837,10 +1223,23 @@ export function RoutineWorkbench({
                         selectionMode={selectionMode}
                         selectedMeetingIds={selectedBulkIds}
                         onToggleSelect={toggleBulkSelect}
-                        onSelect={(m, el) => { trigger.current = el; setPanel({ kind: "edit", meetingId: m.id }); setTab("class"); }}
+                        keyboardMoveMeetingId={keyboardMove?.meetingId ?? null}
+                        keyboardMoveTargetKey={
+                          keyboardMove && keyboardMove.targetDay === batchDay
+                            ? `${keyboardMove.batchId}:${keyboardMove.targetStart}`
+                            : null
+                        }
+                        keyboardMovePreview={keyboardMovePreview}
+                        singleKeyEnabled={singleKeyEnabled}
+                        onKeyboardMoveStart={startBatchKeyboardMove}
+                        focusGridKey={`batch:${group.key}`}
+                        registerFocusActive={registerGridFocus}
+                        onSelect={(m, el) => { trigger.current = el; setKeyboardMove(null); setPanelFocus("heading"); setPanel({ kind: "edit", meetingId: m.id }); setTab("class"); }}
                         onAdd={(batchId, slot, el) => {
                           if (!canManageRoutine) return;
                           trigger.current = el;
+                          setKeyboardMove(null);
+                          setPanelFocus("heading");
                           const fitting = fitGroup && batchFits.has(`${batchId}:${slot.start}`) ? fitGroup.template.teachingGroupId : undefined;
                           setPanel({ kind: "new", day: batchDay, batchId, start: slot.start, end: slot.end, groupId: fitting });
                           setTab("class");
@@ -929,12 +1328,23 @@ export function RoutineWorkbench({
                       selectionMode={selectionMode}
                       selectedMeetingIds={selectedBulkIds}
                       onToggleSelect={toggleBulkSelect}
+                      singleKeyEnabled={singleKeyEnabled}
+                      onKeyboardMoveResource={(m, el) => {
+                        if (!canManageRoutine) return;
+                        trigger.current = el;
+                        setPanelFocus("move");
+                        setPanel({ kind: "edit", meetingId: m.id });
+                        setTab("class");
+                      }}
+                      focusGridKey={`resource:${rowMode}`}
+                      registerFocusActive={registerGridFocus}
                       hasActiveFilters={rowMode === "teachers" ? teacherHasFilters : roomHasFilters}
                       onResetFilters={resetResourceFilters}
-                      onSelect={(m, el) => { trigger.current = el; setPanel({ kind: "edit", meetingId: m.id }); setTab("class"); }}
+                      onSelect={(m, el) => { trigger.current = el; setPanelFocus("heading"); setPanel({ kind: "edit", meetingId: m.id }); setTab("class"); }}
                       onAddGap={(resourceId, start, end, el, presetGroupId) => {
                         if (!canManageRoutine) return;
                         trigger.current = el;
+                        setPanelFocus("heading");
                         setPanel({
                           kind: "new",
                           day: activeDay,
@@ -1052,6 +1462,16 @@ export function RoutineWorkbench({
               onClose={closeBulkDialog}
             />
           ) : null}
+          <ShortcutsDialog
+            open={shortcutsOpen}
+            canManageRoutine={canManageRoutine}
+            singleKeyEnabled={singleKeyEnabled}
+            onToggleSingleKey={(enabled) => {
+              writeSingleKeyPreference(enabled);
+              announce(enabled ? "Single-key shortcuts turned on." : "Single-key shortcuts turned off.");
+            }}
+            onClose={closeShortcuts}
+          />
         </>
       )}
     </div>
