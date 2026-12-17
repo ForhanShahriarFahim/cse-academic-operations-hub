@@ -1,6 +1,6 @@
 # AUTH-01A — Source-bounded public contacts, adversarial authorization & session verification, and role-aware shell checks
 
-[Issue #1](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/1) · Proposed (inspection & specification only) · 17 December 2026, Asia/Dhaka
+[Issue #1](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/1) · Approved (D-1–D-6 as recommended, 18 December 2026) · 18 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop, phone and A4 sketches](mockups/index.html) · Institutional decisions: [D-01 & D-02](../../decisions/INSTITUTIONAL_DECISIONS.md#d-01--first-administrator) · Source transcription: [Summer 2026 v1.6 §4–§6](../../source/CSE_SUMMER_2026_ROUTINE_V1_6.md#section-4-list-of-teachers) · Delivery sequence: [External gates](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
@@ -53,7 +53,7 @@ Inspected on branch `codex/auth-01a` from `main` (`b1c95c1`, immediately after p
 
 ## Owner decisions
 
-Please approve or amend **D-1 through D-6** before any code or migration is written.
+Approved as recommended by the owner (`"Approve as recommended"`) on **18 December 2026, Asia/Dhaka**, authorizing T-02–T-06 on `codex/auth-01a`.
 
 | ID | Decision | Options | Recommendation |
 |---|---|---|---|

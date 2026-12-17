@@ -1,6 +1,6 @@
 # AUTH-01A — Implementation plan
 
-[Issue #1](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/1) · Proposed (T-01 inspection & specification only) · 17 December 2026, Asia/Dhaka
+[Issue #1](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/1) · Approved (T-02–T-06 authorized) · 18 December 2026, Asia/Dhaka
 
 Branch `codex/auth-01a` from `main` (`b1c95c1`). [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Desktop, phone and A4 sketches](mockups/index.html)
 
@@ -49,12 +49,12 @@ Branch `codex/auth-01a` from `main` (`b1c95c1`). [Specification and decisions](s
 ## Approval record
 
 - **17 December 2026, owner:** `"finish the recommended task and go for the next task also."` Authorized pushing `RB-02D`, closing `#33`, updating `#16` (completed at `b1c95c1`), and starting T-01 (inspection and specification only) for **`AUTH-01A / #1`** on `codex/auth-01a`.
-- **Implementation approval:** **Pending** owner decisions on **D-1 through D-6** in [spec.md](spec.md#owner-decisions). No application code, migration, test, or database changes are authorized until T-02 records actual owner approval.
+- **18 December 2026, owner:** `"Approve as recommended"`. D-1–D-6 in [spec.md](spec.md#owner-decisions) are approved as recommended, authorizing T-02–T-06 on `codex/auth-01a` (including additive idempotent migration `0036_public-contact-projection`). Local merge (T-07), remote GitHub push, `#1` closure (stays open for `AUTH-01B`), and institutional database migration (`0022`–`0036`) remain unauthorized until delivery inspection and acceptance.
 
 ## Tasks
 
-- [x] T-01: Inspect auth core (`src/lib/auth/*`), public routine (`public-routine.ts`, `term-publication.ts`, `official-routine-package.ts`, `official-contacts-sheets.ts`), `serialize.ts`, `data.ts`, `seed-summer-2026.ts`, `forbidden/page.tsx`, all 27 `"use server"` modules and 20 `route.ts` handlers, and GitHub `#1`. Create `codex/auth-01a` from `main` (`b1c95c1`) and propose `spec.md` (D-1–D-6, AC-01–AC-09), `plan.md`, `verification.md`, and `mockups/index.html`.
-- [ ] T-02: Record and commit the owner's decisions on D-1–D-6 and implementation authorization before any code or migration changes. Depends on T-01.
+- [x] T-01: Inspect auth core (`src/lib/auth/*`), public routine (`public-routine.ts`, `term-publication.ts`, `official-routine-package.ts`, `official-contacts-sheets.ts`), `serialize.ts`, `data.ts`, `seed-summer-2026.ts`, `forbidden/page.tsx`, all 27 `"use server"` modules and 20 `route.ts` handlers, and GitHub `#1`. Create `codex/auth-01a` from `main` (`b1c95c1`) and propose `spec.md` (D-1–D-6, AC-01–AC-09), `plan.md`, `verification.md`, and `mockups/index.html`. (`0ea9770`)
+- [x] T-02: Record and commit the owner's decisions on D-1–D-6 (`"Approve as recommended"`, 18 December 2026) and implementation authorization before any code or migration changes. Depends on T-01.
 - [ ] T-03: Add migration `0036_public-contact-projection`, update `src/db/schema.ts`, implement pure DB-free `src/lib/public-contacts.ts` and domain tests `scripts/verify-public-contacts.ts` (registered in `verify-db-free.ts`, `test:domain`, `test:routine`). Covers AC-01, AC-02. Depends on T-02.
 - [ ] T-04: Implement snapshot `schemaVersion: 6`, `publicContacts` projection in `serialize.ts` / `public-routine.ts` / `term-publication.ts` / `batch-records.ts` / `course-records.ts` / `room-lifecycle.ts`, explicit absence & `UT` footnote rendering in `official-routine-package` / `official-contacts-sheets`, teacher opt-out UI (`/teachers/[id]/edit`), and `/publications` D-02 summary + CR/query opt-out controls (`setPublicContactOptOutAction`). Covers AC-03, AC-04. Depends on T-03.
 - [ ] T-05: Fix `SAFE-01` F-04 in `src/lib/auth/audit.ts`, upgrade `src/app/forbidden/page.tsx` to `GateLayout` + `SignOutButton`, and implement both-adapter `AUTH-01A` safety group (`scripts/safety/auth-matrix.check.ts` + `children/auth-matrix-scenarios.ts`) covering static Server Action / Route Handler inventory completeness, expired/revoked/suspended/disabled-method/unverified-Google sessions, local Better Auth OAuth-gate & `safeReturnPath` checks, direct-call zero-write denial matrix, migration `0035->0036`, D-02 snapshot immutability, and PG 17.11 bootstrap/recovery. Covers AC-02, AC-03, AC-05, AC-06. Depends on T-04.
@@ -68,8 +68,8 @@ Branch `codex/auth-01a` from `main` (`b1c95c1`). [Specification and decisions](s
 
 ## Current checkpoint and exact handoff
 
-- **Status:** **T-01 proposed** — awaiting owner decisions on **D-1–D-6** in [spec.md](spec.md#owner-decisions). No application code, schema, or database changes have been made.
+- **Status:** **Approved (`"Approve as recommended"`, 18 December 2026)** — T-02 recorded; implementing T-03–T-06 on `codex/auth-01a`.
 - **Branch / base:** `codex/auth-01a` from `main` (`b1c95c1`, synchronized with `origin/main` after pushing `RB-02D` and closing `#33`). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
-- **Completed tasks:** T-01 (inspection, specification, plan, verification baseline, sketches).
-- **Next action:** Owner reviews and approves or amends **D-1–D-6**; T-02 then commits the recorded approval before T-03 begins implementation.
+- **Completed tasks:** T-01 (`0ea9770`), T-02 (owner approval recorded).
+- **Next action:** T-03 (migration `0036_public-contact-projection` + pure DB-free `src/lib/public-contacts.ts` + domain tests).
 - **Remaining external gates (`AUTH-01B`, keeps `#1` open):** live Google OAuth sign-in/callback/sign-out with real credentials (D-01) and hosted PostgreSQL verification (`DEP-01 / #19`).
