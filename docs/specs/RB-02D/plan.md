@@ -1,6 +1,6 @@
 # RB-02D — Implementation plan
 
-[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Implemented and verified; awaiting owner inspection/acceptance · 17 December 2026, Asia/Dhaka
+[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Accepted and merged locally · 17 December 2026, Asia/Dhaka
 
 Branch `codex/rb-02d` from `main` at `99aa507`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -32,6 +32,7 @@ Branch `codex/rb-02d` from `main` at `99aa507`. [Specification and decisions](sp
 
 - **17 December 2026, owner:** `"Go for the next task."` Following the `RB-02C` handoff from `main`, the final remaining slice of `#33` is `RB-02D / #33 (L5)` (arrow-key grid navigation and keyboard shortcuts). This authorizes T-01 (inspection and specification only) on `codex/rb-02d` (`d0d6db1`).
 - **17 December 2026, owner:** `"Approve as recommended"`. D-1–D-5 in [spec.md](spec.md#owner-decisions) are approved as recommended, authorizing T-02–T-05 on `codex/rb-02d` (zero schema changes and zero new server actions). Local merge (T-06), remote GitHub push, `#33` closure, and institutional database operations remain unauthorized until delivery inspection and acceptance.
+- **17 December 2026, owner:** `"accept"`. Owner accepted delivery `84b7915` on `codex/rb-02d`, authorizing T-06 (recording acceptance and merging `codex/rb-02d` into local `main`). Issue `#33` is complete locally and closes at the next owner-requested GitHub synchronization; no remote push or institutional database operation (`0022`–`0035`) is authorized.
 
 ## Tasks
 
@@ -39,8 +40,8 @@ Branch `codex/rb-02d` from `main` at `99aa507`. [Specification and decisions](sp
 - [x] T-02: Record and commit the owner's decisions on D-1–D-5 (`"Approve as recommended"`, 17 December 2026) and implementation approval before any code changes. (`6a2bbba`)
 - [x] T-03: Implement pure module `src/lib/routine-keyboard.ts` and domain unit suite `scripts/verify-routine-keyboard.ts` (register in `scripts/verify-db-free.ts`, `test:domain`, `test:routine`). Covers AC-01. Depends on T-02. (`fb6c7f1`)
 - [x] T-04: Implement roving `tabindex`, arrow-key navigation, Keyboard Move mode (`M`), docked `ClassPanel` focus-on-open, workbench shortcuts, polite live announcer, and `shortcuts-dialog.tsx` (`grid.tsx`, `resource-grid.tsx`, `class-panel.tsx`, `attention.tsx`, `workbench.tsx`). Covers AC-02–AC-07. Depends on T-03. (`d66455d`)
-- [x] T-05: Add compiled Edge review script `scripts/review-routine-keyboard.ts` (`--check` / `--serve`), run full verification on disposable synthetic data (`npx tsc --noEmit`, `npm run lint`, all 40 `npm run test:domain` scripts, default `npm run build`, 13 affected safety groups across PGlite and PostgreSQL 17.11, and `scripts/review-routine-keyboard.ts --check` with visual inspection of 7 desktop/mobile captures, `0` axe violations, viewer isolation, and CSV parity) and record evidence plus owner review command in [verification.md](verification.md). Covers AC-01–AC-08. Depends on T-04.
-- [ ] T-06: After owner inspection and acceptance, record acceptance and merge `codex/rb-02d` into local `main` (completing `#33` locally; GitHub push and `#33` closure only when requested/agreed). Depends on T-05 and owner acceptance.
+- [x] T-05: Add compiled Edge review script `scripts/review-routine-keyboard.ts` (`--check` / `--serve`), run full verification on disposable synthetic data (`npx tsc --noEmit`, `npm run lint`, all 40 `npm run test:domain` scripts, default `npm run build`, 13 affected safety groups across PGlite and PostgreSQL 17.11, and `scripts/review-routine-keyboard.ts --check` with visual inspection of 7 desktop/mobile captures, `0` axe violations, viewer isolation, and CSV parity) and record evidence plus owner review command in [verification.md](verification.md). Covers AC-01–AC-08. Depends on T-04. (`84b7915`)
+- [x] T-06: Owner accepted delivery (`"accept"`, 17 December 2026); recorded acceptance and merged `codex/rb-02d` into local `main` (completing `#33` locally; GitHub push and `#33` closure await owner-requested synchronization). Depends on T-05 and owner acceptance.
 
 ## Verification and delivery
 
@@ -49,7 +50,6 @@ Branch `codex/rb-02d` from `main` at `99aa507`. [Specification and decisions](sp
 
 ## Current checkpoint and exact handoff
 
-- **Status:** **Implemented and verified (`codex/rb-02d`, T-03–T-05); awaiting owner inspection and acceptance.**
-- **Branch / base:** `codex/rb-02d` from `main` (`99aa507`). Completed checkpoints: T-01 (`d0d6db1`), T-02 (`6a2bbba`), T-03 (`fb6c7f1`), T-04 (`d66455d`), T-05 (this verification commit). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
-- **Checks passed:** `tsc --noEmit`, `npm run lint`, all 40 `npm run test:domain` scripts, default Next.js 16.3.4 Turbopack `npm run build`, 13 affected safety groups across PGlite and PostgreSQL 17.11 (`RB-02C`, `RB-02B`, `T-01`, `T-03`, `T-04`, `AUTH-02`, `GOV-01A`, `BUG-27`; remaining 77 untouched older groups disclosed), and `scripts/review-routine-keyboard.ts --check` (`0 px` overflow at `1440`/`390`/`320 px`, `0` WCAG 2.1 A/AA axe violations, 7 visually inspected captures, read-only viewer isolation, two-coordinator stale `M`-move refusal, CSV parity) with institutional PGlite metadata unchanged.
-- **Next action:** Owner runs `npx tsx scripts/review-routine-keyboard.ts --serve` (`http://localhost:3275` / `http://localhost:3274/routine?stream=HSC&view=day&day=0`) and accepts; T-06 then records acceptance and merges `codex/rb-02d` into local `main` (completing `#33` locally; GitHub push & `#33` closure only if requested). Nothing is merged or pushed.
+- **Status:** **Accepted and merged locally into `main`** (`"accept"`, 17 December 2026). Issue `#33` is complete locally (`L1` RB-02A, `L6` RB-02B, `L3` RB-02C, `L5` RB-02D) and closes at the next owner-requested GitHub synchronization. Nothing was pushed.
+- **Branch / base:** `codex/rb-02d` (from `main` `99aa507`) merged locally into `main`. Completed checkpoints: T-01 (`d0d6db1`), T-02 (`6a2bbba`), T-03 (`fb6c7f1`), T-04 (`d66455d`), T-05 (`84b7915`), T-06 (acceptance record and local merge into `main`). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
+- **Next session handoff:** Start from local `main`. All numbered local delivery rows and all `#33` (`RB-02`) slices are complete locally. The owner selects the next action — such as an owner-requested GitHub synchronization (pushing `RB-02D` and closing `#33` + updating `#16`), an external-gate item (`AUTH-01 / #1`, `RUT-03 / #3`, `DEP-01 / #19`), a separate backed-up, owner-approved institutional migration (`0022`–`0035`), or a newly scoped improvement — with inspection and specification only. Nothing new is authorized yet.
