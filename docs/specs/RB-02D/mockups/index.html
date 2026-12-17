@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arrow-key grid navigation &amp; keyboard shortcuts sketches · RB-02D</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f3ec; --sheet: #fffdf8; --wash: #f7f4ea; --ink: #101d16; --ink2: #33423a; --muted: #56615a;
+      --line: #d9d3c3; --linesoft: #e6e1d2; --pine: #134228; --pinetint: #e3ebe2; --gold: #b3791f; --goldtext: #7a5212;
+      --goldtint: #f6ecd6; --clay: #b43a1f; --claytext: #8e2813; --claytint: #f7e4dc;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.48 system-ui, -apple-system, sans-serif; }
+    main { max-width: 84rem; margin: auto; padding: clamp(.85rem, 3vw, 2.2rem); overflow-wrap: anywhere; }
+    main > header { border-top: 4px solid var(--pine); padding-top: .95rem; }
+    h1, h2, h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; line-height: 1.2; }
+    h1 { font-size: clamp(1.55rem, 4.2vw, 2.3rem); }
+    h2 { font-size: clamp(1.18rem, 3.2vw, 1.5rem); }
+    h3 { font-size: 1rem; }
+    p { margin: .4rem 0 0; }
+    a { color: var(--pine); text-underline-offset: .18em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .muted { color: var(--muted); font-size: .85rem; }
+    .context { margin: 0 0 .3rem; color: var(--pine); font-weight: 700; font-size: .85rem; }
+    .toc { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .8rem; font-size: .9rem; }
+    .panel { margin-top: 1.4rem; padding: clamp(.8rem, 2.5vw, 1.35rem); background: var(--sheet); border: 1px solid var(--line); border-radius: .55rem; }
+    .caption { margin: 0 0 .9rem; padding-bottom: .55rem; border-bottom: 1px dashed var(--line); }
+    .caption p { color: var(--muted); font-size: .88rem; }
+    kbd {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 1.45rem; padding: .08rem .38rem; border-radius: .28rem;
+      border: 1px solid var(--line); border-bottom-width: 2px;
+      background: #fff; color: var(--ink); font: 600 .76rem/1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: nowrap;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--paper); font-size: .82rem; margin-bottom: .65rem; }
+    .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: .4rem; background: var(--sheet); padding: 2px; gap: 2px; }
+    .seg span { padding: .22rem .55rem; border-radius: .28rem; font-weight: 600; color: var(--ink2); }
+    .seg span.on { background: var(--ink); color: #fff; }
+    .movebar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem;
+      padding: .6rem .8rem; border: 1px solid var(--pine); border-left-width: 4px;
+      border-radius: .45rem; background: var(--pinetint); font-size: .84rem; margin-bottom: .7rem;
+    }
+    .movebar strong { color: var(--pine); }
+    .movebar.blocked { border-color: var(--clay); background: var(--claytint); }
+    .movebar.blocked strong { color: var(--claytext); }
+    .grid { border: 1px solid var(--line); border-radius: .5rem; background: var(--sheet); padding: .65rem; overflow-x: auto; max-width: 100%; }
+    .grid-inner { min-width: 36rem; }
+    .grid .row { display: grid; grid-template-columns: 5.5rem repeat(4, minmax(0, 1fr)); gap: .38rem; margin-bottom: .38rem; font-size: .78rem; }
+    .grid .row > span { padding: .42rem; border: 1px solid var(--linesoft); border-radius: .32rem; background: #fff; min-height: 3.35rem; min-width: 0; position: relative; }
+    .grid .row > span.head { background: var(--wash); font-weight: 700; border-color: var(--line); min-height: 0; }
+    .grid .row > span.cls { border-left: 3px solid var(--pine); }
+    .grid .row > span.merged { border-left: 3px solid var(--gold); }
+    .grid .row > span.clash { border-left: 3px solid var(--clay); background: #fffaf7; }
+    .grid .row > span.roving { outline: 2.5px solid var(--pine); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(19, 66, 40, .14); }
+    .grid .row > span.origin { border-style: dashed; background: var(--wash); }
+    .grid .row > span.drop-ok { background: var(--pinetint); border: 2px solid var(--pine); }
+    .grid .row > span.drop-no { background: var(--claytint); border: 2px solid var(--clay); }
+    .grid .row > span.empty { background: #faf9f5; border-style: dashed; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+    .tag { display: inline-block; margin-top: .25rem; padding: .08rem .35rem; border-radius: .24rem; font-size: .71rem; font-weight: 700; }
+    .tag.ok { background: #fff; color: var(--pine); border: 1px solid var(--pine); }
+    .tag.no { background: #fff; color: var(--claytext); border: 1px solid var(--clay); }
+    .tag.tabstop { background: var(--ink); color: #fff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .timeline-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--linesoft); align-items: stretch; }
+    .timeline-row:last-child { border-bottom: 0; }
+    .track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; background: var(--wash); padding: .35rem; border-radius: .35rem; border: 1px solid var(--linesoft); }
+    .tcard { background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--pine); border-radius: .3rem; padding: .32rem .42rem; font-size: .76rem; }
+    .tcard.gap { border-style: dashed; border-left-width: 1px; background: #faf9f5; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+    .tcard.od { border-style: dashed; border-left: 3px solid var(--clay); background: #fffdf9; }
+    .tcard.roving { outline: 2.5px solid var(--pine); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(19, 66, 40, .14); }
+    .btn { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; padding: .18rem .65rem; border-radius: .36rem; border: 1px solid var(--line); background: var(--sheet); font-weight: 600; font-size: .8rem; color: var(--ink); max-width: 100%; }
+    .btn.primary { background: var(--pine); border-color: var(--pine); color: #fff; }
+    .btn.disabled { opacity: .48; }
+    .modal { border: 1px solid var(--line); border-radius: .55rem; background: #fff; overflow: hidden; max-width: 100%; box-shadow: 0 12px 30px -22px rgba(16,29,22,.45); }
+    .modal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .8rem 1rem; border-bottom: 1px solid var(--linesoft); background: var(--wash); }
+    .modal-body { padding: .9rem 1rem; }
+    .modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .7rem 1rem; border-top: 1px solid var(--linesoft); background: var(--wash); }
+    .shortcut-list { list-style: none; margin: .45rem 0 0; padding: 0; border-top: 1px solid var(--linesoft); }
+    .shortcut-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; padding: .42rem 0; border-bottom: 1px solid var(--linesoft); font-size: .83rem; }
+    .keys { display: inline-flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+    .toggle-box { margin-top: .85rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--wash); font-size: .83rem; display: flex; align-items: flex-start; gap: .5rem; }
+    .chk { white-space: nowrap; flex-shrink: 0; font-weight: 700; color: var(--pine); }
+    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+    .two > * { min-width: 0; }
+    .phone { width: min(100%, 390px); margin: 0 auto; border: 8px solid #1f2a24; border-radius: 1.35rem; background: #fff; overflow: hidden; }
+    .narrow { width: min(100%, 320px); }
+    .phone .bar { padding: .5rem .75rem; background: var(--ink); color: #fff; font-size: .76rem; font-weight: 700; display: flex; justify-content: space-between; }
+    .phone .body { padding: .65rem; font-size: .8rem; }
+    .sidepanel { border: 1px solid var(--line); border-radius: .5rem; background: var(--sheet); padding: .75rem .85rem; font-size: .82rem; }
+    .sidepanel h3.focused { display: inline-block; padding: .1rem .3rem; border-radius: .25rem; outline: 2px solid var(--pine); outline-offset: 2px; }
+    ul.notes { margin: .55rem 0 0; padding-left: 1.1rem; font-size: .86rem; color: var(--ink2); }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="context">Routine builder · Issue #33 (RB-02D / L5) · Proposed workflow sketches</p>
+    <h1>Arrow-key grid navigation &amp; keyboard shortcuts</h1>
+    <p class="muted">Zero schema changes · Zero new server actions · Paper / ink / pine / gold · Desktop (1440 px), narrow (390 px), and phone (320 px)</p>
+    <nav class="toc" aria-label="Sketch sections">
+      <a href="#s1">1. Batches grid roving focus &amp; Keyboard Move (M)</a>
+      <a href="#s2">2. Teachers / Rooms timeline roving focus &amp; M → Free times</a>
+      <a href="#s3">3. Keyboard shortcuts dialog (?) — Coordinator vs Viewer</a>
+      <a href="#s4">4. Phone &amp; narrow viewports (390 px &amp; 320 px)</a>
+    </nav>
+  </header>
+
+  <section class="panel" id="s1">
+    <div class="caption">
+      <h2>1. Desktop Batches grid: roving tabindex (1 Tab stop) &amp; inline Keyboard Move (<kbd>M</kbd>)</h2>
+      <p>Each grid exposes exactly one <span class="mono">tabIndex="0"</span> stop. Arrow keys move across slots, stacked clashes, and rows with column affinity. Pressing <kbd>M</kbd> on a class card enters Keyboard Move mode with live conflict preview (<kbd>←</kbd>/<kbd>→</kbd> slots, <kbd>[</kbd>/<kbd>]</kbd> days, <kbd>Enter</kbd> move, <kbd>Esc</kbd> cancel).</p>
+    </div>
+
+    <div class="toolbar" role="region" aria-label="Sketch toolbar">
+      <span class="seg"><span class="on">Batches</span><span>Teachers</span><span>Rooms</span></span>
+      <span class="seg"><span class="on">HSC</span><span>Diploma</span></span>
+      <span class="seg"><span class="on">Sat</span><span>Sun</span><span>Mon</span><span>Tue</span></span>
+      <span class="btn">Find (<kbd>/</kbd>)</span>
+      <span class="btn">Copy classes (<kbd>C</kbd>)</span>
+      <span class="btn">Select to move (<kbd>S</kbd>)</span>
+      <span class="btn">Shortcuts <kbd>?</kbd></span>
+    </div>
+
+    <div class="movebar" role="region" aria-label="Keyboard move status bar">
+      <span><strong>Moving CSE-2101</strong> (HSC-27A · Sat 9:30–10:45 AM) → <strong>Sat 10:45 AM–12:00 PM</strong> · Fits</span>
+      <span class="muted"><kbd>←</kbd><kbd>→</kbd> slot · <kbd>[</kbd><kbd>]</kbd> day · <kbd>Enter</kbd> move · <kbd>Esc</kbd> cancel</span>
+      <span style="margin-left:auto; display:inline-flex; gap:.4rem; flex-wrap:wrap;">
+        <span class="btn primary">Move here</span>
+        <span class="btn">Cancel</span>
+      </span>
+    </div>
+
+    <div class="two">
+      <div class="grid" tabindex="0" role="region" aria-label="Batches grid keyboard move sketch">
+        <div class="grid-inner">
+          <div class="row">
+            <span class="head">Batch</span>
+            <span class="head mono">9:30–10:45 AM</span>
+            <span class="head mono">10:45–12:00 PM</span>
+            <span class="head mono">12:00–1:15 PM</span>
+            <span class="head mono">1:30–2:45 PM</span>
+          </div>
+          <div class="row">
+            <span class="head mono">HSC-27A<br><span class="muted">Sem 1</span></span>
+            <span class="cls origin">
+              <strong class="mono">CSE-2101</strong><br>
+              <span class="muted">FSF · NB-406</span><br>
+              <span class="tag tabstop">Origin · M</span>
+            </span>
+            <span class="drop-ok roving">
+              <strong class="mono">Target slot</strong><br>
+              <span class="tag ok">Fits · Press Enter</span>
+            </span>
+            <span class="cls">
+              <strong class="mono">CSE-2103</strong><br>
+              <span class="muted">MHR · NB-407</span>
+            </span>
+            <span class="empty">+ Add class</span>
+          </div>
+          <div class="row">
+            <span class="head mono">HSC-27B<br><span class="muted">Sem 1</span></span>
+            <span class="merged">
+              <strong class="mono">CSE-2105</strong><br>
+              <span class="muted">KAZ · NB-408</span>
+            </span>
+            <span class="empty">+ Add class</span>
+            <span class="clash">
+              <strong class="mono">CSE-3200</strong><br>
+              <span class="muted">Clash · stacked</span>
+            </span>
+            <span class="empty">+ Add class</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidepanel">
+        <p class="muted" style="margin-top:0;">Docked side panel (&ge; 1400 px) on <kbd>Enter</kbd></p>
+        <h3 class="focused" style="margin-top:.35rem;">CSE-2101 · Structured Programming</h3>
+        <p class="muted">Focus moves directly to heading (<span class="mono">tabIndex="-1"</span>) so <kbd>Tab</kbd> enters Day/Time/Teacher fields immediately and <kbd>Esc</kbd> closes and returns focus to the card.</p>
+        <div class="movebar blocked" style="margin-top:.75rem; margin-bottom:0;">
+          <span><strong>Blocked target preview example:</strong> Sat 12:00–1:15 PM · <strong>Can't move here:</strong> HSC-27A already has CSE-2103. Move mode stays active so <kbd>←</kbd>/<kbd>→</kbd> can try another slot.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="s2">
+    <div class="caption">
+      <h2>2. Teachers &amp; Rooms timeline grid: chronological + lane roving focus (<kbd>2</kbd> / <kbd>3</kbd>)</h2>
+      <p>All 42 teacher rows or 25+ room rows collapse into one <span class="mono">tabIndex="0"</span> stop. <kbd>←</kbd>/<kbd>→</kbd> steps chronologically across classes, OD links, maintenance links, and free gaps; <kbd>↑</kbd>/<kbd>↓</kbd> steps through conflict lanes then lands on the nearest time midpoint in the adjacent row. Pressing <kbd>M</kbd> on a class opens <span class="mono">ClassPanel</span> focused on <strong>Move to a free time</strong>.</p>
+    </div>
+
+    <div class="grid" tabindex="0" role="region" aria-label="Teachers timeline roving focus sketch">
+      <div class="grid-inner">
+        <div class="timeline-row">
+          <div><strong class="mono">FSF</strong><br><span class="muted">2 classes · 2h 30m</span></div>
+          <div class="track">
+            <div class="tcard roving"><strong class="mono">CSE-2101</strong><br><span class="muted">HSC-27A · NB-406</span><br><span class="tag tabstop">tabIndex=0</span></div>
+            <div class="tcard gap">+ Add · 10:45 AM</div>
+            <div class="tcard"><strong class="mono">CSE-3107</strong><br><span class="muted">HSC-25A · NB-405</span></div>
+            <div class="tcard gap">+ Add · 1:30 PM</div>
+          </div>
+        </div>
+        <div class="timeline-row">
+          <div><strong class="mono">MHR</strong><br><span class="muted">1 class · 1 OD</span></div>
+          <div class="track">
+            <div class="tcard od"><strong class="mono" style="color:var(--claytext);">OD · EEE</strong><br><span class="muted">9:30–10:45 AM</span></div>
+            <div class="tcard gap">+ Add · 10:45 AM</div>
+            <div class="tcard"><strong class="mono">CSE-2103</strong><br><span class="muted">HSC-27A · NB-407</span></div>
+            <div class="tcard gap">+ Add · 1:30 PM</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>From <span class="mono">FSF · CSE-2101</span> (9:30–10:45 AM), pressing <kbd>↓</kbd> focuses <span class="mono">MHR · OD · EEE</span> (matching 9:30–10:45 AM midpoint).</li>
+      <li>Pressing <kbd>M</kbd> on <span class="mono">FSF · CSE-2101</span> opens the class panel and focuses <strong>Move to a free time</strong> (cross-row reassignment stays excluded).</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="s3">
+    <div class="caption">
+      <h2>3. Keyboard shortcuts dialog (<kbd>?</kbd>): Coordinator vs Read-only viewer</h2>
+      <p>Native <span class="mono">&lt;dialog&gt;</span> with WCAG 2.1 SC 2.1.4 single-key toggle persisted in <span class="mono">localStorage</span>. Read-only viewers never see coordinator editing shortcuts.</p>
+    </div>
+
+    <div class="two">
+      <div class="modal" role="region" aria-label="Coordinator shortcuts dialog sketch">
+        <div class="modal-head">
+          <h3>Keyboard shortcuts (Coordinator)</h3>
+          <span class="btn">Close (<kbd>Esc</kbd>)</span>
+        </div>
+        <div class="modal-body">
+          <p class="context" style="margin-bottom:.2rem;">Grid navigation (desktop day grid)</p>
+          <ul class="shortcut-list">
+            <li><span>Move between cells, classes &amp; lanes</span><span class="keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></span></li>
+            <li><span>First / last item in row</span><span class="keys"><kbd>Home</kbd><kbd>End</kbd></span></li>
+            <li><span>First / last item in grid</span><span class="keys"><kbd>Ctrl</kbd>+<kbd>Home</kbd> / <kbd>End</kbd></span></li>
+            <li><span>Open class or add in empty cell</span><span class="keys"><kbd>Enter</kbd> / <kbd>Space</kbd></span></li>
+          </ul>
+
+          <p class="context" style="margin:.75rem 0 .2rem;">View &amp; jump</p>
+          <ul class="shortcut-list">
+            <li><span>Focus Find search</span><span class="keys"><kbd>/</kbd></span></li>
+            <li><span>Previous / next day</span><span class="keys"><kbd>[</kbd><kbd>]</kbd></span></li>
+            <li><span>Batches / Teachers / Rooms rows</span><span class="keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span></li>
+            <li><span>Toggle warnings · Needs attention · Help</span><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>?</kbd></span></li>
+          </ul>
+
+          <p class="context" style="margin:.75rem 0 .2rem;">Editing &amp; bulk actions</p>
+          <ul class="shortcut-list">
+            <li><span>Keyboard move class (or Move selected)</span><span class="keys"><kbd>M</kbd></span></li>
+            <li><span>Toggle Select to move · Copy classes</span><span class="keys"><kbd>S</kbd><kbd>C</kbd></span></li>
+            <li><span>Undo last change</span><span class="keys"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></li>
+          </ul>
+
+          <div class="toggle-box">
+            <span class="mono chk">[✓]</span>
+            <div>
+              <strong>Enable single-key shortcuts</strong>
+              <p class="muted" style="margin-top:.15rem;">Turn off if using voice dictation. Arrow keys, <kbd>Enter</kbd>, <kbd>Esc</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>, and the toolbar Shortcuts button always stay active.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" role="region" aria-label="Read-only viewer shortcuts dialog sketch">
+        <div class="modal-head">
+          <h3>Keyboard shortcuts (View only)</h3>
+          <span class="btn">Close (<kbd>Esc</kbd>)</span>
+        </div>
+        <div class="modal-body">
+          <p class="context" style="margin-bottom:.2rem;">Grid navigation (desktop day grid)</p>
+          <ul class="shortcut-list">
+            <li><span>Move between classes, OD &amp; maintenance</span><span class="keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></span></li>
+            <li><span>First / last item in row or grid</span><span class="keys"><kbd>Home</kbd><kbd>End</kbd></span></li>
+            <li><span>Inspect selected class details</span><span class="keys"><kbd>Enter</kbd></span></li>
+          </ul>
+
+          <p class="context" style="margin:.75rem 0 .2rem;">View &amp; jump</p>
+          <ul class="shortcut-list">
+            <li><span>Focus Find search</span><span class="keys"><kbd>/</kbd></span></li>
+            <li><span>Previous / next day</span><span class="keys"><kbd>[</kbd><kbd>]</kbd></span></li>
+            <li><span>Batches / Teachers / Rooms rows</span><span class="keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span></li>
+            <li><span>Toggle warnings · Needs attention · Help</span><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>?</kbd></span></li>
+          </ul>
+
+          <p class="muted" style="margin-top:.75rem;">Coordinator editing shortcuts (<kbd>M</kbd>, <kbd>S</kbd>, <kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>) are omitted and disabled in view-only mode.</p>
+
+          <div class="toggle-box">
+            <span class="mono chk">[✓]</span>
+            <div>
+              <strong>Enable single-key shortcuts</strong>
+              <p class="muted" style="margin-top:.15rem;">Saved in this browser only.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="s4">
+    <div class="caption">
+      <h2>4. Responsive phone &amp; narrow viewports (390 px &amp; 320 px)</h2>
+      <p>The Shortcuts dialog and Keyboard Move bar wrap cleanly with 0 px page-wide horizontal overflow. On phones (&lt; 1024 px), the agenda stays untouched while toolbar shortcuts and the Shortcuts dialog remain accessible for external keyboards.</p>
+    </div>
+
+    <div class="two">
+      <div class="phone" role="region" aria-label="390 px Shortcuts dialog sketch">
+        <div class="bar"><span>390 px · Phone</span><span>Shortcuts dialog</span></div>
+        <div class="body">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem;">
+            <strong>Keyboard shortcuts</strong>
+            <span class="btn" style="min-height:1.7rem;">Close</span>
+          </div>
+          <ul class="shortcut-list">
+            <li><span>Focus Find</span><span class="keys"><kbd>/</kbd></span></li>
+            <li><span>Prev / next day</span><span class="keys"><kbd>[</kbd><kbd>]</kbd></span></li>
+            <li><span>Batches / Teachers / Rooms</span><span class="keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span></li>
+            <li><span>Copy · Select · Undo</span><span class="keys"><kbd>C</kbd><kbd>S</kbd><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></li>
+          </ul>
+          <div class="toggle-box" style="margin-top:.6rem; padding:.45rem .55rem;">
+            <span class="mono chk">[✓]</span>
+            <span><strong>Single-key shortcuts</strong><br><span class="muted">Grid arrows apply on desktop (&ge; 1024 px).</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone narrow" role="region" aria-label="320 px narrow viewport sketch">
+        <div class="bar"><span>320 px · Narrow</span><span>Shortcuts</span></div>
+        <div class="body">
+          <div class="movebar" style="padding:.45rem .55rem; margin-bottom:.5rem;">
+            <span><strong>Moving CSE-2101</strong> → Sat 10:45 AM · Fits</span>
+            <span style="display:flex; gap:.35rem; flex-wrap:wrap; width:100%;">
+              <span class="btn primary" style="min-height:1.8rem;">Move here</span>
+              <span class="btn" style="min-height:1.8rem;">Cancel</span>
+            </span>
+          </div>
+          <div class="toggle-box" style="margin-top:0; padding:.45rem .5rem;">
+            <span class="mono chk">[✓]</span>
+            <span><strong>Enable single-key shortcuts</strong></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
