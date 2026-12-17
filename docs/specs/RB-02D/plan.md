@@ -1,6 +1,6 @@
 # RB-02D — Implementation plan
 
-[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Proposed plan (awaiting owner approval of D-1–D-5) · 17 December 2026, Asia/Dhaka
+[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Approved plan (T-02–T-05 authorized) · 17 December 2026, Asia/Dhaka
 
 Branch `codex/rb-02d` from `main` at `99aa507`. [Specification and decisions](spec.md) · [Inspection record](verification.md) · [Workflow sketches](mockups/index.html)
 
@@ -30,12 +30,13 @@ Branch `codex/rb-02d` from `main` at `99aa507`. [Specification and decisions](sp
 
 ## Approval record
 
-- **17 December 2026, owner:** `"Go for the next task."` Following the `RB-02C` handoff from `main`, the final remaining slice of `#33` is `RB-02D / #33 (L5)` (arrow-key grid navigation and keyboard shortcuts). This authorizes T-01 (inspection and specification only) on `codex/rb-02d`. No implementation, database operation, merge, or GitHub push is authorized yet.
+- **17 December 2026, owner:** `"Go for the next task."` Following the `RB-02C` handoff from `main`, the final remaining slice of `#33` is `RB-02D / #33 (L5)` (arrow-key grid navigation and keyboard shortcuts). This authorizes T-01 (inspection and specification only) on `codex/rb-02d` (`d0d6db1`).
+- **17 December 2026, owner:** `"Approve as recommended"`. D-1–D-5 in [spec.md](spec.md#owner-decisions) are approved as recommended, authorizing T-02–T-05 on `codex/rb-02d` (zero schema changes and zero new server actions). Local merge (T-06), remote GitHub push, `#33` closure, and institutional database operations remain unauthorized until delivery inspection and acceptance.
 
 ## Tasks
 
-- [x] T-01: Inspect `workbench.tsx`, `grid.tsx`, `resource-grid.tsx`, `class-panel.tsx`, `agenda.tsx`, `attention.tsx`, `routine-workbench.ts`, and `tests/ux/routine-builder.spec.ts`. Create `codex/rb-02d` from `main` (`99aa507`) and propose `spec.md` (D-1–D-5, AC-01–AC-08), `plan.md`, `verification.md`, and `mockups/index.html`.
-- [ ] T-02: Record and commit the owner's decisions on D-1–D-5 and implementation approval before any code changes.
+- [x] T-01: Inspect `workbench.tsx`, `grid.tsx`, `resource-grid.tsx`, `class-panel.tsx`, `agenda.tsx`, `attention.tsx`, `routine-workbench.ts`, and `tests/ux/routine-builder.spec.ts`. Create `codex/rb-02d` from `main` (`99aa507`) and propose `spec.md` (D-1–D-5, AC-01–AC-08), `plan.md`, `verification.md`, and `mockups/index.html`. (`d0d6db1`)
+- [x] T-02: Record and commit the owner's decisions on D-1–D-5 (`"Approve as recommended"`, 17 December 2026) and implementation approval before any code changes.
 - [ ] T-03: Implement pure module `src/lib/routine-keyboard.ts` and domain unit suite `scripts/verify-routine-keyboard.ts` (register in `scripts/verify-db-free.ts`, `test:domain`, `test:routine`). Covers AC-01. Depends on T-02.
 - [ ] T-04: Implement roving `tabindex`, arrow-key navigation, Keyboard Move mode (`M`), docked `ClassPanel` focus-on-open, workbench shortcuts, polite live announcer, and `shortcuts-dialog.tsx` (`grid.tsx`, `resource-grid.tsx`, `class-panel.tsx`, `workbench.tsx`). Covers AC-02–AC-07. Depends on T-03.
 - [ ] T-05: Add compiled Edge review script `scripts/review-routine-keyboard.ts` (`--check` / `--serve`), run full verification on disposable synthetic data (`npx tsc --noEmit`, `npm run lint`, all `npm run test:domain` scripts, default `npm run build`, affected safety groups across PGlite and PostgreSQL 17.11, and `scripts/review-routine-keyboard.ts --check` with visual inspection of desktop/mobile captures, `0` axe violations, viewer isolation, and CSV parity) and record evidence plus owner review command in [verification.md](verification.md). Covers AC-01–AC-08. Depends on T-04.
@@ -48,7 +49,7 @@ Branch `codex/rb-02d` from `main` at `99aa507`. [Specification and decisions](sp
 
 ## Current checkpoint and exact handoff
 
-- **Status:** **T-01 planning package proposed** on `codex/rb-02d` (base `main` `99aa507`), awaiting owner decisions on **D-1–D-5** in [spec.md](spec.md#owner-decisions).
+- **Status:** **T-02 approved (`"Approve as recommended"`, 17 December 2026)** on `codex/rb-02d` (base `main` `99aa507`); T-03–T-05 authorized.
 - **Branch / base:** `codex/rb-02d` from `main` (`99aa507`). Three pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged.
-- **Completed:** T-01 inspection, specification, plan, inspection record, and verified workflow sketches. No application code, tests, schema, or database files changed.
-- **Next action:** Owner reviews and decides **D-1–D-5** (or amends them). T-02 then records the actual approval and commits it before starting T-03.
+- **Completed:** T-01 (`d0d6db1`), T-02 (approval recorded before any code changes).
+- **Next action:** Execute T-03 (`src/lib/routine-keyboard.ts` & unit tests), T-04 (Routine builder UI integration), and T-05 (compiled Edge review & full verification).

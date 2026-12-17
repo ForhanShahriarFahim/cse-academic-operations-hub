@@ -1,6 +1,6 @@
 # RB-02D — Arrow-key grid navigation and keyboard shortcuts
 
-[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Proposed specification · 17 December 2026, Asia/Dhaka
+[Issue #33](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/33) · Approved specification · 17 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop and phone sketches](mockups/index.html) · Parent amendment: [UX-01 Amendment A](../UX-01/amendment-a-routine-builder.md#recommendations) (`L5`) · Previous slices: [RB-02A](../RB-02A/spec.md), [RB-02B](../RB-02B/spec.md), [RB-02C](../RB-02C/spec.md) · Delivery sequence: [RB-02 / #33](../../plans/LOCAL_DELIVERY_2026-10-26.md)
 
@@ -136,7 +136,7 @@ Inspected on branch `codex/rb-02d` from `main` (`99aa507`, after the RB-02C merg
 
 ## Owner decisions
 
-Proposed for owner review before any code changes:
+Approved as recommended on 17 December 2026 (`"Approve as recommended"`; see [plan.md](plan.md#approval-record)):
 
 | ID | Topic | Recommended option | Alternative(s) |
 | --- | --- | --- | --- |
