@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, XCircle } from "lucide-react";
 import { commitmentDateLabel } from "@/lib/commitment-records";
@@ -16,6 +17,12 @@ import {
   type TeacherRowProjection,
   type TimelineAxis,
 } from "@/lib/routine-resource-projection";
+import {
+  navigateResourceGrid,
+  resolveActiveResourceKey,
+  sortResourceRowItems,
+  type ResourceNavItem,
+} from "@/lib/routine-keyboard";
 import type { MeetingView } from "@/lib/serialize";
 import { DAY_NAMES, fmtRange } from "@/lib/time";
 import { statusLabel } from "@/lib/teacher-records";
@@ -42,6 +49,11 @@ function fmtHourTick(minutes: number): string {
 const visibleStatus = (status: ClassStatus, showWarnings: boolean): ClassStatus =>
   status === "blocker" || (status === "warning" && showWarnings) ? status : "clear";
 
+const itemNavKey = (rowId: number, itemKey: string) => `item:${rowId}:${itemKey}`;
+const presetNavKey = (rowId: number, start: number, end: number) => `preset:${rowId}:${start}-${end}`;
+const fitNavKey = (rowId: number, start: number, end: number) => `fit:${rowId}:${start}-${end}`;
+const gapNavKey = (rowId: number, start: number, end: number) => `gap:${rowId}:${start}-${end}`;
+
 export interface ResourceGridProps {
   mode: "teachers" | "rooms";
   day: number;
@@ -65,10 +77,161 @@ export interface ResourceGridProps {
   selectionMode?: boolean;
   selectedMeetingIds?: ReadonlySet<number>;
   onToggleSelect?: (meeting: MeetingView) => void;
+  singleKeyEnabled?: boolean;
+  onKeyboardMoveResource?: (meeting: MeetingView, trigger: HTMLElement) => void;
+  focusGridKey?: string;
+  registerFocusActive?: (key: string, fn: (() => boolean) | null) => void;
 }
 
 export function ResourceGrid(props: ResourceGridProps) {
-  const { mode, day, axis, rows, commonBreaks, activePreset, canManage, selectionMode = false, selectedMeetingIds, onToggleSelect } = props;
+  const {
+    mode,
+    day,
+    axis,
+    rows,
+    commonBreaks,
+    activePreset,
+    canManage,
+    selectionMode = false,
+    selectedMeetingIds,
+    onToggleSelect,
+    singleKeyEnabled = true,
+    onKeyboardMoveResource,
+    focusGridKey,
+    registerFocusActive,
+  } = props;
+
+  const navItems = useMemo<ResourceNavItem[]>(() => {
+    if (!axis) return [];
+    const all: ResourceNavItem[] = [];
+    rows.forEach((row, rowIndex) => {
+      const rowFits = props.fits.get(row.id) ?? [];
+      const showPresetAdd = canManage && !selectionMode && row.assignable && activePreset != null;
+      const showFreeGaps = canManage && !selectionMode && row.assignable && !showPresetAdd && rowFits.length === 0;
+      const rowList: ResourceNavItem[] = [];
+
+      if (showPresetAdd && activePreset) {
+        rowList.push({
+          key: presetNavKey(row.id, activePreset.start, activePreset.end),
+          rowIndex,
+          rowId: row.id,
+          start: activePreset.start,
+          end: activePreset.end,
+          lane: 0,
+          kind: "preset",
+        });
+      }
+      if (canManage && !selectionMode && row.assignable) {
+        for (const band of rowFits) {
+          rowList.push({
+            key: fitNavKey(row.id, band.start, band.end),
+            rowIndex,
+            rowId: row.id,
+            start: band.start,
+            end: band.end,
+            lane: 0,
+            kind: "fit",
+          });
+        }
+      }
+      if (showFreeGaps) {
+        const emptyRow = row.items.length === 0;
+        for (const gap of row.freeGaps) {
+          if (gap.end - gap.start < 30 && !emptyRow) continue;
+          rowList.push({
+            key: gapNavKey(row.id, gap.start, gap.end),
+            rowIndex,
+            rowId: row.id,
+            start: gap.start,
+            end: gap.end,
+            lane: 0,
+            kind: "gap",
+          });
+        }
+      }
+      for (const item of row.items) {
+        rowList.push({
+          key: itemNavKey(row.id, item.key),
+          rowIndex,
+          rowId: row.id,
+          start: item.start,
+          end: item.end,
+          lane: item.lane,
+          kind: item.kind,
+          ...(item.kind === "meeting" ? { meetingId: item.meeting.id } : {}),
+        });
+      }
+      all.push(...sortResourceRowItems(rowList));
+    });
+    return all;
+  }, [axis, rows, props.fits, canManage, selectionMode, activePreset]);
+
+  const [requestedKey, setRequestedKey] = useState<string | null>(null);
+  const [lastCoords, setLastCoords] = useState<{ rowIndex: number; minute: number } | null>(null);
+  const [preferredMinute, setPreferredMinute] = useState<number | null>(null);
+  const regionRef = useRef<HTMLDivElement>(null);
+
+  const activeKey = resolveActiveResourceKey(navItems, requestedKey, lastCoords);
+
+  function focusNavKeyIn(root: HTMLElement | null, navKey: string): boolean {
+    if (!root) return false;
+    const el = Array.from(root.querySelectorAll<HTMLElement>("[data-nav-key]")).find(
+      (node) => node.dataset.navKey === navKey,
+    );
+    if (!el?.isConnected) return false;
+    el.focus();
+    return true;
+  }
+
+  useEffect(() => {
+    if (!registerFocusActive || !focusGridKey) return;
+    registerFocusActive(focusGridKey, () => (activeKey ? focusNavKeyIn(regionRef.current, activeKey) : false));
+    return () => registerFocusActive(focusGridKey, null);
+  }, [registerFocusActive, focusGridKey, activeKey]);
+
+  function handleItemFocus(itemKey: string, rowIndex: number, start: number, end: number) {
+    setRequestedKey(itemKey);
+    setLastCoords({ rowIndex, minute: (start + end) / 2 });
+  }
+
+  function handleItemKeyDown(
+    event: React.KeyboardEvent<HTMLElement>,
+    itemKey: string,
+    meeting?: MeetingView,
+  ) {
+    if (event.altKey) return;
+
+    const nav = navigateResourceGrid(navItems, itemKey, event.key, {
+      ctrlOrMeta: event.ctrlKey || event.metaKey,
+      preferredMinute,
+    });
+    if (nav) {
+      event.preventDefault();
+      setPreferredMinute(nav.preferredMinute);
+      setRequestedKey(nav.nextKey);
+      const nextItem = navItems.find((item) => item.key === nav.nextKey);
+      if (nextItem) {
+        setLastCoords({ rowIndex: nextItem.rowIndex, minute: (nextItem.start + nextItem.end) / 2 });
+      }
+      focusNavKeyIn(event.currentTarget.closest<HTMLElement>("[data-grid-region]"), nav.nextKey);
+      return;
+    }
+
+    if (
+      meeting &&
+      canManage &&
+      !selectionMode &&
+      singleKeyEnabled &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      event.key.toLowerCase() === "m" &&
+      onKeyboardMoveResource
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      onKeyboardMoveResource(meeting, event.currentTarget);
+    }
+  }
 
   if (!axis) {
     return (
@@ -118,9 +281,17 @@ export function ResourceGrid(props: ResourceGridProps) {
   return (
     <div>
       <div
+        ref={regionRef}
+        data-grid-region="true"
         role="region"
-        aria-label={`${mode === "teachers" ? "Teacher" : "Room"} timeline grid for ${DAY_NAMES[day]}`}
+        aria-label={`${mode === "teachers" ? "Teacher" : "Room"} timeline grid for ${DAY_NAMES[day]}. Use arrow keys to move across items and rows.`}
         tabIndex={0}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          if ((event.key === "ArrowDown" || event.key === "ArrowRight") && activeKey) {
+            if (focusNavKeyIn(event.currentTarget, activeKey)) event.preventDefault();
+          }
+        }}
         className="table-region overflow-auto rounded-lg border border-[var(--color-line)] bg-sheet"
       >
         <div style={{ minWidth: `${204 + trackMinWidth}px` }}>
@@ -147,7 +318,7 @@ export function ResourceGrid(props: ResourceGridProps) {
 
           {/* Resource rows */}
           <div role="list" aria-label={mode === "teachers" ? "Teachers" : "Rooms"}>
-            {rows.map((row) => {
+            {rows.map((row, rowIndex) => {
               const trackHeight = row.laneCount * LANE_HEIGHT + (row.laneCount - 1) * LANE_GAP + TRACK_PAD * 2;
               const rowFits = props.fits.get(row.id) ?? [];
               const showPresetAdd = canManage && !selectionMode && row.assignable && activePreset != null;
@@ -197,51 +368,70 @@ export function ResourceGrid(props: ResourceGridProps) {
                     ) : null}
 
                     {/* Clickable Free during slot button */}
-                    {showPresetAdd && activePreset ? (
-                      <button
-                        type="button"
-                        onClick={(event) => props.onAddGap(row.id, activePreset.start, activePreset.end, event.currentTarget)}
-                        aria-label={`Add a class ${mode === "teachers" ? `for ${row.code}` : `in ${row.code}`} at ${fmtRange(activePreset.start, activePreset.end)}`}
-                        style={{
-                          left: pctLeft(activePreset.start),
-                          width: pctWidth(activePreset.start, activePreset.end),
-                          top: `${TRACK_PAD}px`,
-                          height: `${trackHeight - TRACK_PAD * 2}px`,
-                        }}
-                        className="absolute z-[1] flex cursor-pointer items-center justify-center rounded-[5px] border border-dashed border-[var(--color-pine)] bg-pine-tint/75 px-1.5 text-center text-[12px] font-semibold text-[var(--color-pine)] hover:bg-pine-tint"
-                      >
-                        + Add · {fmtRange(activePreset.start, activePreset.end)}
-                      </button>
-                    ) : null}
+                    {showPresetAdd && activePreset ? (() => {
+                      const navKey = presetNavKey(row.id, activePreset.start, activePreset.end);
+                      return (
+                        <button
+                          type="button"
+                          tabIndex={activeKey === navKey ? 0 : -1}
+                          data-nav-key={navKey}
+                          onFocus={() => handleItemFocus(navKey, rowIndex, activePreset.start, activePreset.end)}
+                          onKeyDown={(event) => handleItemKeyDown(event, navKey)}
+                          onClick={(event) => props.onAddGap(row.id, activePreset.start, activePreset.end, event.currentTarget)}
+                          aria-label={`Add a class ${mode === "teachers" ? `for ${row.code}` : `in ${row.code}`} at ${fmtRange(activePreset.start, activePreset.end)}`}
+                          style={{
+                            left: pctLeft(activePreset.start),
+                            width: pctWidth(activePreset.start, activePreset.end),
+                            top: `${TRACK_PAD}px`,
+                            height: `${trackHeight - TRACK_PAD * 2}px`,
+                          }}
+                          className="absolute z-[1] flex cursor-pointer items-center justify-center rounded-[5px] border border-dashed border-[var(--color-pine)] bg-pine-tint/75 px-1.5 text-center text-[12px] font-semibold text-[var(--color-pine)] hover:bg-pine-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-pine)]"
+                        >
+                          + Add · {fmtRange(activePreset.start, activePreset.end)}
+                        </button>
+                      );
+                    })() : null}
 
                     {/* "Where does it fit?" highlighted bands */}
-                    {canManage && !selectionMode && row.assignable && rowFits.map((band) => (
-                      <button
-                        key={`fit-${band.start}-${band.end}`}
-                        type="button"
-                        onClick={(event) => props.onAddGap(row.id, band.start, band.end, event.currentTarget, props.fitGroupId ?? undefined)}
-                        aria-label={`Fits ${props.fitCourseCode ?? "class"} — add ${mode === "teachers" ? `for ${row.code}` : `in ${row.code}`} at ${fmtRange(band.start, band.end)}`}
-                        style={{
-                          left: pctLeft(band.start),
-                          width: pctWidth(band.start, band.end),
-                          top: `${TRACK_PAD}px`,
-                          height: `${trackHeight - TRACK_PAD * 2}px`,
-                        }}
-                        className="absolute z-[1] flex cursor-pointer items-center justify-center rounded-[5px] border border-dashed border-[var(--color-pine)] bg-pine-tint px-1.5 text-center text-[12px] font-semibold text-[var(--color-pine)] hover:bg-[#d3e2d2]"
-                      >
-                        + Fits {props.fitCourseCode}
-                      </button>
-                    ))}
+                    {canManage && !selectionMode && row.assignable && rowFits.map((band) => {
+                      const navKey = fitNavKey(row.id, band.start, band.end);
+                      return (
+                        <button
+                          key={`fit-${band.start}-${band.end}`}
+                          type="button"
+                          tabIndex={activeKey === navKey ? 0 : -1}
+                          data-nav-key={navKey}
+                          onFocus={() => handleItemFocus(navKey, rowIndex, band.start, band.end)}
+                          onKeyDown={(event) => handleItemKeyDown(event, navKey)}
+                          onClick={(event) => props.onAddGap(row.id, band.start, band.end, event.currentTarget, props.fitGroupId ?? undefined)}
+                          aria-label={`Fits ${props.fitCourseCode ?? "class"} — add ${mode === "teachers" ? `for ${row.code}` : `in ${row.code}`} at ${fmtRange(band.start, band.end)}`}
+                          style={{
+                            left: pctLeft(band.start),
+                            width: pctWidth(band.start, band.end),
+                            top: `${TRACK_PAD}px`,
+                            height: `${trackHeight - TRACK_PAD * 2}px`,
+                          }}
+                          className="absolute z-[1] flex cursor-pointer items-center justify-center rounded-[5px] border border-dashed border-[var(--color-pine)] bg-pine-tint px-1.5 text-center text-[12px] font-semibold text-[var(--color-pine)] hover:bg-[#d3e2d2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-pine)]"
+                        >
+                          + Fits {props.fitCourseCode}
+                        </button>
+                      );
+                    })}
 
                     {/* Contiguous free-gap add buttons */}
                     {showFreeGaps && row.freeGaps.map((gap) => {
                       const emptyRow = row.items.length === 0;
                       const gapSpanMinutes = gap.end - gap.start;
                       if (gapSpanMinutes < 30 && !emptyRow) return null;
+                      const navKey = gapNavKey(row.id, gap.start, gap.end);
                       return (
                         <button
                           key={`gap-${gap.start}-${gap.end}`}
                           type="button"
+                          tabIndex={activeKey === navKey ? 0 : -1}
+                          data-nav-key={navKey}
+                          onFocus={() => handleItemFocus(navKey, rowIndex, gap.start, gap.end)}
+                          onKeyDown={(event) => handleItemKeyDown(event, navKey)}
                           onClick={(event) => props.onAddGap(row.id, gap.defaultStart, gap.defaultEnd, event.currentTarget)}
                           aria-label={`Add a class ${mode === "teachers" ? `for ${row.code}` : `in ${row.code}`}, free ${fmtRange(gap.start, gap.end)}`}
                           style={{
@@ -250,7 +440,7 @@ export function ResourceGrid(props: ResourceGridProps) {
                             top: `${TRACK_PAD}px`,
                             height: `${trackHeight - TRACK_PAD * 2}px`,
                           }}
-                          className={`absolute flex cursor-pointer items-center justify-center rounded-[5px] border border-dashed px-1.5 text-center text-[12px] font-medium transition-colors ${
+                          className={`absolute flex cursor-pointer items-center justify-center rounded-[5px] border border-dashed px-1.5 text-center text-[12px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-pine)] ${
                             emptyRow
                               ? "border-[var(--color-line-soft)] bg-wash/55 text-muted hover:border-[var(--color-pine)] hover:bg-pine-tint hover:text-[var(--color-pine)] focus-visible:border-[var(--color-pine)] focus-visible:bg-pine-tint focus-visible:text-[var(--color-pine)]"
                               : "border-transparent text-transparent hover:border-[var(--color-pine)] hover:bg-pine-tint/90 hover:text-[var(--color-pine)] focus-visible:border-[var(--color-pine)] focus-visible:bg-pine-tint focus-visible:text-[var(--color-pine)]"
@@ -263,6 +453,7 @@ export function ResourceGrid(props: ResourceGridProps) {
 
                     {/* Scheduled meetings, OD commitments, and dated maintenance items */}
                     {row.items.map((item) => {
+                      const navKey = itemNavKey(row.id, item.key);
                       const posStyle = {
                         left: pctLeft(item.start),
                         width: pctWidth(item.start, item.end),
@@ -282,6 +473,10 @@ export function ResourceGrid(props: ResourceGridProps) {
                             canManage={canManage}
                             selectionMode={selectionMode}
                             picked={Boolean(selectedMeetingIds?.has(item.meeting.id))}
+                            tabIndex={activeKey === navKey ? 0 : -1}
+                            navKey={navKey}
+                            onFocus={() => handleItemFocus(navKey, rowIndex, item.start, item.end)}
+                            onKeyDown={(event) => handleItemKeyDown(event, navKey, item.meeting)}
                             onToggleSelect={onToggleSelect}
                             style={posStyle}
                             onSelect={props.onSelect}
@@ -296,6 +491,10 @@ export function ResourceGrid(props: ResourceGridProps) {
                             key={item.key}
                             item={item}
                             related={props.related.externalIds.has(item.external.id)}
+                            tabIndex={activeKey === navKey ? 0 : -1}
+                            navKey={navKey}
+                            onFocus={() => handleItemFocus(navKey, rowIndex, item.start, item.end)}
+                            onKeyDown={(event) => handleItemKeyDown(event, navKey)}
                             style={posStyle}
                           />
                         );
@@ -305,6 +504,10 @@ export function ResourceGrid(props: ResourceGridProps) {
                           key={item.key}
                           item={item}
                           roomId={row.id}
+                          tabIndex={activeKey === navKey ? 0 : -1}
+                          navKey={navKey}
+                          onFocus={() => handleItemFocus(navKey, rowIndex, item.start, item.end)}
+                          onKeyDown={(event) => handleItemKeyDown(event, navKey)}
                           style={posStyle}
                         />
                       );
@@ -409,7 +612,26 @@ function RoomRowHeader({ row }: { row: RoomRowProjection }) {
   );
 }
 
-function TimelineMeetingCard({ item, mode, rowId, status, selected, related, canManage, selectionMode, picked, onToggleSelect, style, onSelect, onDragStart, onDragEnd }: {
+function TimelineMeetingCard({
+  item,
+  mode,
+  rowId,
+  status,
+  selected,
+  related,
+  canManage,
+  selectionMode,
+  picked,
+  tabIndex,
+  navKey,
+  onFocus,
+  onKeyDown,
+  onToggleSelect,
+  style,
+  onSelect,
+  onDragStart,
+  onDragEnd,
+}: {
   item: ResourceMeetingItem;
   mode: "teachers" | "rooms";
   rowId: number;
@@ -419,6 +641,10 @@ function TimelineMeetingCard({ item, mode, rowId, status, selected, related, can
   canManage: boolean;
   selectionMode: boolean;
   picked: boolean;
+  tabIndex: number;
+  navKey: string;
+  onFocus: () => void;
+  onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void;
   onToggleSelect?: (meeting: MeetingView) => void;
   style: React.CSSProperties;
   onSelect: ResourceGridProps["onSelect"];
@@ -442,6 +668,8 @@ function TimelineMeetingCard({ item, mode, rowId, status, selected, related, can
   return (
     <button
       type="button"
+      tabIndex={tabIndex}
+      data-nav-key={navKey}
       draggable={canManage && !selectionMode}
       onDragStart={canManage && !selectionMode ? (event) => {
         event.dataTransfer.effectAllowed = "move";
@@ -449,11 +677,13 @@ function TimelineMeetingCard({ item, mode, rowId, status, selected, related, can
         onDragStart(m);
       } : undefined}
       onDragEnd={canManage && !selectionMode ? onDragEnd : undefined}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
       onClick={(event) => (selectionMode && onToggleSelect ? onToggleSelect(m) : onSelect(m, event.currentTarget))}
       aria-pressed={selectionMode ? picked : selected}
       aria-label={selectionMode ? `${picked ? "Selected" : "Select"} ${baseLabel}` : baseLabel}
       style={style}
-      className={`absolute z-[1] flex cursor-pointer flex-col justify-between overflow-hidden rounded-[5px] border border-l-[3px] border-[var(--color-line)] px-2 py-1 text-left ${edge} ${
+      className={`absolute z-[1] flex cursor-pointer flex-col justify-between overflow-hidden rounded-[5px] border border-l-[3px] border-[var(--color-line)] px-2 py-1 text-left focus-visible:z-[3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-pine)] ${edge} ${
         selectionMode && picked
           ? "z-[2] bg-[#f3f8f2] outline outline-2 outline-offset-1 outline-[var(--color-pine)]"
           : selected
@@ -491,9 +721,21 @@ function TimelineMeetingCard({ item, mode, rowId, status, selected, related, can
   );
 }
 
-function TimelineExternalCard({ item, related, style }: {
+function TimelineExternalCard({
+  item,
+  related,
+  tabIndex,
+  navKey,
+  onFocus,
+  onKeyDown,
+  style,
+}: {
   item: ResourceExternalItem;
   related: boolean;
+  tabIndex: number;
+  navKey: string;
+  onFocus: () => void;
+  onKeyDown: (event: React.KeyboardEvent<HTMLAnchorElement>) => void;
   style: React.CSSProperties;
 }) {
   const e = item.external;
@@ -502,9 +744,13 @@ function TimelineExternalCard({ item, related, style }: {
   return (
     <Link
       href="/od"
+      tabIndex={tabIndex}
+      data-nav-key={navKey}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
       style={style}
       aria-label={`Cross-department commitment ${e.counterpartDepartment}, ${fmtRange(item.start, item.end)}${e.verificationStatus !== "verified" ? ", pending verification" : ""}, open Commitments`}
-      className={`absolute z-[1] flex flex-col justify-between overflow-hidden rounded-[5px] border border-dashed border-l-[3px] border-[#c78b78] border-l-[var(--color-clay)] bg-[#fffdf9] px-2 py-1 text-left no-underline hover:bg-clay-tint/45 ${
+      className={`absolute z-[1] flex flex-col justify-between overflow-hidden rounded-[5px] border border-dashed border-l-[3px] border-[#c78b78] border-l-[var(--color-clay)] bg-[#fffdf9] px-2 py-1 text-left no-underline hover:bg-clay-tint/45 focus-visible:z-[3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-pine)] ${
         related ? "outline outline-2 outline-offset-1 outline-[var(--color-gold)]" : ""
       }`}
     >
@@ -520,18 +766,34 @@ function TimelineExternalCard({ item, related, style }: {
   );
 }
 
-function TimelineMaintenanceCard({ item, roomId, style }: {
+function TimelineMaintenanceCard({
+  item,
+  roomId,
+  tabIndex,
+  navKey,
+  onFocus,
+  onKeyDown,
+  style,
+}: {
   item: ResourceMaintenanceItem;
   roomId: number;
+  tabIndex: number;
+  navKey: string;
+  onFocus: () => void;
+  onKeyDown: (event: React.KeyboardEvent<HTMLAnchorElement>) => void;
   style: React.CSSProperties;
 }) {
   const range = maintenanceDateRangeLabel(item.firstDate, item.lastDate);
   return (
     <Link
       href={`/rooms/${roomId}/maintenance`}
+      tabIndex={tabIndex}
+      data-nav-key={navKey}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
       style={style}
       aria-label={`Room maintenance ${range}, ${fmtRange(item.start, item.end)}, ${item.entry.reason}, open Room maintenance`}
-      className="break-column absolute z-[1] flex flex-col justify-between overflow-hidden rounded-[5px] border border-l-[3px] border-[var(--color-gold)] border-l-[var(--color-clay)] bg-gold-tint/70 px-2 py-1 text-left no-underline hover:bg-gold-tint"
+      className="break-column absolute z-[1] flex flex-col justify-between overflow-hidden rounded-[5px] border border-l-[3px] border-[var(--color-gold)] border-l-[var(--color-clay)] bg-gold-tint/70 px-2 py-1 text-left no-underline hover:bg-gold-tint focus-visible:z-[3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-pine)]"
     >
       <span className="flex items-center gap-1 text-[11.5px] font-semibold leading-tight text-[var(--color-clay)]">
         <span className="truncate">Maintenance · {range}</span>

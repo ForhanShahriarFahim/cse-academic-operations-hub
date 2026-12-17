@@ -7,7 +7,7 @@ import type { MeetingView } from "@/lib/serialize";
 import type { WorkbenchGroup } from "./workbench";
 
 /** What needs doing on this day: clashes to fix, then groups still to place. */
-export function AttentionList({ day, issues, meetings, unplaced, fitGroupId, fitCount, onShow, onFit, headingId, scopeNote }: {
+export function AttentionList({ day, issues, meetings, unplaced, fitGroupId, fitCount, onShow, onFit, headingId, headingRef, scopeNote }: {
   day: number;
   issues: Issue[];
   meetings: MeetingView[];
@@ -17,6 +17,7 @@ export function AttentionList({ day, issues, meetings, unplaced, fitGroupId, fit
   onShow: (meetingId: number) => void;
   onFit: (groupId: number | null) => void;
   headingId: string;
+  headingRef?: React.RefObject<HTMLHeadingElement | null>;
   scopeNote?: string;
 }) {
   const blockers = issues.filter((i) => i.severity === "blocker");
@@ -25,7 +26,7 @@ export function AttentionList({ day, issues, meetings, unplaced, fitGroupId, fit
 
   return (
     <div className="p-4">
-      <h2 id={headingId} className="font-display text-[17px] font-semibold">Needs attention</h2>
+      <h2 ref={headingRef} tabIndex={-1} id={headingId} className="font-display text-[17px] font-semibold outline-none focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-pine)]">Needs attention</h2>
       <p className="mt-0.5 text-[12.5px] text-muted">{scopeNote ?? `${DAY_NAMES[day]} in this stream, and classes not yet fully placed.`}</p>
 
       <section aria-labelledby="att-clashes" className="mt-4">
