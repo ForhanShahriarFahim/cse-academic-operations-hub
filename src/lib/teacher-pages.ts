@@ -23,6 +23,8 @@ export function formValues(record: TeacherRecord | null, privateContacts: boolea
     homeDepartmentId: record?.homeDepartmentId != null ? String(record.homeDepartmentId) : "",
     email: record?.email ?? "",
     phonePrivate: privateContacts ? record?.phonePrivate ?? "" : "",
+    publishPhone: record?.publishPhone ?? true,
+    publishEmail: record?.publishEmail ?? true,
     advisoryLoadUnits: record?.advisoryLoadUnits != null ? String(Number(record.advisoryLoadUnits)) : "",
     notes: record?.status === "unresolved" ? "" : record?.notes ?? "",
   };

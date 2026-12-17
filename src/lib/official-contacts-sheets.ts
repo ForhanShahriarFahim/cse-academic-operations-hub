@@ -16,14 +16,20 @@ type Teacher = PublicationRoutineMetadata["teachers"][number];
 type Representative = PublicationRoutineMetadata["classRepresentatives"][number];
 type QueryContact = PublicationRoutineMetadata["queryContacts"][number];
 
-export interface ContactsInput { teachers: Teacher[]; classRepresentatives: Representative[]; queryContacts: QueryContact[] }
+export interface ContactsInput {
+  teachers: Teacher[];
+  classRepresentatives: Representative[];
+  queryContacts: QueryContact[];
+  vacancyNote?: string | null;
+  redactedNote?: string | null;
+}
 export interface ContactsTeacher extends Teacher { sl: number }
 export interface TeacherColumn { teachers: ContactsTeacher[]; height: number }
 export type ContactsBlock =
-  | { kind: "teachers"; continued: boolean; columns: TeacherColumn[]; height: number }
+  | { kind: "teachers"; continued: boolean; columns: TeacherColumn[]; vacancyNote?: string | null; height: number }
   | { kind: "representatives"; tables: Array<{ stream: "HSC" | "DIPLOMA"; rows: Representative[]; height: number }>; height: number }
   | { kind: "queries"; contacts: QueryContact[]; boxesHeight: number; height: number };
-export interface ContactsSheet { blocks: ContactsBlock[]; compact: boolean; height: number }
+export interface ContactsSheet { blocks: ContactsBlock[]; compact: boolean; height: number; redactedNote?: string | null }
 
 /** Millimetre measures matching the print styles. */
 export const CONTACTS_MM = {
@@ -55,6 +61,8 @@ export const CONTACTS_MM = {
   contactFrame: 0.42 + 3.2 + 0.15,
   contactNameLine: 3.67,
   contactLine: 3.21,
+  /** Compact one-line note below the teachers table or at sheet bottom (D-2/D-3). */
+  noteHeight: 4.5,
 } as const;
 
 const columnWidth = (CONTACTS_MM.contentWidth - CONTACTS_MM.columnGap) / 2;
@@ -105,9 +113,16 @@ export function balanceColumns(teachers: ContactsTeacher[], compact: boolean): T
   }));
 }
 
-function teacherBlock(teachers: ContactsTeacher[], continued: boolean, compact: boolean): ContactsBlock {
+function teacherBlock(teachers: ContactsTeacher[], continued: boolean, compact: boolean, vacancyNote?: string | null): ContactsBlock {
   const columns = balanceColumns(teachers, compact);
-  return { kind: "teachers", continued, columns, height: CONTACTS_MM.label + Math.max(...columns.map((column) => column.height)) };
+  const noteExtra = vacancyNote ? CONTACTS_MM.noteHeight : 0;
+  return {
+    kind: "teachers",
+    continued,
+    columns,
+    ...(vacancyNote ? { vacancyNote } : {}),
+    height: CONTACTS_MM.label + Math.max(...columns.map((column) => column.height)) + noteExtra,
+  };
 }
 
 function representativesBlock(representatives: Representative[], compact: boolean): ContactsBlock {
@@ -125,7 +140,7 @@ function representativesBlock(representatives: Representative[], compact: boolea
 
 function queriesBlock(contacts: QueryContact[]): ContactsBlock {
   const boxHeight = (contact: QueryContact) => CONTACTS_MM.contactFrame + CONTACTS_MM.contactNameLine * lines(contact.fullName, contactWidth, 8)
-    + CONTACTS_MM.contactLine * (lines(contact.designation, contactWidth, 7) + lines(`Mobile ${contact.phone}`, contactWidth, 7) + (contact.email ? lines(contact.email, contactWidth, 7, CONTACTS_MM.emailCharsPerMm) : 0));
+    + CONTACTS_MM.contactLine * (lines(contact.designation, contactWidth, 7) + lines(`Mobile ${contact.phone || "—"}`, contactWidth, 7) + (contact.email ? lines(contact.email, contactWidth, 7, CONTACTS_MM.emailCharsPerMm) : 0));
   let boxesHeight = 0;
   for (let index = 0; index < contacts.length; index += CONTACTS_MM.contactColumns) {
     boxesHeight += (index ? CONTACTS_MM.contactGap : 0) + Math.max(...contacts.slice(index, index + CONTACTS_MM.contactColumns).map(boxHeight));
@@ -138,35 +153,46 @@ const stackHeight = (blocks: ContactsBlock[], gap: number) => blocks.reduce((sum
 /** Lays out the contacts appendix on as few sheets as fit (BUG-54 D-1). */
 export function contactsSheets(input: ContactsInput): ContactsSheet[] {
   const teachers = input.teachers.map((teacher, index) => ({ ...teacher, sl: index + 1 }));
+  const vacancyNote = input.vacancyNote ?? null;
+  const redactedNote = input.redactedNote ?? null;
+  const redactedExtra = redactedNote ? CONTACTS_MM.noteHeight : 0;
   const extras = (compact: boolean) => [
     representativesBlock(input.classRepresentatives, compact),
     ...(input.queryContacts.length ? [queriesBlock(input.queryContacts)] : []),
   ];
 
   for (const compact of [false, true]) {
-    const blocks = [...(teachers.length ? [teacherBlock(teachers, false, compact)] : []), ...extras(compact)];
-    const height = stackHeight(blocks, compact ? CONTACTS_MM.compactBlockGap : CONTACTS_MM.blockGap);
-    if (height <= CONTACTS_MM.capacity) return [{ blocks, compact, height }];
+    const blocks = [...(teachers.length ? [teacherBlock(teachers, false, compact, vacancyNote)] : []), ...extras(compact)];
+    const height = stackHeight(blocks, compact ? CONTACTS_MM.compactBlockGap : CONTACTS_MM.blockGap) + redactedExtra;
+    if (height <= CONTACTS_MM.capacity) return [{ blocks, compact, height, ...(redactedNote ? { redactedNote } : {}) }];
   }
 
   // Continue over sheets at normal rows.
   const sheets: ContactsSheet[] = [];
   let current: ContactsBlock[] = [];
-  const used = () => stackHeight(current, CONTACTS_MM.blockGap);
+  const used = () => stackHeight(current, CONTACTS_MM.blockGap) + (sheets.length === 0 ? redactedExtra : 0);
   const room = () => CONTACTS_MM.capacity - used() - (current.length ? CONTACTS_MM.blockGap : 0);
-  const flush = () => { if (current.length) sheets.push({ blocks: current, compact: false, height: used() }); current = []; };
+  const flush = () => {
+    if (current.length) {
+      const first = sheets.length === 0;
+      sheets.push({ blocks: current, compact: false, height: used(), ...(first && redactedNote ? { redactedNote } : {}) });
+    }
+    current = [];
+  };
 
   let rest = teachers;
   while (rest.length) {
     // The most rows whose balanced columns fit the room left on this sheet.
     let count = 0;
     for (let next = 1; next <= rest.length; next += 1) {
-      if (teacherBlock(rest.slice(0, next), false, false).height > room()) break;
+      const isLast = next === rest.length;
+      if (teacherBlock(rest.slice(0, next), false, false, isLast ? vacancyNote : null).height > room()) break;
       count = next;
     }
     if (count === 0 && current.length) { flush(); continue; }
     count = Math.max(1, count);
-    current.push(teacherBlock(rest.slice(0, count), rest !== teachers, false));
+    const isLast = count === rest.length;
+    current.push(teacherBlock(rest.slice(0, count), rest !== teachers, false, isLast ? vacancyNote : null));
     rest = rest.slice(count);
     if (rest.length) flush();
   }

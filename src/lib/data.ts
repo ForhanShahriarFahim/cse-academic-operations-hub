@@ -73,6 +73,8 @@ export interface TeacherRow {
   homeDepartmentName: string | null;
   email: string | null;
   phone: string | null;
+  publishPhone: boolean;
+  publishEmail: boolean;
   status: string;
   notes: string | null;
   /** The teacher's own advisory limit (TCH-01); null means the department default. */
@@ -198,10 +200,11 @@ export interface PortalData {
   publicationMetadata: PublicationRoutineMetadata;
   classRepresentatives: {
     id: number; batchId: number; stream: "HSC" | "DIPLOMA"; batchLabel: string;
-    fullName: string | null; phone: string | null; sortOrder: number;
+    fullName: string | null; phone: string | null; publishPhone: boolean; isActive: boolean; sortOrder: number;
   }[];
   queryContacts: {
-    id: number; fullName: string; designation: string; phone: string; email: string | null; sortOrder: number;
+    id: number; fullName: string; designation: string; phone: string; email: string | null;
+    purpose: string; publishPhone: boolean; sortOrder: number;
   }[];
   sourceReconciliations: { id: number; detail: string; status: string; sourceLabel: string }[];
 }
@@ -564,6 +567,8 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
       homeDepartmentName: t.homeDepartmentId ? deptById.get(t.homeDepartmentId)?.name ?? null : null,
       email: privateContacts ? t.email : null,
       phone: privateContacts ? t.phonePrivate : null,
+      publishPhone: t.publishPhone,
+      publishEmail: t.publishEmail,
       status: t.status,
       notes: t.notes,
       advisoryLoadUnits: t.advisoryLoadUnits == null ? null : Number(t.advisoryLoadUnits),
@@ -620,8 +625,27 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
         : 0,
     })),
     publishedSnapshot: normalizedPublished?.snapshot
-      ? { ...normalizedPublished.snapshot, metadata: privateContacts
-        ? normalizedPublished.snapshot.metadata : publicMetadata(normalizedPublished.snapshot.metadata) }
+      ? {
+          ...normalizedPublished.snapshot,
+          metadata: privateContacts
+            ? normalizedPublished.snapshot.metadata
+            : normalizedPublished.snapshot.schemaVersion === 6 && normalizedPublished.snapshot.publicContacts
+              ? {
+                  courses: normalizedPublished.snapshot.metadata.courses,
+                  teachers: normalizedPublished.snapshot.publicContacts.teachers.map((t) => ({
+                    shortCode: t.shortCode, fullName: t.fullName, designation: t.designation,
+                    departmentCode: null, phone: t.phone, email: t.email, status: "active",
+                  })),
+                  classRepresentatives: normalizedPublished.snapshot.publicContacts.classRepresentatives.map((r) => ({ ...r })),
+                  queryContacts: normalizedPublished.snapshot.publicContacts.queryContacts.map((q) => ({
+                    fullName: q.fullName, designation: q.designation, phone: q.phone ?? "", email: null, sortOrder: q.sortOrder,
+                  })),
+                  sourceReconciliations: [],
+                  vacancyCodes: normalizedPublished.snapshot.publicContacts.vacancyCodes,
+                  contactsRedacted: !normalizedPublished.snapshot.publicContacts.enabled,
+                }
+              : publicMetadata(normalizedPublished.snapshot.metadata),
+        }
       : null,
     publishedSnapshotLegacy: normalizedPublished?.legacyContext ?? false,
     publicationMetadata: privateContacts ? publicationMetadata : publicMetadata(publicationMetadata),
@@ -634,6 +658,8 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
         batchLabel: batch?.label ?? "?",
         fullName: representative.fullName,
         phone: privateContacts ? representative.phone : null,
+        publishPhone: representative.publishPhone,
+        isActive: representative.isActive,
         sortOrder: representative.sortOrder,
       };
     }).sort((a, b) => a.sortOrder - b.sortOrder),
@@ -643,6 +669,8 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
       designation: contact.designation,
       phone: privateContacts ? contact.phone : "",
       email: privateContacts ? contact.email : null,
+      purpose: contact.purpose,
+      publishPhone: contact.publishPhone,
       sortOrder: contact.sortOrder,
     })).sort((a, b) => a.sortOrder - b.sortOrder),
     sourceReconciliations: reconciliationRows.map((item) => ({

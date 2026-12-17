@@ -20,9 +20,17 @@ for(const value of [null,{},"1",{activeTermId:1,generation:0},{activeTermId:1,ge
 assert.deepEqual(parseTermWriteContext({activeTermId:1,generation:2}),{activeTermId:1,generation:2});
 const duplicateContext=new FormData();duplicateContext.set("_activeTermId","1");duplicateContext.set("_termGeneration","2");duplicateContext.append("_termGeneration","3");assert.equal(parseTermWriteContext(duplicateContext),null);
 assert.equal(validateTermFields({...fields,name:new File(["x"],"term.txt")}).ok,false);
-const snapshot=buildSnapshot({term:{id:1,name:"Frozen Summer",academicYear:2026,effectiveFrom:null},versionNumber:2,meetings:[],batches:[],breaks:[],externals:[],issues:[],timeGrid:EMPTY_GRID,metadata:{teachers:[{shortCode:"X",fullName:"Frozen teacher",designation:null,departmentCode:"CSE",phone:"PRIVATE_PHONE",email:"PRIVATE_EMAIL",status:"active"}],courses:[],classRepresentatives:[],queryContacts:[],sourceReconciliations:[]}});
+const meetingX = {
+  id: 1, teachingGroupId: 1, dayOfWeek: 0, startMinutes: 540, endMinutes: 600,
+  courseCode: "CSE-1101", courseTitle: "Intro", courseType: "theory", courseCredits: 3,
+  requiredRoomCapability: null, owningDepartmentCode: "CSE", deliveryMode: "fixed",
+  isException: false, exceptionNote: null, customTimeLabel: null, highlightColor: null, pendingReconciliation: false,
+  teachers: [{ id: 1, shortCode: "X", fullName: "Frozen teacher", homeDepartmentCode: "CSE", designation: null, isExternalCse: false, role: "instructor" }],
+  rooms: [], audiences: [], externalAudienceLabel: null, externalStudentCount: null,
+};
+const snapshot=buildSnapshot({term:{id:1,name:"Frozen Summer",academicYear:2026,effectiveFrom:null},versionNumber:2,meetings:[meetingX],batches:[],breaks:[],externals:[],issues:[],timeGrid:EMPTY_GRID,metadata:{teachers:[{shortCode:"X",fullName:"Frozen teacher",designation:null,departmentCode:"CSE",phone:"PRIVATE_PHONE",email:"PRIVATE_EMAIL",status:"active"},{shortCode:"UNSCHED",fullName:"Unscheduled teacher",designation:null,departmentCode:"CSE",phone:"PRIVATE_UNSCHED",email:"PRIVATE_UNSCHED_EMAIL",status:"active"}],courses:[],classRepresentatives:[],queryContacts:[],sourceReconciliations:[]}});
 const parsed=frozenPublication({...snapshot,privateRoster:"PRIVATE_ROSTER"},1,2)!;
-assert.ok(parsed);assert.equal(JSON.stringify(parsed).includes("PRIVATE_"),false);assert.equal(parsed.metadata.teachers[0].fullName,"Frozen teacher");
+assert.ok(parsed);assert.equal(JSON.stringify(parsed).includes("PRIVATE_"),false);assert.equal(parsed.metadata.teachers.length,1);assert.equal(parsed.metadata.teachers[0].fullName,"Frozen teacher");
 assert.equal(frozenRoutineSource(parsed,null).termName,"Frozen Summer");
 const legacy3=frozenPublication({...snapshot,schemaVersion:3,timeGrid:undefined},1,2);assert.ok(legacy3);assert.equal(legacy3.schemaVersion,3);assert.ok(frozenRoutineSource(legacy3,null).timeGrid.patterns.length>0,"schema 3 uses only its frozen breaks and the known legacy layout");
 for(const bad of [null,{...snapshot,schemaVersion:2},{...snapshot,term:{...snapshot.term,id:2}},{...snapshot,versionNumber:3},{...snapshot,timeGrid:null},{...snapshot,metadata:{...snapshot.metadata,teachers:[{}]}}])assert.equal(frozenPublication(bad,1,2),null);

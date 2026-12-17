@@ -8,6 +8,7 @@ import { getPortalData, getPublicationData, type PortalData } from "./data";
 import { candidateFrom } from "./routine-publication";
 import { loadRequests, type RequestView } from "./publication-review-store";
 import type { RoutineComparison, RequestDigest } from "./publication-review";
+import type { PublicContactsSummary } from "./public-contacts";
 
 export interface PublicationReview {
   data: PortalData;
@@ -15,7 +16,13 @@ export interface PublicationReview {
   canManage: boolean;
   canApprove: boolean;
   /** The draft as it would be published now; null for people who cannot submit, approve or publish. */
-  draft: { fingerprint: string; blockers: number; digest: RequestDigest; comparison: RoutineComparison } | null;
+  draft: {
+    fingerprint: string;
+    blockers: number;
+    digest: RequestDigest;
+    comparison: RoutineComparison;
+    publicContactsSummary: PublicContactsSummary;
+  } | null;
   open: (RequestView & { changed: boolean }) | null;
   /** Latest final request when no request is open (for example a rejection to read). */
   last: RequestView | null;
@@ -40,14 +47,22 @@ export async function getPublicationReview(): Promise<PublicationReview> {
   const canManage = !!actor && await can(actor, "manage_routine");
   const canApprove = !!actor && await can(actor, "approve_publication");
   const data = canManage || canApprove ? await getPublicationData() : await getPortalData();
-  const candidate = canManage || canApprove ? candidateFrom(data) : null;
   const history = await loadRequests(data.term.id);
   const openRow = history.find((r) => r.status === "submitted" || r.status === "approved") ?? null;
+  const candidate = canManage || canApprove ? candidateFrom(data, 0, openRow ? openRow.includePublicContacts : true) : null;
   const open = openRow ? { ...openRow, changed: !!candidate && candidate.fingerprint !== openRow.fingerprint } : null;
   const approvers = open ? await approverIds() : [];
   return {
     data, actorId: actor?.id ?? null, canManage, canApprove,
-    draft: candidate ? { fingerprint: candidate.fingerprint, blockers: candidate.blockers.length, digest: candidate.digest, comparison: candidate.comparison } : null,
+    draft: candidate
+      ? {
+          fingerprint: candidate.fingerprint,
+          blockers: candidate.blockers.length,
+          digest: candidate.digest,
+          comparison: candidate.comparison,
+          publicContactsSummary: candidate.publicContactsSummary,
+        }
+      : null,
     open, last: open ? null : history[0] ?? null, history,
     otherApprovers: open ? approvers.filter((id) => id !== open.submittedById).length : 0,
   };

@@ -18,6 +18,8 @@ export interface TeacherFormValues {
   homeDepartmentId: string;
   email: string;
   phonePrivate: string;
+  publishPhone: boolean;
+  publishEmail: boolean;
   advisoryLoadUnits: string;
   notes: string;
 }
@@ -36,7 +38,8 @@ export interface TeacherFormProps {
   cancelHref: string;
 }
 
-const ORDER: TeacherField[] = ["shortCode", "fullName", "designation", "employmentType", "homeDepartmentId", "advisoryLoadUnits", "email", "phonePrivate", "notes"];
+const TEXT_ORDER: Array<Exclude<TeacherField, "publishPhone" | "publishEmail">> = ["shortCode", "fullName", "designation", "employmentType", "homeDepartmentId", "advisoryLoadUnits", "email", "phonePrivate", "notes"];
+const ORDER: TeacherField[] = [...TEXT_ORDER, "publishPhone", "publishEmail"];
 
 /** TCH-01 add, edit and resolve form. Typed values survive a refused save. */
 export function TeacherForm(props: TeacherFormProps) {
@@ -47,7 +50,11 @@ export function TeacherForm(props: TeacherFormProps) {
   const [department, setDepartment] = useState(initial.homeDepartmentId);
   // Navigate from the submit itself: a resolved code's page re-renders without this form.
   const [result, action, pending] = useActionState<ActionResult | null, FormData>(async (previous, formData) => {
-    setDraft(Object.fromEntries(ORDER.map((name) => [name, String(formData.get(name) ?? "")])) as unknown as TeacherFormValues);
+    setDraft({
+      ...(Object.fromEntries(TEXT_ORDER.map((name) => [name, String(formData.get(name) ?? "")])) as Record<string, string>),
+      publishPhone: formData.get("publishPhone") === "on",
+      publishEmail: formData.get("publishEmail") === "on",
+    } as unknown as TeacherFormValues);
     const outcome = await saveTeacherAction(previous, formData);
     if (outcome.ok) {
       const id = outcome.outcome?.kind === "success" ? outcome.outcome.entityId : teacherId;
@@ -141,6 +148,7 @@ export function TeacherForm(props: TeacherFormProps) {
         </Group>
 
         <Group title="Contact" hint="Email does not create a portal account. Accounts are in People & Access.">
+          <input type="hidden" name="publicContactFields" value="1" />
           <Field name="email" label="Email" optional errors={errors("email")}>
             {(props) => <input {...props} type="email" defaultValue={draft.email} autoComplete="off" spellCheck={false} className={inputClass} />}
           </Field>
@@ -150,6 +158,20 @@ export function TeacherForm(props: TeacherFormProps) {
               {(props) => <input {...props} type="tel" defaultValue={draft.phonePrivate} autoComplete="off" className={inputClass} />}
             </Field>
           ) : null}
+          <div className="md:col-span-2 grid gap-2 rounded-md border border-[var(--color-line-soft)] bg-paper px-3 py-2.5 text-[13px]">
+            <p className="text-[12px] font-semibold text-ink-2">Public routine visibility (D-02)</p>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" name="publishEmail" defaultChecked={draft.publishEmail} className="mt-0.5 h-4 w-4 accent-[var(--color-pine)]" />
+              <span>Include email in published public routine</span>
+            </label>
+            {privateContacts ? (
+              <label className="flex items-start gap-2">
+                <input type="checkbox" name="publishPhone" defaultChecked={draft.publishPhone} className="mt-0.5 h-4 w-4 accent-[var(--color-pine)]" />
+                <span>Include mobile in published public routine</span>
+              </label>
+            ) : null}
+            <p className="text-[12px] text-muted">Applies to future approved publications only. Existing published routine versions are never altered.</p>
+          </div>
         </Group>
 
         <Group title="Notes" hint="Internal; not printed." last>

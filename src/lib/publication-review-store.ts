@@ -10,6 +10,7 @@ export interface RequestView {
   fingerprint: string;
   changeSummary: string;
   digest: RequestDigest;
+  includePublicContacts: boolean;
   submittedById: number; submittedBy: string; submittedAt: string;
   decidedById: number | null; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null;
   publishedVersionId: number | null; publishedBy: string | null; publishedAt: string | null;
@@ -27,6 +28,7 @@ export async function loadRequests(termId: number): Promise<RequestView[]> {
   const iso = (value: Date | null) => (value ? value.toISOString() : null);
   return rows.map((r) => ({
     id: r.id, status: r.status, fingerprint: r.contentFingerprint, changeSummary: r.changeSummary, digest: r.digest as RequestDigest,
+    includePublicContacts: r.includePublicContacts,
     submittedById: r.submittedByUserId, submittedBy: name(r.submittedByUserId)!, submittedAt: r.submittedAt.toISOString(),
     decidedById: r.decidedByUserId, decidedBy: name(r.decidedByUserId), decidedAt: iso(r.decidedAt), decisionNote: r.decisionNote,
     publishedVersionId: r.publishedVersionId, publishedBy: name(r.publishedByUserId), publishedAt: iso(r.publishedAt),

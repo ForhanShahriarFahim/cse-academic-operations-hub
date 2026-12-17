@@ -213,7 +213,12 @@ function CourseAppendix({ page }: { page: Extract<OfficialAppendixPage, { kind: 
 }
 
 function ContactsAppendix({ sheet }: { sheet: ContactsSheet }) {
-  return <div className="official-directory">{sheet.blocks.map((block, index) => <ContactsPart key={`${block.kind}-${index}`} block={block} />)}</div>;
+  return (
+    <div className="official-directory">
+      {sheet.redactedNote ? <p className="official-span official-contact-note">{sheet.redactedNote}</p> : null}
+      {sheet.blocks.map((block, index) => <ContactsPart key={`${block.kind}-${index}`} block={block} />)}
+    </div>
+  );
 }
 
 function ContactsPart({ block }: { block: ContactsBlock }) {
@@ -230,12 +235,13 @@ function ContactsPart({ block }: { block: ContactsBlock }) {
                 <tr key={teacher.shortCode}>
                   <td className="official-num">{teacher.sl}</td>
                   <td>{teacher.fullName}{teacher.designation && <small>, {teacher.designation}</small>}</td>
-                  <td>{teacher.shortCode}</td><td>{teacher.phone ?? "-"}</td><td>{teacher.email ?? ""}</td>
+                  <td>{teacher.shortCode}</td><td>{teacher.phone || "—"}</td><td>{teacher.email || "—"}</td>
                 </tr>
               ))}</tbody>
             </table>
           ))}
         </div>
+        {block.vacancyNote ? <p className="official-contact-note">{block.vacancyNote}</p> : null}
       </div>
     );
   }
@@ -247,7 +253,7 @@ function ContactsPart({ block }: { block: ContactsBlock }) {
           <colgroup><col style={{ width: "12mm" }} /><col /><col style={{ width: "22mm" }} /></colgroup>
           <thead><tr><th scope="col">Batch</th><th scope="col">Class representative</th><th scope="col">Mobile</th></tr></thead>
           <tbody>{table.rows.map((item) => (
-            <tr key={item.batchLabel}><td>{item.batchLabel.replace(/B$/, " B")}</td><td>{item.fullName ?? <i>Not listed</i>}</td><td>{item.phone ?? ""}</td></tr>
+            <tr key={item.batchLabel}><td>{item.batchLabel.replace(/B$/, " B")}</td><td>{item.fullName ?? <i>Not listed</i>}</td><td>{item.phone || "—"}</td></tr>
           ))}</tbody>
         </table>
       </div>
@@ -258,7 +264,7 @@ function ContactsPart({ block }: { block: ContactsBlock }) {
       <p className="official-section-label">For any query</p>
       <div className="official-contacts" data-estimate-mm={block.boxesHeight.toFixed(1)}>
         {block.contacts.map((contact) => (
-          <div key={contact.fullName}><b>{contact.fullName}</b>{contact.designation}<br />Mobile {contact.phone}{contact.email && <><br />{contact.email}</>}</div>
+          <div key={contact.fullName}><b>{contact.fullName}</b>{contact.designation}<br />Mobile {contact.phone || "—"}{contact.email && <><br />{contact.email}</>}</div>
         ))}
       </div>
     </div>

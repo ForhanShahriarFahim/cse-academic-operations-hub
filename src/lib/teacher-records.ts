@@ -38,12 +38,14 @@ export const effectiveLimit = (advisoryLoadUnits: number | string | null | undef
 // Fields
 // ---------------------------------------------------------------------------
 
-export const TEACHER_FIELDS = ["shortCode", "fullName", "designation", "employmentType", "homeDepartmentId", "email", "phonePrivate", "advisoryLoadUnits", "notes"] as const;
+export const TEACHER_FIELDS = ["shortCode", "fullName", "designation", "employmentType", "homeDepartmentId", "email", "phonePrivate", "publishPhone", "publishEmail", "advisoryLoadUnits", "notes"] as const;
 export type TeacherField = (typeof TEACHER_FIELDS)[number];
 
 export const FIELD_LABELS: Record<TeacherField, string> = {
   shortCode: "Short code", fullName: "Full name", designation: "Designation", employmentType: "Employment type",
-  homeDepartmentId: "Home department", email: "Email", phonePrivate: "Private phone", advisoryLoadUnits: "Workload limit", notes: "Notes",
+  homeDepartmentId: "Home department", email: "Email", phonePrivate: "Private phone",
+  publishPhone: "Publish mobile in public routine", publishEmail: "Publish email in public routine",
+  advisoryLoadUnits: "Workload limit", notes: "Notes",
 };
 
 /** Validated, normalised values as stored. `advisoryLoadUnits` is the numeric column's text, e.g. "12.5". */
@@ -55,6 +57,8 @@ export interface TeacherFields {
   homeDepartmentId: number;
   email: string | null;
   phonePrivate: string | null;
+  publishPhone?: boolean;
+  publishEmail?: boolean;
   advisoryLoadUnits: string | null;
   notes: string | null;
 }
@@ -117,12 +121,20 @@ export function normalizeTeacher(
   const notes = optional(raw.notes);
   if (notes && notes.length > 1000) fail("notes", "Keep notes to 1,000 characters.");
 
+  const hasPublicFlags = raw.publicContactFields === "1" || "publishPhone" in raw || "publishEmail" in raw;
+  const flag = (value: unknown) => value === true || value === "on" || value === "true" || value === "1";
+  const publishEmail = hasPublicFlags ? flag(raw.publishEmail) : undefined;
+  const publishPhone = hasPublicFlags && options.includePhone ? flag(raw.publishPhone) : undefined;
+
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
     fields: {
       shortCode, fullName, designation, employmentType: employmentType as EmploymentType, homeDepartmentId: departmentId,
-      email, ...(options.includePhone ? { phonePrivate } : {}), advisoryLoadUnits, notes,
+      email, ...(options.includePhone ? { phonePrivate } : {}),
+      ...(publishPhone !== undefined ? { publishPhone } : {}),
+      ...(publishEmail !== undefined ? { publishEmail } : {}),
+      advisoryLoadUnits, notes,
     },
   };
 }
@@ -132,7 +144,7 @@ export function shortCodeClash<T extends { id: number; shortCode: string }>(code
   return others.find((other) => other.id !== selfId && other.shortCode.toUpperCase() === code.toUpperCase()) ?? null;
 }
 
-type Comparable = Partial<Record<TeacherField, string | number | null | undefined>>;
+type Comparable = Partial<Record<TeacherField, string | number | boolean | null | undefined>>;
 const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null) || (a != null && b != null && String(a) === String(b));
 
 /**

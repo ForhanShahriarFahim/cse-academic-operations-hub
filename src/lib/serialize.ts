@@ -6,6 +6,7 @@
 
 import type { BreakRule, Issue } from "./conflicts";
 import { countStatus, type CountStatus } from "./batch-records";
+import { projectPublicContacts, validatePublicContacts, type PublicContactsProjection } from "./public-contacts";
 import { isTimeGrid, type TimeGrid } from "./time-grid";
 
 export interface TeacherRef {
@@ -182,17 +183,22 @@ export interface PublicationRoutineMetadata {
     fullName: string; designation: string; phone: string; email: string | null; sortOrder: number;
   }>;
   sourceReconciliations: Array<{ detail: string; status: string; sourceLabel: string }>;
+  /** AUTH-01A: vacancy placeholder codes referenced in the routine (e.g. ["UT"]), kept out of named teachers. */
+  vacancyCodes?: string[];
+  /** AUTH-01A: true when contact details are intentionally omitted in this publication view. */
+  contactsRedacted?: boolean;
 }
 
 /**
- * The normalized publication shape. Schema 4 (RUT-04) adds `timeGrid`, the
- * periods and days the version was published with; older versions have none
- * and are drawn with the legacy layout.
+ * The normalized publication shape. Schema 4 (RUT-04) adds `timeGrid`, schema 5
+ * (OD-01B) adds commitment effective dates, and schema 6 (AUTH-01A) freezes the
+ * D-02 source-bounded `publicContacts` projection immutably inside the snapshot.
  */
 export interface PublicationSnapshotV3 extends Omit<PublicationSnapshotV2, "schemaVersion"> {
-  schemaVersion: 3 | 4 | 5;
+  schemaVersion: 3 | 4 | 5 | 6;
   metadata: PublicationRoutineMetadata;
   timeGrid?: TimeGrid;
+  publicContacts?: PublicContactsProjection;
 }
 
 export type PublicationSnapshot = PublicationSnapshotV1 | PublicationSnapshotV2 | PublicationSnapshotV3;
@@ -216,21 +222,33 @@ export function buildSnapshot(input: {
   issues: Issue[];
   metadata: PublicationRoutineMetadata;
   timeGrid: TimeGrid;
+  publicContacts?: PublicContactsProjection;
   generatedAt?: string;
 }): PublicationSnapshotV3 {
+  const batches = input.batches.map(({id,stream,label,semester,studentCount,sortOrder,countStatus})=>({id,stream,label,semester,studentCount,sortOrder,...(countStatus?{countStatus}:{})}));
+  const publicContacts = input.publicContacts ?? projectPublicContacts({
+    enabled: false,
+    sourceLabel: input.term.name,
+    scheduledTeacherCodes: input.meetings.flatMap((m) => m.teachers.map((t) => t.shortCode)),
+    publishedBatches: batches,
+    teachers: input.metadata.teachers,
+    classRepresentatives: input.metadata.classRepresentatives,
+    queryContacts: input.metadata.queryContacts,
+  });
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
     timeGrid: input.timeGrid,
     generatedAt: input.generatedAt ?? new Date().toISOString(),
     term: { ...input.term },
     versionNumber: input.versionNumber,
     meetings: input.meetings,
-    batches: input.batches.map(({id,stream,label,semester,studentCount,sortOrder,countStatus})=>({id,stream,label,semester,studentCount,sortOrder,...(countStatus?{countStatus}:{})})),
+    batches,
     breaks: input.breaks,
     externalCommitments: input.externals.filter((item) => item.verificationStatus === "verified" && !item.linkNeedsReview)
       .map(({ linkNeedsReview: _, ...item }) => ({ ...item, effectiveFrom: item.effectiveFrom ?? null, effectiveTo: item.effectiveTo ?? null, source: null, notes: null })),
     issues: input.issues,
     metadata: input.metadata,
+    publicContacts,
   };
 }
 
@@ -245,7 +263,9 @@ export function normalizePublicationSnapshot(
   if (!objectValue(value)) return null;
 
   if (
-    (value.schemaVersion === 3 || ((value.schemaVersion === 4 || value.schemaVersion === 5) && isTimeGrid(value.timeGrid)))
+    (value.schemaVersion === 3
+      || ((value.schemaVersion === 4 || value.schemaVersion === 5) && isTimeGrid(value.timeGrid))
+      || (value.schemaVersion === 6 && isTimeGrid(value.timeGrid) && validatePublicContacts(value.publicContacts) !== null))
     && typeof value.generatedAt === "string"
     && typeof value.versionNumber === "number"
     && objectValue(value.term)
