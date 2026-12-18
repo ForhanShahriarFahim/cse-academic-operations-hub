@@ -111,7 +111,9 @@ CREATE INDEX IF NOT EXISTS "institutional_decisions_term_idx" ON "institutional_
 --> statement-breakpoint
 INSERT INTO "institutional_decisions" (
   "code", "category", "title", "status", "owner_name", "current_assumption", "affected_modules", "sort_order"
-) VALUES
+)
+SELECT v."code", v."category", v."title", v."status", v."owner_name"::text, v."current_assumption", v."affected_modules", v."sort_order"
+FROM (VALUES
   ('DEC-01', 'blocking', 'Approved institution acronym and official branding (do not assume “PUST”).', 'open', NULL, 'Acronym “PUST” is displayed as provisional on Settings and omitted from official printed sheets until formally confirmed.', ARRAY['settings', 'publications', 'certificates'], 1),
   ('DEC-02', 'blocking', 'Official HSC permitted days and the Friday exception policy.', 'open', NULL, 'HSC teaches Saturday–Tuesday by default; batch-specific Friday exceptions are modeled per batch rather than stream-wide.', ARRAY['routine', 'publications'], 2),
   ('DEC-03', 'blocking', 'Exact HSC Friday/Saturday exceptional times (incl. the blue 12:00 PM–2:30 PM label).', 'open', NULL, 'Exact start/end minutes are stored per meeting and displayed alongside period columns.', ARRAY['routine', 'publications'], 3),
@@ -133,4 +135,8 @@ INSERT INTO "institutional_decisions" (
   ('OPS-07', 'operational', 'Email/notification provider.', 'open', NULL, 'Password setup/reset links are issued directly by administrators in-portal; no outbound email provider is configured yet.', ARRAY['access', 'deployment'], 107),
   ('OPS-08', 'operational', 'Need for Bangla UI.', 'open', NULL, 'Portal interface is English; certificates support Bangla fonts and Bangla date/digit formatting (CERT-01A/B).', ARRAY['settings', 'certificates'], 108),
   ('OPS-09', 'operational', 'Expected concurrent users and future department expansion.', 'open', NULL, 'Role assignments support department scoping and multi-department courses/enrollments; single-department CSE profile is active.', ARRAY['deployment', 'access', 'settings'], 109)
+) AS v("code", "category", "title", "status", "owner_name", "current_assumption", "affected_modules", "sort_order")
+WHERE NOT EXISTS (
+  SELECT 1 FROM "institutional_decisions" d WHERE d."code" = v."code"
+)
 ON CONFLICT ("code") DO NOTHING;
