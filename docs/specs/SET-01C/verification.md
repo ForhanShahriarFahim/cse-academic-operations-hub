@@ -93,8 +93,9 @@ npx tsx scripts/review-set-01c.ts --serve
 
 ## Delivery and acceptance
 
-- **Branch / base:** `codex/set-01c` from `main` (`4e664da`).
+- **Branch / base:** `codex/set-01c` from `main` (`4e664da`), retained after merge.
 - **Owner approval (D-1–D-7):** Approved as recommended (`"Approve as recommended"`, 18 December 2026, Asia/Dhaka), authorizing T-02–T-06.
-- **Owner acceptance:** Pending inspection & acceptance.
-- **Local merge (T-07):** Pending owner acceptance.
-- **GitHub issue `#14` status:** Remains **open** (stays open after `SET-01C` for institutional D-04 specification reconciliation and remaining D-06 policy authority answers).
+- **Owner acceptance:** Accepted (`"accept and sync with github"`, 18 December 2026, Asia/Dhaka), covering delivery `8c772d8` and authorizing T-07 local merge (`--no-ff`) into `main` plus GitHub synchronization (`origin/main` push and `#14`/`#16` updates).
+- **Local merge (T-07):** Merging `codex/set-01c` into `main` (`--no-ff`, branch retained) and fast-forward pushing `main` to `origin/main`.
+- **GitHub issue `#14` status:** Remains **open** (for institutional Gate D-04 specification reconciliation and remaining D-06 policy authority answers).
+- **Institutional `.data/` storage:** Untouched (`4,653` files, `187,236,732` bytes); migration `0022`–`0037` remains a separate backed-up owner-approved operation.
