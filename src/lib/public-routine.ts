@@ -5,6 +5,7 @@ import { readTermContext, assertTermContext } from "./term-context";
 import { ActiveTermUnavailable } from "./term-state";
 import type { RoutineSource } from "./routine-projection";
 import type { PublicationSnapshotV3, PublicationRoutineMetadata } from "./serialize";
+import { validatePublicContacts } from "./public-contacts";
 import { isTimeGrid } from "./time-grid";
 import { legacyTimeGrid } from "./time-grid-legacy";
 import { frozenPublication } from "./term-publication";
@@ -12,7 +13,10 @@ import { frozenPublication } from "./term-publication";
 export function isPublishedSnapshot(value: unknown): value is PublicationSnapshotV3 {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
-  return (item.schemaVersion === 3 || ((item.schemaVersion === 4 || item.schemaVersion === 5) && isTimeGrid(item.timeGrid))) && typeof item.generatedAt === "string"
+  return (item.schemaVersion === 3
+    || ((item.schemaVersion === 4 || item.schemaVersion === 5) && isTimeGrid(item.timeGrid))
+    || (item.schemaVersion === 6 && isTimeGrid(item.timeGrid) && validatePublicContacts(item.publicContacts) !== null))
+    && typeof item.generatedAt === "string"
     && typeof item.versionNumber === "number" && Array.isArray(item.meetings)
     && Array.isArray(item.batches) && Array.isArray(item.breaks)
     && Array.isArray(item.externalCommitments) && Array.isArray(item.issues)
@@ -25,6 +29,8 @@ export function publicMetadata(metadata: PublicationRoutineMetadata): Publicatio
     teachers: metadata.teachers.map((teacher) => ({ ...teacher, phone: null, email: null })),
     classRepresentatives: metadata.classRepresentatives.map((representative) => ({ ...representative, phone: null })),
     queryContacts: metadata.queryContacts.map((contact) => ({ ...contact, phone: "", email: null })),
+    sourceReconciliations: [],
+    contactsRedacted: true,
   };
 }
 
@@ -40,8 +46,11 @@ export async function getPublicRoutineData(): Promise<{ source: RoutineSource; m
     .orderBy(desc(scheduleVersions.versionNumber)).limit(1);
   await assertTermContext({ activeTermId: term.id, generation });
   if (!version || !isPublishedSnapshot(version.snapshot)) return null;
-  const snapshot = version.snapshot.schemaVersion === 5 ? frozenPublication(version.snapshot, term.id, version.versionNumber) : version.snapshot;
+  const snapshot = version.snapshot.schemaVersion >= 5 ? frozenPublication(version.snapshot, term.id, version.versionNumber) : version.snapshot;
   if (!snapshot) return null;
+  // Schema 6 carries an explicit, strictly validated D-02 publicContacts projection;
+  // legacy snapshots (v3-v5) stay unconditionally redacted (D-3).
+  const metadata = snapshot.schemaVersion === 6 ? snapshot.metadata : publicMetadata(snapshot.metadata);
   return {
     source: {
       kind: "published",
@@ -58,6 +67,6 @@ export async function getPublicRoutineData(): Promise<{ source: RoutineSource; m
       externals: snapshot.externalCommitments,
       issues: snapshot.issues,
     },
-    metadata: publicMetadata(snapshot.metadata),
+    metadata,
   };
 }

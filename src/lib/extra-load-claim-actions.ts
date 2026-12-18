@@ -619,6 +619,8 @@ export async function createPaymentBatchAction(input: {
   title: string;
   claimIds: number[];
 }): Promise<ActionResult> {
+  const pre = await actionActor("record_extra_load_payments");
+  if ("ok" in pre) return pre;
   const termId = positiveInt(input?.termId);
   const title = parseBatchTitle(input?.title);
   const claimIds = uniquePositiveIds(input?.claimIds);
@@ -685,6 +687,8 @@ export async function updatePaymentBatchAction(input: {
   claimIds: number[];
   expectedRevision: number;
 }): Promise<ActionResult> {
+  const pre = await actionActor("record_extra_load_payments");
+  if ("ok" in pre) return pre;
   const batchId = positiveInt(input?.batchId);
   const title = parseBatchTitle(input?.title);
   const claimIds = uniquePositiveIds(input?.claimIds);
@@ -774,6 +778,8 @@ export async function markPaymentBatchPaidAction(input: {
   expectedRevision: number;
   paymentFingerprint: string;
 }): Promise<ActionResult> {
+  const pre = await actionActor("record_extra_load_payments");
+  if ("ok" in pre) return pre;
   const batchId = positiveInt(input?.batchId);
   const expectedRevision = positiveInt(input?.expectedRevision);
   if (!batchId || !expectedRevision) return invalid("Invalid payment request.");
@@ -870,6 +876,8 @@ export async function cancelPaymentBatchAction(input: {
   reason: string;
   expectedRevision: number;
 }): Promise<ActionResult> {
+  const pre = await actionActor("record_extra_load_payments");
+  if ("ok" in pre) return pre;
   const batchId = positiveInt(input?.batchId);
   const expectedRevision = positiveInt(input?.expectedRevision);
   const reason = parseRequiredNote(input?.reason);

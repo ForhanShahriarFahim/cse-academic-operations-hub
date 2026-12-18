@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AUTH-01A Sketches — Public Contacts (D-02), Publications Opt-Outs &amp; Forbidden Gate</title>
+  <style>
+    :root {
+      --paper: #f6f3ea;
+      --surface: #ffffff;
+      --wash: #efeae0;
+      --ink: #16241d;
+      --ink-2: #35473e;
+      --muted: #5a6a61;
+      --pine: #1f5c43;
+      --pine-tint: #ebf3ef;
+      --gold: #a9761c;
+      --gold-tint: #fbf5e6;
+      --clay: #9e3529;
+      --clay-tint: #faecea;
+      --line: #d4cdbd;
+      --line-soft: #e6e0d3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    header.sketch-head {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin: 0 0 4px;
+    }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(22px, 3.5vw, 30px);
+      margin: 0 0 6px;
+      line-height: 1.2;
+    }
+    h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      margin: 0 0 8px;
+    }
+    h3 {
+      font-size: 14px;
+      margin: 0 0 6px;
+    }
+    p.lead { margin: 0; color: var(--ink-2); font-size: 13.5px; }
+    section.board {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 24px;
+    }
+    .board-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--line-soft);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--pine-tint);
+      color: var(--pine);
+      border: 1px solid rgba(31, 92, 67, 0.25);
+    }
+    .tag.gold {
+      background: var(--gold-tint);
+      color: #7c5410;
+      border-color: rgba(169, 118, 28, 0.3);
+    }
+    .tag.muted {
+      background: var(--wash);
+      color: var(--ink-2);
+      border-color: var(--line);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+    .grid-2 > * { min-width: 0; }
+    @media (min-width: 820px) {
+      .grid-2 { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }
+    }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fdfcf9;
+    }
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .stat b { display: block; font-size: 16px; color: var(--pine); }
+    .stat span { font-size: 11.5px; color: var(--muted); }
+    label.check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      padding: 8px 10px;
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      background: var(--surface);
+      margin-bottom: 8px;
+    }
+    label.check-row input {
+      margin-top: 3px;
+      accent-color: var(--pine);
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      min-width: 480px;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--line-soft);
+      vertical-align: top;
+    }
+    th {
+      background: var(--wash);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .sheet {
+      background: #ffffff;
+      border: 1px solid #b8b1a0;
+      box-shadow: 0 4px 16px rgba(22, 36, 29, 0.08);
+      border-radius: 6px;
+      padding: 16px;
+    }
+    .sheet-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .sheet-title { text-align: center; flex: 1 1 220px; }
+    .sheet-title strong { display: block; font-size: 14px; font-family: Georgia, serif; }
+    .note-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-left: 3px solid var(--gold);
+      background: var(--gold-tint);
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    .note-box.redacted {
+      border-left-color: var(--muted);
+      background: var(--wash);
+    }
+    .query-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .query-card {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 9px 10px;
+      font-size: 12px;
+      background: #fff;
+    }
+    .gate-preview {
+      display: grid;
+      grid-template-columns: 1fr;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    @media (min-width: 720px) {
+      .gate-preview { grid-template-columns: 0.9fr 1.1fr; }
+    }
+    .gate-side {
+      background: var(--ink);
+      color: #e9ece8;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .gate-side a {
+      color: #f0c98a;
+      font-weight: 600;
+      font-size: 13px;
+      text-decoration: underline;
+    }
+    .gate-main {
+      background: var(--paper);
+      padding: 22px 20px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .btn.primary {
+      background: var(--pine);
+      border-color: var(--pine);
+      color: #fff;
+    }
+    .absence { color: var(--muted); font-style: italic; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="sketch-head">
+      <p class="eyebrow">AUTH-01A · Issue #1 · Workflow &amp; Print Sketches</p>
+      <h1>Source-Bounded Public Contacts (D-02), Opt-Out Review &amp; Forbidden Gate</h1>
+      <p class="lead">Static design sketches for owner review before implementation. All examples below use synthetic or source-bounded layout patterns; responsive across 1440 px, 390 px, and 320 px with zero horizontal page overflow.</p>
+    </header>
+
+    <!-- 1. Publications D-02 Review & Opt-out controls -->
+    <section class="board" aria-labelledby="s1">
+      <div class="board-head">
+        <div>
+          <h2 id="s1">1. Publications — D-02 Public Contacts Review &amp; Opt-Out Controls</h2>
+          <p class="muted">Shown inside <code>/publications</code> so the submitter and the separate department approver see the exact public contact projection before publishing a new version.</p>
+        </div>
+        <span class="tag">D-3 · D-4 · GOV-01A</span>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <p class="panel-title">Submit routine for approval (Draft → v6)</p>
+          <p class="muted">Public contacts are frozen immutably inside the approved snapshot. Earlier published versions never change.</p>
+          <div class="summary-strip" aria-label="Draft public contact counts">
+            <div class="stat"><b>37</b><span>Named scheduled teachers</span></div>
+            <div class="stat"><b>2 / 3</b><span>Mobile / email omitted</span></div>
+            <div class="stat"><b>1</b><span>Placeholder excluded (UT)</span></div>
+            <div class="stat"><b>16</b><span>Class reps (1 not listed)</span></div>
+            <div class="stat"><b>3</b><span>Query contacts</span></div>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" checked disabled />
+            <span>
+              <strong>Include approved public contacts (D-02) in this publication</strong><br />
+              <span class="muted">Uncheck to publish a redacted version with zero phone numbers or email addresses.</span>
+            </span>
+          </label>
+          <div class="note-box">
+            <strong>Approver view:</strong> Separate department approver sees <em>"Public contacts: D-02 allowlist included (37 teachers, 16 CR rows, 3 query contacts; UT excluded as placeholder)"</em> before clicking Approve. Any opt-out change invalidates the fingerprint and requires re-submission.
+          </div>
+        </div>
+
+        <div class="panel">
+          <p class="panel-title">Public contact opt-outs (Active term · Audited)</p>
+          <p class="muted">Teacher mobile/email opt-outs live on <code>/teachers/[id]/edit</code>; term CR and query contact opt-outs live here.</p>
+          <div class="table-wrap" style="margin-top: 8px;">
+            <table>
+              <thead>
+                <tr><th>Entry</th><th>Role / Batch</th><th>Publish mobile</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>HSC 22 B CR</td><td>Class representative</td><td><label><input type="checkbox" checked disabled /> Included</label></td></tr>
+                <tr><td>Diploma 23 B</td><td><span class="absence">Not listed</span></td><td><span class="muted">—</span></td></tr>
+                <tr><td>Course Coordinator A</td><td>For any query</td><td><label><input type="checkbox" checked disabled /> Included</label></td></tr>
+                <tr><td>Course Coordinator B</td><td>For any query</td><td><label><input type="checkbox" disabled /> Opted out (—)</label></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted" style="margin: 10px 0 4px;"><strong>On /teachers/[id]/edit (manage_teachers):</strong></p>
+          <label class="check-row"><input type="checkbox" checked disabled /><span>Include mobile in published public routine</span></label>
+          <label class="check-row"><input type="checkbox" disabled /><span>Include email in published public routine <span class="muted">(opted out — renders as — in future versions)</span></span></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Public Official Package Contacts Sheet (v6 D-02 vs legacy v5 redacted) -->
+    <section class="board" aria-labelledby="s2">
+      <div class="board-head">
+        <div>
+          <h2 id="s2">2. Public Official Package — Contacts Sheet (A4 Landscape &amp; Screen)</h2>
+          <p class="muted"><code>/public/routine/official</code> renders exact D-02 allowlist fields for approved <code>schemaVersion: 6</code> publications while keeping legacy <code>v3–v5</code> snapshots permanently redacted.</p>
+        </div>
+        <span class="tag gold">D-1 · D-2 · D-3</span>
+      </div>
+
+      <div class="sheet" aria-label="Approved v6 Contacts sheet preview">
+        <div class="sheet-head">
+          <div><small class="muted">Contacts</small><br /><strong>B.Sc. in CSE (HSC &amp; Diploma)</strong></div>
+          <div class="sheet-title">
+            <strong>Pundra University of Science &amp; Technology · Dept. of CSE</strong>
+            <span class="muted">Teachers, Class Representatives &amp; Query Contacts · Publication v6 (D-02)</span>
+          </div>
+          <div><small class="muted">Effective from</small><br /><strong>14 August 2026</strong></div>
+        </div>
+
+        <h3>Teachers (scheduled named faculty only — no unresolved codes, no UT row, no internal notes)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>SL</th><th>Teacher</th><th>Code</th><th>Mobile</th><th>Email</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>Prof. Dr. Example Adjunct, Adjunct Faculty</td><td>EX1</td><td>—</td><td>adjunct@example.invalid</td></tr>
+              <tr><td>2</td><td>Example Teacher (Opted-out email)</td><td>EX2</td><td>01700-000001</td><td>—</td></tr>
+              <tr><td>3</td><td>Example Teacher (Full listed)</td><td>EX3</td><td>01700-000002</td><td>teacher3@example.invalid</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note-box">
+          <strong>Placeholder note:</strong> UT = Upcoming Teacher (unassigned placeholder; contact the department coordinators below).
+        </div>
+
+        <div class="grid-2" style="margin-top: 12px;">
+          <div>
+            <h3>Class representatives (strictly from class_representatives, never student directory)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Batch</th><th>Class representative</th><th>Mobile</th></tr></thead>
+                <tbody>
+                  <tr><td>22 B (HSC)</td><td>Example CR</td><td>01800-000001</td></tr>
+                  <tr><td>23 B (Diploma)</td><td><span class="absence">Not listed</span></td><td>—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3>For any query (role &amp; mobile only — no email, no dangling "Mobile ")</h3>
+            <div class="query-grid">
+              <div class="query-card">
+                <strong>Coordinator One</strong><br />
+                <span class="muted">Course Coordinator, Dept. of CSE</span><br />
+                Mobile 01700-000010
+              </div>
+              <div class="query-card">
+                <strong>Coordinator Two</strong><br />
+                <span class="muted">Course Coordinator, Dept. of CSE</span><br />
+                Mobile —
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="note-box redacted" style="margin-top: 12px;">
+          <strong>Legacy v3–v5 or redacted v6 behavior:</strong> Contact details are not included in this published version. Every mobile and email cell displays <code>—</code>; older snapshots are never retroactively un-redacted.
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Forbidden gate screen & role-aware shell -->
+    <section class="board" aria-labelledby="s3">
+      <div class="board-head">
+        <div>
+          <h2 id="s3">3. Upgraded /forbidden Gate Screen (Signed-in Zero-Role / Revoked Role)</h2>
+          <p class="muted">Reuses <code>GateLayout</code> with a clear Sign out action so a signed-in user without an active portal role is never stranded.</p>
+        </div>
+        <span class="tag muted">D-6 · WCAG 2.1 AA</span>
+      </div>
+      <div class="gate-preview">
+        <div class="gate-side">
+          <div>
+            <strong style="font-family: Georgia, serif; font-size: 18px;">Pundra Academic Operations</strong><br />
+            <span style="font-size: 12px; color: #aeb7b1;">Department of Computer Science &amp; Engineering</span>
+          </div>
+          <p style="font-size: 13px; color: #c3cbc6; margin: 4px 0;">Internal tools require an active role assigned by the portal administrator.</p>
+          <a href="#public-routine-preview">View the published routine</a>
+        </div>
+        <div class="gate-main">
+          <p class="eyebrow">Portal access</p>
+          <h3 style="font-family: Georgia, serif; font-size: 24px; margin: 4px 0 8px;">Access not granted</h3>
+          <p style="font-size: 13.5px; color: var(--ink-2); margin: 0;">Your account is signed in, but no active portal role is assigned to it right now. Contact the portal administrator if you need access, or sign out to switch accounts.</p>
+          <div class="btn-row">
+            <span class="btn primary">Sign out</span>
+            <span class="btn">View the published routine</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

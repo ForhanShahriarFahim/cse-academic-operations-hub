@@ -21,6 +21,16 @@ const refresh = () => revalidatePath("/", "layout");
 const fieldErrors = (errors: Record<string, string>) => Object.fromEntries(Object.entries(errors).map(([key, value]) => [key, [value]]));
 const inTransaction = <T>(work: () => Promise<T>) => db.transaction(tx => inDatabaseTransaction(tx, work));
 const signedIn = (): Promise<Actor | ActionResult> => actionActor("view_internal_portal");
+const canAssignAny = (actor: Actor): boolean => {
+  const depts = assignDepartments(actor);
+  return depts === null || depts.length > 0;
+};
+const assignerSignedIn = async (): Promise<Actor | ActionResult> => {
+  const actor = await signedIn();
+  if (isResult(actor)) return actor;
+  if (!canAssignAny(actor)) return forbidden();
+  return actor;
+};
 const forbidden = (message = "You cannot change duties of this department.") => denied(message, "forbidden");
 const missing = () => stale("That duty no longer exists.", "missing");
 const changed = () => stale("This duty changed since you opened it. The current version is shown; nothing was saved.");
@@ -68,7 +78,7 @@ export async function createDutyAction(raw: Record<string, unknown>): Promise<Ac
 }
 
 export async function editDutyAction(raw: Record<string, unknown>): Promise<ActionResult> {
-  const actor = await signedIn();
+  const actor = await assignerSignedIn();
   if (isResult(actor)) return actor;
   const id = Number(raw?.id);
   if (!validId(id)) return missing();
@@ -97,7 +107,7 @@ export async function editDutyAction(raw: Record<string, unknown>): Promise<Acti
 }
 
 export async function addAssigneesAction(id: number, teacherIds: unknown): Promise<ActionResult> {
-  const actor = await signedIn();
+  const actor = await assignerSignedIn();
   if (isResult(actor)) return actor;
   if (!validId(id)) return missing();
   return inTransaction(async () => {
@@ -121,7 +131,7 @@ export async function addAssigneesAction(id: number, teacherIds: unknown): Promi
 }
 
 export async function removeAssigneeAction(id: number, teacherId: number): Promise<ActionResult> {
-  const actor = await signedIn();
+  const actor = await assignerSignedIn();
   if (isResult(actor)) return actor;
   if (!validId(id) || !validId(teacherId)) return missing();
   return inTransaction(async () => {
@@ -152,6 +162,7 @@ export async function setDutyDoneAction(id: number, teacherId: number | null, do
   const own = teacherId == null || teacherId === actor.teacherId;
   const target = own ? actor.teacherId : teacherId;
   if (target == null) return forbidden("Your account is not linked to a teacher record.");
+  if (!own && !canAssignAny(actor)) return forbidden("You cannot record this duty for that teacher.");
   const parsedNote = parseNote(note, DUTY_NOTE_MAX);
   if (!parsedNote.ok) return invalid("Check the note; nothing was saved.", { note: [parsedNote.error] });
   return inTransaction(async () => {
@@ -176,7 +187,7 @@ export async function setDutyDoneAction(id: number, teacherId: number | null, do
 
 /** Close (no more completions), reopen, or cancel with a reason (D-7). Duties are never deleted. */
 export async function setDutyStatusAction(id: number, status: "open" | "closed" | "cancelled", reason?: unknown, expectedUpdatedAt?: string): Promise<ActionResult> {
-  const actor = await signedIn();
+  const actor = await assignerSignedIn();
   if (isResult(actor)) return actor;
   if (!validId(id) || !["open", "closed", "cancelled"].includes(status)) return missing();
   const parsedReason = status === "cancelled" ? parseNote(reason, CANCEL_MAX, CANCEL_MIN) : { ok: true as const, value: null };

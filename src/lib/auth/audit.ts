@@ -14,13 +14,18 @@ interface AuditResult<T> {
   audit?: boolean;
 }
 
-/** Keep the domain change and its named audit record in one database commit. */
+/**
+ * Keep the domain change and its named audit record in one database commit.
+ * Callers that already authorized an actor via `actionActor` pass it as
+ * `authorizedActor` to eliminate the double-lookup window (SAFE-01 F-04).
+ */
 export async function auditedChange<T>(
   action: string,
   entity: string,
   change: (tx: Transaction, actor: Actor) => Promise<AuditResult<T>>,
+  authorizedActor?: Actor,
 ): Promise<T> {
-  const actor = await requireActor();
+  const actor = authorizedActor ?? await requireActor();
   return db.transaction(async (tx) => {
     const event = await change(tx, actor);
     if (event.audit === false) return event.result;

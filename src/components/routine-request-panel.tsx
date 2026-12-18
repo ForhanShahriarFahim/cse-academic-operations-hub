@@ -10,6 +10,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import type { ActionResult } from "@/lib/action-result";
 import type { RequestView } from "@/lib/publication-review-store";
 import { changeCount, NOTE_LIMIT, SUMMARY_MIN, type RoutineComparison, type RequestDigest } from "@/lib/publication-review";
+import type { PublicContactsSummary } from "@/lib/public-contacts";
 import { DAY_NAMES } from "@/lib/time";
 
 const when = (iso: string | null) => iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Dhaka" }) : "";
@@ -25,7 +26,13 @@ export interface RequestPanelProps {
   actorId: number | null;
   open: (RequestView & { changed: boolean }) | null;
   last: RequestView | null;
-  draft: { fingerprint: string; blockers: number; digest: RequestDigest; comparison: RoutineComparison } | null;
+  draft: {
+    fingerprint: string;
+    blockers: number;
+    digest: RequestDigest;
+    comparison: RoutineComparison;
+    publicContactsSummary: PublicContactsSummary;
+  } | null;
   otherApprovers: number;
   latestVersionId: number | null;
   nextVersion: number;
@@ -99,7 +106,8 @@ export function RoutineRequestPanel(props: RequestPanelProps) {
   const [result, setResult] = useState<ActionResult | null>(null);
   const [summary, setSummary] = useState("");
   const [note, setNote] = useState("");
-  const summaryId = useId(), noteId = useId(), summaryError = useId(), noteError = useId();
+  const [includePublicContacts, setIncludePublicContacts] = useState(true);
+  const summaryId = useId(), noteId = useId(), summaryError = useId(), noteError = useId(), contactsId = useId();
   const fieldError = (name: string) => result?.outcome?.kind === "validation" ? result.outcome.fieldErrors[name]?.[0] : undefined;
 
   const run = (work: () => Promise<ActionResult>) => start(async () => {
@@ -112,6 +120,26 @@ export function RoutineRequestPanel(props: RequestPanelProps) {
   const { open, draft } = props;
   const isSubmitter = !!open && open.submittedById === props.actorId;
 
+  const contactsSummaryBox = (contacts: PublicContactsSummary, enabled: boolean) => (
+    <div className="mt-3 rounded-md border border-[var(--color-line-soft)] bg-paper px-3 py-2.5 text-[12px] text-ink-2">
+      <p className="font-semibold text-ink">
+        Public contacts (D-02): {enabled ? "Allowlisted contacts included" : "Redacted (no mobile or email published)"}
+      </p>
+      <p className="mt-1">
+        {contacts.teacherCount} scheduled named teacher{contacts.teacherCount === 1 ? "" : "s"}
+        {enabled
+          ? ` (${contacts.teachersWithPhone} mobile, ${contacts.teachersWithEmail} email; ${contacts.teachersOmittedPhone} mobile / ${contacts.teachersOmittedEmail} email omitted)`
+          : " (all mobiles & emails omitted)"}
+        {" · "}
+        {contacts.representativeCount} class representative{contacts.representativeCount === 1 ? "" : "s"}
+        {contacts.unlistedRepresentativeCount ? ` (${contacts.unlistedRepresentativeCount} not listed)` : ""}
+        {" · "}
+        {contacts.queryContactCount} query contact{contacts.queryContactCount === 1 ? "" : "s"}
+        {contacts.vacancyCodes.length ? ` · Placeholder excluded from named list: ${contacts.vacancyCodes.join(", ")}` : ""}
+      </p>
+    </div>
+  );
+
   const submitForm = (heading: string) => (
     <div>
       <p className="text-[12.5px] text-ink-2">A department approver will compare the draft with the published version before it can be published. You can keep editing; any change after submitting means submitting again.</p>
@@ -121,10 +149,19 @@ export function RoutineRequestPanel(props: RequestPanelProps) {
         placeholder="For example: Move CSE-2203 26B to NB-304; add a makeup lab for 28B on Sunday." className={field} />
       {fieldError("changeSummary") && <p id={summaryError} className="mt-1 text-[12px] text-[var(--color-clay)]">{fieldError("changeSummary")}</p>}
       {draft && <p className="mt-1.5 text-[12px] text-muted">{draft.digest.baseline == null ? `${draft.digest.classes} classes, first publication for this term` : `${changeCount(draft.comparison)} class change(s) from v${draft.digest.baseline}`}, {draft.digest.warnings} warning(s).</p>}
+      {draft && contactsSummaryBox(draft.publicContactsSummary, includePublicContacts)}
+      <label htmlFor={contactsId} className="mt-2.5 flex items-start gap-2 rounded-md border border-[var(--color-line-soft)] bg-white px-3 py-2 text-[12.5px]">
+        <input id={contactsId} type="checkbox" checked={includePublicContacts} onChange={(e) => setIncludePublicContacts(e.target.checked)}
+          className="mt-0.5 h-4 w-4 accent-[var(--color-pine)]" />
+        <span>
+          <strong className="font-semibold">Include approved public contacts (D-02) in this publication</strong>
+          <span className="block text-[11.5px] text-muted">Uncheck to publish a redacted version. Existing published versions are never altered.</span>
+        </span>
+      </label>
       {draft && draft.blockers > 0 && <p className="mt-2 text-[12.5px] font-semibold text-[var(--color-clay)]">{draft.blockers} blocking issue(s) must be resolved in the Routine Builder before submitting.</p>}
       <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--color-line-soft)] pt-3">
         <button type="button" className={primary} disabled={pending || !draft || draft.blockers > 0}
-          onClick={() => run(() => submitRoutineRequestAction(summary.trim()))}>
+          onClick={() => run(() => submitRoutineRequestAction(summary.trim(), { includePublicContacts }))}>
           <Send size={14} aria-hidden="true" />{pending ? "Submitting…" : heading}
         </button>
       </div>
@@ -163,6 +200,7 @@ export function RoutineRequestPanel(props: RequestPanelProps) {
       <Trail request={open} />
       <Quote label="Change summary">{open.changeSummary}</Quote>
       {draft && <Comparison comparison={draft.comparison} digest={draft.digest} />}
+      {draft && contactsSummaryBox(draft.publicContactsSummary, open.includePublicContacts)}
       <p className="mt-2 text-[12px] text-muted">The <Link className="font-semibold text-[var(--color-pine)] underline" href="/routine">routine</Link>, <Link className="font-semibold text-[var(--color-pine)] underline" href="/teachers">teacher</Link> and <Link className="font-semibold text-[var(--color-pine)] underline" href="/rooms">room</Link> views show exactly what was submitted while it is unchanged.</p>
       {canDecide && <>
         <label htmlFor={noteId} className="mt-3 block text-[12.5px] font-semibold">Note <span className="font-normal text-muted">(required to reject, optional to approve, up to {NOTE_LIMIT} characters)</span></label>
@@ -192,6 +230,7 @@ export function RoutineRequestPanel(props: RequestPanelProps) {
       <Trail request={open} />
       <Quote label="Change summary">{open.changeSummary}</Quote>
       {open.decisionNote && <Quote label="Approval note">{open.decisionNote}</Quote>}
+      {draft && contactsSummaryBox(draft.publicContactsSummary, open.includePublicContacts)}
       <p className="mt-2 text-[12.5px]">The draft is unchanged since submission.</p>
       <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--color-line-soft)] pt-3">
         {canPublish && <button type="button" className={primary} disabled={pending} onClick={async () => {

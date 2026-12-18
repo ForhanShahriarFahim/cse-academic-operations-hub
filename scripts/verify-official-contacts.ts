@@ -88,4 +88,14 @@ for (const list of [teachers(38), teachers(39), teachers(41, 2), [long(1), long(
 // Longer text never makes a row shorter.
 assert.ok(teacherRowHeight(long(1)) > teacherRowHeight(teacher(1)), "a wrapped name or email adds a line");
 
+// AUTH-01A: vacancy footnote and redacted note stay within sheet capacity and attach cleanly.
+const withNotes = input(teachers(37), {
+  vacancyNote: "UT = Upcoming Teacher (unassigned placeholder; contact the department coordinators below).",
+  redactedNote: "Contact details are not included in this published version.",
+});
+const noteSheets = contactsSheets(withNotes);
+assertWhole(noteSheets, withNotes, "37 teachers with D-02 notes");
+assert.equal(noteSheets[0].redactedNote, withNotes.redactedNote);
+assert.equal(teacherBlocks(noteSheets).at(-1)?.vacancyNote, withNotes.vacancyNote);
+
 console.log("Official contacts sheet verification passed.");

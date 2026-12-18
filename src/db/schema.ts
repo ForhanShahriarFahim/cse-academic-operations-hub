@@ -107,6 +107,9 @@ export const teachers = pgTable(
     homeDepartmentId: integer("home_department_id").references(() => departments.id),
     email: text("email"),
     phonePrivate: text("phone_private"), // restricted visibility
+    // AUTH-01A (0036, D-4): opt-out flags for future public D-02 routine publications only.
+    publishPhone: boolean("publish_phone").notNull().default(true),
+    publishEmail: boolean("publish_email").notNull().default(true),
     // active | on_leave | inactive, or a placeholder: vacancy (UT) | unresolved (TCH-01)
     status: text("status").notNull().default("active"),
     notes: text("notes"),
@@ -348,6 +351,7 @@ export const classRepresentatives = pgTable(
     batchId: integer("batch_id").notNull().references(() => batches.id),
     fullName: text("full_name"),
     phone: text("phone"),
+    publishPhone: boolean("publish_phone").notNull().default(true),
     isActive: boolean("is_active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
   },
@@ -363,6 +367,7 @@ export const departmentContacts = pgTable(
     designation: text("designation").notNull(),
     phone: text("phone").notNull(),
     email: text("email"),
+    publishPhone: boolean("publish_phone").notNull().default(true),
     purpose: text("purpose").notNull().default("routine_query"),
     sortOrder: integer("sort_order").notNull().default(0),
   },
@@ -907,6 +912,7 @@ export const routinePublicationRequests = pgTable("routine_publication_requests"
   contentFingerprint: text("content_fingerprint").notNull(),
   changeSummary: text("change_summary").notNull(),
   digest: jsonb("digest").notNull(),
+  includePublicContacts: boolean("include_public_contacts").notNull().default(true),
   submittedByUserId: integer("submitted_by_user_id").notNull().references(() => portalUsers.id),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
   decidedByUserId: integer("decided_by_user_id").references(() => portalUsers.id),

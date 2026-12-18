@@ -15,6 +15,7 @@ import { roomAssignmentGuard } from "./room-transaction";
 import { checkPublicationMaintenance } from "./room-publication-maintenance";
 import { contentFingerprint } from "./publication-fingerprint";
 import { compareRoutines, digestOf, type RequestDigest, type RoutineComparison } from "./publication-review";
+import { projectPublicContacts, summarizePublicContacts, type ProjectPublicContactsInput, type PublicContactsSummary } from "./public-contacts";
 import type { Actor } from "./auth/policy";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -40,14 +41,54 @@ export interface Candidate {
   blockers: Issue[];
   comparison: RoutineComparison;
   digest: RequestDigest;
+  publicContactsSummary: PublicContactsSummary;
+}
+
+export function publicContactsInputFrom(data: PortalData, includePublicContacts: boolean): ProjectPublicContactsInput {
+  return {
+    enabled: includePublicContacts,
+    sourceLabel: data.term.name,
+    scheduledTeacherCodes: data.meetings.flatMap((m) => m.teachers.map((t) => t.shortCode)),
+    publishedBatches: data.batches,
+    teachers: data.teachers.map((t) => ({
+      shortCode: t.shortCode,
+      fullName: t.fullName,
+      designation: t.designation,
+      phone: t.phone,
+      email: t.email,
+      status: t.status,
+      publishPhone: t.publishPhone,
+      publishEmail: t.publishEmail,
+    })),
+    classRepresentatives: data.classRepresentatives.map((r) => ({
+      stream: r.stream,
+      batchLabel: r.batchLabel,
+      fullName: r.fullName,
+      phone: r.phone,
+      sortOrder: r.sortOrder,
+      isActive: r.isActive,
+      publishPhone: r.publishPhone,
+    })),
+    queryContacts: data.queryContacts.map((q) => ({
+      fullName: q.fullName,
+      designation: q.designation,
+      phone: q.phone || null,
+      sortOrder: q.sortOrder,
+      purpose: q.purpose,
+      publishPhone: q.publishPhone,
+    })),
+  };
 }
 
 /** What publishing the working draft now would contain, compared with the published version. */
-export function candidateFrom(data: PortalData, versionNumber = 0): Candidate {
+export function candidateFrom(data: PortalData, versionNumber = 0, includePublicContacts = true): Candidate {
   const issues = analyzeSchedule({
     meetings: data.meetings, externals: data.externals, breaks: data.breaks,
     grid: data.timeGrid, maintenance: data.maintenance, windows: data.windows,
   });
+  const contactsInput = publicContactsInputFrom(data, includePublicContacts);
+  const publicContacts = projectPublicContacts(contactsInput);
+  const publicContactsSummary = summarizePublicContacts(contactsInput);
   const snapshot = buildSnapshot({
     meetings: data.meetings,
     term: { id: data.term.id, name: data.term.name, academicYear: data.term.academicYear, effectiveFrom: data.term.effectiveFrom },
@@ -58,11 +99,20 @@ export function candidateFrom(data: PortalData, versionNumber = 0): Candidate {
     issues,
     metadata: data.publicationMetadata,
     timeGrid: data.timeGrid,
+    publicContacts,
   });
   const published = data.publishedSnapshot ? { versionNumber: data.publishedSnapshot.versionNumber, meetings: data.publishedSnapshot.meetings } : null;
   const comparison = compareRoutines(published, data.meetings);
   const blockers = issues.filter((issue) => issue.severity === "blocker");
-  return { snapshot, fingerprint: contentFingerprint(snapshot), issues, blockers, comparison, digest: digestOf(data.meetings.length, issues.length - blockers.length, comparison) };
+  return {
+    snapshot,
+    fingerprint: contentFingerprint(snapshot),
+    issues,
+    blockers,
+    comparison,
+    digest: digestOf(data.meetings.length, issues.length - blockers.length, comparison),
+    publicContactsSummary,
+  };
 }
 
 export const blockedMessage = (count: number) => `Publication blocked — ${count} blocking issue(s) must be resolved first.`;

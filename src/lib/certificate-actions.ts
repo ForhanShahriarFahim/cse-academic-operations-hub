@@ -69,7 +69,12 @@ const positiveId = (value: unknown): number | null => {
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 };
 const sha256Hex = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
-const signedIn = (): Promise<Actor | ActionResult> => actionActor("view_internal_portal");
+const signedIn = async (): Promise<Actor | ActionResult> => {
+  const actor = await actionActor("view_internal_portal");
+  if (isResult(actor)) return actor;
+  if (!canManageAnyCerts(certDepartments(actor))) return forbidden();
+  return actor;
+};
 const forbidden = (message = "You do not have permission to manage certificates for this department."): ActionResult =>
   denied(message, "forbidden");
 const conflict = (title: string, message: string): ActionResult =>
