@@ -2,7 +2,7 @@
 
 Combined specification, sole checklist, verification record, and handoff for a bounded test-hygiene bug fix.
 
-Status: **Approved (D-1–D-2 approved as recommended on 18 December 2026; T-02–T-04 authorized)**
+Status: **Implemented & verified (T-01–T-04 complete on `codex/bug-gov-01b-fixture`; awaiting owner delivery inspection & acceptance for T-05 local merge)**
 Updated: 18 December 2026 (Asia/Dhaka)
 Branch / base: `codex/bug-gov-01b-fixture` from `main` (`7f8a432`); one checkout/writer, no additional worktrees.
 Parent / origin: Pre-existing date-sensitive test fixture in `scripts/safety/children/extra-load-gov-scenarios.ts` (from [GOV-01B / #15](../GOV-01B/verification.md)), disclosed during `AUTH-01A` and `SET-01C`. No new GitHub issue created.
@@ -61,12 +61,39 @@ On 18 December 2026, the owner selected **`(Recommended) Repair date-sensitive G
 - [x] **T-02:** Record and commit the owner's actual approval of D-1–D-2 (`"Approve as recommended"`, 18 December 2026) before changing any code. Depends on T-01.
 - [x] **T-03:** Update `scripts/safety/children/extra-load-gov-scenarios.ts` per D-1 and verify `npm run test:safety -- GOV-01B` on both PGlite and PostgreSQL 17.11. Covers AC-01, AC-02. Depends on T-02. (`797fb5a`)
 - [x] **T-03b:** Record and commit owner scope amendment D-3 (18 December 2026) after the 94-group sweep stopped at Group 9 (`PERF-01 reads (PGlite)`) due to the stale `d6e3cdb` baseline diff.
-- [ ] **T-03c:** Update `scripts/safety/performance.check.ts` per D-3 (retire the stale `d6e3cdb` output-snapshot diff while keeping all live bounded-read and 2-vs-20-term parity assertions intact; stop overwriting tracked `output/perf-01/verified-*.json`), verify `npm run test:safety -- PERF-01` on both adapters, and re-verify `tsc --noEmit` & `npm run lint`. Depends on T-03b.
-- [ ] **T-04:** Run `tsc --noEmit`, `npm run lint`, all 43 `npm run test:domain` scripts, default `npm run build`, and the unbroken full **94-group** `npm run test:safety` sweep with `SAFE01_PG_BIN`, verifying institutional `.data/` invariance and recording complete evidence below. Covers AC-03, AC-04. Depends on T-03c.
+- [x] **T-03c:** Update `scripts/safety/performance.check.ts` per D-3 (retire the stale `d6e3cdb` output-snapshot diff while keeping all live bounded-read and 2-vs-20-term parity assertions intact; stop overwriting tracked `output/perf-01/verified-*.json`), verify `npm run test:safety -- PERF-01` on both adapters, and re-verify `tsc --noEmit` & `npm run lint`. Depends on T-03b. (`fa21761`)
+- [x] **T-04:** Run `tsc --noEmit`, `npm run lint`, all 43 `npm run test:domain` scripts, default `npm run build`, and the unbroken full **94-group** `npm run test:safety` sweep with `SAFE01_PG_BIN`, verifying institutional `.data/` invariance and recording complete evidence below. Covers AC-03, AC-04. Depends on T-03c.
 - [ ] **T-05:** Present verified delivery for owner acceptance, record actual acceptance, and merge `codex/bug-gov-01b-fixture` into local `main` (`--no-ff`, branch retained; no remote push or institutional `.data/` operation unless explicitly requested). Depends on T-04 and owner acceptance.
+
+## Implementation verification (T-04, 18 December 2026)
+
+All database checks ran exclusively against disposable `.tmp/safe-01` PGlite directories and disposable local PostgreSQL 17.11 clusters (`SAFE01_PG_BIN=F:\AI\tools\pgsql-17.11\pgsql\bin`). Institutional `.data/` was never opened, reset, or migrated.
+
+| Check | Result | Commit / details |
+|---|---|---|
+| `npm run test:safety -- GOV-01B` (`SAFE01_PG_BIN`) | **Passed** | `797fb5a` — both `GOV-01B extra-load claims & payments (PGlite)` and `(PostgreSQL)` passed cleanly (2m 29s), including stale fingerprint refusal, audit-fault rollback, Mark Paid, UTF-8 BOM CSV export, and completed-term post-term settlement. |
+| `npm run test:safety -- PERF-01` (`SAFE01_PG_BIN`) | **Passed** | `fa21761` — both `PERF-01 reads (PGlite)` and `(PostgreSQL)` passed cleanly (58s), verifying 2-vs-20-term complete `PortalData` and viewer parity, bounded query returned-row counts, single create portal load, single rollover snapshot read/hash, and zero empty-term fallback reads; disposable report written to `.tmp/safe-01/perf-01/`. |
+| `node node_modules/typescript/bin/tsc --noEmit` | **Passed** | `fa21761` — `0` TypeScript errors after final test-harness edit. |
+| `npm run lint` (`eslint .`) | **Passed** | `fa21761` — `0` errors and `0` warnings after final test-harness edit. |
+| `npm run test:domain` (all **43** scripts) | **Passed** | `797fb5a` — all 43 DB-free domain scripts passed (`fa21761` only edited `scripts/safety/performance.check.ts`, which is not imported by `src/` or `test:domain`). |
+| `npm run build` (default Next.js 16.3.4 Turbopack) | **Passed** | `797fb5a` — `exit 0`, full production build compiled cleanly (`fa21761` only edited `scripts/safety/performance.check.ts`, outside the Next.js app graph). |
+| Full unbroken `npm run test:safety` (`SAFE01_PG_BIN`) | **Passed (94 / 94, 0 pending)** | `fa21761` — **all 94 registered safety groups** across disposable PGlite and disposable PostgreSQL 17.11 passed in one unbroken run (1h 15m 12s, `exit 0`), reporting `Default PGlite directory metadata unchanged (present); it was never opened.` |
+| Institutional `.data/` invariance | **Passed** | Read-only census before T-03 and after T-04: **`4,653` files, `187,236,732` bytes** (exact match). |
+| Diff boundary (`git diff --stat main -- src/ drizzle/ scripts/`) | **Passed** | Only 2 test files changed (`scripts/safety/children/extra-load-gov-scenarios.ts`, `scripts/safety/performance.check.ts`, `+18/-12` lines). Zero changes to `src/`, `drizzle/`, or tracked `output/perf-01/`. Pre-existing unrelated unstaged working-tree edits (`next-env.d.ts`, `output/perf-01/verified-pglite.json`, `output/perf-01/verified-postgresql.json`) remain untouched and unstaged. |
+
+### Acceptance mapping
+
+| ID | Result | Evidence |
+|---|---|---|
+| **AC-01** | **Passed** | `scripts/safety/children/extra-load-gov-scenarios.ts` derives `batchPaidDate = b2.minApprovedDate \|\| dhakaToday()` (lines 228/236/244) and `postTermPaidDate = [bCompleted.minApprovedDate \|\| dhakaToday(), "2026-12-20"].sort().at(-1)!` (line 298), keeping `"2020-01-01"` on line 225. |
+| **AC-02** | **Passed** | Both `GOV-01B` safety groups (PGlite & PostgreSQL 17.11) passed in focused T-03 and in the full 94-group T-04 sweep. |
+| **AC-03** | **Passed** | Unbroken 94/94 safety sweep passed (`0` pending, `0` failures) across PGlite and PostgreSQL 17.11 after D-3 retired the stale `d6e3cdb` output-snapshot diff in `performance.check.ts`; institutional `.data/` census unchanged (`4,653` files, `187,236,732` bytes). |
+| **AC-04** | **Passed** | `tsc --noEmit`, `npm run lint`, all 43 `npm run test:domain` scripts, and default `npm run build` passed; zero changes under `src/` or `drizzle/`. |
 
 ## Verification and exact handoff
 
-- **Planning checks (T-01):** Verified relative markdown links/anchors, `git diff --check docs/`, and reproduced the exact failure on disposable `.tmp/safe-01` (`GOV-01B` PGlite failed at `extra-load-gov-scenarios.ts:234`; institutional `.data/` never opened). Zero application or test files edited in T-01.
-- **Current status:** T-03 (`797fb5a`) passed `GOV-01B` on both adapters, plus `tsc --noEmit`, `npm run lint`, all 43 `npm run test:domain` scripts, default `npm run build`, and Groups 1–8 of the 94-group sweep before stopping at Group 9 (`PERF-01 reads (PGlite)`) per D-2. Owner approved scope amendment **D-3** (T-03b); executing T-03c and completing T-04.
-- **Next action:** Apply D-1 to `scripts/safety/children/extra-load-gov-scenarios.ts` (T-03), run required checks and the unbroken 94-group both-adapter safety sweep (T-04), and present verified delivery for owner acceptance (T-05). Nothing is merged, pushed, or migrated on institutional `.data/`.
+- **Branch / base:** `codex/bug-gov-01b-fixture` from `main` (`7f8a432`). Commits: T-01 (`ee8cc0a`), T-02 (`817fe17`), T-03 (`797fb5a`), T-03b (`4adbcf1`), T-03c (`fa21761`), and T-04 (this delivery record).
+- **Owner review commands (CLI verification on disposable targets):**
+  - Inspect diff: `git diff main -- scripts/`
+  - Re-run focused checks (optional): `$env:SAFE01_PG_BIN = "F:\AI\tools\pgsql-17.11\pgsql\bin"; npm run test:safety -- GOV-01B` and `npm run test:safety -- PERF-01`
+- **Current status:** T-01–T-04 complete and verified. **Awaiting owner delivery inspection and acceptance** before T-05 merges `codex/bug-gov-01b-fixture` into local `main` (`--no-ff`, branch retained). Nothing is merged, pushed to GitHub, or migrated on institutional `.data/`.
