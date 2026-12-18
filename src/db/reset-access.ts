@@ -80,6 +80,9 @@ export async function clearAcademicData(db: ResetDb, command: ResetCommand): Pro
 
     // Academic audit events would point at different rows after the reload.
     await tx.delete(schema.auditEvents).where(notInArray(schema.auditEvents.entity, ACCESS_ENTITIES));
+    // SET-01C (D-6): preserve institution profile, logo assets and decision register across dev resets,
+    // clearing term links cleanly before academic_terms is truncated without CASCADE.
+    await tx.update(schema.institutionalDecisions).set({ effectiveTermId: null }).where(isNotNull(schema.institutionalDecisions.effectiveTermId));
     await tx.execute(sql`TRUNCATE TABLE ${ACADEMIC_TABLES} RESTART IDENTITY`);
     await tx.update(schema.portalUsers).set({ teacherId: null }).where(isNotNull(schema.portalUsers.teacherId));
     await tx.delete(schema.teachers);
