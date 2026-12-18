@@ -2,7 +2,7 @@
 
 Combined specification, sole checklist, verification record and handoff for a bounded operations task.
 
-Status: **Institutional database migrated to `0037` and verified (19 December 2026); awaiting the owner's page inspection and acceptance**
+Status: **Accepted ("Accept and merge", 19 December 2026) and merged into local `main`; institutional database at `0037`**
 Updated: 19 December 2026 (Asia/Dhaka)
 Branch / base: `codex/inst-mig-01` from `main` (`f4fb5fe`); one checkout/writer, no additional worktrees.
 Origin: every delivery since ROM-01A left "migrating the institutional database" as a separate, backed-up, owner-approved operation. On 18 December 2026 the owner chose it ("Institutional migration") from the BUG-GOV-01B-FIXTURE handoff options. No GitHub issue exists; none is created.
@@ -74,7 +74,7 @@ Pre-existing tables must be row-identical except:
 - [x] **T-04** Write `scripts/rehearse-institutional-migration.ts`; typecheck and lint (AC-08); run it on a copy of the backup: journal level, census, migrate, compare, restore check (AC-03, AC-07). Remove the copies. See *Verification*.
 - [x] **T-05** Stop and present the rehearsal result; get the owner's go-ahead (D-5): "Migrate now", 19 December 2026.
 - [x] **T-06** Migrate `.data/pglite-summer-2026` (AC-05); verify (AC-06). Health check left to the owner's own server start (see N-2); owner page inspection pending (D-6).
-- [ ] **T-07** Record verification, update the brief, delivery plan and memory; owner acceptance; merge into local `main`.
+- [x] **T-07** Record verification, update the brief, delivery plan and memory; owner acceptance ("Accept and merge", 19 December 2026); merge into local `main` (`--no-ff`, branch retained).
 
 ## Verification
 
@@ -117,4 +117,6 @@ If `db:migrate` fails on the real folder, the transaction rolls back and nothing
 
 ## Handoff
 
-Next action: the owner runs `npm run dev`, signs in, opens `/api/health` and checks My day, Routine, Attendance, Extra load, Settings and People & Access on real data, then stops the server with Ctrl+C (N-2). On acceptance: merge `codex/inst-mig-01` into local `main` (T-07). If anything is wrong: restore per D-7. Follow-up (D-8): make automatic `predev`/`prestart` preparation refuse pending migrations on the institutional folder, and make the PowerShell preview path safe (N-1).
+Owner acceptance: on 19 December 2026 the owner replied **"Accept and merge"** to the T-06 delivery (`78b46aa`). The owner's own page inspection and `/api/health` check (N-2) were left to the owner and were not observed by Claude. Nothing was pushed; no GitHub issue exists for this task.
+
+Next action: none for INST-MIG-01. The next session starts from local `main`; the owner chooses the next bounded item, with inspection and specification only. Suggested: the D-8 follow-up (automatic `predev`/`prestart` preparation must refuse pending migrations on the institutional folder; a PowerShell-safe preview, N-1). From now on, any new migration reaches the institutional folder only through a separate backed-up operation like this one; until D-8 lands, `npm run dev` on a branch with a new migration would apply it automatically. Other options from the earlier handoff remain: `DEP-01A / #19`, `RUT-03 / #3` (needs D-05 answers), external-gate `AUTH-01B / #1`.
