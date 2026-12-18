@@ -8,6 +8,7 @@ import { getTermClassGroups } from "@/lib/class-group-data";
 import { GROUP_STATE_LABELS, SCHEDULE_LABELS, classGroupFilters, classGroupQuery, formatUnits, methodLabel, type GroupState } from "@/lib/class-group-records";
 import { COURSE_TYPES } from "@/lib/course-records";
 import { offeringStatusLabel } from "@/lib/offering-records";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ const STATE_OPTIONS: Array<[string, string]> = [["any", "Any"], ["ready", "Ready
 
 export default async function TermClassGroupsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params, search = await searchParams, filters = classGroupFilters(search);
-  const data = await getTermClassGroups(id);
+  const [data, institution] = await Promise.all([getTermClassGroups(id), loadInstitutionHeader()]);
   if (!data) notFound();
   const { term, canEdit } = data, base = `/terms/${term.id}/groups`, query = classGroupQuery(search), active = term.status === "active";
   const needle = filters.q.toLowerCase();
@@ -35,7 +36,7 @@ export default async function TermClassGroupsPage({ params, searchParams }: { pa
   const done = typeof search.done === "string" ? search.done.slice(0, 300) : null;
   const nothing = !data.groups.length && !data.ungrouped.length;
   return <div className="min-w-0">
-    <PrintHeader title={`Class groups — ${term.name}`} termName={term.name} publishedVersion={null} publicationState={`Working record · ${term.status} term`} />
+    <PrintHeader title={`Class groups — ${term.name}`} termName={term.name} publishedVersion={null} publicationState={`Working record · ${term.status} term`} institution={institution} />
     <Link href={`/terms/${term.id}`} className="no-print mb-3 inline-block text-sm underline">← {term.name}</Link>
     <PageHeader context="Planning records / Courses & offerings" title={`Class groups — ${term.name}`}
       description={<>Who teaches each offered course, to which cohorts, and how much is needed each week. {active ? "This is the active term." : `This is a ${term.status} term; viewing it does not change the active term.`}</>}

@@ -11,6 +11,7 @@ import {
   loadTemplates,
   searchIssuedCertificates,
 } from "@/lib/certificate-store";
+import { loadInstitutionProfile } from "@/lib/institution-store";
 
 export const dynamic = "force-dynamic";
 
@@ -26,12 +27,13 @@ export default async function CertificateSignaturesPage() {
     );
   }
 
-  const [signatures, departments, templates, bulkRuns, register] = await Promise.all([
+  const [signatures, departments, templates, bulkRuns, register, institution] = await Promise.all([
     loadSignatures(depts),
     authorizedCertDepartments(depts),
     loadTemplates(depts),
     loadBulkRuns(depts),
     searchIssuedCertificates(depts, { page: 1, pageSize: 1 }),
+    loadInstitutionProfile(),
   ]);
 
   return (
@@ -40,7 +42,16 @@ export default async function CertificateSignaturesPage() {
         activeTab="signatures"
         counts={{ templates: templates.length, bulkRuns: bulkRuns.length, register: register.total, signatures: signatures.length }}
       />
-      <SignaturesManager signatures={signatures} departments={departments} />
+      <SignaturesManager
+        signatures={signatures}
+        departments={departments}
+        institutionLogo={institution.activeLogo && institution.logoUrl ? {
+          url: institution.logoUrl,
+          fileName: institution.activeLogo.fileName,
+          widthPx: institution.activeLogo.widthPx,
+          heightPx: institution.activeLogo.heightPx,
+        } : null}
+      />
     </div>
   );
 }

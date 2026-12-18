@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
-import { INSTITUTION } from "@/lib/constants";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 import { can, requireActor } from "@/lib/auth";
 import { amountInWords } from "@/lib/extra-load";
 import { CLAIM_STATUS_LABELS, isFrozenClaimStatus } from "@/lib/extra-load-claims";
@@ -22,10 +22,11 @@ export default async function ExtraLoadClaimPrintPage({ params }: { params: Prom
   if (!Number.isSafeInteger(claimId) || claimId < 1) notFound();
 
   const actor = await requireActor();
-  const [canView, canReview, claim] = await Promise.all([
+  const [canView, canReview, claim, institution] = await Promise.all([
     can(actor, "view_payment_reports"),
     can(actor, "review_extra_load"),
     loadClaimDetail(claimId),
+    loadInstitutionHeader(),
   ]);
   if (!claim) notFound();
 
@@ -52,9 +53,13 @@ export default async function ExtraLoadClaimPrintPage({ params }: { params: Prom
       </div>
       <article className="extra-load-document min-h-[297mm] px-[12mm] py-[10mm] font-['Times_New_Roman',serif] text-[12pt]">
         <header className="text-center leading-tight">
+          {institution.logoUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+            <img src={institution.logoUrl} alt="" className="mx-auto mb-1 h-[12mm] w-[12mm] object-contain" />
+          ) : null}
           <h1 className="text-[18pt] font-bold">Extra Class Load</h1>
-          <p className="mt-1 text-[13pt] font-bold">{INSTITUTION.departmentName}</p>
-          <p className="text-[12pt]">{INSTITUTION.universityName}</p>
+          <p className="mt-1 text-[13pt] font-bold">{institution.departmentName}</p>
+          <p className="text-[12pt]">{institution.universityName}</p>
           <p className="text-[11pt]">Gokul, Bogura-5800</p>
           <p className={`mt-2 inline-block border px-2 py-0.5 font-sans text-[8.5pt] font-bold tracking-wide ${approved ? "border-[#184b38] text-[#184b38]" : "border-[#8f3b25] text-[#8f3b25]"}`}>
             {stampText}

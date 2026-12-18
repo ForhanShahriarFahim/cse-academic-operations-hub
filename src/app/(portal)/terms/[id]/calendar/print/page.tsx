@@ -5,6 +5,7 @@ import { PrintedAt } from "@/components/calendar/printed-at";
 import { SourceRef, effectText } from "@/components/calendar/calendar-view";
 import { getTermCalendar } from "@/lib/calendar-data";
 import { dateRange, kindLabel } from "@/lib/calendar-records";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export default async function CalendarPrintPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const data = await getTermCalendar(id);
   if (!data) notFound();
+  const institution = await loadInstitutionHeader();
   const { term, teaching, entries } = data;
   return <div className="min-w-0">
     <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -23,7 +25,13 @@ export default async function CalendarPrintPage({ params }: { params: Promise<{ 
     </div>
     <article className="term-calendar-sheet" aria-label={`Academic calendar, ${term.name}`}>
       <header className="term-calendar-head">
-        <div><p className="term-calendar-inst">Pundra University of Science &amp; Technology</p><p>Department of Computer Science &amp; Engineering</p></div>
+        <div className="flex items-center gap-2.5">
+          {institution.logoUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+            <img src={institution.logoUrl} alt="" className="h-[10mm] w-[10mm] shrink-0 object-contain" />
+          ) : null}
+          <div><p className="term-calendar-inst">{institution.universityName}</p><p>{institution.departmentName}</p></div>
+        </div>
         <p className="text-right">{term.name} · {term.status}<br />Internal calendar copy</p>
       </header>
       <h1 className="term-calendar-title">Academic calendar — {term.name}</h1>

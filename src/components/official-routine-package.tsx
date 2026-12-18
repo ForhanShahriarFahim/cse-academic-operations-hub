@@ -1,12 +1,12 @@
 import { Fragment } from "react";
 import { INSTITUTION } from "@/lib/constants";
+import { DEFAULT_INSTITUTION_HEADER, type InstitutionHeader } from "@/lib/institution-profile";
 import type { OfficialAppendixPage, OfficialRoutinePackage as Package } from "@/lib/official-routine-package";
 import { contactsSheets, type ContactsBlock, type ContactsSheet } from "@/lib/official-contacts-sheets";
 import { routineSheets, type SheetCell, type SheetClass, type SheetTable } from "@/lib/official-routine-sheets";
 import { DAY_NAMES } from "@/lib/time";
 
 const legend = (contactsPage: number) => <>NB = New Building · OD = rooms used by other departments<br />Teacher codes are listed on page {contactsPage}.</>;
-const STREAM_NAME = { HSC: "B.Sc. in CSE (HSC)", DIPLOMA: "B.Sc. in CSE (Diploma)" } as const;
 
 /** "14 August 2026" for a date, or the Asia/Dhaka date of a timestamp. */
 function longDate(iso: string | null | undefined): string | null {
@@ -28,7 +28,15 @@ const continuedNote = (index: number, count: number) => count > 1
   ? `Sheet ${index + 1} of ${count} · ${index + 1 < count ? "continued on the next sheet" : "continued from the previous sheet"}`
   : undefined;
 
-export function OfficialRoutinePackage({ document }: { document: Package }) {
+export function OfficialRoutinePackage({
+  document,
+  institution = DEFAULT_INSTITUTION_HEADER,
+}: {
+  document: Package;
+  institution?: InstitutionHeader;
+}) {
+  const streamName = { HSC: `${institution.programmeName} (HSC)`, DIPLOMA: `${institution.programmeName} (Diploma)` } as const;
+  const bothPrograms = `${institution.programmeName} (HSC and Diploma)`;
   const routine = document.routinePages.map((page) => ({ page, sheets: routineSheets(page.days) }));
   const appendix = document.appendixPages.map((page) => ({ page, contacts: page.kind === "directory" ? contactsSheets(page) : null }));
   // Page of the first contacts sheet, for the routine sheets' legend (BUG-54 D-2).
@@ -42,7 +50,7 @@ export function OfficialRoutinePackage({ document }: { document: Package }) {
     return sheets.map((sheet, index) => ({
       key: `${page.stream}-${index}`,
       label: "Program",
-      program: STREAM_NAME[page.stream],
+      program: streamName[page.stream],
       title: sheet.days.length ? `Weekly Class Routine: ${dayRange(sheet.days)}` : "Weekly Class Routine",
       note: continuedNote(index, sheets.length),
       foot: legend(contactsPage),
@@ -53,24 +61,24 @@ export function OfficialRoutinePackage({ document }: { document: Package }) {
   });
   for (const { page, contacts } of appendix) {
     if (page.kind === "courses") {
-      specs.push({ key: page.kind, label: "Courses offered", program: "B.Sc. in CSE (HSC and Diploma)", title: `Courses Offered in ${document.source.termName}, by Year and Semester`, foot: "Totals are credits per semester.", body: <CourseAppendix page={page} /> });
+      specs.push({ key: page.kind, label: "Courses offered", program: bothPrograms, title: `Courses Offered in ${document.source.termName}, by Year and Semester`, foot: "Totals are credits per semester.", body: <CourseAppendix page={page} /> });
       continue;
     }
     (contacts ?? []).forEach((sheet, index, sheets) => specs.push({
-      key: `${page.kind}-${index}`, label: "Contacts", program: "B.Sc. in CSE (HSC and Diploma)", title: "Teachers, Class Representatives and Query Contacts",
-      note: continuedNote(index, sheets.length), foot: "Teacher codes match the routine pages.", body: <ContactsAppendix sheet={sheet} />, compact: sheet.compact,
+      key: `${page.kind}-${index}`, label: "Contacts", program: bothPrograms, title: "Teachers, Class Representatives and Query Contacts",
+      note: continuedNote(index, sheets.length), foot: "Teacher codes match the routine pages.", body: <ContactsAppendix sheet={sheet} streamName={streamName} />, compact: sheet.compact,
     }));
   }
   return (
     <div className="official-package" role="region" aria-label="Official routine package, A4 sheets" tabIndex={0}>
       {specs.map((spec, index) => (
-        <OfficialSheet key={spec.key} document={document} spec={spec} page={index + 1} totalPages={specs.length} />
+        <OfficialSheet key={spec.key} document={document} institution={institution} spec={spec} page={index + 1} totalPages={specs.length} />
       ))}
     </div>
   );
 }
 
-function OfficialSheet({ document, spec, page, totalPages }: { document: Package; spec: SheetSpec; page: number; totalPages: number }) {
+function OfficialSheet({ document, institution, spec, page, totalPages }: { document: Package; institution: InstitutionHeader; spec: SheetSpec; page: number; totalPages: number }) {
   const source = document.source;
   const draft = source.kind === "draft";
   const issued = longDate(source.publishedAt ?? source.generatedAt);
@@ -80,9 +88,15 @@ function OfficialSheet({ document, spec, page, totalPages }: { document: Package
       <header className="official-sheet-head">
         <div className="official-tag official-tag-left"><small>{spec.label}</small><strong>{spec.program}</strong></div>
         <div className="official-institution">
-          <p className="official-university">{INSTITUTION.universityName}</p>
-          <p className="official-department">{INSTITUTION.departmentName}</p>
-          <p className="official-doc">Class Routine · {source.termName}</p>
+          {institution.logoUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element -- exact A4 print emblem */
+            <img src={institution.logoUrl} alt="" className="official-logo" />
+          ) : null}
+          <div>
+            <p className="official-university">{institution.universityName}</p>
+            <p className="official-department">{institution.departmentName}</p>
+            <p className="official-doc">Class Routine · {source.termName}</p>
+          </div>
         </div>
         <div className="official-tag official-tag-right">
           <small>Effective from</small><strong>{longDate(source.effectiveFrom) ?? "Not set"}</strong>
@@ -212,16 +226,16 @@ function CourseAppendix({ page }: { page: Extract<OfficialAppendixPage, { kind: 
   );
 }
 
-function ContactsAppendix({ sheet }: { sheet: ContactsSheet }) {
+function ContactsAppendix({ sheet, streamName }: { sheet: ContactsSheet; streamName: Record<"HSC" | "DIPLOMA", string> }) {
   return (
     <div className="official-directory">
       {sheet.redactedNote ? <p className="official-span official-contact-note">{sheet.redactedNote}</p> : null}
-      {sheet.blocks.map((block, index) => <ContactsPart key={`${block.kind}-${index}`} block={block} />)}
+      {sheet.blocks.map((block, index) => <ContactsPart key={`${block.kind}-${index}`} block={block} streamName={streamName} />)}
     </div>
   );
 }
 
-function ContactsPart({ block }: { block: ContactsBlock }) {
+function ContactsPart({ block, streamName }: { block: ContactsBlock; streamName: Record<"HSC" | "DIPLOMA", string> }) {
   if (block.kind === "teachers") {
     return (
       <div className="official-span">
@@ -248,7 +262,7 @@ function ContactsPart({ block }: { block: ContactsBlock }) {
   if (block.kind === "representatives") {
     return block.tables.map((table) => (
       <div key={table.stream}>
-        <p className="official-section-label">Class representatives, {STREAM_NAME[table.stream]}</p>
+        <p className="official-section-label">Class representatives, {streamName[table.stream]}</p>
         <table className="official-plain" data-estimate-mm={table.height.toFixed(1)}>
           <colgroup><col style={{ width: "12mm" }} /><col /><col style={{ width: "22mm" }} /></colgroup>
           <thead><tr><th scope="col">Batch</th><th scope="col">Class representative</th><th scope="col">Mobile</th></tr></thead>

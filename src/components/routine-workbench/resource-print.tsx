@@ -1,6 +1,7 @@
 "use client";
 
 import { INSTITUTION } from "@/lib/constants";
+import { DEFAULT_INSTITUTION_HEADER, type InstitutionHeader } from "@/lib/institution-profile";
 import { commitmentDateLabel } from "@/lib/commitment-records";
 import {
   formatFreeGapSummary,
@@ -32,6 +33,7 @@ export function ResourcePrintDocument({
   filterSummary,
   dayBlockerCount,
   rows,
+  institution = DEFAULT_INSTITUTION_HEADER,
 }: {
   mode: "teachers" | "rooms";
   day: number;
@@ -40,6 +42,7 @@ export function ResourcePrintDocument({
   filterSummary: string;
   dayBlockerCount: number;
   rows: Array<TeacherRowProjection | RoomRowProjection>;
+  institution?: InstitutionHeader;
 }) {
   const stamp = new Date(generatedAt).toLocaleString("en-GB", {
     dateStyle: "medium",
@@ -50,8 +53,12 @@ export function ResourcePrintDocument({
   return (
     <section className="print-only print-surface bg-white text-[var(--color-ink)]" aria-label="Printable resource day schedule">
       <header className="border-b-2 border-[var(--color-pine)] pb-3 text-center">
-        <h1 className="font-display text-[17px] font-bold">{INSTITUTION.universityName}</h1>
-        <p className="text-[11px] font-medium text-ink-2">{INSTITUTION.departmentName}</p>
+        {institution.logoUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+          <img src={institution.logoUrl} alt="" className="mx-auto mb-1.5 h-10 w-10 object-contain" />
+        ) : null}
+        <h1 className="font-display text-[17px] font-bold">{institution.universityName}</h1>
+        <p className="text-[11px] font-medium text-ink-2">{institution.departmentName}</p>
         <h2 className="mt-1 text-[13px] font-semibold text-[var(--color-pine)]">
           {mode === "teachers" ? "Teacher Day Schedule (Working Draft)" : "Room Day Schedule (Working Draft)"} — {DAY_NAMES[day]}
         </h2>

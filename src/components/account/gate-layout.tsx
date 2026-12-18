@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CalendarDays } from "lucide-react";
+import { DEFAULT_INSTITUTION_HEADER } from "@/lib/institution-profile";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 
-/** AUTH-02 pages outside the portal frame (sign in, set password): department panel and one card. */
-export function GateLayout({ eyebrow, title, intro, sideHeading, sideText, sideFoot, children }: {
+/** AUTH-02 pages outside the portal frame (sign in, set password, forbidden): department panel and one card. */
+export async function GateLayout({ eyebrow, title, intro, sideHeading, sideText, sideFoot, children }: {
   eyebrow: string;
   title: string;
   intro?: ReactNode;
@@ -12,12 +14,20 @@ export function GateLayout({ eyebrow, title, intro, sideHeading, sideText, sideF
   sideFoot?: string;
   children: ReactNode;
 }) {
+  let institution = DEFAULT_INSTITUTION_HEADER;
+  try { institution = await loadInstitutionHeader(); } catch { /* fallback if pre-migration */ }
   return <div className="grid min-h-screen grid-rows-[auto_minmax(0,1fr)] bg-paper md:grid-cols-[minmax(320px,0.95fr)_minmax(0,1.25fr)] md:grid-rows-1">
     <a href="#main" className="skip-link">Skip to content</a>
     <aside aria-label="About this portal" className="on-ink relative flex flex-col gap-2.5 overflow-hidden bg-[var(--color-ink)] px-4 pb-5 pt-4 text-[#e9ece8] md:gap-7 md:px-12 md:py-11">
-      <div>
-        <p className="font-display text-[17px] font-semibold leading-tight text-white md:text-[22px]">Pundra Academic Operations</p>
-        <p className="mt-0.5 text-[12px] text-[#aeb7b1] md:mt-1 md:text-[13px]">Department of Computer Science &amp; Engineering</p>
+      <div className="flex items-center gap-3">
+        {institution.logoUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+          <img src={institution.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded bg-white/95 object-contain p-0.5 md:h-11 md:w-11" />
+        ) : null}
+        <div>
+          <p className="font-display text-[17px] font-semibold leading-tight text-white md:text-[22px]">{institution.portalTitle}</p>
+          <p className="mt-0.5 text-[12px] text-[#aeb7b1] md:mt-1 md:text-[13px]">{institution.departmentName}</p>
+        </div>
       </div>
       <p className="font-display mt-auto hidden max-w-[16ch] text-[30px] font-medium leading-tight text-white md:block">{sideHeading}</p>
       <p className="hidden max-w-[40ch] text-[14px] leading-relaxed text-[#c3cbc6] md:block">{sideText}</p>

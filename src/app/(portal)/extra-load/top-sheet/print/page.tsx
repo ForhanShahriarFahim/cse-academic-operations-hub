@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { PrintButton } from "@/components/print-button";
 import { db } from "@/db";
 import { academicTerms } from "@/db/schema";
-import { INSTITUTION } from "@/lib/constants";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 import { getExtraLoadData } from "@/lib/academic-operations";
 import { can, requireActor } from "@/lib/auth";
 import { amountInWords } from "@/lib/extra-load";
@@ -21,6 +21,7 @@ export default async function ExtraLoadTopSheetPrintPage({
 }) {
   const actor = await requireActor();
   if (!await can(actor, "view_payment_reports")) redirect("/forbidden");
+  const institution = await loadInstitutionHeader();
   const query = await searchParams;
   const isDraft = query.scope === "draft";
 
@@ -68,9 +69,13 @@ export default async function ExtraLoadTopSheetPrintPage({
         </div>
         <article className="extra-load-document min-h-[279mm] px-[25mm] py-[20mm] font-['Times_New_Roman',serif] text-[12pt]">
           <header className="text-center leading-tight">
+            {institution.logoUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+              <img src={institution.logoUrl} alt="" className="mx-auto mb-1 h-[12mm] w-[12mm] object-contain" />
+            ) : null}
             <h1 className="text-[18pt] font-bold">Extra Class Load</h1>
-            <p className="mt-1 text-[13pt] font-bold">{INSTITUTION.departmentName}</p>
-            <p className="text-[12pt]">{INSTITUTION.universityName}</p>
+            <p className="mt-1 text-[13pt] font-bold">{institution.departmentName}</p>
+            <p className="text-[12pt]">{institution.universityName}</p>
             <p className="text-[11pt]">Gokul, Bogura-5800</p>
             <div className="mt-2 border-b-2 border-[#4472c4]" />
           </header>
@@ -103,8 +108,8 @@ export default async function ExtraLoadTopSheetPrintPage({
           <p className="mt-3"><strong>In word:</strong> {amountInWords(sheet.totalAmount)}.</p>
           <div className="mt-20 w-56 border-t border-black pt-1 text-center leading-tight">
             <p className="font-bold">Head</p>
-            <p>Department of CSE</p>
-            <p>{INSTITUTION.universityName}</p>
+            <p>{institution.departmentShortName}</p>
+            <p>{institution.universityName}</p>
           </div>
           <p className="policy-trace mt-10 border-t border-[#999] pt-1 font-sans text-[8pt] text-[#444]">
             {termName} · Approved claims only · Payment policy: {sheet.policySummaries.join("; ")}.
@@ -133,9 +138,13 @@ export default async function ExtraLoadTopSheetPrintPage({
     <div className="no-print mb-4 flex items-center justify-between rounded-md border border-[var(--color-line)] bg-sheet p-3 font-sans"><Link href="/extra-load?tab=payments" className="text-[12px] font-semibold text-[var(--color-pine)]">← Extra class load</Link><PrintButton /></div>
     <article className="extra-load-document min-h-[279mm] px-[25mm] py-[20mm] font-['Times_New_Roman',serif] text-[12pt]">
       <header className="text-center leading-tight">
+        {institution.logoUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+          <img src={institution.logoUrl} alt="" className="mx-auto mb-1 h-[12mm] w-[12mm] object-contain" />
+        ) : null}
         <h1 className="text-[18pt] font-bold">Extra Class Load</h1>
-        <p className="mt-1 text-[13pt] font-bold">{INSTITUTION.departmentName}</p>
-        <p className="text-[12pt]">{INSTITUTION.universityName}</p>
+        <p className="mt-1 text-[13pt] font-bold">{institution.departmentName}</p>
+        <p className="text-[12pt]">{institution.universityName}</p>
         <p className="text-[11pt]">Gokul, Bogura-5800</p>
         <div className="mt-2 border-b-2 border-[#4472c4]" />
       </header>
@@ -152,7 +161,7 @@ export default async function ExtraLoadTopSheetPrintPage({
         </tbody>
       </table>
       <p className="mt-3"><strong>In word:</strong> {amountInWords(total)}.</p>
-      <div className="mt-20 w-56 border-t border-black pt-1 text-center leading-tight"><p className="font-bold">Head</p><p>Department of CSE</p><p>{INSTITUTION.universityName}</p></div>
+      <div className="mt-20 w-56 border-t border-black pt-1 text-center leading-tight"><p className="font-bold">Head</p><p>{institution.departmentShortName}</p><p>{institution.universityName}</p></div>
       {source.versionsUsed.length > 0 && <p className="policy-trace mt-10 border-t border-[#999] pt-1 font-sans text-[8pt] text-[#444]">Preliminary draft · Payment policy: {rateTrace(source.versionsUsed)}{source.manualSummaries.some((row) => row.policyVersion == null) ? "; manual overrides as entered" : ""}.</p>}
     </article>
   </div>;

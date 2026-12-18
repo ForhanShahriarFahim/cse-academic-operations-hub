@@ -40,6 +40,7 @@ import { ClassPanel, type ChangeReport, type PanelMode } from "./class-panel";
 import { ResourceGrid } from "./resource-grid";
 import { ResourceAgenda } from "./resource-agenda";
 import { ResourcePrintDocument } from "./resource-print";
+import type { InstitutionHeader } from "@/lib/institution-profile";
 import { BulkRoutineDialog, type BulkCompletion, type BulkDialogMode } from "./bulk-dialog";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import type { CoverageSnapshot } from "@/lib/routine-bulk";
@@ -126,6 +127,7 @@ export function RoutineWorkbench({
   maintenance,
   blockersByDay,
   weekTotals,
+  institution,
   children,
 }: {
   maintenance?: EngineContext["maintenance"];
@@ -133,6 +135,7 @@ export function RoutineWorkbench({
   rowMode?: BuilderRowMode;
   resourceDay?: number;
   canManageRoutine?: boolean;
+  institution?: InstitutionHeader;
   meetingRevisions?: Record<number, number>;
   groups: WorkbenchGroup[];
   teachers: WorkbenchTeacher[];
@@ -1194,6 +1197,7 @@ export function RoutineWorkbench({
               filterSummary={resourceFilterSummary}
               dayBlockerCount={rowMode === "teachers" ? (teacherProjection?.dayBlockerCount ?? 0) : (roomProjection?.dayBlockerCount ?? 0)}
               rows={rowMode === "teachers" ? (filteredTeachers?.rows ?? []) : (filteredRooms?.rows ?? [])}
+              institution={institution}
             />
           )}
 

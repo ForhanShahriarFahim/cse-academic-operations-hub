@@ -56,6 +56,7 @@ export function BulkIssueWorkbench({
   canPickStudents,
   portalBatches,
   portalCourseGroups,
+  defaultInstitution,
 }: {
   templates: IssueTemplateOption[];
   terms: Array<{ id: number; name: string; status: string }>;
@@ -65,6 +66,7 @@ export function BulkIssueWorkbench({
   canPickStudents: boolean;
   portalBatches: PortalBatchOption[];
   portalCourseGroups: PortalCourseGroupOption[];
+  defaultInstitution?: { universityName: string; departmentName: string };
 }) {
   const router = useRouter();
   const [ask, confirmDialog] = useConfirm();
@@ -119,7 +121,12 @@ export function BulkIssueWorkbench({
     const init: Record<string, string> = {};
     if (startTemplate) {
       for (const f of bulkMappableFields(startTemplate.version.layout)) {
-        if (f.allowSharedDefault) init[f.key] = f.defaultValue || "";
+        if (f.allowSharedDefault) {
+          const instDefault = f.key === "institution_name" ? defaultInstitution?.universityName
+            : f.key === "department_name" ? defaultInstitution?.departmentName
+              : undefined;
+          init[f.key] = f.defaultValue || instDefault || "";
+        }
       }
       const activeTerm = terms.find((t) => t.id === defaultTermId);
       if (activeTerm && init.term === "") init.term = activeTerm.name;

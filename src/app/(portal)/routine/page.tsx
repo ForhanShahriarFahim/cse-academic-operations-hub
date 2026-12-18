@@ -111,11 +111,12 @@ export default async function RoutinePage({
         maintenance={data.maintenance}
         blockersByDay={blockersByDay}
         weekTotals={projection.issueCount}
+        institution={data.institution}
       >
         {selection.view === "week"
-          ? <RoutineDocument projection={projection} />
+          ? <RoutineDocument projection={projection} institution={data.institution} />
           : rowMode === "batches"
-            ? <RoutineDocument projection={projection} printOnly />
+            ? <RoutineDocument projection={projection} printOnly institution={data.institution} />
             : null}
       </RoutineWorkbench>
     </div>

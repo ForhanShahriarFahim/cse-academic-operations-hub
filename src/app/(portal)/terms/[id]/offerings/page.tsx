@@ -7,6 +7,7 @@ import { buttonClass, inputClass } from "@/components/account/styles";
 import { getTermOfferings } from "@/lib/offering-data";
 import { COURSE_TYPES } from "@/lib/course-records";
 import { OFFERING_COMPARISON_LABELS, offeringFilters, offeringOffered, offeringQuery, offeringStatusLabel } from "@/lib/offering-records";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ const typeLabel = (value: string) => COURSE_TYPES[value as keyof typeof COURSE_T
 
 export default async function TermOfferingsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params, search = await searchParams, filters = offeringFilters(search);
-  const data = await getTermOfferings(id, filters.source ? String(filters.source) : undefined);
+  const [data, institution] = await Promise.all([getTermOfferings(id, filters.source ? String(filters.source) : undefined), loadInstitutionHeader()]);
   if (!data) notFound();
   const { term, source, canEdit } = data, base = `/terms/${term.id}/offerings`, query = offeringQuery(search);
   const needle = filters.q.toLowerCase();
@@ -32,7 +33,7 @@ export default async function TermOfferingsPage({ params, searchParams }: { para
   const placed = data.cohorts.filter(cohort => cohort.placed);
   const done = typeof search.done === "string" ? search.done.slice(0, 300) : null;
   return <div className="min-w-0">
-    <PrintHeader title={`Term offerings — ${term.name}`} termName={term.name} publishedVersion={null} publicationState={`Working record · ${term.status} term${source ? ` · compared with ${source.name}` : ""}`} />
+    <PrintHeader title={`Term offerings — ${term.name}`} termName={term.name} publishedVersion={null} publicationState={`Working record · ${term.status} term${source ? ` · compared with ${source.name}` : ""}`} institution={institution} />
     <Link href={`/terms/${term.id}`} className="no-print mb-3 inline-block text-sm underline">← {term.name}</Link>
     <PageHeader context="Planning records / Courses & offerings" title={`Term offerings — ${term.name}`}
       description={<>What each cohort is offered this term{source ? <>, compared with {source.name}</> : null}. {term.status === "active" ? "This is the active term." : `This is a ${term.status} term; viewing it does not change the active term.`}</>}

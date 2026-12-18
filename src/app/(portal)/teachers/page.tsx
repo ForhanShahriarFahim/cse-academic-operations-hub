@@ -48,7 +48,7 @@ export default async function TeachersPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PrintHeader title={`Teachers — ${filter.label}`} termName={data.term.name} publishedVersion={publishedVersion} />
+      <PrintHeader title={`Teachers — ${filter.label}`} termName={data.term.name} publishedVersion={publishedVersion} institution={data.institution} />
       <PageHeader
         context="Planning records"
         title="Teachers"

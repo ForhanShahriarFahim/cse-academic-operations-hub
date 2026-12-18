@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { AlertTriangle, Asterisk, Clock3, Landmark } from "lucide-react";
 import { INSTITUTION } from "@/lib/constants";
+import { DEFAULT_INSTITUTION_HEADER, type InstitutionHeader } from "@/lib/institution-profile";
 import type { ProjectedMeeting, ProjectedSlot, RoutineDayGroup, RoutineDayProjection, RoutineProjection } from "@/lib/routine-projection";
 import { sharingLabel } from "@/lib/serialize";
 import { DAY_NAMES, DAY_SHORT, fmtDate, fmtRange, fmtRange24, overlaps } from "@/lib/time";
@@ -8,9 +9,11 @@ import { DAY_NAMES, DAY_SHORT, fmtDate, fmtRange, fmtRange24, overlaps } from "@
 export function RoutineDocument({
   projection,
   printOnly = false,
+  institution = DEFAULT_INSTITUTION_HEADER,
 }: {
   projection: RoutineProjection;
   printOnly?: boolean;
+  institution?: InstitutionHeader;
 }) {
   const { source, selection } = projection;
   return (
@@ -19,13 +22,18 @@ export function RoutineDocument({
         <section key={day.dayOfWeek} className="routine-print-day print-surface rounded-lg border border-[var(--color-line)] bg-sheet shadow-sm"
           aria-labelledby={`routine-day-${day.dayOfWeek}`}>
           <header className="border-b-2 border-[var(--color-pine)] px-6 pb-4 pt-6 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[var(--color-pine)] text-[var(--color-pine)]">
-              <Landmark size={23} strokeWidth={1.6} />
-            </div>
-            <h1 className="font-display text-[20px] font-bold tracking-tight text-[var(--color-ink)]">{INSTITUTION.universityName}</h1>
-            <p className="mt-0.5 text-[12px] font-medium text-ink-2">{INSTITUTION.departmentName}</p>
+            {institution.logoUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+              <img src={institution.logoUrl} alt="" className="mx-auto mb-3 h-12 w-12 object-contain" />
+            ) : (
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[var(--color-pine)] text-[var(--color-pine)]">
+                <Landmark size={23} strokeWidth={1.6} />
+              </div>
+            )}
+            <h1 className="font-display text-[20px] font-bold tracking-tight text-[var(--color-ink)]">{institution.universityName}</h1>
+            <p className="mt-0.5 text-[12px] font-medium text-ink-2">{institution.departmentName}</p>
             <h2 id={`routine-day-${day.dayOfWeek}`} className="mt-2 text-[13px] font-semibold tracking-wide text-[var(--color-pine)]">
-              Class Routine — {INSTITUTION.programme} ({selection.stream === "HSC" ? "HSC Stream" : "Diploma Stream"}) — {DAY_NAMES[day.dayOfWeek]}
+              Class Routine — {institution.programmeName} ({selection.stream === "HSC" ? "HSC Stream" : "Diploma Stream"}) — {DAY_NAMES[day.dayOfWeek]}
             </h2>
             <p className="mt-0.5 text-[11px] text-muted">
               {source.termName} · {DAY_NAMES[day.dayOfWeek]} · Effective {fmtDate(source.effectiveFrom)} · {source.kind === "draft" ? "DRAFT — NOT OFFICIAL" : `Publication v${source.versionNumber}`}

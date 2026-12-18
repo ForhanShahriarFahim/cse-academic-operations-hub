@@ -6,6 +6,8 @@ import { RoutineDocument } from "@/components/routine-document";
 import { EMPTY_GRID, teachingDays } from "@/lib/time-grid";
 import { ActiveTermUnavailable } from "@/lib/term-state";
 import { RoutineUnavailable } from "@/components/routine-unavailable";
+import { loadInstitutionHeader } from "@/lib/institution-store";
+import { DEFAULT_INSTITUTION_HEADER } from "@/lib/institution-profile";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,9 @@ export default async function PublicRoutinePage({
     throw error;
   }
   const source = data?.source ?? null;
+  let liveInstitution = DEFAULT_INSTITUTION_HEADER;
+  try { liveInstitution = await loadInstitutionHeader(); } catch { /* fallback */ }
+  const snapshotInstitution = data?.institution ?? liveInstitution;
   const selectionSource = source ?? { batches: [], timeGrid: EMPTY_GRID };
   const { selection } = parseRoutineSelection(await searchParams, selectionSource);
 
@@ -29,10 +34,15 @@ export default async function PublicRoutinePage({
       <header className="no-print border-b border-[var(--color-line)] bg-[var(--color-ink)]">
         <div className="mx-auto max-w-7xl px-4 py-3">
           <div className={`flex items-center gap-3 ${source ? "mb-3" : ""}`}>
-            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--color-gold)]/15 text-[var(--color-gold)]"><Landmark size={16} /></span>
+            {liveInstitution.logoUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+              <img src={liveInstitution.logoUrl} alt="" className="h-8 w-8 rounded-md bg-white/95 object-contain p-0.5" />
+            ) : (
+              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--color-gold)]/15 text-[var(--color-gold)]"><Landmark size={16} /></span>
+            )}
             <div>
               <p className="font-display text-[15px] font-semibold text-white">Official Class Routine</p>
-              <p className="text-[10.5px] text-white/50">Department of Computer Science &amp; Engineering · public viewer</p>
+              <p className="text-[10.5px] text-white/50">{liveInstitution.departmentName} · public viewer</p>
             </div>
             {source?.versionNumber && <span className="ml-auto rounded-md border border-white/15 px-2.5 py-1 text-[10.5px] text-white/60">v{source.versionNumber}</span>}
           </div>
@@ -47,7 +57,7 @@ export default async function PublicRoutinePage({
             <p className="mt-1 text-[12.5px] text-muted">The department posts the class routine here once it has been reviewed and approved. Draft schedules are never shown here.</p>
           </div>
         ) : (
-          <RoutineDocument projection={projectRoutine({ source, selection })} />
+          <RoutineDocument projection={projectRoutine({ source, selection })} institution={snapshotInstitution} />
         )}
       </main>
     </div>

@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { TeacherRoutineScreen } from "@/components/teacher-routine/screen";
 import { getPortalData } from "@/lib/data";
 import { chooseRoutineSource, draftChangesFor, teacherRoutineFor, todayIndex } from "@/lib/teacher-routine-data";
+import { fromPublishedInstitutionHeader } from "@/lib/institution-profile";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,9 @@ export default async function TeacherRoutinePage({ params, searchParams }: {
   if (!teacher) notFound();
   const chosen = chooseRoutineSource(data, (await searchParams).source);
   const routine = teacherRoutineFor(data, chosen.source, teacher);
+  const header = chosen.kind === "published"
+    ? fromPublishedInstitutionHeader(data.publishedSnapshot?.schemaVersion === 6 ? data.publishedSnapshot.institutionHeader : undefined)
+    : data.institution;
   return (
     <TeacherRoutineScreen
       routine={routine}
@@ -30,6 +34,7 @@ export default async function TeacherRoutinePage({ params, searchParams }: {
       printedAt={new Date().toISOString()}
       context={`Teachers · ${data.term.name} · Individual routine`}
       intro={[teacher.designation, teacher.shortCode].filter(Boolean).join(" · ")}
+      institution={header}
       back={<Link href={`/teachers/${teacher.id}`} className="mb-3 inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--color-pine)] hover:underline">
         <ArrowLeft size={13} aria-hidden="true" /> {teacher.fullName}
       </Link>}

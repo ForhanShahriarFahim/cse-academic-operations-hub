@@ -50,6 +50,7 @@ export function IssueCertificateForm({
   initialTemplateId,
   canPickStudents,
   reissue,
+  defaultInstitution,
 }: {
   templates: IssueTemplateOption[];
   terms: Array<{ id: number; name: string; status: string }>;
@@ -60,6 +61,7 @@ export function IssueCertificateForm({
   initialTemplateId: number | null;
   canPickStudents: boolean;
   reissue: ReissuePrefill | null;
+  defaultInstitution?: { universityName: string; departmentName: string };
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -79,7 +81,10 @@ export function IssueCertificateForm({
     const init: Record<string, string> = {};
     if (selected) {
       for (const f of issueFormFields(selected.version.layout)) {
-        init[f.key] = reissue?.fieldValues[f.key] ?? f.defaultValue ?? "";
+        const instDefault = f.key === "institution_name" ? defaultInstitution?.universityName
+          : f.key === "department_name" ? defaultInstitution?.departmentName
+            : undefined;
+        init[f.key] = reissue?.fieldValues[f.key] ?? f.defaultValue ?? instDefault ?? "";
       }
       if (!init.term && defaultTermId) {
         const t = terms.find((x) => x.id === (reissue?.termId ?? defaultTermId));
@@ -108,7 +113,12 @@ export function IssueCertificateForm({
     setValues((prev) => {
       const next: Record<string, string> = { ...prev };
       for (const f of issueFormFields(tpl.version.layout)) {
-        if (next[f.key] === undefined) next[f.key] = f.defaultValue ?? "";
+        if (next[f.key] === undefined) {
+          const instDefault = f.key === "institution_name" ? defaultInstitution?.universityName
+            : f.key === "department_name" ? defaultInstitution?.departmentName
+              : undefined;
+          next[f.key] = f.defaultValue ?? instDefault ?? "";
+        }
       }
       return next;
     });

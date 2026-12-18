@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
-import { INSTITUTION } from "@/lib/constants";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 import { can, requireActor } from "@/lib/auth";
 import { amountInWords } from "@/lib/extra-load";
 import { buildApprovedTopSheet, PAYMENT_METHOD_LABELS } from "@/lib/extra-load-claims";
@@ -20,6 +20,7 @@ export default async function ExtraLoadBatchTopSheetPrintPage({ params }: { para
 
   const batch = await loadPaymentBatchDetail(batchId);
   if (!batch || batch.status === "cancelled") notFound();
+  const institution = await loadInstitutionHeader();
 
   const sheet = buildApprovedTopSheet(batch.claims);
   const blankCount = Math.max(0, 10 - sheet.rows.length);
@@ -35,9 +36,13 @@ export default async function ExtraLoadBatchTopSheetPrintPage({ params }: { para
       </div>
       <article className="extra-load-document min-h-[279mm] px-[25mm] py-[20mm] font-['Times_New_Roman',serif] text-[12pt]">
         <header className="text-center leading-tight">
+          {institution.logoUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+            <img src={institution.logoUrl} alt="" className="mx-auto mb-1 h-[12mm] w-[12mm] object-contain" />
+          ) : null}
           <h1 className="text-[18pt] font-bold">Extra Class Load</h1>
-          <p className="mt-1 text-[13pt] font-bold">{INSTITUTION.departmentName}</p>
-          <p className="text-[12pt]">{INSTITUTION.universityName}</p>
+          <p className="mt-1 text-[13pt] font-bold">{institution.departmentName}</p>
+          <p className="text-[12pt]">{institution.universityName}</p>
           <p className="text-[11pt]">Gokul, Bogura-5800</p>
           <div className="mt-2 border-b-2 border-[#4472c4]" />
         </header>
@@ -70,8 +75,8 @@ export default async function ExtraLoadBatchTopSheetPrintPage({ params }: { para
         <p className="mt-3"><strong>In word:</strong> {amountInWords(sheet.totalAmount)}.</p>
         <div className="mt-20 w-56 border-t border-black pt-1 text-center leading-tight">
           <p className="font-bold">Head</p>
-          <p>Department of CSE</p>
-          <p>{INSTITUTION.universityName}</p>
+          <p>{institution.departmentShortName}</p>
+          <p>{institution.universityName}</p>
         </div>
         <p className="policy-trace mt-10 border-t border-[#999] pt-1 font-sans text-[8pt] text-[#444]">
           {batch.termName} · Batch #{batch.batchNumber} (Claims {batch.claims.map((c) => `#${c.claimNumber}`).join(", ")}) · Payment policy: {sheet.policySummaries.join("; ")}.

@@ -1,4 +1,5 @@
 import { INSTITUTION } from "@/lib/constants";
+import { DEFAULT_INSTITUTION_HEADER, universityWithLocation, type InstitutionHeader } from "@/lib/institution-profile";
 import { teacherSheetLayout, type SheetTablePart } from "@/lib/teacher-routine-sheet";
 import { termText, unitsText, type TeacherClass, type TeacherRoutine } from "@/lib/teacher-routine";
 import { DAY_NAMES } from "@/lib/time";
@@ -17,7 +18,17 @@ export function sheetDate(iso: string | null | undefined, withTime = false): str
 }
 
 /** One teacher's Individual Class Routine as A4 portrait sheets (TCH-02). */
-export function IndividualRoutineSheets({ routine, printedAt, historicalAllocationsUnavailable = false }: { routine: TeacherRoutine; printedAt: string; historicalAllocationsUnavailable?: boolean }) {
+export function IndividualRoutineSheets({
+  routine,
+  printedAt,
+  historicalAllocationsUnavailable = false,
+  institution = DEFAULT_INSTITUTION_HEADER,
+}: {
+  routine: TeacherRoutine;
+  printedAt: string;
+  historicalAllocationsUnavailable?: boolean;
+  institution?: InstitutionHeader;
+}) {
   const layout = teacherSheetLayout(routine);
   const source = routine.source;
   const draft = source.kind === "draft";
@@ -27,12 +38,16 @@ export function IndividualRoutineSheets({ routine, printedAt, historicalAllocati
     <>
       {layout.pages.map((page, pageIndex) => (
         <section key={pageIndex} className="teacher-routine-sheet" aria-label={`Individual Class Routine, ${routine.teacher.fullName}, page ${pageIndex + 1} of ${layout.pages.length}`}>
-          <header className="teacher-routine-head">
+          <header className={institution.logoUrl ? "teacher-routine-head teacher-routine-head-with-logo" : "teacher-routine-head"}>
+            {institution.logoUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element -- exact A4 print emblem */
+              <img src={institution.logoUrl} alt="" className="teacher-routine-logo" />
+            ) : null}
             {draft
               ? <p className="teacher-routine-mark teacher-routine-mark-draft">Draft — not official<small>Working draft · {sheetDate(source.generatedAt, true)}</small></p>
               : <p className="teacher-routine-mark"><small>Effective from</small>{sheetDate(source.effectiveFrom) ?? "Date not set"}<br />Publication v{source.versionNumber}</p>}
-            <p className="teacher-routine-dept">{INSTITUTION.departmentName}</p>
-            <p className="teacher-routine-uni">{INSTITUTION.universityName}, Bogura.</p>
+            <p className="teacher-routine-dept">{institution.departmentName}</p>
+            <p className="teacher-routine-uni">{universityWithLocation(institution)}</p>
             <h2 className="teacher-routine-title">Individual Class Routine</h2>
             <p className="teacher-routine-who">
               Course Teacher: <b>{routine.teacher.fullName}</b> <span>({routine.teacher.shortCode})</span>

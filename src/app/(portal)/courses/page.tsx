@@ -7,16 +7,18 @@ import { buttonClass, inputClass } from "@/components/account/styles";
 import { CourseCompleteness } from "@/components/courses/course-completeness";
 import { getCourseDirectory } from "@/lib/course-data";
 import { COURSE_TYPES } from "@/lib/course-records";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 export const dynamic = "force-dynamic";
 export default async function CoursesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
-  const data = await getCourseDirectory(), query = await searchParams;
+  const [data, institution] = await Promise.all([getCourseDirectory(), loadInstitutionHeader()]);
+  const query = await searchParams;
   const q = typeof query.q === "string" ? query.q.slice(0, 200) : "";
   const status = ["active", "inactive", "all"].includes(query.status ?? "") ? query.status! : "active";
   const rows = data.records.filter(course => (status === "all" || course.isActive === (status === "active")) && `${course.code} ${course.title}`.toLowerCase().includes(q.toLowerCase()));
   const returnQuery = new URLSearchParams({ q, status }).toString();
   const type = (value: string) => COURSE_TYPES[value as keyof typeof COURSE_TYPES] ?? `${value} (unsupported)`;
   return <div className="min-w-0">
-    <PrintHeader title="Courses & offerings" termName={data.term?.name ?? "Global course catalog"} publishedVersion={data.publishedVersion} publicationState={data.term ? undefined : "Global working catalog — no active term selected"} />
+    <PrintHeader title="Courses & offerings" termName={data.term?.name ?? "Global course catalog"} publishedVersion={data.publishedVersion} publicationState={data.term ? undefined : "Global working catalog — no active term selected"} institution={institution} />
     <PageHeader context="Planning records" title="Courses & offerings" description="Manage the global course catalog and review scheduling completeness for the active term." actions={<><PrintButton />{data.editor && <Link className={buttonClass.primary} href={`/courses/new?${returnQuery}`}>Add course</Link>}</>} />
     <Panel title="Course catalog" sub={`${rows.length} displayed catalog records · global across terms`}>
       <form className="no-print mb-4 grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_180px_auto]" method="get">

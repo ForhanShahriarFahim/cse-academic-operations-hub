@@ -4,6 +4,7 @@ import { TeacherRoutineScreen } from "@/components/teacher-routine/screen";
 import { getOptionalActor } from "@/lib/auth";
 import { getPortalData } from "@/lib/data";
 import { chooseRoutineSource, draftChangesFor, teacherRoutineFor, todayIndex } from "@/lib/teacher-routine-data";
+import { fromPublishedInstitutionHeader } from "@/lib/institution-profile";
 import { loadClassChangeState } from "@/lib/class-change-store";
 import { REASON_LABELS, UPCOMING_DAYS, claimableChange, pastTeacherChanges, teacherChanges, type TeacherChange } from "@/lib/class-changes";
 import { db } from "@/db";
@@ -83,6 +84,9 @@ export default async function MyRoutinePage({ searchParams }: {
     const check = changeId == null ? null : claimableChange(ctx, changeId, teacher.id, today, claimed.has(changeId));
     return { change, changeId, claimable: !!check?.ok, reason: check && !check.ok ? check.reason : null };
   });
+  const header = chosen.kind === "published"
+    ? fromPublishedInstitutionHeader(data.publishedSnapshot?.schemaVersion === 6 ? data.publishedSnapshot.institutionHeader : undefined)
+    : data.institution;
   return (<>
     <TeacherRoutineScreen
       routine={routine}
@@ -94,6 +98,7 @@ export default async function MyRoutinePage({ searchParams }: {
       printedAt={new Date().toISOString()}
       context={`My routine · ${data.term.name}`}
       intro={`${[teacher.designation, teacher.shortCode].filter(Boolean).join(" · ")}. ${chosen.kind === "published" ? "Your classes from the published routine." : "Your classes in the working draft."}`}
+      institution={header}
     />
     <UpcomingChanges changes={changes} from={today} />
     <PastChanges rows={past} />
