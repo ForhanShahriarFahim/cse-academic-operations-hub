@@ -2,7 +2,7 @@
 
 Combined specification, sole checklist, verification record, and handoff for a bounded test-hygiene bug fix.
 
-Status: **Implemented & verified (T-01–T-04 complete on `codex/bug-gov-01b-fixture`; awaiting owner delivery inspection & acceptance for T-05 local merge)**
+Status: **Accepted, merged into `main`, and synchronized to GitHub (18 December 2026)**
 Updated: 18 December 2026 (Asia/Dhaka)
 Branch / base: `codex/bug-gov-01b-fixture` from `main` (`7f8a432`); one checkout/writer, no additional worktrees.
 Parent / origin: Pre-existing date-sensitive test fixture in `scripts/safety/children/extra-load-gov-scenarios.ts` (from [GOV-01B / #15](../GOV-01B/verification.md)), disclosed during `AUTH-01A` and `SET-01C`. No new GitHub issue created.
@@ -62,8 +62,8 @@ On 18 December 2026, the owner selected **`(Recommended) Repair date-sensitive G
 - [x] **T-03:** Update `scripts/safety/children/extra-load-gov-scenarios.ts` per D-1 and verify `npm run test:safety -- GOV-01B` on both PGlite and PostgreSQL 17.11. Covers AC-01, AC-02. Depends on T-02. (`797fb5a`)
 - [x] **T-03b:** Record and commit owner scope amendment D-3 (18 December 2026) after the 94-group sweep stopped at Group 9 (`PERF-01 reads (PGlite)`) due to the stale `d6e3cdb` baseline diff.
 - [x] **T-03c:** Update `scripts/safety/performance.check.ts` per D-3 (retire the stale `d6e3cdb` output-snapshot diff while keeping all live bounded-read and 2-vs-20-term parity assertions intact; stop overwriting tracked `output/perf-01/verified-*.json`), verify `npm run test:safety -- PERF-01` on both adapters, and re-verify `tsc --noEmit` & `npm run lint`. Depends on T-03b. (`fa21761`)
-- [x] **T-04:** Run `tsc --noEmit`, `npm run lint`, all 43 `npm run test:domain` scripts, default `npm run build`, and the unbroken full **94-group** `npm run test:safety` sweep with `SAFE01_PG_BIN`, verifying institutional `.data/` invariance and recording complete evidence below. Covers AC-03, AC-04. Depends on T-03c.
-- [ ] **T-05:** Present verified delivery for owner acceptance, record actual acceptance, and merge `codex/bug-gov-01b-fixture` into local `main` (`--no-ff`, branch retained; no remote push or institutional `.data/` operation unless explicitly requested). Depends on T-04 and owner acceptance.
+- [x] **T-04:** Run `tsc --noEmit`, `npm run lint`, all 43 `npm run test:domain` scripts, default `npm run build`, and the unbroken full **94-group** `npm run test:safety` sweep with `SAFE01_PG_BIN`, verifying institutional `.data/` invariance and recording complete evidence below. Covers AC-03, AC-04. Depends on T-03c. (`c5893c2`)
+- [x] **T-05:** Present verified delivery for owner acceptance, record actual acceptance (`"accept Merge and push into GitHub. Also sync with GitHub."`, 18 December 2026), merge `codex/bug-gov-01b-fixture` into `main` (`--no-ff`, branch retained), push `main` to `origin/main`, and update GitHub index `#16` (zero institutional `.data/` migration). Depends on T-04 and owner acceptance.
 
 ## Implementation verification (T-04, 18 December 2026)
 
@@ -92,8 +92,7 @@ All database checks ran exclusively against disposable `.tmp/safe-01` PGlite dir
 
 ## Verification and exact handoff
 
-- **Branch / base:** `codex/bug-gov-01b-fixture` from `main` (`7f8a432`). Commits: T-01 (`ee8cc0a`), T-02 (`817fe17`), T-03 (`797fb5a`), T-03b (`4adbcf1`), T-03c (`fa21761`), and T-04 (this delivery record).
-- **Owner review commands (CLI verification on disposable targets):**
-  - Inspect diff: `git diff main -- scripts/`
-  - Re-run focused checks (optional): `$env:SAFE01_PG_BIN = "F:\AI\tools\pgsql-17.11\pgsql\bin"; npm run test:safety -- GOV-01B` and `npm run test:safety -- PERF-01`
-- **Current status:** T-01–T-04 complete and verified. **Awaiting owner delivery inspection and acceptance** before T-05 merges `codex/bug-gov-01b-fixture` into local `main` (`--no-ff`, branch retained). Nothing is merged, pushed to GitHub, or migrated on institutional `.data/`.
+- **Branch / base:** `codex/bug-gov-01b-fixture` from `main` (`7f8a432`), retained after `--no-ff` merge into `main`. Commits: T-01 (`ee8cc0a`), T-02 (`817fe17`), T-03 (`797fb5a`), T-03b (`4adbcf1`), T-03c (`fa21761`), T-04 (`c5893c2`), and T-05 (acceptance receipt, merge, push, and `#16` update).
+- **Owner acceptance:** Accepted (`"accept Merge and push into GitHub. Also sync with GitHub."`, 18 December 2026, Asia/Dhaka), covering delivery `c5893c2` and authorizing T-05 merge into `main`, push to `origin/main`, and GitHub index `#16` update.
+- **Institutional `.data/` storage:** Untouched (`4,653` files, `187,236,732` bytes); migration `0022`–`0037` remains a separate backed-up owner-approved operation.
+- **Next action:** The next session starts from `main`; the owner chooses the next bounded item (such as `DEP-01A / #19` local-verifiable deployment readiness prep, `RUT-03 / #3` Summer 2026 source conflict reconciliation with D-05 answers, a separate backed-up owner-approved institutional `.data/` migration `0022`–`0037`, or external-gate `AUTH-01B / #1`), with inspection and specification only. Nothing new is authorized.
