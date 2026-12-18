@@ -7,6 +7,11 @@
 import type { BreakRule, Issue } from "./conflicts";
 import { countStatus, type CountStatus } from "./batch-records";
 import { projectPublicContacts, validatePublicContacts, type PublicContactsProjection } from "./public-contacts";
+import {
+  DEFAULT_PUBLISHED_INSTITUTION_HEADER,
+  validatePublishedInstitutionHeader,
+  type PublishedInstitutionHeader,
+} from "./institution-profile";
 import { isTimeGrid, type TimeGrid } from "./time-grid";
 
 export interface TeacherRef {
@@ -199,6 +204,8 @@ export interface PublicationSnapshotV3 extends Omit<PublicationSnapshotV2, "sche
   metadata: PublicationRoutineMetadata;
   timeGrid?: TimeGrid;
   publicContacts?: PublicContactsProjection;
+  /** SET-01C (D-3): frozen institution header for schemaVersion 6 publications; older snapshots stay on DEFAULT_INSTITUTION_HEADER. */
+  institutionHeader?: PublishedInstitutionHeader;
 }
 
 export type PublicationSnapshot = PublicationSnapshotV1 | PublicationSnapshotV2 | PublicationSnapshotV3;
@@ -223,6 +230,7 @@ export function buildSnapshot(input: {
   metadata: PublicationRoutineMetadata;
   timeGrid: TimeGrid;
   publicContacts?: PublicContactsProjection;
+  institutionHeader?: PublishedInstitutionHeader;
   generatedAt?: string;
 }): PublicationSnapshotV3 {
   const batches = input.batches.map(({id,stream,label,semester,studentCount,sortOrder,countStatus})=>({id,stream,label,semester,studentCount,sortOrder,...(countStatus?{countStatus}:{})}));
@@ -249,6 +257,7 @@ export function buildSnapshot(input: {
     issues: input.issues,
     metadata: input.metadata,
     publicContacts,
+    institutionHeader: input.institutionHeader ?? DEFAULT_PUBLISHED_INSTITUTION_HEADER,
   };
 }
 
@@ -265,7 +274,10 @@ export function normalizePublicationSnapshot(
   if (
     (value.schemaVersion === 3
       || ((value.schemaVersion === 4 || value.schemaVersion === 5) && isTimeGrid(value.timeGrid))
-      || (value.schemaVersion === 6 && isTimeGrid(value.timeGrid) && validatePublicContacts(value.publicContacts) !== null))
+      || (value.schemaVersion === 6
+        && isTimeGrid(value.timeGrid)
+        && validatePublicContacts(value.publicContacts) !== null
+        && (value.institutionHeader === undefined || validatePublishedInstitutionHeader(value.institutionHeader) !== null)))
     && typeof value.generatedAt === "string"
     && typeof value.versionNumber === "number"
     && objectValue(value.term)

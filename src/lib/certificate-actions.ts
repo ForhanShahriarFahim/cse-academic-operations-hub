@@ -57,6 +57,7 @@ import {
   type IssuedCertificateSummary,
   type RegisterFilter,
 } from "./certificate-store";
+import { loadActiveInstitutionLogoForCopy } from "./institution-store";
 
 const refresh = () => revalidatePath("/certificates", "layout");
 const inTransaction = <T>(work: () => Promise<T>) => db.transaction((tx) => inDatabaseTransaction(tx, work));
@@ -140,6 +141,87 @@ export async function uploadSignatureAction(formData: FormData): Promise<ActionR
     });
     refresh();
     return succeeded(`Uploaded signature "${label}".`, { entityId: id });
+  });
+}
+
+/**
+ * SET-01C (D-3): copy the current active Institution Logo into `certificate_files`
+ * (kind = "signature") for a department, deduplicated by SHA-256 so existing
+ * certificate templates and issued certificates stay immutable.
+ */
+export async function importInstitutionLogoToCertificatesAction(rawDepartmentId: unknown): Promise<ActionResult> {
+  const actor = await signedIn();
+  if (isResult(actor)) return actor;
+  const departmentId = positiveId(rawDepartmentId);
+  if (!departmentId || !canManageCertsIn(certDepartments(actor), departmentId)) return forbidden();
+
+  const [dept] = await db.select({ id: departments.id }).from(departments).where(eq(departments.id, departmentId)).limit(1);
+  if (!dept) return invalid("Choose a valid department.");
+
+  const logo = await loadActiveInstitutionLogoForCopy();
+  if (!logo) {
+    return invalid("No active institution logo is uploaded yet. Upload a logo under Decisions & settings first.");
+  }
+
+  return inTransaction(async () => {
+    const [existing] = await db.select({ id: certificateFiles.id, label: certificateFiles.label, status: certificateFiles.status })
+      .from(certificateFiles)
+      .where(and(
+        eq(certificateFiles.departmentId, departmentId),
+        eq(certificateFiles.kind, "signature"),
+        eq(certificateFiles.sha256, logo.sha256),
+      ))
+      .limit(1);
+
+    if (existing) {
+      if (existing.status !== "active") {
+        await auditedChange("certificate.signature_restore", "certificate_file", async (tx) => {
+          await tx.update(certificateFiles)
+            .set({ status: "active", retiredAt: null, retiredByUserId: null })
+            .where(eq(certificateFiles.id, existing.id));
+          return { result: existing.id, entityId: existing.id, detail: { departmentId, source: "institution_logo", logoAssetId: logo.id } };
+        }, actor);
+        refresh();
+        return succeeded(`Restored existing "${existing.label}" from the institution logo.`, { entityId: existing.id });
+      }
+      return succeeded(`The current institution logo is already available as "${existing.label}".`, { entityId: existing.id });
+    }
+
+    const label = "Institution Logo";
+    const id = await auditedChange("certificate.signature_upload", "certificate_file", async (tx) => {
+      const [row] = await tx.insert(certificateFiles).values({
+        departmentId,
+        kind: "signature",
+        label,
+        fileName: logo.fileName,
+        contentType: logo.contentType,
+        byteSize: logo.byteSize,
+        widthPx: logo.widthPx,
+        heightPx: logo.heightPx,
+        sha256: logo.sha256,
+        content: logo.content,
+        status: "active",
+        uploadedByUserId: actor.id,
+      }).returning({ id: certificateFiles.id });
+      return {
+        result: row.id,
+        entityId: row.id,
+        detail: {
+          departmentId,
+          label,
+          source: "institution_logo",
+          institutionLogoAssetId: logo.id,
+          fileName: logo.fileName,
+          contentType: logo.contentType,
+          byteSize: logo.byteSize,
+          widthPx: logo.widthPx,
+          heightPx: logo.heightPx,
+          sha256: logo.sha256,
+        },
+      };
+    }, actor);
+    refresh();
+    return succeeded("Imported the active institution logo into Signatures & stamps.", { entityId: id });
   });
 }
 

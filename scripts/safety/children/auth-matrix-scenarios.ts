@@ -437,8 +437,10 @@ async function runAll() {
   const cgAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/class-group-actions.ts");
   const commAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/commitment-actions.ts");
   const courseAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/course-actions.ts");
+  const decAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/decision-register-actions.ts");
   const dutyAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/duty-actions.ts");
   const elClaimAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/extra-load-claim-actions.ts");
+  const instAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/institution-actions.ts");
   const leaveAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/leave-actions.ts");
   const offerAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/offering-actions.ts");
   const polAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/policy-actions.ts");
@@ -508,6 +510,7 @@ async function runAll() {
     { name: "copyCalendarAction", call: () => calAct.copyCalendarAction({ targetTermId: w.term.id, sourceTermId: w.term.id, selectedKeys: [] }) },
     // certificate-actions.ts
     { name: "uploadSignatureAction", call: () => certAct.uploadSignatureAction(form()) },
+    { name: "importInstitutionLogoToCertificatesAction", call: () => certAct.importInstitutionLogoToCertificatesAction(w.cse.id) },
     { name: "setSignatureStatusAction", call: () => certAct.setSignatureStatusAction({ id: 1, status: "retired" }) },
     { name: "deleteSignatureAction", call: () => certAct.deleteSignatureAction({ id: 1, confirmed: true }) },
     { name: "createTemplateAction", call: () => certAct.createTemplateAction(form()) },
@@ -586,6 +589,14 @@ async function runAll() {
     { name: "proposePolicyChangeAction", call: () => polAct.proposePolicyChangeAction(tform(), ctx) },
     { name: "previewPolicyChangeAction", call: () => polAct.previewPolicyChangeAction(tform(), ctx) },
     { name: "decidePolicyChangeAction", call: () => polAct.decidePolicyChangeAction(1, { command: "approve" }, ctx) },
+    // institution-actions.ts
+    { name: "updateInstitutionProfileAction", call: () => instAct.updateInstitutionProfileAction({ universityName: "Deny", departmentName: "Deny", departmentShortName: "Deny", programmeName: "Deny", portalTitle: "Deny", expectedRevision: 1 }) },
+    { name: "uploadInstitutionLogoAction", call: () => instAct.uploadInstitutionLogoAction(form({ expectedRevision: "1" })) },
+    { name: "removeInstitutionLogoAction", call: () => instAct.removeInstitutionLogoAction({ expectedRevision: 1 }) },
+    // decision-register-actions.ts
+    { name: "createDecisionAction", call: () => decAct.createDecisionAction({ code: "DENY-1", category: "blocking", title: "Deny decision" }) },
+    { name: "updateDecisionAction", call: () => decAct.updateDecisionAction({ id: 1, expectedRevision: 1, category: "blocking", title: "Deny decision", status: "open" }) },
+    { name: "setDecisionArchiveAction", call: () => decAct.setDecisionArchiveAction({ id: 1, archive: true, reason: "Deny", expectedRevision: 1 }) },
     // publication-review-actions.ts
     { name: "submitRoutineRequestAction", call: () => pubAct.submitRoutineRequestAction("Routine change summary", ctx) },
     { name: "decideRoutineRequestAction", call: () => pubAct.decideRoutineRequestAction(1, { command: "approve" }, ctx) },

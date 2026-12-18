@@ -1,6 +1,7 @@
 import type { PublicationSnapshotV3 } from "./serialize";
 import type { RoutineSource } from "./routine-projection";
 import { validatePublicContacts } from "./public-contacts";
+import { validatePublishedInstitutionHeader } from "./institution-profile";
 import { legacyTimeGrid } from "./time-grid-legacy";
 import { civilDay } from "./room-maintenance";
 
@@ -61,6 +62,12 @@ export function frozenPublication(value: unknown, termId: number, versionNumber:
     if (snapshot.schemaVersion === 6) {
       const publicContacts = validatePublicContacts((value as Record<string, unknown>).publicContacts);
       if (!publicContacts) return null;
+      const rawInst = (value as Record<string, unknown>).institutionHeader;
+      if (rawInst !== undefined) {
+        const inst = validatePublishedInstitutionHeader(rawInst);
+        if (!inst) return null;
+        snapshot.institutionHeader = inst;
+      }
       snapshot.publicContacts = publicContacts;
       snapshot.metadata = {
         courses: snapshot.metadata.courses,

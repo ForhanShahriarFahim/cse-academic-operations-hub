@@ -82,6 +82,7 @@ const SERVER_ACTION_MANIFEST: Record<string, "guarded_mutation" | "authenticated
   "src/lib/calendar-actions.ts#loadCalendarChangesAction": "authenticated_read",
   // certificate-actions.ts
   "src/lib/certificate-actions.ts#uploadSignatureAction": "guarded_mutation",
+  "src/lib/certificate-actions.ts#importInstitutionLogoToCertificatesAction": "guarded_mutation",
   "src/lib/certificate-actions.ts#setSignatureStatusAction": "guarded_mutation",
   "src/lib/certificate-actions.ts#deleteSignatureAction": "guarded_mutation",
   "src/lib/certificate-actions.ts#createTemplateAction": "guarded_mutation",
@@ -129,6 +130,11 @@ const SERVER_ACTION_MANIFEST: Record<string, "guarded_mutation" | "authenticated
   // course-actions.ts
   "src/lib/course-actions.ts#saveCourseAction": "guarded_mutation",
   "src/lib/course-actions.ts#loadCourseChangesAction": "authenticated_read",
+  // decision-register-actions.ts
+  "src/lib/decision-register-actions.ts#createDecisionAction": "guarded_mutation",
+  "src/lib/decision-register-actions.ts#updateDecisionAction": "guarded_mutation",
+  "src/lib/decision-register-actions.ts#setDecisionArchiveAction": "guarded_mutation",
+  "src/lib/decision-register-actions.ts#loadSettingsHistoryAction": "authenticated_read",
   // duty-actions.ts
   "src/lib/duty-actions.ts#createDutyAction": "guarded_mutation",
   "src/lib/duty-actions.ts#editDutyAction": "guarded_mutation",
@@ -146,6 +152,10 @@ const SERVER_ACTION_MANIFEST: Record<string, "guarded_mutation" | "authenticated
   "src/lib/extra-load-claim-actions.ts#updatePaymentBatchAction": "guarded_mutation",
   "src/lib/extra-load-claim-actions.ts#markPaymentBatchPaidAction": "guarded_mutation",
   "src/lib/extra-load-claim-actions.ts#cancelPaymentBatchAction": "guarded_mutation",
+  // institution-actions.ts
+  "src/lib/institution-actions.ts#updateInstitutionProfileAction": "guarded_mutation",
+  "src/lib/institution-actions.ts#uploadInstitutionLogoAction": "guarded_mutation",
+  "src/lib/institution-actions.ts#removeInstitutionLogoAction": "guarded_mutation",
   // leave-actions.ts
   "src/lib/leave-actions.ts#saveLeaveTypeAction": "guarded_mutation",
   "src/lib/leave-actions.ts#setLeaveTypeStatusAction": "guarded_mutation",
@@ -230,6 +240,7 @@ const ROUTE_HANDLER_MANIFEST: Record<string, "protected" | "public_exempt"> = {
   "src/app/(portal)/terms/[id]/publications/[versionId]/export/route.ts": "protected",
   "src/app/api/auth/[...all]/route.ts": "public_exempt",
   "src/app/api/health/route.ts": "public_exempt",
+  "src/app/api/institution/logo/[assetId]/route.ts": "public_exempt",
   "src/app/public/routine/export/route.ts": "public_exempt",
 };
 
