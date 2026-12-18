@@ -2,8 +2,8 @@
 
 Combined specification, sole checklist, verification record and handoff for a bounded operations task.
 
-Status: **Approved (18 December 2026); T-03–T-05 in progress**
-Updated: 18 December 2026 (Asia/Dhaka)
+Status: **Approved (18 December 2026); backup and rehearsal done (19 December); awaiting the D-5 go-ahead**
+Updated: 19 December 2026 (Asia/Dhaka)
 Branch / base: `codex/inst-mig-01` from `main` (`f4fb5fe`); one checkout/writer, no additional worktrees.
 Origin: every delivery since ROM-01A left "migrating the institutional database" as a separate, backed-up, owner-approved operation. On 18 December 2026 the owner chose it ("Institutional migration") from the BUG-GOV-01B-FIXTURE handoff options. No GitHub issue exists; none is created.
 
@@ -70,11 +70,33 @@ Pre-existing tables must be row-identical except:
 
 - [x] **T-01** Inspect and specify (this document).
 - [x] **T-02** Owner approval of D-1–D-8 ("Approve as written", 18 December 2026); approval committed.
-- [ ] **T-03** Confirm no writer (AC-01); take the cold backup and manifest; verify by hash (AC-02).
-- [ ] **T-04** Write `scripts/rehearse-institutional-migration.ts`; typecheck and lint (AC-08); run it on a copy of the backup: journal level, census, migrate, compare, restore check (AC-03, AC-07). Remove the copies.
+- [x] **T-03** Confirm no writer (AC-01); take the cold backup and manifest; verify by hash (AC-02). See *Verification*.
+- [x] **T-04** Write `scripts/rehearse-institutional-migration.ts`; typecheck and lint (AC-08); run it on a copy of the backup: journal level, census, migrate, compare, restore check (AC-03, AC-07). Remove the copies. See *Verification*.
 - [ ] **T-05** Stop and present the rehearsal result; get the owner's go-ahead (D-5).
 - [ ] **T-06** Migrate `.data/pglite-summer-2026` (AC-05); verify (AC-06); health check; owner inspects pages (D-6).
 - [ ] **T-07** Record verification, update the brief, delivery plan and memory; owner acceptance; merge into local `main`.
+
+## Verification
+
+### T-03 — no writer and cold backup (19 December 2026)
+
+- **AC-01:** no `node.exe` process; nothing listening on ports 3000, 3100 or 3127; `DATABASE_URL` and `PGLITE_DATA_DIR` unset; the newest file in `.data/pglite-summer-2026` dated 18 November 2026, 07:41. The owner confirmed nothing was using `.data` ("Confirmed, take the backup").
+- **AC-02:** backup `F:\AI\backups\academic-operations-portal\pglite-summer-2026-pre-INST-MIG-01-20261219-0000` with `….sha256.csv` beside it (manifest SHA-256 `A14D6A9C…0B2697`). 1,227 files, 60,407,903 bytes. The source was unchanged during the copy, and every copied file equals its source by SHA-256. The three earlier backups are kept.
+
+### T-04 — rehearsal on copies (19 December 2026)
+
+`npx tsx scripts/rehearse-institutional-migration.ts rehearse --backup <backup>` (20 s; copies only, under `.tmp/safe-01`, removed afterwards):
+
+- The backup matches its manifest. The copy opens in session zone `Etc/GMT-6`.
+- **Actual level: 10 migrations applied, last `0009_teacher-records`.** The 18 November write did not migrate anything. Every applied row has its journal timestamp and the SQL hash of this checkout's file (8 LF, 2 CRLF). 40 tables, 1,573 rows.
+- **AC-03:** all 28 pending migrations (`0010`–`0037`) applied in one run, including the `0013` and `0017` preflights, ending at 38 journal rows and 71 tables. In 39 of the 40 pre-existing tables every pre-existing column is row-identical. The exception is `drizzle.__drizzle_migrations` (10 → 38 rows). The three `0015` backfill columns of `batch_term_placements` were excluded from the comparison, as approved. No table or column was removed. The time-grid backfill added nothing.
+- Columns added to 12 pre-existing tables, with the defaults the accepted specifications chose: `rooms`, `batches` (`is_draft` false); `academic_terms` (`managed_setup` false); `attendance_sessions` (existing sessions become `draft` with `schedule_basis` `unrecorded`, per ATT-03A D-5 and ATT-03B); `external_commitments` (`lifecycle_status` `active`); `teachers` (`publish_phone`, `publish_email` true), `class_representatives` and `department_contacts` (`publish_phone` true), per AUTH-01A; `revision` counters on `rooms`, `courses`, `batches`, `academic_terms`, `batch_term_placements`, `meetings`, `external_commitments`; `class_change_id` links.
+- 31 tables created. Rows inserted: `term_context` 1, `institution_profile` 1, `institutional_decisions` 21, as expected.
+- **AC-07:** a fresh copy of the backup opens with the pre-migration fingerprint (schema, sequences, every table's rows).
+- **AC-04:** the output and this record hold table and column names, counts and hashes only. The summary is kept in the ignored `.tmp/inst-mig-01/rehearsal.json` for the T-06 comparison.
+- **AC-08:** `npx tsc --noEmit` and `npx eslint scripts/rehearse-institutional-migration.ts` pass. No `src/` or `drizzle/` file changed.
+
+**What changes for users after T-06:** existing attendance sessions show as unsubmitted drafts. Teachers' phones and emails, and class representatives' and department contacts' phones, appear in the *next* routine publication unless opted out on the teacher page or `/publications`. Earlier publications stay as they were.
 
 ## Recovery
 
@@ -82,4 +104,4 @@ If `db:migrate` fails on the real folder, the transaction rolls back and nothing
 
 ## Handoff
 
-Next action: T-03 (no-writer check, cold backup) and T-04 (rehearsal on a copy). Then stop for the D-5 go-ahead.
+Next action: the owner's D-5 go-ahead, with nothing using `.data`. Then T-06: `npm run db:migrate -- --show-target`, `npm run db:migrate`, `npx tsx scripts/rehearse-institutional-migration.ts verify --backup <backup> --writers-stopped`, a brief `/api/health` check, and the owner's own page inspection.
