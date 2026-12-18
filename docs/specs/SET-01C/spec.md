@@ -1,6 +1,6 @@
 # SET-01C — Editable Institution Profile (Printed Header & Logo), Actionable Decision Register & Settings Organization
 
-[Issue #14](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/14) · Status: **Proposed (awaiting owner decisions on D-1–D-7)** · 18 December 2026, Asia/Dhaka
+[Issue #14](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/14) · Status: **Approved (D-1–D-7 as recommended, 18 December 2026)** · 18 December 2026, Asia/Dhaka
 
 [Implementation plan](plan.md) · [Inspection record](verification.md) · [Desktop, mobile and A4 sketches](mockups/index.html) · Requirements: [SET-01](../../PRODUCT_REQUIREMENTS.md#13-settings-and-pending-decisions) · Prior slices: [SET-01A](../SET-01A/spec.md) · [SET-01B](../SET-01B/spec.md) · Institutional decisions: [D-04 & D-06](../../decisions/INSTITUTIONAL_DECISIONS.md#d-04--missing-specification-and-source-sign-off)
 
@@ -59,7 +59,7 @@ Inspected on branch `codex/set-01c` from `main` (`4e664da`, synced with `origin/
 
 ## Owner decisions
 
-Pending actual owner decision on **D-1–D-7** before any implementation or migration begins.
+Approved as recommended by the owner (`"Approve as recommended"`) on **18 December 2026, Asia/Dhaka**, authorizing T-02–T-06 on `codex/set-01c` (including additive idempotent migration `0037_institution-profile-and-decisions`). Local merge (T-07), GitHub sync, `#14` closure (stays open for D-04/D-06), and institutional `.data/` migration remain unauthorized until delivery inspection and acceptance.
 
 | ID | Decision | Options | Recommendation |
 |---|---|---|---|

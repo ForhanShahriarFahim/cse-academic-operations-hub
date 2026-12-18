@@ -51,7 +51,7 @@ Static checks only (no application code, build, or database commands):
 ## Delivery and acceptance
 
 - **Branch / base:** `codex/set-01c` from `main` (`4e664da`).
-- **Owner approval (D-1–D-7):** Pending.
+- **Owner approval (D-1–D-7):** Approved as recommended (`"Approve as recommended"`, 18 December 2026, Asia/Dhaka), authorizing T-02–T-06.
 - **Owner acceptance:** Pending.
 - **Local merge:** Pending.
 - **GitHub issue `#14` status:** Remains **open** (also stays open after `SET-01C` for institutional D-04 specification reconciliation and remaining D-06 policy authority answers).
