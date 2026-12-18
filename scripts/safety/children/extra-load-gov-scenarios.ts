@@ -221,11 +221,12 @@ async function main() {
   // Create Batch #2 with Claim #4, verify audit rollback, date validation, stale fingerprint, then Mark Paid
   const b2Id = (ok(await claims.createPaymentBatchAction({ termId, title: "July Disbursement", claimIds: [claim4Id] })).outcome as { entityId: number }).entityId;
   const b2 = (await claimStore.loadPaymentBatchDetail(b2Id))!;
+  const batchPaidDate = b2.minApprovedDate || dhakaToday();
   assert.equal(kind(await noWrite(() => claims.markPaymentBatchPaidAction({
     batchId: b2Id, paidDate: "2020-01-01", paymentMethod: "bank_transfer", paymentReference: "ACC-1", expectedRevision: b2.revision, paymentFingerprint: b2.paymentFingerprint,
   }))), "validation", "paid_date before approval date refused");
   assert.equal(kind(await noWrite(() => claims.markPaymentBatchPaidAction({
-    batchId: b2Id, paidDate: "2026-12-15", paymentMethod: "bank_transfer", paymentReference: "ACC-1", expectedRevision: b2.revision, paymentFingerprint: "0".repeat(64),
+    batchId: b2Id, paidDate: batchPaidDate, paymentMethod: "bank_transfer", paymentReference: "ACC-1", expectedRevision: b2.revision, paymentFingerprint: "0".repeat(64),
   }))), "stale", "wrong payment fingerprint refused");
 
   // Audit fault rollback
@@ -233,7 +234,7 @@ async function main() {
   const beforeFault = await snapshot();
   await assert.rejects(
     () => claims.markPaymentBatchPaidAction({
-      batchId: b2Id, paidDate: "2026-12-15", paymentMethod: "bank_transfer", paymentReference: "ACC-2026-99", expectedRevision: b2.revision, paymentFingerprint: b2.paymentFingerprint,
+      batchId: b2Id, paidDate: batchPaidDate, paymentMethod: "bank_transfer", paymentReference: "ACC-2026-99", expectedRevision: b2.revision, paymentFingerprint: b2.paymentFingerprint,
     }),
     (error) => /SAFE-01 injected audit failure/.test(String((error as { cause?: { message?: string } }).cause?.message ?? error)),
   );
@@ -241,7 +242,7 @@ async function main() {
   await db.execute(sql`delete from safe01_fault`);
 
   ok(await claims.markPaymentBatchPaidAction({
-    batchId: b2Id, paidDate: "2026-12-15", paymentMethod: "bank_transfer", paymentReference: "ACC-2026-99", paymentNote: "Disbursed", expectedRevision: b2.revision, paymentFingerprint: b2.paymentFingerprint,
+    batchId: b2Id, paidDate: batchPaidDate, paymentMethod: "bank_transfer", paymentReference: "ACC-2026-99", paymentNote: "Disbursed", expectedRevision: b2.revision, paymentFingerprint: b2.paymentFingerprint,
   }));
   const b2Paid = (await claimStore.loadPaymentBatchDetail(b2Id))!;
   assert.equal(b2Paid.status, "paid");
@@ -294,8 +295,9 @@ async function main() {
   signInAs("accounts@example.invalid");
   const bCompletedId = (ok(await claims.createPaymentBatchAction({ termId, title: "Post-Term Settlement", claimIds: [manualClaimId] })).outcome as { entityId: number }).entityId;
   const bCompleted = (await claimStore.loadPaymentBatchDetail(bCompletedId))!;
+  const postTermPaidDate = [bCompleted.minApprovedDate || dhakaToday(), "2026-12-20"].sort().at(-1)!;
   ok(await claims.markPaymentBatchPaidAction({
-    batchId: bCompletedId, paidDate: "2026-12-20", paymentMethod: "cheque", paymentReference: "CHQ-POST-01", expectedRevision: bCompleted.revision, paymentFingerprint: bCompleted.paymentFingerprint,
+    batchId: bCompletedId, paidDate: postTermPaidDate, paymentMethod: "cheque", paymentReference: "CHQ-POST-01", expectedRevision: bCompleted.revision, paymentFingerprint: bCompleted.paymentFingerprint,
   }));
   assert.equal((await claimStore.loadClaimDetail(manualClaimId))!.status, "paid", "completed-term approved claim settled as Paid without touching academic records");
   lines.push("Term activation closes still-submitted Claim #5 while keeping approved claims intact, and Accounts successfully batches and marks paid a completed-term approved claim with a post-term payment date.");
