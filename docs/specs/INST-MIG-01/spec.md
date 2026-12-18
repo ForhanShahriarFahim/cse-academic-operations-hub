@@ -2,25 +2,25 @@
 
 Combined specification, sole checklist, verification record and handoff for a bounded operations task.
 
-Status: **Specified, awaiting owner approval (18 December 2026)**
+Status: **Approved (18 December 2026); T-03–T-05 in progress**
 Updated: 18 December 2026 (Asia/Dhaka)
 Branch / base: `codex/inst-mig-01` from `main` (`f4fb5fe`); one checkout/writer, no additional worktrees.
 Origin: every delivery since ROM-01A left "migrating the institutional database" as a separate, backed-up, owner-approved operation. On 18 December 2026 the owner chose it ("Institutional migration") from the BUG-GOV-01B-FIXTURE handoff options. No GitHub issue exists; none is created.
 
 ## Authorization and decisions
 
-On 18 December 2026 the owner selected **"Institutional migration"** for inspection and specification. Nothing beyond this document is authorized yet.
+On 18 December 2026 the owner selected **"Institutional migration"** for inspection and specification (`8c78638`), then replied **"Approve as written"** to D-1–D-8, AC-01–AC-08 and T-01–T-07. This authorizes T-03–T-05 now; T-06 (migrating `.data`) still needs the separate go-ahead in D-5.
 
-| ID | Status | Recommended rule |
+| ID | Status | Approved rule |
 |---|---|---|
-| **D-1** | Proposed | **Target:** apply every pending migration up to and including `0037` in one `npm run db:migrate` run. Drizzle's PGlite migrator applies all pending migrations in one transaction, so the run either reaches `0037` or changes nothing. No partial target (for example stopping at `0021`). |
-| **D-2** | Proposed | **Inspection on a copy only:** the current migration level and a census are read from a throwaway copy of the new cold backup in an owned run under `.tmp/safe-01`, as in BUG-29 and TCH-01. Records and chat carry table names, row counts and digests only — no names, phone numbers, emails, marks or other row content. The copy is deleted afterwards. |
-| **D-3** | Proposed | **Refusal or failure stops the operation:** if any migration fails on the rehearsal copy (for example the `0013` preflight finding more than one active term, the `0017` preflight finding duplicate or double-published routine versions, or a `0015` trigger/check rejecting a legacy row), the institutional database is not touched. The record gives the failing migration, its message and counts only. Any data remediation needs a new, separately approved decision. |
-| **D-4** | Proposed | **Expected changes only:** after migration, every table that existed before has identical rows except the changes the migrations are written to make (listed under *Expected data changes*). The real run must produce exactly the same fingerprint difference as the rehearsal. |
-| **D-5** | Proposed | **Second go-ahead before touching real data:** after the backup and a clean rehearsal, work stops and the rehearsal result is shown. The owner confirms that nothing is using `.data` (no `npm run dev`, `npm start`, review or `db:*` command) and replies with a go-ahead before `db:migrate` runs on `.data/pglite-summer-2026`. |
-| **D-6** | Proposed | **Post-migration check without reading private data:** Claude checks the migration journal, the fingerprint comparison and `/api/health` on a briefly started local server, then stops it. The owner signs in and inspects the real pages (My day, Routine, Attendance, Extra load, Settings, People & Access) themselves. Claude does not browse institutional pages or capture screenshots of them. |
-| **D-7** | Proposed | **Backup and rollback:** a new cold backup `pglite-summer-2026-pre-INST-MIG-01-<yyyyMMdd-HHmm>` and its `.sha256.csv` manifest go to `F:\AI\backups\academic-operations-portal\` beside the three existing backups, which are kept. Rollback is the runbook restore: move the migrated folder aside as `.data\pglite-summer-2026-replaced-<stamp>` (never delete it) and copy the backup back after its hashes verify. |
-| **D-8** | Proposed | **Out of scope, recorded as a follow-up:** `npm run dev` / `npm start` run `src/db/prepare.ts`, which migrates the default institutional directory automatically with no backup (see finding F-1). This task does not change that; a separate bug item is proposed to make automatic preparation refuse pending migrations on the institutional directory unless an explicit, backed-up command is used. |
+| **D-1** | **Approved** | **Target:** apply every pending migration up to and including `0037` in one `npm run db:migrate` run. Drizzle's PGlite migrator applies all pending migrations in one transaction, so the run either reaches `0037` or changes nothing. No partial target (for example stopping at `0021`). |
+| **D-2** | **Approved** | **Inspection on a copy only:** the current migration level and a census are read from a throwaway copy of the new cold backup in an owned run under `.tmp/safe-01`, as in BUG-29 and TCH-01. Records and chat carry table names, row counts and digests only — no names, phone numbers, emails, marks or other row content. The copy is deleted afterwards. |
+| **D-3** | **Approved** | **Refusal or failure stops the operation:** if any migration fails on the rehearsal copy (for example the `0013` preflight finding more than one active term, the `0017` preflight finding duplicate or double-published routine versions, or a `0015` trigger/check rejecting a legacy row), the institutional database is not touched. The record gives the failing migration, its message and counts only. Any data remediation needs a new, separately approved decision. |
+| **D-4** | **Approved** | **Expected changes only:** after migration, every table that existed before has identical rows except the changes the migrations are written to make (listed under *Expected data changes*). The real run must produce exactly the same fingerprint difference as the rehearsal. |
+| **D-5** | **Approved** | **Second go-ahead before touching real data:** after the backup and a clean rehearsal, work stops and the rehearsal result is shown. The owner confirms that nothing is using `.data` (no `npm run dev`, `npm start`, review or `db:*` command) and replies with a go-ahead before `db:migrate` runs on `.data/pglite-summer-2026`. |
+| **D-6** | **Approved** | **Post-migration check without reading private data:** Claude checks the migration journal, the fingerprint comparison and `/api/health` on a briefly started local server, then stops it. The owner signs in and inspects the real pages (My day, Routine, Attendance, Extra load, Settings, People & Access) themselves. Claude does not browse institutional pages or capture screenshots of them. |
+| **D-7** | **Approved** | **Backup and rollback:** a new cold backup `pglite-summer-2026-pre-INST-MIG-01-<yyyyMMdd-HHmm>` and its `.sha256.csv` manifest go to `F:\AI\backups\academic-operations-portal\` beside the three existing backups, which are kept. Rollback is the runbook restore: move the migrated folder aside as `.data\pglite-summer-2026-replaced-<stamp>` (never delete it) and copy the backup back after its hashes verify. |
+| **D-8** | **Approved** | **Out of scope, recorded as a follow-up:** `npm run dev` / `npm start` run `src/db/prepare.ts`, which migrates the default institutional directory automatically with no backup (see finding F-1). This task does not change that; a separate bug item is proposed to make automatic preparation refuse pending migrations on the institutional directory unless an explicit, backed-up command is used. |
 
 ## Inspected baseline (18 December 2026, without opening the database)
 
@@ -69,7 +69,7 @@ Pre-existing tables must be row-identical except:
 ## Checklist
 
 - [x] **T-01** Inspect and specify (this document).
-- [ ] **T-02** Owner approval of D-1–D-8; commit the approval.
+- [x] **T-02** Owner approval of D-1–D-8 ("Approve as written", 18 December 2026); approval committed.
 - [ ] **T-03** Confirm no writer (AC-01); take the cold backup and manifest; verify by hash (AC-02).
 - [ ] **T-04** Write `scripts/rehearse-institutional-migration.ts`; typecheck and lint (AC-08); run it on a copy of the backup: journal level, census, migrate, compare, restore check (AC-03, AC-07). Remove the copies.
 - [ ] **T-05** Stop and present the rehearsal result; get the owner's go-ahead (D-5).
@@ -82,4 +82,4 @@ If `db:migrate` fails on the real folder, the transaction rolls back and nothing
 
 ## Handoff
 
-Next action: the owner approves D-1–D-8 (or amends them). Then T-03 starts; it needs the owner to confirm nothing is running on `.data`.
+Next action: T-03 (no-writer check, cold backup) and T-04 (rehearsal on a copy). Then stop for the D-5 go-ahead.
