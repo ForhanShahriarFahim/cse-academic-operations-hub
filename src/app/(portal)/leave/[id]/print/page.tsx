@@ -6,7 +6,6 @@ import { departments, teachers } from "@/db/schema";
 import { PrintedAt } from "@/components/calendar/printed-at";
 import { PrintRoutineButton } from "@/components/teacher-routine/print-button";
 import { loadClassChangeState } from "@/lib/class-change-store";
-import { INSTITUTION } from "@/lib/constants";
 import { getPortalData } from "@/lib/data";
 import { affectedClasses, balanceFor, countLeaveDays, countText, formatDays, leaveDates, leaveYear, shortDay, type LeaveStatus } from "@/lib/leave";
 import { leavePageContext, visibleViews } from "@/lib/leave-data";
@@ -45,7 +44,7 @@ export default async function LeavePrintPage({ params }: { params: Promise<{ id:
   const { ctx: schedule } = await loadClassChangeState(data);
   const affected = affectedClasses(schedule, request);
   const files = (await loadAttachments([request.id])).filter(kept);
-  const department = teacher?.department ?? INSTITUTION.departmentName;
+  const department = teacher?.department ?? data.institution.departmentName;
 
   return <div className="min-w-0 space-y-4">
     <div className="no-print flex flex-wrap items-center justify-between gap-3">
@@ -54,7 +53,13 @@ export default async function LeavePrintPage({ params }: { params: Promise<{ id:
     </div>
     <article className={styles.sheet} aria-label={`Leave application, ${teacher?.shortCode ?? "teacher"}, ${leaveDates(request)}`}>
       <header className={styles.head}>
-        <div><p className={styles.university}>{INSTITUTION.universityName}</p><p>{INSTITUTION.departmentName}</p></div>
+        <div className="flex items-center gap-2.5">
+          {data.institution.logoUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+            <img src={data.institution.logoUrl} alt="" className="h-[10mm] w-[10mm] shrink-0 object-contain" />
+          ) : null}
+          <div><p className={styles.university}>{data.institution.universityName}</p><p>{data.institution.departmentName}</p></div>
+        </div>
         <p className={styles.meta}>Leave application<br />Internal copy · No. {request.id}</p>
       </header>
       <h1 className={styles.title}>Leave application</h1>

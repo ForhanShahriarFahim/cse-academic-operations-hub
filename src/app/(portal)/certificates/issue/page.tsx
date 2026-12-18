@@ -10,6 +10,7 @@ import {
   loadActiveIssueTemplates,
   loadIssuedCertificateDetail,
 } from "@/lib/certificate-store";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 
 export const dynamic = "force-dynamic";
 
@@ -33,9 +34,10 @@ export default async function IssueCertificatePage({
   const initialTemplateId = rawTemplate && /^\d{1,9}$/.test(rawTemplate) ? Number(rawTemplate) : null;
   const reissueId = rawReissue && /^\d{1,9}$/.test(rawReissue) ? Number(rawReissue) : null;
 
-  const [{ templates, terms, batches, courses }, reissueRecord] = await Promise.all([
+  const [{ templates, terms, batches, courses }, reissueRecord, institution] = await Promise.all([
     loadActiveIssueTemplates(depts),
     reissueId ? loadIssuedCertificateDetail(reissueId, depts) : Promise.resolve(null),
+    loadInstitutionHeader(),
   ]);
 
   const reissue: ReissuePrefill | null =
@@ -81,6 +83,7 @@ export default async function IssueCertificatePage({
           initialTemplateId={initialTemplateId}
           canPickStudents={canPickCertStudents(actor)}
           reissue={reissue}
+          defaultInstitution={{ universityName: institution.universityName, departmentName: institution.departmentName }}
         />
       )}
     </div>

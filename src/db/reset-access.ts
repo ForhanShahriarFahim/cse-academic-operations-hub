@@ -26,9 +26,10 @@ interface ResetDetail {
 }
 
 /**
- * Academic tables emptied by a reset (teachers and departments are handled
- * separately). TRUNCATE without CASCADE: a table added later that references one
- * of these makes the reset fail loudly instead of being emptied silently.
+ * Academic tables emptied by a reset (academic_terms, teachers and departments
+ * are handled separately because persistent governance/access tables reference
+ * them). TRUNCATE without CASCADE: a table added later that references one of
+ * these makes the reset fail loudly instead of being emptied silently.
  */
 const ACADEMIC_TABLES = sql.raw(`
   certificate_reprints, issued_certificates, certificate_bulk_runs, certificate_serial_counters, certificate_template_versions, certificate_templates, certificate_files,
@@ -40,7 +41,7 @@ const ACADEMIC_TABLES = sql.raw(`
   teaching_requirements, teaching_group_offerings, teaching_groups,
   course_offerings, batch_term_placements, courses, batches,
   day_plans, period_patterns, permitted_windows, break_rules, external_commitments,
-  academic_terms, room_unavailability, rooms`);
+  room_unavailability, rooms`);
 
 const RESET_ACTION = "database.reset";
 /** Audit entities about portal access; every other audit event refers to academic rows. */
@@ -80,7 +81,13 @@ export async function clearAcademicData(db: ResetDb, command: ResetCommand): Pro
 
     // Academic audit events would point at different rows after the reload.
     await tx.delete(schema.auditEvents).where(notInArray(schema.auditEvents.entity, ACCESS_ENTITIES));
+    // SET-01C (D-6): preserve institution profile, logo assets and decision register across dev resets.
+    // Because institutional_decisions has an optional FK to academic_terms, null those links and delete
+    // academic_terms explicitly (mirroring teachers/portal_users) rather than using TRUNCATE ... CASCADE.
+    await tx.update(schema.institutionalDecisions).set({ effectiveTermId: null }).where(isNotNull(schema.institutionalDecisions.effectiveTermId));
     await tx.execute(sql`TRUNCATE TABLE ${ACADEMIC_TABLES} RESTART IDENTITY`);
+    await tx.delete(schema.academicTerms);
+    await tx.execute(sql`SELECT setval(pg_get_serial_sequence('academic_terms', 'id'), 1, false)`);
     await tx.update(schema.portalUsers).set({ teacherId: null }).where(isNotNull(schema.portalUsers.teacherId));
     await tx.delete(schema.teachers);
     await tx.execute(sql`SELECT setval(pg_get_serial_sequence('teachers', 'id'), 1, false)`);

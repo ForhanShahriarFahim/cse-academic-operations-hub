@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SET-01C Sketches — Institution Profile, Decision Register & Settings</title>
+  <style>
+    :root {
+      --paper: #f6f3ec;
+      --sheet: #ffffff;
+      --ink: #101d16;
+      --ink-2: #2d3c33;
+      --muted: #5a665f;
+      --pine: #134228;
+      --pine-soft: #e7f0ea;
+      --gold: #8c6115;
+      --gold-bg: #fbf5e8;
+      --gold-border: #d9bf86;
+      --clay: #9e3a2b;
+      --clay-bg: #fdf1ef;
+      --line: #d6cfc2;
+      --line-soft: #e7e2d8;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.45; }
+    a { color: var(--pine); }
+    button, input, select, textarea { font: inherit; }
+
+    /* Sketch chrome */
+    .sketch-bar {
+      background: var(--ink);
+      color: #f4f2ec;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid #8c6115;
+    }
+    .sketch-bar strong { font-family: var(--serif); font-size: 15px; letter-spacing: .01em; }
+    .sketch-bar span { font-size: 12px; color: #c7cfc9; }
+    .view-switcher { display: flex; flex-wrap: wrap; gap: 6px; }
+    .view-btn {
+      background: rgba(255,255,255,.08);
+      color: #f4f2ec;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .view-btn[aria-pressed="true"] { background: #f0c98a; color: var(--ink); border-color: #f0c98a; }
+    .view-btn:focus-visible, .tab-btn:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--pine);
+      outline-offset: 2px;
+    }
+    .sketch-bar .view-btn:focus-visible { outline-color: #f0c98a; }
+
+    /* Portal shell mock */
+    .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: calc(100vh - 50px); }
+    .sidebar {
+      background: var(--ink);
+      color: #e9ece8;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-emblem {
+      width: 30px; height: 30px; border-radius: 6px; background: #fff;
+      display: grid; place-items: center; flex-shrink: 0; border: 1px solid rgba(255,255,255,.3);
+      font-family: var(--serif); font-weight: 700; color: var(--pine); font-size: 11px;
+    }
+    .brand-title { font-family: var(--serif); font-size: 15px; font-weight: 700; color: #fff; line-height: 1.2; }
+    .brand-sub { font-size: 11.5px; color: #aeb7b1; }
+    .term-box { border: 1px solid rgba(255,255,255,.16); border-radius: 6px; padding: 9px 10px; font-size: 12px; }
+    .term-box b { display: block; color: #fff; }
+    .term-box span { color: #f0c98a; font-size: 11.5px; }
+    .nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; }
+    .nav-list li { padding: 7px 10px; border-radius: 6px; color: #cbd2cd; }
+    .nav-list li.active { background: rgba(240,201,138,.16); color: #fff; font-weight: 600; border-left: 3px solid #f0c98a; }
+
+    .mobile-topbar {
+      display: none;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mobile-topbar b { font-family: var(--serif); font-size: 14px; }
+    .mobile-topbar span { font-size: 11.5px; color: #f0c98a; }
+
+    .main { padding: 24px 28px 40px; min-width: 0; max-width: 1180px; }
+    .context { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 700; }
+    h1 { font-family: var(--serif); font-size: 26px; margin: 2px 0 4px; line-height: 1.2; }
+    .lead { margin: 0 0 16px; color: var(--ink-2); font-size: 13.5px; max-width: 72ch; }
+
+    /* Tabs */
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: var(--sheet);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--pine);
+      border-color: var(--pine);
+      color: #fff;
+    }
+    .tab-count {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(16,29,22,.08);
+      color: inherit;
+    }
+    .tab-btn[aria-selected="true"] .tab-count { background: rgba(255,255,255,.2); }
+
+    /* Panels & cards */
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 16px; align-items: start; }
+    .stack { display: grid; gap: 16px; }
+    .panel {
+      background: var(--sheet);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px 18px;
+      min-width: 0;
+    }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .panel h2 { font-family: var(--serif); font-size: 17px; margin: 0; }
+    .panel-sub { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+
+    /* Form controls */
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: grid; gap: 4px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+    .hint { font-size: 11.5px; color: var(--muted); }
+    input[type="text"], select, textarea {
+      width: 100%; min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .check-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: 6px; background: #faf8f3; font-size: 12.5px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btn {
+      border-radius: 7px; padding: 8px 13px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer;
+    }
+    .btn-primary { background: var(--pine); border-color: var(--pine); color: #fff; }
+    .btn-danger { border-color: #d9a7a0; color: var(--clay); background: var(--clay-bg); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    /* Logo card & header previews */
+    .logo-stage {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+      padding: 12px; border: 1px dashed var(--line); border-radius: 8px; background: #faf8f3;
+    }
+    .logo-box {
+      width: 64px; height: 64px; border-radius: 8px; background: #fff; border: 1px solid var(--line);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .preview-sheet {
+      border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 12px 14px;
+    }
+    .preview-label { font-size: 10.5px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+    .mini-tch-head {
+      display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+      padding: 2px 0 8px 0; border-bottom: 2px solid #000;
+    }
+    .mini-tch-logo { width: 42px; height: 42px; display: grid; place-items: center; }
+    .mini-tch-text { text-align: center; min-width: 0; }
+    .mini-tch-mark {
+      border: 1px solid #000; padding: 3px 6px;
+      font-size: 9px; line-height: 1.25; text-align: right; white-space: nowrap; align-self: end;
+    }
+    .mini-tch-dept { font-family: var(--serif); font-weight: 700; font-size: 13px; margin: 0; }
+    .mini-tch-uni { font-family: var(--serif); font-weight: 700; font-size: 11px; margin: 1px 0 0; }
+    .mini-tch-title { font-family: var(--serif); font-weight: 700; font-size: 11px; text-decoration: underline; margin: 4px 0 0; }
+
+    /* Callouts & badges */
+    .notice {
+      border-radius: 8px; padding: 11px 13px; font-size: 12.5px;
+      border: 1px solid var(--gold-border); background: var(--gold-bg); color: #5f400c;
+    }
+    .notice strong { color: var(--ink); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      border: 1px solid transparent; white-space: nowrap;
+    }
+    .b-open { background: var(--gold-bg); border-color: var(--gold-border); color: #69470b; }
+    .b-review { background: #edf3fa; border-color: #b4cde8; color: #1d4975; }
+    .b-decided { background: var(--pine-soft); border-color: #a8ccb5; color: var(--pine); }
+    .b-deferred { background: #f1efea; border-color: #cbc4b6; color: var(--muted); }
+    .b-cat { font-family: var(--mono); font-size: 10.5px; background: #f3f1eb; border-color: var(--line); color: var(--ink-2); }
+
+    /* KPI strip */
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .kpi { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+    .kpi small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; }
+    .kpi strong { font-family: var(--serif); font-size: 22px; display: block; margin-top: 2px; }
+
+    /* Decision filter bar & table */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .filter-bar input[type="text"] { flex: 1 1 200px; }
+    .filter-bar select { width: auto; min-width: 128px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+    th { background: #f7f4ed; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    tr:last-child td { border-bottom: 0; }
+    .code { font-family: var(--mono); font-weight: 700; font-size: 11.5px; color: var(--pine); }
+    .mod-chip {
+      display: inline-block; font-family: var(--mono); font-size: 10px;
+      padding: 1px 5px; border-radius: 4px; background: #f2efe8; border: 1px solid var(--line); margin: 2px 3px 0 0;
+    }
+
+    /* Mobile decision cards */
+    .decision-cards { display: none; gap: 10px; }
+    .decision-card { border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; background: #fff; display: grid; gap: 6px; }
+    .decision-card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+
+    /* History list */
+    .history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 12px; }
+    .history-list li { border-left: 2px solid var(--pine); padding: 4px 0 4px 10px; background: #faf8f3; border-radius: 0 6px 6px 0; }
+
+    /* Governance cards */
+    .gov-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .gov-card { border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; background: #fff; }
+    .gov-card b { display: block; font-size: 13px; color: var(--pine); }
+    .gov-card span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    /* A4 print preview */
+    .print-stage { display: grid; gap: 18px; }
+    .a4-sheet {
+      background: #fff; border: 1px solid #bbb; box-shadow: 0 2px 10px rgba(0,0,0,.08);
+      padding: 14px 18px; color: #000;
+    }
+    .off-head {
+      display: grid; grid-template-columns: 150px 1fr 150px; align-items: center; gap: 10px;
+      padding-bottom: 8px; border-bottom: 2px solid #000;
+    }
+    .off-tag { border: 1px solid #000; padding: 4px 7px; font-size: 10px; line-height: 1.25; }
+    .off-tag small { display: block; text-transform: uppercase; letter-spacing: .08em; font-size: 8.5px; color: #333; }
+    .off-center { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+    .off-center p { margin: 0; }
+    .off-uni { font-family: var(--serif); font-weight: 700; font-size: 15px; }
+    .off-dept { font-family: var(--serif); font-size: 11px; }
+    .off-doc { font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-top: 2px !important; }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 1023px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .mobile-topbar { display: flex; }
+      .main { padding: 16px 14px 32px; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .kpis, .gov-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      h1 { font-size: 21px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .table-wrap { display: none; }
+      .decision-cards { display: grid; }
+      .off-head { grid-template-columns: 1fr; text-align: center; }
+      .mini-tch-head { grid-template-columns: 1fr; justify-items: center; gap: 4px; }
+      .mini-tch-mark { align-self: center; text-align: center; }
+    }
+    @media (max-width: 360px) {
+      .kpis, .gov-grid { grid-template-columns: 1fr; }
+      .tab-btn { width: 100%; justify-content: space-between; }
+      .main { padding: 12px 10px 28px; }
+      .panel { padding: 12px; }
+    }
+    @media print {
+      .sketch-bar, .sidebar, .mobile-topbar, .tabs { display: none !important; }
+      body { background: #fff; }
+      .shell { display: block; }
+      .main { padding: 0; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sketch-bar" role="region" aria-label="SET-01C sketch controls">
+    <div>
+      <strong>SET-01C Static Workflow Sketches</strong>
+      <span> · Illustrative synthetic data only · Review before D-1–D-7 approval</span>
+    </div>
+    <div class="view-switcher">
+      <button type="button" class="view-btn" data-tab="profile" aria-pressed="true">1. Institution profile</button>
+      <button type="button" class="view-btn" data-tab="decisions" aria-pressed="false">2. Decision register</button>
+      <button type="button" class="view-btn" data-tab="policy" aria-pressed="false">3. Policies &amp; terms</button>
+      <button type="button" class="view-btn" data-tab="status" aria-pressed="false">4. Data &amp; import status</button>
+      <button type="button" class="view-btn" data-tab="print" aria-pressed="false">5. A4 print headers</button>
+    </div>
+  </div>
+
+  <div class="mobile-topbar">
+    <b>Decisions &amp; settings</b>
+    <span>Summer 2026 · Draft</span>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar" aria-label="Portal navigation sketch">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#134228" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M7 14.5L12 7l5 7.5H7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Pundra Academic Operations</div>
+          <div class="brand-sub">Department of CSE</div>
+        </div>
+      </div>
+      <div class="term-box">
+        <b>Summer 2026</b>
+        <span>● Draft — not yet published</span>
+      </div>
+      <ul class="nav-list">
+        <li>My day</li>
+        <li>Routine builder</li>
+        <li>Teachers &amp; routines</li>
+        <li>Certificates</li>
+        <li>Academic terms</li>
+        <li class="active">Decisions &amp; settings</li>
+      </ul>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="context">Administration</div>
+      <h1>Decisions &amp; settings</h1>
+      <p class="lead">Manage institution identity and printed headers, term academic policies, the institutional decision register, and live data status.</p>
+
+      <div class="tabs" role="tablist" aria-label="Settings sections">
+        <button type="button" role="tab" class="tab-btn" data-tab="profile" aria-selected="true">Institution profile</button>
+        <button type="button" role="tab" class="tab-btn" data-tab="policy" aria-selected="false">Academic policies &amp; terms</button>
+        <button type="button" role="tab" class="tab-btn" data-tab="decisions" aria-selected="false">Decision register <span class="tab-count">21</span></button>
+        <button type="button" role="tab" class="tab-btn" data-tab="status" aria-selected="false">Data &amp; import status</button>
+      </div>
+
+      <!-- TAB 1: INSTITUTION PROFILE -->
+      <section id="panel-profile" class="grid-2" aria-label="Institution profile">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Institution profile &amp; printed header</h2>
+              <p class="panel-sub">Editable by System Administrators (<code>manage_institution_profile</code>). Published routine snapshots and issued certificates keep their frozen headers.</p>
+            </div>
+            <span class="badge b-cat">Revision 2</span>
+          </div>
+
+          <form class="form-grid" onsubmit="return false">
+            <div class="field full">
+              <label for="f-uni">University name</label>
+              <input id="f-uni" type="text" value="Pundra University of Science & Technology" />
+            </div>
+            <div class="field full">
+              <label for="f-dept">Department name (full)</label>
+              <input id="f-dept" type="text" value="Department of Computer Science & Engineering" />
+            </div>
+            <div class="field">
+              <label for="f-short">Short department name</label>
+              <input id="f-short" type="text" value="Department of CSE" />
+              <span class="hint">Used in sidebar subtitle and signature blocks.</span>
+            </div>
+            <div class="field">
+              <label for="f-prog">Programme name</label>
+              <input id="f-prog" type="text" value="B.Sc. in CSE" />
+            </div>
+            <div class="field">
+              <label for="f-loc">Campus / city location (optional)</label>
+              <input id="f-loc" type="text" value="Bogura" />
+              <span class="hint">Shown after university name on Individual Class Routine.</span>
+            </div>
+            <div class="field">
+              <label for="f-title">Portal title</label>
+              <input id="f-title" type="text" value="Pundra Academic Operations" />
+            </div>
+            <div class="field">
+              <label for="f-acro">Acronym (optional)</label>
+              <input id="f-acro" type="text" value="PUST" />
+            </div>
+            <div class="field">
+              <label for="f-tz">Time zone (fixed)</label>
+              <input id="f-tz" type="text" value="Asia/Dhaka" readonly />
+              <span class="hint">All civil dates and schedules use Asia/Dhaka.</span>
+            </div>
+            <div class="field full">
+              <label class="check-row">
+                <input type="checkbox" />
+                <span><strong>Official acronym confirmed</strong> — unchecked shows <em>PUST (provisional)</em> here and omits the acronym on official printed sheets.</span>
+              </label>
+            </div>
+            <div class="field full">
+              <label for="f-reason">Change note (optional, audited)</label>
+              <input id="f-reason" type="text" placeholder="e.g., Confirmed official campus line with Registrar office" />
+            </div>
+            <div class="field full btn-row">
+              <button type="button" class="btn btn-primary">Save institution profile</button>
+              <button type="button" class="btn">Reset edits</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="stack">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Institution logo</h2>
+                <p class="panel-sub">PNG or JPEG only · up to 500 KB · up to 2000 × 2000 px · stored in DB backups.</p>
+              </div>
+              <span class="badge b-decided">Active logo</span>
+            </div>
+            <div class="logo-stage">
+              <div class="logo-box" aria-label="Institution emblem preview">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#134228" stroke-width="1.6" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M6.5 15L12 6.5l5.5 8.5H6.5z" />
+                  <line x1="8.5" y1="18" x2="15.5" y2="18" />
+                </svg>
+              </div>
+              <div style="min-width:0;flex:1 1 160px">
+                <div style="font-weight:600;font-size:13px">institution-emblem.png</div>
+                <div class="hint">PNG · 512 × 512 px · 48 KB · uploaded 18 Dec 2026</div>
+                <div class="btn-row" style="margin-top:8px">
+                  <button type="button" class="btn btn-sm">Replace logo</button>
+                  <button type="button" class="btn btn-sm btn-danger">Remove logo</button>
+                </div>
+              </div>
+            </div>
+            <p class="hint" style="margin:8px 0 0">Previous logo versions stay archived in database storage so already-published routines remain unchanged. Certificate managers can import this logo into Certificates with one click.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Live printed header preview</h2>
+                <p class="panel-sub">Individual Class Routine (TCH-02) · zero added vertical height.</p>
+              </div>
+            </div>
+            <div class="preview-sheet">
+              <div class="preview-label">A4 Portrait Header Preview</div>
+              <div class="mini-tch-head">
+                <div class="mini-tch-logo" aria-hidden="true">
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#134228" stroke-width="1.6">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M6.5 15L12 6.5l5.5 8.5H6.5z" />
+                  </svg>
+                </div>
+                <div class="mini-tch-text">
+                  <p class="mini-tch-dept">Department of Computer Science &amp; Engineering</p>
+                  <p class="mini-tch-uni">Pundra University of Science &amp; Technology, Bogura.</p>
+                  <p class="mini-tch-title">Individual Class Routine</p>
+                </div>
+                <div class="mini-tch-mark">Effective 14 Aug 2026<br />Publication v2</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Profile change history</h2>
+            </div>
+            <ul class="history-list">
+              <li><strong>Logo uploaded</strong> · System Admin · 18 Dec 2026 · <code>institution-emblem.png</code> (512×512)</li>
+              <li><strong>Profile initialized</strong> · Migration 0037 · Baseline institutional constants</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DECISION REGISTER -->
+      <section id="panel-decisions" class="stack" hidden aria-label="Decision register">
+        <div class="notice" role="note">
+          <strong>Specification reconciliation pending (Gate D-04):</strong> Seeded with the <strong>21 documented provisional items</strong> (12 blocking, 9 operational). Reconciling the missing original specification file (historical 21 vs 31 decision count) remains an institutional step; GitHub issue <code>#14</code> stays open until confirmed.
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><small>Open blocking</small><strong>10</strong></div>
+          <div class="kpi"><small>Open operational</small><strong>8</strong></div>
+          <div class="kpi"><small>In review</small><strong>2</strong></div>
+          <div class="kpi"><small>Decided</small><strong>1</strong></div>
+        </div>
+
+        <div class="panel stack">
+          <div class="panel-head">
+            <div>
+              <h2>Institutional decision register</h2>
+              <p class="panel-sub">Editable by System &amp; Academic Administrators (<code>manage_policy</code>). Marking an item Decided requires a named owner, evidence, and decision text.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm">+ Add decision</button>
+          </div>
+
+          <div class="filter-bar">
+            <input type="text" aria-label="Search decisions" placeholder="Search code, title, owner, or evidence..." />
+            <select aria-label="Filter category">
+              <option>All categories</option>
+              <option>Blocking (12)</option>
+              <option>Operational (9)</option>
+            </select>
+            <select aria-label="Filter status">
+              <option>All statuses</option>
+              <option>Open</option>
+              <option>In review</option>
+              <option>Decided</option>
+              <option>Deferred</option>
+            </select>
+            <select aria-label="Filter module">
+              <option>All modules</option>
+              <option>routine</option>
+              <option>publications</option>
+              <option>settings</option>
+            </select>
+          </div>
+
+          <div class="table-wrap" role="region" aria-label="Decision register table" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Decision &amp; current assumption</th>
+                  <th>Status</th>
+                  <th>Owner</th>
+                  <th>Effective term</th>
+                  <th>Modules</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="code">DEC-01</span><br /><span class="badge b-cat">Blocking</span></td>
+                  <td>
+                    <strong>Approved institution acronym and official branding (do not assume “PUST”).</strong>
+                    <div class="hint">Assumption: Provisional “PUST” withheld from official print headers until Registrar confirmation.</div>
+                  </td>
+                  <td><span class="badge b-review">● In review</span></td>
+                  <td>Registrar Office</td>
+                  <td>Summer 2026</td>
+                  <td><span class="mod-chip">settings</span><span class="mod-chip">publications</span></td>
+                  <td><button type="button" class="btn btn-sm">Inspect / edit</button></td>
+                </tr>
+                <tr>
+                  <td><span class="code">DEC-12</span><br /><span class="badge b-cat">Blocking</span></td>
+                  <td>
+                    <strong>Publication approver and permitted policy overrides.</strong>
+                    <div class="hint">Decision: Two-person review enforced for routine publication (GOV-01A) and extra-load claims (GOV-01B); timetable override authority pending.</div>
+                  </td>
+                  <td><span class="badge b-decided">✓ Decided</span></td>
+                  <td>Dept. Head (CSE)</td>
+                  <td>Summer 2026</td>
+                  <td><span class="mod-chip">publications</span><span class="mod-chip">extra_load</span></td>
+                  <td><button type="button" class="btn btn-sm">Inspect / edit</button></td>
+                </tr>
+                <tr>
+                  <td><span class="code">OPS-02</span><br /><span class="badge b-cat">Operational</span></td>
+                  <td>
+                    <strong>Public staff/CR contact visibility.</strong>
+                    <div class="hint">Assumption: Governed by D-02 allowlist (AUTH-01A schemaVersion 6) with per-contact opt-outs.</div>
+                  </td>
+                  <td><span class="badge b-open">▲ Open</span></td>
+                  <td><em>Unassigned</em></td>
+                  <td>—</td>
+                  <td><span class="mod-chip">publications</span><span class="mod-chip">teachers</span></td>
+                  <td><button type="button" class="btn btn-sm">Inspect / edit</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="decision-cards" aria-label="Decision register mobile cards">
+            <article class="decision-card">
+              <div class="decision-card-top">
+                <span><span class="code">DEC-01</span> · <span class="badge b-cat">Blocking</span></span>
+                <span class="badge b-review">● In review</span>
+              </div>
+              <strong>Approved institution acronym and official branding (do not assume “PUST”).</strong>
+              <div class="hint">Owner: Registrar Office · Term: Summer 2026</div>
+              <div><span class="mod-chip">settings</span><span class="mod-chip">publications</span></div>
+              <button type="button" class="btn btn-sm">Inspect / edit</button>
+            </article>
+            <article class="decision-card">
+              <div class="decision-card-top">
+                <span><span class="code">DEC-12</span> · <span class="badge b-cat">Blocking</span></span>
+                <span class="badge b-decided">✓ Decided</span>
+              </div>
+              <strong>Publication approver and permitted policy overrides.</strong>
+              <div class="hint">Owner: Dept. Head (CSE) · Term: Summer 2026</div>
+              <div><span class="mod-chip">publications</span><span class="mod-chip">extra_load</span></div>
+              <button type="button" class="btn btn-sm">Inspect / edit</button>
+            </article>
+          </div>
+
+          <div class="panel" style="background:#faf8f3">
+            <div class="panel-head">
+              <div>
+                <h2>Edit decision · DEC-01</h2>
+                <p class="panel-sub">Optimistic revision 1 · Saving as Decided requires owner, evidence, and decision text.</p>
+              </div>
+              <span class="badge b-review">● In review</span>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="d-status">Status</label>
+                <select id="d-status"><option>In review</option><option>Open</option><option>Decided</option><option>Deferred</option></select>
+              </div>
+              <div class="field">
+                <label for="d-owner">Owner / decision authority</label>
+                <input id="d-owner" type="text" value="Registrar Office" />
+              </div>
+              <div class="field full">
+                <label for="d-ev">Evidence / source reference</label>
+                <textarea id="d-ev" rows="2">Pending formal memo from Registrar confirming official acronym usage on published notices.</textarea>
+              </div>
+              <div class="field full">
+                <label for="d-dec">Recorded decision (required when Decided)</label>
+                <textarea id="d-dec" rows="2" placeholder="Record the confirmed institutional decision..."></textarea>
+              </div>
+              <div class="field full btn-row">
+                <button type="button" class="btn btn-primary">Save decision</button>
+                <button type="button" class="btn btn-danger">Archive decision</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: POLICIES & TERMS -->
+      <section id="panel-policy" class="stack" hidden aria-label="Academic policies and terms">
+        <div class="gov-grid">
+          <div class="gov-card"><b>Academic terms →</b><span>Summer 2026 active · Draft &amp; archive access</span></div>
+          <div class="gov-card"><b>Days &amp; periods →</b><span>4 period patterns · Batch day exceptions</span></div>
+          <div class="gov-card"><b>Term calendar →</b><span>Teaching dates, closures &amp; day swaps</span></div>
+          <div class="gov-card"><b>Users &amp; roles →</b><span>Account access &amp; capability audit</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Active term academic policy (SET-01B)</h2>
+              <p class="panel-sub">Preserves existing PolicyPanel unchanged: effective-dated extra-load threshold, per-class rate, attendance maxima, impact preview, and second-person approval.</p>
+            </div>
+            <span class="badge b-decided">Baseline v1</span>
+          </div>
+          <p class="hint" style="margin:0">When no term is active, this panel shows a calm informational prompt while Institution Profile, Decision Register, and Data Status stay fully usable.</p>
+        </div>
+      </section>
+
+      <!-- TAB 4: DATA & IMPORT STATUS -->
+      <section id="panel-status" class="stack" hidden aria-label="Data and import status">
+        <div class="kpis">
+          <div class="kpi"><small>Active term</small><strong>Summer 2026</strong></div>
+          <div class="kpi"><small>Published routine</small><strong>v2 (D-02)</strong></div>
+          <div class="kpi"><small>Source reconciliations</small><strong>13 open</strong></div>
+          <div class="kpi"><small>Applied migrations</small><strong>38 / 0037</strong></div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2>Active directory &amp; term records</h2></div>
+            <p class="hint" style="margin:0 0 8px">Live counts from the connected database — replaces the hardcoded September synthetic-data notice.</p>
+            <ul class="history-list">
+              <li><strong>Teachers:</strong> 42 total (38 active, 3 unresolved codes, 1 UT placeholder)</li>
+              <li><strong>Rooms:</strong> 17 planning rooms (17 active)</li>
+              <li><strong>Batches &amp; Courses:</strong> 12 active placements · 78 catalog courses · 82 term offerings</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Storage &amp; governance readiness</h2></div>
+            <ul class="history-list">
+              <li><strong>Database adapter:</strong> PostgreSQL (local disposable preview) · Local PGlite is not production storage.</li>
+              <li><strong>Decision register:</strong> 1 of 21 active items decided · 10 blocking items still open.</li>
+              <li><strong>Publication immutability:</strong> schemaVersion 6 freezes time grid, D-02 public contacts, and institution header.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: A4 PRINT HEADERS -->
+      <section id="panel-print" class="print-stage" hidden aria-label="A4 print header sketches">
+        <div class="a4-sheet">
+          <div class="preview-label">A4 Landscape — Official Routine Package Header (Frozen Snapshot Header)</div>
+          <div class="off-head">
+            <div class="off-tag"><small>Program</small><strong>B.Sc. in CSE (HSC)</strong></div>
+            <div class="off-center">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.6" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M6.5 15L12 6.5l5.5 8.5H6.5z" />
+              </svg>
+              <div>
+                <p class="off-uni">Pundra University of Science &amp; Technology</p>
+                <p class="off-dept">Department of Computer Science &amp; Engineering</p>
+                <p class="off-doc">Class Routine · Summer 2026</p>
+              </div>
+            </div>
+            <div class="off-tag" style="text-align:right"><small>Effective from</small><strong>14 August 2026</strong><div>Publication v2</div></div>
+          </div>
+        </div>
+
+        <div class="a4-sheet">
+          <div class="preview-label">A4 Portrait — Individual Class Routine Header (TCH-02, Zero Extra Vertical Height)</div>
+          <div class="mini-tch-head">
+            <div class="mini-tch-logo" aria-hidden="true">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.6">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M6.5 15L12 6.5l5.5 8.5H6.5z" />
+              </svg>
+            </div>
+            <div class="mini-tch-text">
+              <p class="mini-tch-dept">Department of Computer Science &amp; Engineering</p>
+              <p class="mini-tch-uni">Pundra University of Science &amp; Technology, Bogura.</p>
+              <p class="mini-tch-title">Individual Class Routine</p>
+            </div>
+            <div class="mini-tch-mark">Effective 14 Aug 2026<br />Publication v2</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const panels = ["profile", "decisions", "policy", "status", "print"];
+    function activate(tab) {
+      if (!panels.includes(tab)) tab = "profile";
+      for (const p of panels) {
+        document.getElementById("panel-" + p).hidden = p !== tab;
+      }
+      document.querySelectorAll(".view-btn").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
+      });
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+      });
+    }
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => activate(btn.dataset.tab));
+    });
+    const hash = location.hash.replace("#", "");
+    if (panels.includes(hash)) activate(hash);
+  </script>
+</body>
+</html>

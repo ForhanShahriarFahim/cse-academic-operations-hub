@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui";
 import { getPortalData } from "@/lib/data";
 import { loadNotice, noticeHref } from "@/lib/class-change-notice";
 import { CHANGE_KIND_LABELS, NOTICE_MAX_DAYS, shortDate, type NoticeRow } from "@/lib/class-changes";
-import { INSTITUTION } from "@/lib/constants";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 import { fmtDate } from "@/lib/time";
 import styles from "./notice.module.css";
 
@@ -17,6 +17,7 @@ const control = "mt-1 block w-full min-h-11 rounded-md border border-[#818f83] b
 export default async function ChangeNoticePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = Object.fromEntries(Object.entries(await searchParams).filter(([, v]) => typeof v === "string")) as Record<string, string>;
   const state = await loadNotice(await getPortalData(), raw);
+  const institution = await loadInstitutionHeader();
   const { term, query, errors, notice, batches, teachers, scope } = state;
   const generated = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date());
   const range = query.from && query.to ? query.from === query.to ? fmtDate(query.from) : `${fmtDate(query.from)} to ${fmtDate(query.to)}` : "";
@@ -51,7 +52,13 @@ export default async function ChangeNoticePage({ searchParams }: { searchParams:
 
     {notice && sheets.map(sheet => <section key={sheet.batch ?? "all"} className={styles.sheet} aria-label={`Class change notice${sheet.batch ? `, ${sheet.batch}` : ""}`}>
       <header className={styles.head}>
-        <div><p className={styles.university}>{INSTITUTION.universityName}</p><p>{INSTITUTION.departmentName}</p></div>
+        <div className="flex items-center gap-2.5">
+          {institution.logoUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+            <img src={institution.logoUrl} alt="" className="h-[10mm] w-[10mm] shrink-0 object-contain" />
+          ) : null}
+          <div><p className={styles.university}>{institution.universityName}</p><p>{institution.departmentName}</p></div>
+        </div>
         <div className={styles.meta}><p><strong>Class change notice</strong> · {term.name}</p><p>{range} · {sheet.batch ?? scope}</p><p><PrintedAt generated={generated} /></p></div>
       </header>
       {sheet.rows.length ? <div className={styles.region} role="region" aria-label="Changes" tabIndex={0}>

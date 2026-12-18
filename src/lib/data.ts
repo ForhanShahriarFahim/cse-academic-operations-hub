@@ -40,6 +40,8 @@ import { and, eq, desc, inArray, isNull, or } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { can, getOptionalActor } from "./auth";
 import { publicMetadata } from "./public-routine";
+import type { InstitutionHeader } from "./institution-profile";
+import { loadInstitutionHeader } from "./institution-store";
 import {
   assembleMeetingViews,
   type MeetingView,
@@ -207,6 +209,8 @@ export interface PortalData {
     purpose: string; publishPhone: boolean; sortOrder: number;
   }[];
   sourceReconciliations: { id: number; detail: string; status: string; sourceLabel: string }[];
+  /** SET-01C: live institution profile header for working drafts, chrome and new publications. */
+  institution: InstitutionHeader;
 }
 
 export function timeGridFromRows(
@@ -303,7 +307,7 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
     deptRows, teacherRows, roomRows, courseRows, batchRows, placementRows,
     offeringRows, groupRows, linkRows, requirementRows, meetingRows, mtRows,
     mrRows, patternRows, dayPlanRows, windowRows, ecRows, allocationRows, versionRows,
-    representativeRows, contactRows, reconciliationRows, maintenanceRows,
+    representativeRows, contactRows, reconciliationRows, maintenanceRows, institution,
   ] = await databaseReadBatch([
     () => db.select().from(departments),
     () => db.select().from(teachers),
@@ -329,7 +333,8 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
     () => db.select().from(classRepresentatives).where(eq(classRepresentatives.termId, term.id)),
     () => db.select().from(departmentContacts).where(eq(departmentContacts.termId, term.id)),
     () => db.select().from(routineSourceReconciliations).where(eq(routineSourceReconciliations.termId, term.id)),
-    () => db.select().from(roomUnavailability).orderBy(roomUnavailability.id)
+    () => db.select().from(roomUnavailability).orderBy(roomUnavailability.id),
+    () => loadInstitutionHeader(),
   ]);
 
   const deptById = new Map(deptRows.map((d) => [d.id, d]));
@@ -679,5 +684,6 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
       status: item.status,
       sourceLabel: item.sourceLabel,
     })),
+    institution,
   };
 }

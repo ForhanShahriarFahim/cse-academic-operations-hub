@@ -5,6 +5,7 @@ import { PrintRoutineButton } from "@/components/teacher-routine/print-button";
 import { EmptyNote, PageHeader } from "@/components/ui";
 import { getPortalData } from "@/lib/data";
 import { chooseRoutineSource, teacherRoutineFor } from "@/lib/teacher-routine-data";
+import { fromPublishedInstitutionHeader } from "@/lib/institution-profile";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,9 @@ export default async function TeacherRoutinesPrintPage({ searchParams }: {
   const ids = new Set((Array.isArray(query.id) ? query.id : query.id ? [query.id] : []).map(Number).filter((id) => Number.isInteger(id) && id > 0));
   const teachers = data.teachers.filter((teacher) => ids.has(teacher.id)).sort((a, b) => a.shortCode.localeCompare(b.shortCode));
   const printedAt = new Date().toISOString();
+  const header = chosen.kind === "published"
+    ? fromPublishedInstitutionHeader(data.publishedSnapshot?.schemaVersion === 6 ? data.publishedSnapshot.institutionHeader : undefined)
+    : data.institution;
   const back = `/teachers/routines?source=${chosen.kind}`;
   return (
     <div>
@@ -34,7 +38,7 @@ export default async function TeacherRoutinesPrintPage({ searchParams }: {
       {teachers.length ? (
         <div className="teacher-routine-sheets" role="region" aria-label="Teacher routines, A4 sheets" tabIndex={0}>
           {teachers.map((teacher) => (
-            <IndividualRoutineSheets key={teacher.id} routine={teacherRoutineFor(data, chosen.source, teacher)} printedAt={printedAt} />
+            <IndividualRoutineSheets key={teacher.id} routine={teacherRoutineFor(data, chosen.source, teacher)} printedAt={printedAt} institution={header} />
           ))}
         </div>
       ) : (

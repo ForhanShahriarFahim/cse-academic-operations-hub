@@ -157,7 +157,7 @@ export async function attendanceCoverage(actor: Actor, teachingGroupId: number):
 }
 
 export async function can(actor: Actor, capability: Capability, resource?: Resource): Promise<boolean> {
-  if (capability === "manage_students") return hasCapability(actor, capability, null);
+  if (capability === "manage_students" || capability === "manage_institution_profile") return hasCapability(actor, capability, null);
   const context = await resourceContext(resource);
   if (!context || !hasCapability(actor, capability, context.departmentId)) return false;
   const privileged = actor.assignments.some((assignment) =>

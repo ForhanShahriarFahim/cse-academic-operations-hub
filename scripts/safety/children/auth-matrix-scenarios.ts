@@ -50,18 +50,18 @@ const PASSWORD = "auth01a synthetic passphrase 9";
 const lines: string[] = [];
 
 /** Full-database row fingerprint across every public table (ignores sequences). */
+let cachedDigestSql: string | null = null;
 async function dbDigest(): Promise<string> {
-  const { rows: tables } = await db.execute<{ table_name: string }>(
-    sql`select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by table_name`,
-  );
-  const parts: string[] = [];
-  for (const { table_name } of tables) {
-    const { rows } = await db.execute<{ digest: string }>(
-      sql.raw(`select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) as digest from "${table_name}" t`),
+  if (!cachedDigestSql) {
+    const { rows: tables } = await db.execute<{ table_name: string }>(
+      sql`select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by table_name`,
     );
-    parts.push(`${table_name}:${rows[0].digest}`);
+    cachedDigestSql = tables
+      .map(({ table_name }) => `select '${table_name}' as table_name, md5(coalesce(string_agg(t::text, '|' order by t::text), '')) as digest from "${table_name}" t`)
+      .join(" union all ");
   }
-  return parts.join(",");
+  const { rows } = await db.execute<{ table_name: string; digest: string }>(sql.raw(cachedDigestSql));
+  return rows.map((r) => `${r.table_name}:${r.digest}`).join(",");
 }
 
 async function expectZeroWrites<T>(label: string, work: () => Promise<T>): Promise<T> {
@@ -437,8 +437,10 @@ async function runAll() {
   const cgAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/class-group-actions.ts");
   const commAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/commitment-actions.ts");
   const courseAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/course-actions.ts");
+  const decAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/decision-register-actions.ts");
   const dutyAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/duty-actions.ts");
   const elClaimAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/extra-load-claim-actions.ts");
+  const instAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/institution-actions.ts");
   const leaveAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/leave-actions.ts");
   const offerAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/offering-actions.ts");
   const polAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/policy-actions.ts");
@@ -508,6 +510,7 @@ async function runAll() {
     { name: "copyCalendarAction", call: () => calAct.copyCalendarAction({ targetTermId: w.term.id, sourceTermId: w.term.id, selectedKeys: [] }) },
     // certificate-actions.ts
     { name: "uploadSignatureAction", call: () => certAct.uploadSignatureAction(form()) },
+    { name: "importInstitutionLogoToCertificatesAction", call: () => certAct.importInstitutionLogoToCertificatesAction(w.cse.id) },
     { name: "setSignatureStatusAction", call: () => certAct.setSignatureStatusAction({ id: 1, status: "retired" }) },
     { name: "deleteSignatureAction", call: () => certAct.deleteSignatureAction({ id: 1, confirmed: true }) },
     { name: "createTemplateAction", call: () => certAct.createTemplateAction(form()) },
@@ -586,6 +589,14 @@ async function runAll() {
     { name: "proposePolicyChangeAction", call: () => polAct.proposePolicyChangeAction(tform(), ctx) },
     { name: "previewPolicyChangeAction", call: () => polAct.previewPolicyChangeAction(tform(), ctx) },
     { name: "decidePolicyChangeAction", call: () => polAct.decidePolicyChangeAction(1, { command: "approve" }, ctx) },
+    // institution-actions.ts
+    { name: "updateInstitutionProfileAction", call: () => instAct.updateInstitutionProfileAction({ universityName: "Deny", departmentName: "Deny", departmentShortName: "Deny", programmeName: "Deny", portalTitle: "Deny", expectedRevision: 1 }) },
+    { name: "uploadInstitutionLogoAction", call: () => instAct.uploadInstitutionLogoAction(form({ expectedRevision: "1" })) },
+    { name: "removeInstitutionLogoAction", call: () => instAct.removeInstitutionLogoAction({ expectedRevision: 1 }) },
+    // decision-register-actions.ts
+    { name: "createDecisionAction", call: () => decAct.createDecisionAction({ code: "DENY-1", category: "blocking", title: "Deny decision" }) },
+    { name: "updateDecisionAction", call: () => decAct.updateDecisionAction({ id: 1, expectedRevision: 1, category: "blocking", title: "Deny decision", status: "open" }) },
+    { name: "setDecisionArchiveAction", call: () => decAct.setDecisionArchiveAction({ id: 1, archive: true, reason: "Deny", expectedRevision: 1 }) },
     // publication-review-actions.ts
     { name: "submitRoutineRequestAction", call: () => pubAct.submitRoutineRequestAction("Routine change summary", ctx) },
     { name: "decideRoutineRequestAction", call: () => pubAct.decideRoutineRequestAction(1, { command: "approve" }, ctx) },
@@ -632,7 +643,7 @@ async function runAll() {
   // Run every single mutation under anonymous + expired + revoked + suspended + wrong-role,
   // collecting any unexpected outcomes so one run audits all 135+ mutations completely.
   const matrixFailures: string[] = [];
-  const checkOne = async (
+  const assertDeniedNoDigest = async (
     label: string,
     cookie: string | null,
     expectUnauth: boolean,
@@ -641,29 +652,46 @@ async function runAll() {
   ) => {
     try {
       if (allowAntiEnumMissing && !expectUnauth) {
-        await expectZeroWrites(label, async () => {
-          const res = await as(cookie, invoke) as { ok?: boolean; outcome?: { kind?: string; reason?: string } } | null;
-          assert.ok(
-            res?.ok === false && (isDeniedResult(res, false) || (res.outcome?.kind === "stale" && res.outcome?.reason === "missing")),
-            `${label}: expected forbidden or anti-enumeration missing, got ${JSON.stringify(res)}`,
-          );
-        });
-      } else {
-        await assertDeniedAction(label, cookie, expectUnauth, invoke);
+        const res = await as(cookie, invoke) as { ok?: boolean; outcome?: { kind?: string; reason?: string } } | null;
+        assert.ok(
+          res?.ok === false && (isDeniedResult(res, false) || (res.outcome?.kind === "stale" && res.outcome?.reason === "missing")),
+          `${label}: expected forbidden or anti-enumeration missing, got ${JSON.stringify(res)}`,
+        );
+        return;
       }
+      const result = await as(cookie, invoke);
+      assert.ok(
+        isDeniedResult(result, expectUnauth),
+        `${label}: expected ${expectUnauth ? "unauthenticated" : "forbidden"} denial, got ${JSON.stringify(result)}`,
+      );
     } catch (error) {
-      matrixFailures.push((error as Error).message.slice(0, 160));
+      if (error instanceof RedirectSignal) {
+        assert.ok(
+          expectUnauth ? error.location.startsWith("/login") : error.location === "/forbidden",
+          `${label}: unexpected redirect ${error.location}`,
+        );
+        return;
+      }
+      if (expectUnauth && error instanceof auth.AuthenticationError) return;
+      if (!expectUnauth && error instanceof auth.AuthorizationError) return;
+      matrixFailures.push(`${label}: ${(error as Error)?.message ?? String(error)}`.slice(0, 160));
     }
   };
+  let matrixDigest = await dbDigest();
   for (const item of guardedMutations) {
-    await checkOne(`${item.name}[anon]`, null, true, item.call);
-    await checkOne(`${item.name}[expired]`, expired.cookie, true, item.call);
-    await checkOne(`${item.name}[revoked]`, revoked.cookie, true, item.call);
-    await checkOne(`${item.name}[suspended]`, suspendedSess.cookie, true, item.call);
+    await assertDeniedNoDigest(`${item.name}[anon]`, null, true, item.call);
+    await assertDeniedNoDigest(`${item.name}[expired]`, expired.cookie, true, item.call);
+    await assertDeniedNoDigest(`${item.name}[revoked]`, revoked.cookie, true, item.call);
+    await assertDeniedNoDigest(`${item.name}[suspended]`, suspendedSess.cookie, true, item.call);
     if ("wrongRoleCookie" in item) {
-      if (item.wrongRoleCookie) await checkOne(`${item.name}[wrong-owner]`, item.wrongRoleCookie, false, item.call, item.allowAntiEnumMissing);
+      if (item.wrongRoleCookie) await assertDeniedNoDigest(`${item.name}[wrong-owner]`, item.wrongRoleCookie, false, item.call, item.allowAntiEnumMissing);
     } else {
-      await checkOne(`${item.name}[viewer]`, viewerSess.cookie, false, item.call);
+      await assertDeniedNoDigest(`${item.name}[viewer]`, viewerSess.cookie, false, item.call);
+    }
+    const after = await dbDigest();
+    if (after !== matrixDigest) {
+      matrixFailures.push(`${item.name}: database rows changed on a denied call!`);
+      matrixDigest = after;
     }
   }
   if (matrixFailures.length) {

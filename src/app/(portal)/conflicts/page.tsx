@@ -43,7 +43,7 @@ export default async function ConflictsPage() {
 
   return (
     <div>
-      <PrintHeader title="Validation" termName={data.term.name} publishedVersion={data.versions.find((v) => v.state === "published")?.versionNumber ?? null} />
+      <PrintHeader title="Validation" termName={data.term.name} publishedVersion={data.versions.find((v) => v.state === "published")?.versionNumber ?? null} institution={data.institution} />
       <PageHeader
         context="Routine"
         title="Validation"

@@ -1301,3 +1301,67 @@ export const certificateReprints = pgTable("certificate_reprints", {
   reprintedAt: timestamp("reprinted_at", { withTimezone: true }).notNull().defaultNow(),
   note: text("note"),
 }, (t) => [index("certificate_reprints_cert_idx").on(t.certificateId, t.reprintedAt)]);
+
+// ---------------------------------------------------------------------------
+// SET-01C (#14): Institution profile, append-only logo assets & Decision register
+// ---------------------------------------------------------------------------
+
+export const institutionLogoAssets = pgTable("institution_logo_assets", {
+  id: serial("id").primaryKey(),
+  fileName: text("file_name").notNull(),
+  contentType: text("content_type").notNull(), // image/png | image/jpeg
+  byteSize: integer("byte_size").notNull(),
+  widthPx: integer("width_px").notNull(),
+  heightPx: integer("height_px").notNull(),
+  sha256: text("sha256").notNull(),
+  content: bytea("content").notNull(),
+  uploadedByUserId: integer("uploaded_by_user_id").references(() => portalUsers.id),
+  uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+  retiredByUserId: integer("retired_by_user_id").references(() => portalUsers.id),
+  retiredAt: timestamp("retired_at", { withTimezone: true }),
+}, (t) => [index("institution_logo_assets_uploaded_idx").on(t.uploadedAt)]);
+
+export const institutionProfile = pgTable("institution_profile", {
+  id: integer("id").primaryKey().default(1),
+  universityName: text("university_name").notNull(),
+  departmentName: text("department_name").notNull(),
+  departmentShortName: text("department_short_name").notNull(),
+  programmeName: text("programme_name").notNull(),
+  campusLocation: text("campus_location"),
+  acronym: text("acronym"),
+  acronymConfirmed: boolean("acronym_confirmed").notNull().default(false),
+  portalTitle: text("portal_title").notNull(),
+  timeZone: text("time_zone").notNull().default("Asia/Dhaka"),
+  logoFileId: integer("logo_file_id").references(() => institutionLogoAssets.id),
+  revision: integer("revision").notNull().default(1),
+  updatedByUserId: integer("updated_by_user_id").references(() => portalUsers.id),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const institutionalDecisions = pgTable("institutional_decisions", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull(),
+  category: text("category").notNull(), // blocking | operational
+  title: text("title").notNull(),
+  status: text("status").notNull().default("open"), // open | in_review | decided | deferred
+  ownerName: text("owner_name"),
+  currentAssumption: text("current_assumption"),
+  evidence: text("evidence"),
+  decisionText: text("decision_text"),
+  effectiveTermId: integer("effective_term_id").references(() => academicTerms.id),
+  affectedModules: text("affected_modules").array().notNull().default(sql`ARRAY[]::text[]`),
+  decidedByUserId: integer("decided_by_user_id").references(() => portalUsers.id),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  sortOrder: integer("sort_order").notNull().default(100),
+  revision: integer("revision").notNull().default(1),
+  archivedByUserId: integer("archived_by_user_id").references(() => portalUsers.id),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdByUserId: integer("created_by_user_id").references(() => portalUsers.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedByUserId: integer("updated_by_user_id").references(() => portalUsers.id),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("institutional_decisions_code_uq").on(t.code),
+  index("institutional_decisions_cat_status_idx").on(t.category, t.status, t.archivedAt),
+  index("institutional_decisions_term_idx").on(t.effectiveTermId),
+]);

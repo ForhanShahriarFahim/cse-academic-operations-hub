@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { SidebarNav, currentNavLabel } from "@/components/nav";
+import { DEFAULT_INSTITUTION_HEADER, type InstitutionHeader } from "@/lib/institution-profile";
 import type { TermProblem } from "@/lib/term-state";
 
 interface PortalShellProps {
@@ -16,6 +17,7 @@ interface PortalShellProps {
   publishedVersion: number | null;
   displayName: string;
   roleLabel: string;
+  institution?: InstitutionHeader;
   account: ReactNode;
   children: ReactNode;
 }
@@ -24,7 +26,7 @@ interface PortalShellProps {
  * Portal chrome. At 1024px and wider the sidebar is always visible; below it
  * becomes a drawer opened from the top bar, with the page behind made inert.
  */
-export function PortalShell({ capabilities, linkedTeacher, termName, termProblem = null, publishedVersion, displayName, roleLabel, account, children }: PortalShellProps) {
+export function PortalShell({ capabilities, linkedTeacher, termName, termProblem = null, publishedVersion, displayName, roleLabel, institution = DEFAULT_INSTITUTION_HEADER, account, children }: PortalShellProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -91,9 +93,15 @@ export function PortalShell({ capabilities, linkedTeacher, termName, termProblem
         }`}
       >
         <div className="flex items-start justify-between gap-2 px-4 pb-3 pt-4">
-          <Link href="/" onClick={() => close(false)} className="block rounded-sm">
-            <span className="font-display block text-[16px] font-semibold leading-tight text-white">Pundra Academic Operations</span>
-            <span className="mt-0.5 block text-[12px] text-[#aeb7b1]">Department of CSE</span>
+          <Link href="/" onClick={() => close(false)} className="flex items-center gap-2.5 rounded-sm">
+            {institution.logoUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+              <img src={institution.logoUrl} alt="" className="h-7 w-7 shrink-0 rounded bg-white/95 object-contain p-0.5" />
+            ) : null}
+            <span className="min-w-0">
+              <span className="font-display block text-[16px] font-semibold leading-tight text-white">{institution.portalTitle}</span>
+              <span className="mt-0.5 block text-[12px] text-[#aeb7b1]">{institution.departmentShortName}</span>
+            </span>
           </Link>
           {open ? (
             <button type="button" aria-label="Close navigation" onClick={() => close()} className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-white/25 lg:hidden">

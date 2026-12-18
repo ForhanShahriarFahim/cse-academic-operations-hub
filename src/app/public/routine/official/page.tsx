@@ -29,6 +29,6 @@ export default async function PublishedOfficialRoutinePage() {
       <div><h1 className="font-display text-xl font-bold">Official routine package</h1><p className="text-xs text-muted">HSC, Diploma, course offers, teachers, CRs and query contacts</p></div>
       <div className="flex gap-2"><Link href="/public/routine" className="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-xs font-semibold">Back to viewer</Link><PrintPackageButton /></div>
     </div>
-    <OfficialRoutinePackage document={document} />
+    <OfficialRoutinePackage document={document} institution={data.institution} />
   </div>;
 }

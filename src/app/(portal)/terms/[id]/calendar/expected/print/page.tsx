@@ -5,6 +5,7 @@ import { PrintedAt } from "@/components/calendar/printed-at";
 import { getExpectedClassCountsData } from "@/lib/calendar-data";
 import { expectedFilterQuery, expectedFilterSummary, formatHours } from "@/lib/calendar-expected";
 import { dateRange } from "@/lib/calendar-records";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export default async function ExpectedClassCountsPrintPage({
   const search = await searchParams;
   const data = await getExpectedClassCountsData(id, search);
   if (!data) notFound();
+  const institution = await loadInstitutionHeader();
 
   const { report, filters, filteredRows: rows, filteredTotals: totals } = data;
   const backHref = `/terms/${report.term.id}/calendar/expected${expectedFilterQuery(filters)}`;
@@ -43,9 +45,15 @@ export default async function ExpectedClassCountsPrintPage({
       </div>
       <article className="expected-classes-sheet" aria-label={`Expected class counts, ${report.term.name}`}>
         <header className="expected-classes-head">
-          <div>
-            <p className="term-calendar-inst">Pundra University of Science &amp; Technology</p>
-            <p>Department of Computer Science &amp; Engineering</p>
+          <div className="flex items-center gap-2.5">
+            {institution.logoUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+              <img src={institution.logoUrl} alt="" className="h-[10mm] w-[10mm] shrink-0 object-contain" />
+            ) : null}
+            <div>
+              <p className="term-calendar-inst">{institution.universityName}</p>
+              <p>{institution.departmentName}</p>
+            </div>
           </div>
           <p className="text-right">
             <strong>{report.term.name} · {report.term.status}</strong><br />

@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/ui";
 import { LeaveTabs } from "@/components/leave/leave-ui";
 import { PrintedAt } from "@/components/calendar/printed-at";
 import { PrintRoutineButton } from "@/components/teacher-routine/print-button";
-import { INSTITUTION } from "@/lib/constants";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 import { shortDay } from "@/lib/leave";
 import {
   WEEKDAY_SHORT, agendaDays, leaveCalendar, monthLabel, monthWeeks, parseMonth, shiftMonth, uncoveredRange, type CalendarCell, type VisibleLeave,
@@ -21,6 +21,7 @@ const printedNow = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhak
 export default async function LeaveCalendarPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
   const ctx = await leavePageContext();
+  const institution = await loadInstitutionHeader();
   const month = parseMonth(query.month, ctx.today);
   const weeks = monthWeeks(month);
   const from = weeks[0][0], to = weeks.at(-1)!.at(-1)!;
@@ -80,7 +81,13 @@ export default async function LeaveCalendarPage({ searchParams }: { searchParams
     {/* The A4 landscape print: approved leave only, whoever prints it (D-5). */}
     <article className={`print-only ${styles.sheet} ${styles.wide}`} aria-hidden="true">
       <header className={styles.head}>
-        <div><p className={styles.university}>{INSTITUTION.universityName}</p><p>{INSTITUTION.departmentName}</p></div>
+        <div className="flex items-center gap-2.5">
+          {institution.logoUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element -- institution emblem */
+            <img src={institution.logoUrl} alt="" className="h-[10mm] w-[10mm] shrink-0 object-contain" />
+          ) : null}
+          <div><p className={styles.university}>{institution.universityName}</p><p>{institution.departmentName}</p></div>
+        </div>
         <p className={styles.meta}><b>Leave calendar — {label}</b><br />Approved leave only · internal copy</p>
       </header>
       <table className={styles.month}>

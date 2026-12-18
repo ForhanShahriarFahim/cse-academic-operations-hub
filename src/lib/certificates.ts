@@ -126,6 +126,8 @@ export const CERT_STANDARD_KEYS = [
   "term",
   "issue_date",
   "serial_number",
+  "institution_name",
+  "department_name",
 ] as const;
 export type CertStandardKey = (typeof CERT_STANDARD_KEYS)[number];
 
@@ -148,6 +150,8 @@ export const CERT_STANDARD_FIELDS: Record<CertStandardKey, StandardFieldMeta> = 
   term: { key: "term", label: "Academic term", sampleEn: "Summer 2026", sampleBn: "সামার ২০২৬" },
   issue_date: { key: "issue_date", label: "Issue date", sampleEn: "10 December 2026", sampleBn: "১০ ডিসেম্বর ২০২৬" },
   serial_number: { key: "serial_number", label: "Serial number", sampleEn: "CSE-CERT-2026-0001", sampleBn: "CSE-CERT-2026-0001", autoAssigned: true },
+  institution_name: { key: "institution_name", label: "Institution name", sampleEn: "Pundra University of Science & Technology", sampleBn: "পুণ্ড্র ইউনিভার্সিটি অব সায়েন্স অ্যান্ড টেকনোলজি" },
+  department_name: { key: "department_name", label: "Department name", sampleEn: "Department of Computer Science & Engineering", sampleBn: "কম্পিউটার সায়েন্স অ্যান্ড ইঞ্জিনিয়ারিং বিভাগ" },
 };
 
 const EN_MONTHS_LONG = [

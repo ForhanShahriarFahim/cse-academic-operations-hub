@@ -33,7 +33,7 @@ export default async function WorkloadPage() {
 
   return (
     <div>
-      <PrintHeader title="Teacher workload" termName={data.term.name} publishedVersion={publishedVersion} />
+      <PrintHeader title="Teacher workload" termName={data.term.name} publishedVersion={publishedVersion} institution={data.institution} />
       <PageHeader
         context="Planning records"
         title="Teacher workload"

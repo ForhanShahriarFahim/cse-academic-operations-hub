@@ -10,6 +10,7 @@ import {
   loadActiveIssueTemplates,
   loadPortalBulkSourceOptions,
 } from "@/lib/certificate-store";
+import { loadInstitutionHeader } from "@/lib/institution-store";
 
 export const dynamic = "force-dynamic";
 
@@ -33,9 +34,10 @@ export default async function CertificateBulkNewPage({
   const initialTemplateId = rawTemplate && /^\d{1,9}$/.test(rawTemplate) ? Number(rawTemplate) : null;
   const canPickStudents = canPickCertStudents(actor);
 
-  const [issueData, portalSources] = await Promise.all([
+  const [issueData, portalSources, institution] = await Promise.all([
     loadActiveIssueTemplates(depts),
     canPickStudents ? loadPortalBulkSourceOptions() : Promise.resolve({ batches: [], courseGroups: [] }),
+    loadInstitutionHeader(),
   ]);
 
   const activeTerm = issueData.terms.find((t) => t.status === "active") ?? issueData.terms[0] ?? null;
@@ -74,6 +76,7 @@ export default async function CertificateBulkNewPage({
           canPickStudents={canPickStudents}
           portalBatches={portalSources.batches}
           portalCourseGroups={portalSources.courseGroups}
+          defaultInstitution={{ universityName: institution.universityName, departmentName: institution.departmentName }}
         />
       )}
     </div>

@@ -5,16 +5,18 @@ import { useRouter } from "next/navigation";
 import { Archive, RotateCcw, Trash2, Upload } from "lucide-react";
 import { Badge, EmptyNote } from "@/components/ui";
 import { useConfirm } from "@/components/confirm-dialog";
-import { deleteSignatureAction, setSignatureStatusAction, uploadSignatureAction } from "@/lib/certificate-actions";
+import { deleteSignatureAction, importInstitutionLogoToCertificatesAction, setSignatureStatusAction, uploadSignatureAction } from "@/lib/certificate-actions";
 import { CERT_IMAGE_ACCEPT, formatCertBytes } from "@/lib/certificates";
 import type { DeptOption, FileMeta } from "@/lib/certificate-store";
 
 export function SignaturesManager({
   signatures,
   departments,
+  institutionLogo = null,
 }: {
   signatures: FileMeta[];
   departments: DeptOption[];
+  institutionLogo?: { url: string; fileName: string; widthPx: number; heightPx: number } | null;
 }) {
   const router = useRouter();
   const [ask, confirmDialog] = useConfirm();
@@ -66,6 +68,17 @@ export function SignaturesManager({
     });
   }
 
+  function onImportInstitutionLogo() {
+    const deptId = Number(departmentId || departments[0]?.id);
+    if (!Number.isSafeInteger(deptId) || deptId < 1) return;
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await importInstitutionLogoToCertificatesAction(deptId);
+      setFeedback({ ok: res.ok, message: res.message });
+      if (res.ok) router.refresh();
+    });
+  }
+
   return (
     <div className="space-y-5">
       {confirmDialog}
@@ -81,6 +94,29 @@ export function SignaturesManager({
         >
           {feedback.message}
         </div>
+      ) : null}
+
+      {institutionLogo ? (
+        <section aria-labelledby="import-logo-heading" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--color-line)] bg-[#faf8f3] p-4">
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- institution emblem preview */}
+            <img src={institutionLogo.url} alt="" className="h-12 w-12 shrink-0 rounded border border-[var(--color-line)] bg-white object-contain p-1" />
+            <div>
+              <h2 id="import-logo-heading" className="font-display text-[15px] font-semibold">Institution logo from Settings</h2>
+              <p className="text-[12.5px] text-muted">
+                {institutionLogo.fileName} ({institutionLogo.widthPx} × {institutionLogo.heightPx} px) · Copies into certificate assets so templates stay immutable if the logo changes later.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={onImportInstitutionLogo}
+            className="inline-flex min-h-10 items-center rounded-md border border-[var(--color-pine)] bg-[var(--color-pine)] px-3.5 text-[13px] font-semibold text-white hover:bg-[#1a4932] disabled:opacity-60"
+          >
+            Import current institution logo
+          </button>
+        </section>
       ) : null}
 
       <section aria-labelledby="upload-sig-heading" className="rounded-lg border border-[var(--color-line)] bg-white p-4">

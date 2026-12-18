@@ -170,7 +170,8 @@ body {
 }
 .official-sheet-head { position: relative; display: grid; grid-template-columns: 62mm 1fr 62mm; align-items: center; column-gap: 6mm; padding-bottom: 2.2mm; border-bottom: 1.6pt solid #000; }
 .official-sheet-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2.4pt; border-bottom: .5pt solid #000; }
-.official-institution { text-align: center; }
+.official-institution { display: flex; align-items: center; justify-content: center; gap: 2.8mm; text-align: center; }
+.official-logo { width: 11mm; height: 11mm; object-fit: contain; flex-shrink: 0; }
 .official-university { font: 700 16pt/1.1 var(--official-serif); }
 .official-department { margin-top: .6mm; font: 400 10.5pt/1.25 var(--official-serif); }
 .official-doc { margin-top: 1.4mm; font: 600 8pt/1.2 var(--official-sans); letter-spacing: .16em; text-transform: uppercase; }
@@ -267,6 +268,8 @@ body {
 }
 .teacher-routine-sheet p, .teacher-routine-sheet h2, .teacher-routine-sheet h3, .teacher-routine-sheet h4, .teacher-routine-sheet ul { margin: 0; }
 .teacher-routine-head { position: relative; text-align: center; padding-bottom: 3mm; border-bottom: 1.6pt solid #000; }
+.teacher-routine-head-with-logo { padding-left: 20mm; padding-right: 50mm; }
+.teacher-routine-logo { position: absolute; left: 0; top: 0; width: 16mm; height: 16mm; object-fit: contain; }
 .teacher-routine-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2.4pt; border-bottom: .5pt solid #000; }
 .teacher-routine-dept { font: 700 15pt/1.15 var(--official-serif); }
 .teacher-routine-uni { margin-top: .6mm; font: 700 11.5pt/1.25 var(--official-serif); }

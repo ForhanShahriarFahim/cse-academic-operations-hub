@@ -20,6 +20,7 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   view_internal_portal: "Open the internal portal",
   view_private_contacts: "See private teacher contacts",
   manage_users: "Manage accounts, sign-in and roles",
+  manage_institution_profile: "Edit institution profile, printed headers and institution logo",
   manage_teachers: "Add and edit teacher records",
   manage_rooms: "Add and edit the CSE planning room directory",
   manage_terms: "Create draft academic terms and review activation",
@@ -102,7 +103,7 @@ function scopeText(role: Role, departmentId: number | null, departments: Readonl
 function capabilityLines(entries: RoleEntry[], departments: ReadonlyMap<number, string>, wording: SummaryWording): CapabilityLine[] {
   const lines: CapabilityLine[] = [];
   for (const capability of Object.keys(CAPABILITY_LABELS) as Capability[]) {
-    const granting = entries.filter((entry) => (capability !== "manage_students" || entry.departmentId == null)
+    const granting = entries.filter((entry) => ((capability !== "manage_students" && capability !== "manage_institution_profile") || entry.departmentId == null)
       && (ROLE_CAPABILITIES[entry.role] as readonly string[]).includes(capability));
     if (!granting.length) continue;
     const broad = granting.filter((entry) => PRIVILEGED.includes(entry.role) || !["take_attendance", "submit_extra_load", "apply_leave"].includes(capability));

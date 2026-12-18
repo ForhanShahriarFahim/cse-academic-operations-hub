@@ -16,6 +16,7 @@ import { checkPublicationMaintenance } from "./room-publication-maintenance";
 import { contentFingerprint } from "./publication-fingerprint";
 import { compareRoutines, digestOf, type RequestDigest, type RoutineComparison } from "./publication-review";
 import { projectPublicContacts, summarizePublicContacts, type ProjectPublicContactsInput, type PublicContactsSummary } from "./public-contacts";
+import { toPublishedInstitutionHeader } from "./institution-profile";
 import type { Actor } from "./auth/policy";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -100,6 +101,7 @@ export function candidateFrom(data: PortalData, versionNumber = 0, includePublic
     metadata: data.publicationMetadata,
     timeGrid: data.timeGrid,
     publicContacts,
+    institutionHeader: toPublishedInstitutionHeader(data.institution),
   });
   const published = data.publishedSnapshot ? { versionNumber: data.publishedSnapshot.versionNumber, meetings: data.publishedSnapshot.meetings } : null;
   const comparison = compareRoutines(published, data.meetings);

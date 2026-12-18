@@ -6,6 +6,11 @@ import { ActiveTermUnavailable } from "./term-state";
 import type { RoutineSource } from "./routine-projection";
 import type { PublicationSnapshotV3, PublicationRoutineMetadata } from "./serialize";
 import { validatePublicContacts } from "./public-contacts";
+import {
+  fromPublishedInstitutionHeader,
+  validatePublishedInstitutionHeader,
+  type InstitutionHeader,
+} from "./institution-profile";
 import { isTimeGrid } from "./time-grid";
 import { legacyTimeGrid } from "./time-grid-legacy";
 import { frozenPublication } from "./term-publication";
@@ -15,7 +20,10 @@ export function isPublishedSnapshot(value: unknown): value is PublicationSnapsho
   const item = value as Record<string, unknown>;
   return (item.schemaVersion === 3
     || ((item.schemaVersion === 4 || item.schemaVersion === 5) && isTimeGrid(item.timeGrid))
-    || (item.schemaVersion === 6 && isTimeGrid(item.timeGrid) && validatePublicContacts(item.publicContacts) !== null))
+    || (item.schemaVersion === 6
+      && isTimeGrid(item.timeGrid)
+      && validatePublicContacts(item.publicContacts) !== null
+      && (item.institutionHeader === undefined || validatePublishedInstitutionHeader(item.institutionHeader) !== null)))
     && typeof item.generatedAt === "string"
     && typeof item.versionNumber === "number" && Array.isArray(item.meetings)
     && Array.isArray(item.batches) && Array.isArray(item.breaks)
@@ -36,7 +44,11 @@ export function publicMetadata(metadata: PublicationRoutineMetadata): Publicatio
 
 // No draft loader is reachable through this function. Public output is derived
 // exclusively from the effective immutable publication row.
-export async function getPublicRoutineData(): Promise<{ source: RoutineSource; metadata: PublicationRoutineMetadata } | null> {
+export async function getPublicRoutineData(): Promise<{
+  source: RoutineSource;
+  metadata: PublicationRoutineMetadata;
+  institution: InstitutionHeader;
+} | null> {
   const { state, generation } = await readTermContext();
   if (state.kind === "ambiguous") throw new ActiveTermUnavailable(state.kind);
   if (state.kind === "none") return null;
@@ -51,6 +63,7 @@ export async function getPublicRoutineData(): Promise<{ source: RoutineSource; m
   // Schema 6 carries an explicit, strictly validated D-02 publicContacts projection;
   // legacy snapshots (v3-v5) stay unconditionally redacted (D-3).
   const metadata = snapshot.schemaVersion === 6 ? snapshot.metadata : publicMetadata(snapshot.metadata);
+  const institution = fromPublishedInstitutionHeader(snapshot.schemaVersion === 6 ? snapshot.institutionHeader : undefined);
   return {
     source: {
       kind: "published",
@@ -68,5 +81,6 @@ export async function getPublicRoutineData(): Promise<{ source: RoutineSource; m
       issues: snapshot.issues,
     },
     metadata,
+    institution,
   };
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmptyNote, Notice, PageHeader, Panel, StatCard, TableRegion } from "@/components/ui";
 import { IndividualRoutineSheets, sheetDate } from "@/components/teacher-routine/sheet";
+import { DEFAULT_INSTITUTION_HEADER, type InstitutionHeader } from "@/lib/institution-profile";
 import { PrintRoutineButton } from "@/components/teacher-routine/print-button";
 import type { RoutineChoice } from "@/lib/teacher-routine-data";
 import { unitsText, type AgendaItem, type TeacherRoutine, type TeacherTable } from "@/lib/teacher-routine";
@@ -21,9 +22,10 @@ export interface TeacherRoutineScreenProps {
   context: string;
   intro: ReactNode;
   back?: ReactNode;
+  institution?: InstitutionHeader;
 }
 
-export function TeacherRoutineScreen({ routine, kind, hasPublished, basePath, draftChanges, today, printedAt, context, intro, back }: TeacherRoutineScreenProps) {
+export function TeacherRoutineScreen({ routine, kind, hasPublished, basePath, draftChanges, today, printedAt, context, intro, back, institution = DEFAULT_INSTITUTION_HEADER }: TeacherRoutineScreenProps) {
   const { teacher, source, figures } = routine;
   const nothing = routine.programs.length === 0;
   return (
@@ -142,7 +144,7 @@ export function TeacherRoutineScreen({ routine, kind, hasPublished, basePath, dr
 
       <div className="teacher-routine-print-only">
         <div className="teacher-routine-sheets">
-          <IndividualRoutineSheets routine={routine} printedAt={printedAt} />
+          <IndividualRoutineSheets routine={routine} printedAt={printedAt} institution={institution} />
         </div>
       </div>
     </div>
