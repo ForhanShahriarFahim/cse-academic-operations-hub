@@ -2,19 +2,19 @@
 
 Combined specification, sole checklist, verification record, and handoff for a bounded test-hygiene bug fix.
 
-Status: **Proposed (T-01 inspection and specification complete; awaiting owner approval on D-1–D-2 before any code change)**
+Status: **Approved (D-1–D-2 approved as recommended on 18 December 2026; T-02–T-04 authorized)**
 Updated: 18 December 2026 (Asia/Dhaka)
 Branch / base: `codex/bug-gov-01b-fixture` from `main` (`7f8a432`); one checkout/writer, no additional worktrees.
 Parent / origin: Pre-existing date-sensitive test fixture in `scripts/safety/children/extra-load-gov-scenarios.ts` (from [GOV-01B / #15](../GOV-01B/verification.md)), disclosed during `AUTH-01A` and `SET-01C`. No new GitHub issue created.
 
 ## Authorization and decisions
 
-On 18 December 2026, the owner selected **`(Recommended) Repair date-sensitive GOV-01B test fixture + full 94-group safety sweep (local, no schema change or external gate)`** for T-01 inspection and specification only. No code change, local merge, remote GitHub push, or institutional `.data/` operation is authorized until the owner explicitly approves D-1–D-2 below.
+On 18 December 2026, the owner selected **`(Recommended) Repair date-sensitive GOV-01B test fixture + full 94-group safety sweep (local, no schema change or external gate)`** for T-01 inspection and specification (`ee8cc0a`), and then replied **`"Approve as recommended"`**, approving D-1–D-2 as recommended and authorizing T-02–T-04 on `codex/bug-gov-01b-fixture`. Delivery acceptance, local merge into `main` (T-05), remote GitHub push, and any institutional `.data/` operation remain separate and unauthorized until delivery review.
 
-| ID | Status | Proposed rule (Recommended) |
+| ID | Status | Approved rule |
 |---|---|---|
-| **D-1** | Proposed | Replace hardcoded `paidDate: "2026-12-15"` (lines 228, 236, 244) in `scripts/safety/children/extra-load-gov-scenarios.ts` with `const batchPaidDate = b2.minApprovedDate \|\| dhakaToday()` (matching the server's exact `minApprovedDate` on any date, including across midnight Dhaka rollovers), and replace hardcoded `paidDate: "2026-12-20"` (line 298, post-term settlement after Summer 2026 `endDate = "2026-09-30"`) with `const postTermPaidDate = [bCompleted.minApprovedDate \|\| dhakaToday(), "2026-12-20"].sort().at(-1)!` (guaranteed both `>= minApprovedDate` and strictly after Summer 2026's end date in 2026 and all future years). Keep `"2020-01-01"` on line 225 (`paid_date before approval date refused`) unchanged. Zero changes to application code, `validatePaidDate`, schema, or migrations. |
-| **D-2** | Proposed | After applying D-1, run `tsc --noEmit`, `npm run lint`, all 43 `npm run test:domain` scripts, default `npm run build` (Next.js 16.3.4 Turbopack), and an unbroken full **94-group** `npm run test:safety` sweep across both disposable PGlite and disposable PostgreSQL 17.11 (`SAFE01_PG_BIN`), verifying institutional `.data/` metadata invariance. If any unrelated pre-existing safety group fails during the 94-group sweep, stop and report it honestly as a separate finding for owner direction rather than silently expanding scope beyond this test fixture. |
+| **D-1** | **Approved** | Replace hardcoded `paidDate: "2026-12-15"` (lines 228, 236, 244) in `scripts/safety/children/extra-load-gov-scenarios.ts` with `const batchPaidDate = b2.minApprovedDate \|\| dhakaToday()` (matching the server's exact `minApprovedDate` on any date, including across midnight Dhaka rollovers), and replace hardcoded `paidDate: "2026-12-20"` (line 298, post-term settlement after Summer 2026 `endDate = "2026-09-30"`) with `const postTermPaidDate = [bCompleted.minApprovedDate \|\| dhakaToday(), "2026-12-20"].sort().at(-1)!` (guaranteed both `>= minApprovedDate` and strictly after Summer 2026's end date in 2026 and all future years). Keep `"2020-01-01"` on line 225 (`paid_date before approval date refused`) unchanged. Zero changes to application code, `validatePaidDate`, schema, or migrations. |
+| **D-2** | **Approved** | After applying D-1, run `tsc --noEmit`, `npm run lint`, all 43 `npm run test:domain` scripts, default `npm run build` (Next.js 16.3.4 Turbopack), and an unbroken full **94-group** `npm run test:safety` sweep across both disposable PGlite and disposable PostgreSQL 17.11 (`SAFE01_PG_BIN`), verifying institutional `.data/` metadata invariance. If any unrelated pre-existing safety group fails during the 94-group sweep, stop and report it honestly as a separate finding for owner direction rather than silently expanding scope beyond this test fixture. |
 
 ## Inspected baseline and reproduction (18 December 2026)
 
@@ -56,8 +56,8 @@ On 18 December 2026, the owner selected **`(Recommended) Repair date-sensitive G
 
 ## Sole checklist
 
-- [x] **T-01:** Inspect `scripts/safety/children/extra-load-gov-scenarios.ts`, `src/lib/extra-load-claim-actions.ts`, `src/lib/extra-load-claim-store.ts`, `scripts/review-extra-load-gov.ts`, and all `scripts/` date literals; reproduce the `GOV-01B` failure on disposable targets; create `codex/bug-gov-01b-fixture` from `main` (`7f8a432`) and commit this combined specification/plan.
-- [ ] **T-02:** Record and commit the owner's actual approval of D-1–D-2 before changing any code. Depends on T-01.
+- [x] **T-01:** Inspect `scripts/safety/children/extra-load-gov-scenarios.ts`, `src/lib/extra-load-claim-actions.ts`, `src/lib/extra-load-claim-store.ts`, `scripts/review-extra-load-gov.ts`, and all `scripts/` date literals; reproduce the `GOV-01B` failure on disposable targets; create `codex/bug-gov-01b-fixture` from `main` (`7f8a432`) and commit this combined specification/plan. (`ee8cc0a`)
+- [x] **T-02:** Record and commit the owner's actual approval of D-1–D-2 (`"Approve as recommended"`, 18 December 2026) before changing any code. Depends on T-01.
 - [ ] **T-03:** Update `scripts/safety/children/extra-load-gov-scenarios.ts` per D-1 and verify `npm run test:safety -- GOV-01B` on both PGlite and PostgreSQL 17.11. Covers AC-01, AC-02. Depends on T-02.
 - [ ] **T-04:** Run `tsc --noEmit`, `npm run lint`, all 43 `npm run test:domain` scripts, default `npm run build`, and the unbroken full **94-group** `npm run test:safety` sweep with `SAFE01_PG_BIN`, verifying institutional `.data/` invariance and recording complete evidence below. Covers AC-03, AC-04. Depends on T-03.
 - [ ] **T-05:** Present verified delivery for owner acceptance, record actual acceptance, and merge `codex/bug-gov-01b-fixture` into local `main` (`--no-ff`, branch retained; no remote push or institutional `.data/` operation unless explicitly requested). Depends on T-04 and owner acceptance.
@@ -65,5 +65,5 @@ On 18 December 2026, the owner selected **`(Recommended) Repair date-sensitive G
 ## Verification and exact handoff
 
 - **Planning checks (T-01):** Verified relative markdown links/anchors, `git diff --check docs/`, and reproduced the exact failure on disposable `.tmp/safe-01` (`GOV-01B` PGlite failed at `extra-load-gov-scenarios.ts:234`; institutional `.data/` never opened). Zero application or test files edited in T-01.
-- **Current status:** T-01 complete on `codex/bug-gov-01b-fixture` (from `main` `7f8a432`). Awaiting owner decision on **D-1–D-2**.
-- **Next action:** Owner approves D-1–D-2 (or specifies adjustments), then T-02 records approval and T-03–T-04 execute the test-only fix and full 94-group both-adapter verification. Nothing is implemented, merged, pushed, or migrated on institutional `.data/`.
+- **Current status:** T-02 complete (`"Approve as recommended"`, 18 December 2026) on `codex/bug-gov-01b-fixture` (from `main` `7f8a432`). Executing T-03–T-04.
+- **Next action:** Apply D-1 to `scripts/safety/children/extra-load-gov-scenarios.ts` (T-03), run required checks and the unbroken 94-group both-adapter safety sweep (T-04), and present verified delivery for owner acceptance (T-05). Nothing is merged, pushed, or migrated on institutional `.data/`.
