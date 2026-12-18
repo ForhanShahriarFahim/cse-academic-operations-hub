@@ -2,7 +2,7 @@
 
 Combined specification, sole checklist, verification record and handoff for a bounded operations task.
 
-Status: **Approved (18 December 2026); backup and rehearsal done (19 December); awaiting the D-5 go-ahead**
+Status: **Institutional database migrated to `0037` and verified (19 December 2026); awaiting the owner's page inspection and acceptance**
 Updated: 19 December 2026 (Asia/Dhaka)
 Branch / base: `codex/inst-mig-01` from `main` (`f4fb5fe`); one checkout/writer, no additional worktrees.
 Origin: every delivery since ROM-01A left "migrating the institutional database" as a separate, backed-up, owner-approved operation. On 18 December 2026 the owner chose it ("Institutional migration") from the BUG-GOV-01B-FIXTURE handoff options. No GitHub issue exists; none is created.
@@ -72,8 +72,8 @@ Pre-existing tables must be row-identical except:
 - [x] **T-02** Owner approval of D-1–D-8 ("Approve as written", 18 December 2026); approval committed.
 - [x] **T-03** Confirm no writer (AC-01); take the cold backup and manifest; verify by hash (AC-02). See *Verification*.
 - [x] **T-04** Write `scripts/rehearse-institutional-migration.ts`; typecheck and lint (AC-08); run it on a copy of the backup: journal level, census, migrate, compare, restore check (AC-03, AC-07). Remove the copies. See *Verification*.
-- [ ] **T-05** Stop and present the rehearsal result; get the owner's go-ahead (D-5).
-- [ ] **T-06** Migrate `.data/pglite-summer-2026` (AC-05); verify (AC-06); health check; owner inspects pages (D-6).
+- [x] **T-05** Stop and present the rehearsal result; get the owner's go-ahead (D-5): "Migrate now", 19 December 2026.
+- [x] **T-06** Migrate `.data/pglite-summer-2026` (AC-05); verify (AC-06). Health check left to the owner's own server start (see N-2); owner page inspection pending (D-6).
 - [ ] **T-07** Record verification, update the brief, delivery plan and memory; owner acceptance; merge into local `main`.
 
 ## Verification
@@ -98,10 +98,23 @@ Pre-existing tables must be row-identical except:
 
 **What changes for users after T-06:** existing attendance sessions show as unsubmitted drafts. Teachers' phones and emails, and class representatives' and department contacts' phones, appear in the *next* routine publication unless opted out on the teacher page or `/publications`. Earlier publications stay as they were.
 
+### T-06 — institutional migration (19 December 2026, about 00:06)
+
+The owner replied **"Migrate now"** to the rehearsal result (D-5).
+
+- **AC-01 again:** no `node.exe` process, nothing listening on ports 3000/3100/3127, newest file in the folder still 18 November 07:41.
+- **AC-05:** the command run from PowerShell was `npm run db:migrate -- --show-target`, which **applied the migration instead of previewing it** (N-1). Its banner showed the intended target: `Command: db:migrate`, `Environment: development`, `Mode: pglite`, `Target: …\.data\pglite-summer-2026`. Then `Database migrations applied (pglite)`. The folder now holds 1,442 files.
+- **AC-06:** `npx tsx scripts/rehearse-institutional-migration.ts verify --backup <backup> --writers-stopped`. The backup still matches its manifest. The folder was copied (unchanged during the copy) into an owned run and compared with a copy of the backup. 38 applied migrations match this checkout's files (8 LF, 30 CRLF). **The summary is identical to the rehearsal's:** same level (`0009` → `0037`), 71 tables, 39 of 40 pre-existing tables row-identical in every pre-existing column, only the journal grown (10 → 38), the same added columns, the same 31 created tables and inserted rows (`term_context` 1, `institution_profile` 1, `institutional_decisions` 21). Nothing removed. The copies were deleted.
+
+### Notes
+
+- **N-1 — preview skipped by accident.** In PowerShell the `--` separator is dropped before `npm` sees it, so `--show-target` went to npm, not to the script, and `db:migrate` ran. The owner had already authorized the migration, the target was the intended folder and the writer check had just passed, so the outcome is as approved, but the preview step in AC-05 did not happen. From PowerShell, preview with `npx tsx src/db/migrate.ts --show-target` (or `npm run db:migrate '--' --show-target`). This is added to the proposed D-8 follow-up.
+- **N-2 — health check left to the owner.** D-6 had Claude start a local server briefly for `/api/health`. The app has no graceful PGlite close, and a hard stop has corrupted a PGlite review copy in this repository before, so Claude did not start a server on the institutional folder. The T-06 verify step opened a copy of the migrated folder and read every table, which is a stronger check than the route's `select 1`. The owner starts `npm run dev` for the page inspection, opens `/api/health`, and stops the server with Ctrl+C.
+
 ## Recovery
 
 If `db:migrate` fails on the real folder, the transaction rolls back and nothing changes; the record names the error. If the migrated database misbehaves after T-06, restore per D-7 and the [runbook](../../operations/DATABASE_RECOVERY.md#institutional-pglite-restore-manual-not-yet-exercised); the migrated folder is kept aside, never deleted.
 
 ## Handoff
 
-Next action: the owner's D-5 go-ahead, with nothing using `.data`. Then T-06: `npm run db:migrate -- --show-target`, `npm run db:migrate`, `npx tsx scripts/rehearse-institutional-migration.ts verify --backup <backup> --writers-stopped`, a brief `/api/health` check, and the owner's own page inspection.
+Next action: the owner runs `npm run dev`, signs in, opens `/api/health` and checks My day, Routine, Attendance, Extra load, Settings and People & Access on real data, then stops the server with Ctrl+C (N-2). On acceptance: merge `codex/inst-mig-01` into local `main` (T-07). If anything is wrong: restore per D-7. Follow-up (D-8): make automatic `predev`/`prestart` preparation refuse pending migrations on the institutional folder, and make the PowerShell preview path safe (N-1).
