@@ -76,8 +76,8 @@ npx tsx scripts/review-auth-01a.ts --serve
 ## Delivery and acceptance
 
 - **Branch / base:** `codex/auth-01a` from `main` (`b1c95c1`).
-- **Implementation commits:** T-01 (`0ea9770`), T-02 (`7cde277`), T-03 (`de23584`), T-04 (`395db16`), T-05 (`208f993`), T-06 (this delivery commit).
-- **Remaining gates:** Owner inspection and acceptance (T-07 local merge into `main`), separate backed-up institutional migration (`0022`–`0036`), and external `AUTH-01B` gates (live Google OAuth + hosted PostgreSQL, keeping `#1` open).
-- **Owner acceptance:** Pending.
-- **Local merge:** Pending.
-- **GitHub synchronization:** Pending owner direction (`#1` stays open through `AUTH-01A` until `AUTH-01B` completes).
+- **Implementation commits:** T-01 (`0ea9770`), T-02 (`7cde277`), T-03 (`de23584`), T-04 (`395db16`), T-05 (`208f993`), T-06 (`4938064`).
+- **Owner acceptance:** Accepted (`"accept and merge"`, 18 December 2026, Asia/Dhaka) covering delivery `4938064` with disclosed pre-existing `GOV-01B` date-sensitive fixture, 25 untouched older safety groups, and external `AUTH-01B` boundary.
+- **Local merge:** Merging `codex/auth-01a` into local `main` (`--no-ff`, branch retained; no repeated tests required for clean merge).
+- **Remaining gates:** Separate backed-up owner-approved institutional migration (`0022`–`0036`), owner-requested GitHub synchronization (nothing pushed), and external `AUTH-01B` gates (live Google OAuth credentials + hosted PostgreSQL under `DEP-01 / #19`, keeping `#1` open).
+- **GitHub synchronization:** Not pushed; `#1` stays open through `AUTH-01A` until `AUTH-01B` completes.
