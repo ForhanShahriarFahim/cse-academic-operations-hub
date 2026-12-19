@@ -63,6 +63,11 @@ export function overlapsDefaultPglite(directory: string): boolean {
   return inside(target, protectedDirectory) || inside(protectedDirectory, target);
 }
 
+/** BUG-AUTO-MIGRATE D-1: the institutional PGlite directory, however it is reached. Never PostgreSQL or memory://. */
+export function isProtectedTarget(target: DatabaseTarget): target is Extract<DatabaseTarget, { mode: "pglite" }> {
+  return target.mode === "pglite" && overlapsDefaultPglite(target.directory);
+}
+
 /** Whether `confirmation` names `target` exactly (paths compared after resolving). */
 export function confirmsTarget(target: DatabaseTarget, confirmation: string | undefined): boolean {
   if (!confirmation) return false;
