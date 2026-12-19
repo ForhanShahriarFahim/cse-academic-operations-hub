@@ -2,7 +2,7 @@
 
 Combined specification, sole checklist, verification record and handoff for a small bug.
 
-Status: **Approved ("Approve as written", 19 December 2026); implementation in progress.**
+Status: **Delivered on the branch (T-03–T-06); awaiting owner acceptance before the T-07 merge.**
 Updated: 19 December 2026 (Asia/Dhaka)
 Branch / base: `codex/bug-auto-migrate` from local `main` (`465340b`); one checkout/writer, no additional worktrees.
 Origin: [INST-MIG-01](../INST-MIG-01/spec.md) decision D-8 (finding F-1) and note N-1. The owner accepted INST-MIG-01 on 19 December 2026; its handoff suggested this item. Local bug identifier; no GitHub issue exists and none is created.
@@ -69,11 +69,32 @@ All database cases run on synthetic project roots in owned runs, never on `.data
 
 - [x] **T-01** Inspect and specify (this document).
 - [x] **T-02** Owner approval of D-1–D-8 ("Approve as written", 19 December 2026); recorded and committed.
-- [ ] **T-03** Read-only pending-migration helper; guard in `migrateDatabase()`; refusal handling in `prepare.ts` and `auth:bootstrap` (AC-01–AC-04).
-- [ ] **T-04** `--confirm` for `db:migrate` on protected targets, checked before any import; `db:show-target` script (AC-05, AC-06).
-- [ ] **T-05** Safety group on synthetic roots; register it; run focused, then the full sweep and the standard checks (AC-01–AC-07).
-- [ ] **T-06** Update README, runbook, mutation inventory, brief and this record (AC-08); present for owner acceptance.
+- [x] **T-03** Read-only pending-migration helper; guard in `migrateDatabase()`; refusal handling in `prepare.ts` and `auth:bootstrap` (AC-01–AC-04).
+- [x] **T-04** `--confirm` for `db:migrate` on protected targets, checked before any import; `db:show-target` script (AC-05, AC-06).
+- [x] **T-05** Safety group on synthetic roots; register it; run focused, then the full sweep and the standard checks (AC-01–AC-07).
+- [x] **T-06** Update README, runbook, mutation inventory, brief and this record (AC-08); present for owner acceptance.
 - [ ] **T-07** On acceptance, merge into local `main` (`--no-ff`, branch kept).
+
+## Verification (19 December 2026)
+
+Implementation commit: `3c9a052`. The institutional `.data/pglite-summer-2026` (at `0037`) was never opened, migrated or reset; the sweep reports its metadata unchanged. The only `npm run db:*` command run in the repository root was `npm run db:show-target`.
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-01 | Pass | Safety group "BUG-AUTO-MIGRATE institutional guard (PGlite)": a store one migration behind is refused by `db:prepare`, `predev`, `prestart` and `auth:bootstrap` with the plain D-6 text (no stack); schema, sequences, rows and the file fingerprint unchanged. A populated store without a journal is refused and gains no `drizzle` schema. |
+| AC-02 | Pass | Same group: at the newest migration preparation prints "Database ready" and keeps every row. |
+| AC-03 | Pass | Same group: an absent folder is created, migrated to 38 journal rows and seeded; `auth:bootstrap` on an absent folder also succeeds. |
+| AC-04 | Pass | Same group: a disposable `PGLITE_DATA_DIR`, `memory://` and the `ux:review` environment still migrate automatically. A respelled path (`.data/../.data/PGLITE-SUMMER-2026`) is refused. Through a junction PGlite cannot open the store, so preparation exits non-zero and nothing migrates; `db:migrate` refuses before any import. |
+| AC-05 | Pass | Same group: no, empty, wrong and other-path `--confirm` values exit 1 with "Nothing was changed" before any database import (tripwire, proven armed by a PostgreSQL `DATABASE_URL` case); the exact target migrates to 38 in one run; a database newer than the checkout warns and is left unchanged. |
+| AC-06 | Pass | PowerShell `npm run db:show-target` in the repository printed the development banner for `.data\pglite-summer-2026` and "Preview only; no database opened." `db:migrate` with no arguments refuses on the protected target (safety group). |
+| AC-07 | Pass | `npx tsc --noEmit`, `npm run lint`, `npm run test:domain` and `npm run build` passed. `verify-safety.ts BUG-24` passed (94 precedence/preview cases). Full sweep with `SAFE01_PG_BIN`: 95/95 groups passed (previously 94; PostgreSQL groups ran, none pending), exit 0, "Default PGlite directory metadata unchanged (present); it was never opened." |
+| AC-08 | Pass | README (local setup, target preview, PowerShell note, commands table with `db:show-target`), runbook section "Institutional PGlite: migration" and mutation inventory rows 29–30 describe the guard, `--confirm`, `db:show-target` and the `'--'` form. |
+
+Implementation notes (within the approved scope):
+
+- **Empty store counts as fresh.** `auth:bootstrap` imports the database module statically, which creates an empty store before the guard runs. A store with no migration journal *and* no tables is therefore treated as fresh (D-3(a)); a populated store without a journal is still refused (D-3(c)).
+- **Junctions.** PGlite cannot open a store through a Windows junction (it fails before migrating). The guard still recognises the junction as protected for `db:migrate`; for preparation the outcome is a non-zero exit with nothing migrated.
+- **Warning text.** The D-3(d) warning reads "the institutional database has a migration newer than this checkout's newest (<tag>). Nothing will be migrated; check out the branch that matches it."
 
 ## Risks
 
@@ -83,4 +104,4 @@ All database cases run on synthetic project roots in owned runs, never on `.data
 
 ## Handoff
 
-Next action: T-03 on this branch (approved scope). The three unrelated unstaged files (`next-env.d.ts`, `output/perf-01/verified-*.json`) stay untouched and unstaged.
+Next action: owner inspection and acceptance of `codex/bug-auto-migrate` (`3c9a052` plus this record). On acceptance, T-07 merges it into local `main` with `--no-ff`, keeping the branch; nothing is pushed. Suggested next bounded item: pin `test:ui` to a disposable target (INST-MIG-01 finding F-4), inspection and specification only. The three unrelated unstaged files (`next-env.d.ts`, `output/perf-01/verified-*.json`) stay untouched and unstaged.
