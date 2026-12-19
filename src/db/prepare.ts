@@ -1,4 +1,5 @@
 import { databaseCommand, isCommand } from "./command";
+import { reportDatabaseError } from "./migrate";
 
 export async function prepareDatabase() {
   const { academicTerms } = await import("./schema");
@@ -22,7 +23,7 @@ if (isCommand("/src/db/prepare.ts")) {
   })
     .then(() => process.exit(0))
     .catch((error) => {
-      console.error(error);
+      reportDatabaseError(error);
       process.exit(1);
     });
 }

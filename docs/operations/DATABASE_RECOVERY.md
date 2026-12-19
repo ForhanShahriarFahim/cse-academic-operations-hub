@@ -24,7 +24,7 @@ PGlite is local development storage. Production and staging need hosted PostgreS
 4. **Never restore over the only copy.** Move the current directory aside under a new name; do not delete it.
 5. **`db:reset` is not a recovery tool.** It replaces every academic table with the Summer 2026 development seed. Since [BUG-26](../specs/BUG-26/spec.md) it keeps portal users, passwords, sessions, roles, setup links and the access audit history, and it refuses the default institutional directory. It runs only with `--confirm` naming its target. After an accidental reset of real academic data, restore from a backup. Do not re-seed.
 
-Before a database operation, inspect its selection with `npm run <command> -- --show-target`, where `<command>` is `db:prepare`, `db:migrate`, `db:reset` or `auth:bootstrap` ([BUG-24](../specs/BUG-24/spec.md)). Preview opens nothing and does not waive reset protections or prove connectivity. The banner identifies the environment and adapter; PostgreSQL output omits credentials and parameters. Direct commands default to development unless a valid `NODE_ENV` is set. Use `production` explicitly when preparing production configuration; automatic `prestart` preparation uses production and rejects a contradictory mode. All commands follow Next's root-file precedence, including test mode's omission of `.env.local`; process values win. See the [README](../../README.md#database-environment-and-target-preview) and [safe owner inspection](../specs/BUG-24/verification.md#owner-inspection).
+Before a database operation, inspect its selection with `npm run db:show-target`, or with `npm run <command> '--' --show-target`, where `<command>` is `db:prepare`, `db:migrate`, `db:reset` or `auth:bootstrap` ([BUG-24](../specs/BUG-24/spec.md)). In PowerShell a bare `--` is dropped and the flag goes to npm instead; quote it as shown, or use `npm.cmd`. Preview opens nothing and does not waive reset protections or prove connectivity. The banner identifies the environment and adapter; PostgreSQL output omits credentials and parameters. Direct commands default to development unless a valid `NODE_ENV` is set. Use `production` explicitly when preparing production configuration; automatic `prestart` preparation uses production and rejects a contradictory mode. All commands follow Next's root-file precedence, including test mode's omission of `.env.local`; process values win. See the [README](../../README.md#database-environment-and-target-preview) and [safe owner inspection](../specs/BUG-24/verification.md#owner-inspection).
 
 ## Institutional PGlite: cold backup (manual, not yet exercised)
 
@@ -50,6 +50,22 @@ Run these from the repository folder in PowerShell, after following the rules ab
    ```
 
 4. Restart the application only after the copy and the manifest are complete.
+
+## Institutional PGlite: migration
+
+Since [BUG-AUTO-MIGRATE](../specs/BUG-AUTO-MIGRATE/spec.md), `npm run dev`, `npm start`, `db:prepare` and `auth:bootstrap` never migrate the institutional folder. If the checkout has migrations the folder lacks, they print the target, the current level and the pending migrations, change nothing and exit with an error. A folder that does not exist yet is still created, migrated and seeded on first start. Migrating an existing folder is a separate, owner-approved operation, as in [INST-MIG-01](../specs/INST-MIG-01/spec.md):
+
+1. Stop every writer and take a cold backup with its manifest, as above.
+2. Optionally rehearse on copies of the backup: `npx tsx scripts/rehearse-institutional-migration.ts rehearse --backup <backup folder>`.
+3. Preview the target: `npm run db:show-target`.
+4. Migrate, repeating the target exactly (the quoted `'--'` also survives PowerShell):
+
+   ```powershell
+   npm run db:migrate '--' --confirm "<full path to .data\pglite-summer-2026>"
+   ```
+
+   Without `--confirm`, or with a different target, `db:migrate` refuses before opening anything. All pending migrations apply in one transaction, so a failure changes nothing.
+5. Start the application and check it, then keep the backup until the result is accepted. Roll back with the restore below.
 
 ## Institutional PGlite: restore (manual, not yet exercised)
 
