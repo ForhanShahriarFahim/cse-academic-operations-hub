@@ -2,7 +2,7 @@
 
 Combined specification, sole checklist, verification record and handoff for a small bug.
 
-Status: **Delivered on the branch (T-03–T-06); awaiting owner acceptance before the T-07 merge.**
+Status: **Accepted ("Accept and merge", 19 December 2026) and merged into local `main` (`--no-ff`, branch kept); nothing pushed.**
 Updated: 19 December 2026 (Asia/Dhaka)
 Branch / base: `codex/bug-auto-migrate` from local `main` (`465340b`); one checkout/writer, no additional worktrees.
 Origin: [INST-MIG-01](../INST-MIG-01/spec.md) decision D-8 (finding F-1) and note N-1. The owner accepted INST-MIG-01 on 19 December 2026; its handoff suggested this item. Local bug identifier; no GitHub issue exists and none is created.
@@ -73,7 +73,7 @@ All database cases run on synthetic project roots in owned runs, never on `.data
 - [x] **T-04** `--confirm` for `db:migrate` on protected targets, checked before any import; `db:show-target` script (AC-05, AC-06).
 - [x] **T-05** Safety group on synthetic roots; register it; run focused, then the full sweep and the standard checks (AC-01–AC-07).
 - [x] **T-06** Update README, runbook, mutation inventory, brief and this record (AC-08); present for owner acceptance.
-- [ ] **T-07** On acceptance, merge into local `main` (`--no-ff`, branch kept).
+- [x] **T-07** Owner accepted ("Accept and merge", 19 December 2026); merged into local `main` (`--no-ff`, branch kept).
 
 ## Verification (19 December 2026)
 
@@ -104,4 +104,4 @@ Implementation notes (within the approved scope):
 
 ## Handoff
 
-Next action: owner inspection and acceptance of `codex/bug-auto-migrate` (`3c9a052` plus this record). On acceptance, T-07 merges it into local `main` with `--no-ff`, keeping the branch; nothing is pushed. Suggested next bounded item: pin `test:ui` to a disposable target (INST-MIG-01 finding F-4), inspection and specification only. The three unrelated unstaged files (`next-env.d.ts`, `output/perf-01/verified-*.json`) stay untouched and unstaged.
+Delivered and merged. The owner replied "Accept and merge" on 19 December 2026 covering `3c9a052` and `7f3de67`; `codex/bug-auto-migrate` was merged into local `main` with `--no-ff` and kept; nothing is pushed. Next: the owner chooses the next bounded item from local `main` (suggested: pin `test:ui` to a disposable target, INST-MIG-01 finding F-4), inspection and specification only.
