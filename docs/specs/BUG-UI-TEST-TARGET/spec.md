@@ -2,7 +2,7 @@
 
 Combined specification, sole checklist, verification record and handoff for a small bug.
 
-Status: **Approved ("Approve as written", 22 December 2026); implementation in progress.**
+Status: **Delivered on 22 December 2026; awaiting the owner's acceptance. Approved "as written" the same day.**
 Updated: 22 December 2026 (Asia/Dhaka)
 Branch / base: `codex/bug-ui-test-target` from local `main` (`cbe83fa`); one checkout/writer, no additional worktrees.
 Origin: [INST-MIG-01](../INST-MIG-01/spec.md) finding F-4, kept as a follow-up by [BUG-AUTO-MIGRATE](../BUG-AUTO-MIGRATE/spec.md) D-8; also F-20 in the [11 November review](../../reviews/CODE_AND_PLAN_REVIEW_2026-11-11.md). Local bug identifier; no GitHub issue exists and none is created.
@@ -73,11 +73,33 @@ The full safety sweep takes over an hour and is not proposed: no application or 
 
 - [x] **T-01** Inspect and specify (this document).
 - [x] **T-02** Owner approval of D-1–D-7 ("Approve as written", 22 December 2026); recorded and committed.
-- [ ] **T-03** Launcher, config guard and pinned environment (AC-01–AC-05, AC-07).
-- [ ] **T-04** Both publication states with an expected state (AC-01, AC-06).
-- [ ] **T-05** Safety group and standard checks (AC-03, AC-05, AC-08).
-- [ ] **T-06** README, brief and this record (AC-09); present for acceptance.
+- [x] **T-03** Launcher, config guard and pinned environment (AC-01–AC-05, AC-07).
+- [x] **T-04** Both publication states with an expected state (AC-01, AC-06).
+- [x] **T-05** Safety group and standard checks (AC-03, AC-05, AC-08).
+- [x] **T-06** README, brief and this record (AC-09); present for acceptance.
 - [ ] **T-07** After owner acceptance, merge into local `main` (`--no-ff`).
+
+## Verification (22 December 2026)
+
+Implementation: `86a0056`, `ee7b7f9`. The institutional folder was never opened; its metadata fingerprint (1,442 files) is the same as before the work started.
+
+| AC | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | `npm run test:ui`: 3/3 with nothing published and 3/3 with a published routine, exit 0. Run twice in full; the second run was on the final code. The first took 2 min 42 s, including a cold compile and with other checks running. |
+| AC-02 | Pass | After the first full run, the fingerprints of `.data/pglite-summer-2026` and `.tmp/ux-review/pglite` matched those taken before it. |
+| AC-03 | Pass | Safety group: `DATABASE_URL` and an overlapping `PGLITE_DATA_DIR` exit 1 with the test folders untouched; hostile `.env` files do not move the target. |
+| AC-04 | Pass | Tried beside a running `test:ui` server (3200) and a running `ux:review` server (3100): exit 1, the address named, and the other server still returned 200. Folder times were compared in the first case and were unchanged. The busy-port case is in the safety group. |
+| AC-05 | Pass | `npx playwright test` exits 1 with "Run `npm run test:ui`" and nothing listens on 3000 or 3200. |
+| AC-06 | Pass | With the unpublished database in the published folder, all three tests fail on the expected state. |
+| AC-07 | Pass | Port 3200 was free after a passing run, the failing run and the direct Playwright refusal; no dev-server lock was left. |
+| AC-08 | Pass | `ux:review` with `--fresh` served on 3100. Typecheck, lint, `test:domain` and the default Turbopack `build` pass; so do the `BUG-UI-TEST-TARGET`, `BUG-24` (94 cases) and `BUG-AUTO-MIGRATE` safety groups. The full safety sweep was not run, as planned. |
+| AC-09 | Pass | README and the brief describe the new behavior. |
+
+Notes:
+
+- **Added during verification: generated types are removed.** The first `build` after the browser tests failed because `.next/dev/types/routes.d.ts` did not parse. The file held one complete version followed by the tail of another, which points to overlapping writes by Next.js while a dev server starts. One of four sampled starts left it broken. [BUG-ATT-MARKS](../BUG-ATT-MARKS/spec.md) records a similar failure, and `npm run dev` and `ux:review` can still cause it. `test:ui` now deletes that generated folder after each pass, and the build passes straight after it. If a build fails this way after another dev server, delete `.next/dev/types`.
+- **The existing `ux:review` database does not open.** `.tmp/ux-review/pglite` was already unreadable; its data files date from 28 November. It was put back as found, apart from its `postmaster.pid` marker. Rebuild it with `npm run ux:review '--' --fresh`.
+- **Two `test:ui` runs started at the same moment** are not kept apart until the first one's server is up.
 
 ## Risks
 
@@ -86,4 +108,4 @@ The full safety sweep takes over an hour and is not proposed: no application or 
 
 ## Handoff
 
-Next action: T-03 on this branch. Nothing is pushed.
+Next action: owner acceptance, then a `--no-ff` merge into local `main` (T-07). Nothing is pushed.

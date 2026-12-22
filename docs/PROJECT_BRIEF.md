@@ -6,7 +6,7 @@ Read [WORKFLOW.md](WORKFLOW.md) for delivery/Git rules, [ROADMAP.md](ROADMAP.md)
 
 ## Current work
 
-**BUG-UI-TEST-TARGET — approved ("Approve as written") and in progress on `codex/bug-ui-test-target` (from `main` `cbe83fa`), 22 December 2026; nothing pushed.** Follow-up to INST-MIG-01 F-4: `npm run test:ui` starts `npm run dev` on the institutional folder and Playwright then kills that server without closing the database. Proposed: its own disposable database and server on port 3200, both publication states tested, and no unsafe route through `npx playwright test`. Until this is delivered, do not run `test:ui`. **Next:** T-03. [Specification & checklist](specs/BUG-UI-TEST-TARGET/spec.md)
+**BUG-UI-TEST-TARGET — delivered on `codex/bug-ui-test-target` (from `main` `cbe83fa`), 22 December 2026; awaiting the owner's acceptance. Nothing pushed.** Approved "as written" (D-1–D-7). INST-MIG-01 F-4 follow-up: `npm run test:ui` now uses its own disposable databases and its own server on port 3200, tests both an unpublished and a published routine, and cannot be bypassed with `npx playwright test`. All nine criteria pass; the full safety sweep was not run, as planned. **Next:** owner acceptance, then a `--no-ff` merge into local `main` (T-07). [Specification, verification & handoff](specs/BUG-UI-TEST-TARGET/spec.md)
 
 **BUG-AUTO-MIGRATE — accepted ("Accept and merge", 19 December 2026) and merged into local `main`; nothing pushed.** INST-MIG-01 D-8/N-1 follow-up: `npm run dev`/`npm start`/`auth:bootstrap` must refuse pending migrations on the institutional PGlite folder (disposable targets still auto-migrate), `db:migrate` there needs `--confirm "<target>"`, and `npm run db:show-target` gives a PowerShell-safe preview. Verified: typecheck, lint, test:domain, build and the full safety sweep (95/95 groups, institutional folder untouched). **Next:** the owner chooses the next bounded item from local `main` (suggested: pin `test:ui` to a disposable target, INST-MIG-01 F-4), inspection and specification only. [Specification & checklist](specs/BUG-AUTO-MIGRATE/spec.md)
 
@@ -175,7 +175,7 @@ The completed-work notes below are the 2 October handoff, retained as history. T
 **Verification tooling added by SAFE-01:**
 - `npm run test:safety` runs only against synthetic data in the ignored `.tmp/safe-01`. It never opens `.data/pglite-summer-2026`.
 - PostgreSQL 17.11 client tools are installed outside the repository at `F:\AI\tools\pgsql-17.11`, with no service and no PATH change. Set `SAFE01_PG_BIN=F:\AI\tools\pgsql-17.11\pgsql\bin` to include the PostgreSQL group; without it that group reports PENDING.
-- Never run `npm run test:ui`, `dev`, `start` or `db:*` casually. They prepare or migrate the configured (institutional) database.
+- Never run `npm run dev`, `start` or `db:*` casually. They open the configured (institutional) database. `npm run test:ui` is safe: it uses only its own disposable databases.
 
 ## Application and preserved baseline
 
