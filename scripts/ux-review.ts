@@ -89,14 +89,14 @@ export function reviewSession(): ReviewSession {
 }
 
 /** Child environment: every database/auth variable pinned, so dotenv and Next.js cannot override it. */
-export function reviewEnvironment(target: string, session: ReviewSession): NodeJS.ProcessEnv {
+export function reviewEnvironment(target: string, session: Pick<ReviewSession, "secret"> & Partial<ReviewSession>, origin = REVIEW_ORIGIN): NodeJS.ProcessEnv {
   return {
     ...process.env,
     DATABASE_URL: "",
     VERCEL: "",
     npm_lifecycle_event: "",
     PGLITE_DATA_DIR: target,
-    BETTER_AUTH_URL: REVIEW_ORIGIN,
+    BETTER_AUTH_URL: origin,
     BETTER_AUTH_SECRET: session.secret,
     // Test-only values: they satisfy the "configured" check; no request ever reaches Google.
     GOOGLE_CLIENT_ID: "ux-review.apps.example.test",

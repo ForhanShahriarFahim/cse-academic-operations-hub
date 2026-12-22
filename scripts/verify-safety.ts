@@ -11,6 +11,7 @@ import { checkIsolation } from "./safety/isolation.check";
 import { checkPerformance, checkPerformancePostgres } from "./safety/performance.check";
 import { checkDatabaseEnvironment } from "./safety/environment.check";
 import { checkAutoMigrate } from "./safety/auto-migrate.check";
+import { checkUiTestTarget } from "./safety/ui-test.check";
 import { checkRecovery } from "./safety/recovery.check";
 import { checkHistory } from "./safety/history.check";
 import { checkAudit } from "./safety/audit.check";
@@ -160,6 +161,7 @@ async function main() {
     ["T-01 isolation", checkIsolation],
     ["BUG-24 environment", checkDatabaseEnvironment],
     ["BUG-AUTO-MIGRATE institutional guard (PGlite)", () => checkAutoMigrate()],
+    ["BUG-UI-TEST-TARGET browser test isolation", checkUiTestTarget],
     ["T-02 PGlite recovery", checkRecovery],
     ["T-03 two-term history", () => checkHistory()],
     ["T-04 audit atomicity", () => checkAudit()],

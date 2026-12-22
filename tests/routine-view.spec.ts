@@ -1,11 +1,16 @@
 import { expect, test } from "@playwright/test";
+import { requestedState } from "../scripts/ui-test";
+
+// `npm run test:ui` runs this file once per state, so the wrong state is a failure, not another branch.
+const hasPublication = requestedState() === "published";
 
 test("public routine is anonymous and never substitutes a draft", async ({ page }) => {
   await page.goto("/public/routine?stream=HSC&view=day&day=0&batch=all");
   await expect(page.getByText("Official Class Routine")).toBeVisible();
   const unpublished = page.getByRole("heading", { name: "No published routine" });
   const controls = page.getByLabel("Routine view controls");
-  if (await unpublished.isVisible()) {
+  await expect(unpublished).toBeVisible({ visible: !hasPublication });
+  if (!hasPublication) {
     await expect(page.getByText("once it has been reviewed and approved", { exact: false })).toBeVisible();
     await expect(page.getByText("Draft schedules are never shown here.", { exact: false })).toBeVisible();
     // BUG-32: nothing to print, export or filter, so no dead-end controls.
@@ -29,10 +34,10 @@ test("internal draft export requires sign-in; public export requires a publicati
   expect(draft.status()).toBe(401);
 
   const published = await request.get("/public/routine/export?stream=HSC&view=week&day=0&batch=all");
-  if (published.status() === 404) {
+  expect(published.status()).toBe(hasPublication ? 200 : 404);
+  if (!hasPublication) {
     expect(await published.json()).toEqual({ error: "No published routine." });
   } else {
-    expect(published.ok()).toBeTruthy();
     expect(published.headers()["content-disposition"]).toMatch(/-v\d+\.csv/);
     expect(await published.text()).toContain("PUBLISHED");
   }
@@ -52,7 +57,8 @@ test("uninvited visitors reach sign-in, while public routine remains responsive"
   expect(overflows).toBe(false);
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".no-print").first()).toBeHidden();
-  if (await page.getByRole("heading", { name: "No published routine" }).isVisible()) {
+  await expect(page.getByRole("heading", { name: "No published routine" })).toBeVisible({ visible: !hasPublication });
+  if (!hasPublication) {
     await expect(page.locator(".routine-print-day")).toHaveCount(0);
   } else {
     await expect(page.locator(".routine-print-day")).toHaveCount(2);
