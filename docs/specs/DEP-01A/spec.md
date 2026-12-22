@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19) (stays open; this is its first slice)
-Status: **Proposed. Awaiting the owner's decisions D-1–D-9; no application code has changed.**
-Updated: 22 December 2026 (Asia/Dhaka)
+Status: **Approved as written on 23 December 2026. Implementation in progress.**
+Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01a` from local `main` (`ce11a3f`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
-On 22 December 2026 the owner said "Go for the next task". The handoff listed DEP-01A first, for inspection and specification only. The other two candidates are blocked: RUT-03 needs D-05 answers and AUTH-01B needs live credentials. Implementation needs the owner's approval of this document.
+On 22 December 2026 the owner said "Go for the next task". The handoff listed DEP-01A first, for inspection and specification only. The other two candidates are blocked: RUT-03 needs D-05 answers and AUTH-01B needs live credentials. Implementation needed the owner's approval of this document.
+
+On 23 December 2026 the owner answered the request to approve D-1 to D-9 as written with "Approve as written". This covers implementing the scope below on this branch. It does not cover a push, a deployment, any account or credential, or opening `.data`. Merging waits for acceptance (T-09).
 
 ## Problem
 
@@ -89,7 +91,7 @@ The full safety sweep is proposed because the shared database module changes. In
 ## Checklist
 
 - [x] **T-01** Inspect and specify (this document).
-- [ ] **T-02** Owner approval of D-1–D-9; record and commit.
+- [x] **T-02** Owner approval of D-1–D-9; record and commit.
 - [ ] **T-03** Build contents, build detection and the trace check (AC-01, AC-02).
 - [ ] **T-04** Preparation, migration and health (AC-03–AC-05).
 - [ ] **T-05** Pool, headers and error page (AC-06, AC-07, AC-09).
@@ -106,4 +108,4 @@ The full safety sweep is proposed because the shared database module changes. In
 
 ## Handoff
 
-Next action: the owner approves or amends D-1–D-9. D-3, D-4 and D-5 change how the portal is operated or used, so they deserve the closest look. After approval, record the exact words here, commit, and start at T-03. Nothing is pushed.
+D-1–D-9 are approved. Next action: the first unticked task in the checklist. Nothing is pushed.
