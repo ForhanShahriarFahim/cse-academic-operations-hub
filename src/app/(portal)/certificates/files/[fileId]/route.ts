@@ -19,6 +19,17 @@ function inlineDisposition(name: string) {
   return `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 }
 
+/** Sent in parts, because a host may limit a whole response to 4.5 MB and older backgrounds can be 5 MB (DEP-01A D-5). */
+function inParts(content: Uint8Array, size = 256 * 1024) {
+  let offset = 0;
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (offset < content.byteLength) controller.enqueue(new Uint8Array(content.subarray(offset, offset += size)));
+      if (offset >= content.byteLength) controller.close();
+    },
+  });
+}
+
 /**
  * CERT-01A: serve stored PNG/JPEG certificate backgrounds and signature overlays
  * strictly to holders of `manage_certificates` for the file's department.
@@ -34,11 +45,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
   const file = await loadCertificateFileBytes(fileId, certDepartments(actor));
   if (!file) return refuse(404, "File not found.");
 
-  return new Response(new Uint8Array(file.content), {
+  return new Response(inParts(file.content), {
     headers: {
       ...BASE_HEADERS,
       "Content-Type": file.contentType,
-      "Content-Length": String(file.content.byteLength),
       "Content-Disposition": inlineDisposition(file.fileName),
     },
   });

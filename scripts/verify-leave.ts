@@ -6,7 +6,7 @@ import {
   type LeaveActor, type LeaveAudience, type LeaveRequest, type LeaveType, type LeaveView, type TermCalendar,
 } from "../src/lib/leave";
 import { leaveAt, spanCovers } from "../src/lib/leave-span";
-import { ATTACH_MAX_BYTES, ATTACH_NAME_MAX, attachRefusal, checkFile, cleanFileName, detachRefusal, formatBytes, seesAttachments, sniffType } from "../src/lib/leave-files";
+import { ATTACH_MAX_BYTES, ATTACH_NAME_MAX, attachRefusal, checkFile, cleanFileName, detachRefusal, formatBytes, seesAttachments, sniffType, submissionRefusal } from "../src/lib/leave-files";
 import { agendaDays, leaveCalendar, leaveWords, monthBounds, monthLabel, monthWeeks, parseMonth, satIndex, shiftMonth, teacherWeek, uncoveredRange, weekStartOf, type CalendarCell } from "../src/lib/leave-calendar";
 import { availabilityAt, checkMakeup, checkSubstitute, copyOf, makeupSlots, scheduleOn, type ClassChange, type GroupInfo, type PlacementEnv, type ScheduleContext } from "../src/lib/class-changes";
 import type { MeetingView } from "../src/lib/serialize";
@@ -295,6 +295,13 @@ assert.match((checkFile("empty.pdf", new Uint8Array()) as { message: string }).m
 const big = new Uint8Array(ATTACH_MAX_BYTES + 1); big.set([0x25, 0x50, 0x44, 0x46, 0x2d]);
 assert.match((checkFile("big.pdf", big) as { message: string }).message, /big\.pdf is 2\.0 MB\. Files can be up to 2 MB\./);
 assert.equal(checkFile("ok.pdf", big.subarray(0, ATTACH_MAX_BYTES)).ok, true, "exactly 2 MB is allowed");
+// DEP-01A D-5: three 2 MB files are still allowed on an application, but not in one submission.
+const mb = (n: number, name = `${n}.pdf`) => ({ name, size: n * 1024 * 1024 });
+assert.equal(submissionRefusal([mb(2), mb(2)]), null, "exactly 4 MB together is allowed");
+assert.equal(submissionRefusal([mb(2), mb(2), { name: "note.pdf", size: 1 }]), "These files are 4.0 MB together. Send up to 4 MB at a time and add the rest afterwards.");
+assert.match(submissionRefusal([mb(2), mb(2), mb(2)])!, /6\.0 MB together/);
+assert.match(submissionRefusal([mb(3, "scan.pdf")])!, /^scan\.pdf is 3\.0 MB\. Files can be up to 2 MB\.$/);
+assert.match(submissionRefusal([1, 1, 1, 1].map((n) => mb(n / 10)))!, /at most 3 files/);
 assert.equal((checkFile("renamed.pdf", JPG) as { file: { type: string } }).file.type, "image/jpeg", "the type comes from the content, not the name");
 assert.equal(cleanFileName("C:\\Users\\x\\..\\doctor letter.pdf", "application/pdf"), "doctor letter.pdf", "folders are dropped");
 assert.equal(cleanFileName("../../etc/passwd", "image/png"), "passwd");
