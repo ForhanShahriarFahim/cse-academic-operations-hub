@@ -2,7 +2,7 @@
 
 Combined specification, sole checklist, verification record and handoff for a small bug.
 
-Status: **Delivered on 22 December 2026; awaiting the owner's acceptance. Approved "as written" the same day.**
+Status: **Accepted ("Accept and merge", 22 December 2026) and merged into local `main` (`--no-ff`, branch kept); nothing pushed.**
 Updated: 22 December 2026 (Asia/Dhaka)
 Branch / base: `codex/bug-ui-test-target` from local `main` (`cbe83fa`); one checkout/writer, no additional worktrees.
 Origin: [INST-MIG-01](../INST-MIG-01/spec.md) finding F-4, kept as a follow-up by [BUG-AUTO-MIGRATE](../BUG-AUTO-MIGRATE/spec.md) D-8; also F-20 in the [11 November review](../../reviews/CODE_AND_PLAN_REVIEW_2026-11-11.md). Local bug identifier; no GitHub issue exists and none is created.
@@ -77,7 +77,7 @@ The full safety sweep takes over an hour and is not proposed: no application or 
 - [x] **T-04** Both publication states with an expected state (AC-01, AC-06).
 - [x] **T-05** Safety group and standard checks (AC-03, AC-05, AC-08).
 - [x] **T-06** README, brief and this record (AC-09); present for acceptance.
-- [ ] **T-07** After owner acceptance, merge into local `main` (`--no-ff`).
+- [x] **T-07** Owner accepted ("Accept and merge", 22 December 2026); merged into local `main` (`--no-ff`, branch kept).
 
 ## Verification (22 December 2026)
 
@@ -108,4 +108,4 @@ Notes:
 
 ## Handoff
 
-Next action: owner acceptance, then a `--no-ff` merge into local `main` (T-07). Nothing is pushed.
+Delivered and merged. The owner replied "Accept and merge" on 22 December 2026, covering `86a0056`, `ee7b7f9` and `24d95bf`. Next: the owner chooses the next bounded item from local `main` (candidates: `DEP-01A` / #19 local deployment-readiness preparation; `RUT-03` / #3 once D-05 is answered; `AUTH-01B` / #1 once live credentials exist), inspection and specification only. Nothing is pushed.
