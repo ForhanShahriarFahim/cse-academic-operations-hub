@@ -92,7 +92,7 @@ export async function checkPgliteLifetime(): Promise<string[]> {
       assert.ok(buildA.db.$client !== buildB.db.$client && buildA.db.$client !== a.db.$client);
       await assert.rejects(buildA.db.execute(sql`select * from lifetime_probe`));
       const freshBuild = realm("production");
-      freshBuild.process.env.npm_lifecycle_event = "build";
+      freshBuild.process.env.NEXT_PHASE = "phase-production-build"; // as `next build` run directly (DEP-01A F-10)
       const buildC = loadIn(freshBuild);
       assert.ok(buildC.db.$client !== buildB.db.$client);
       assert.deepEqual(constructed.slice(1), ["memory://", "memory://", "memory://"]);

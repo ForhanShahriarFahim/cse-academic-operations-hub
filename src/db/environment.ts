@@ -7,6 +7,13 @@ export class DatabaseConfigurationError extends Error {
   constructor(message: string) { super(message); this.name = "DatabaseConfigurationError"; }
 }
 
+/**
+ * DEP-01A D-2: true in every kind of Next.js build. `npm run build` sets the lifecycle event;
+ * `next build` run directly (or by a host) sets NEXT_PHASE in the workers that load the app.
+ */
+export const isBuildProcess = (env: Record<string, string | undefined> = process.env) =>
+  env.npm_lifecycle_event === "build" || env.NEXT_PHASE === "phase-production-build";
+
 export function resolveEnvironmentMode(expected?: EnvironmentMode): EnvironmentMode {
   const explicit = process.env.NODE_ENV;
   if (explicit !== undefined && explicit !== "development" && explicit !== "production" && explicit !== "test") {

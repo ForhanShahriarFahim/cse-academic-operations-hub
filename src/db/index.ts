@@ -6,6 +6,7 @@ import { Pool } from "pg";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import * as schema from "./schema";
+import { isBuildProcess } from "./environment";
 import { databaseTarget, loadDatabaseEnvironment } from "./target";
 import { AsyncLocalStorage } from "node:async_hooks";
 
@@ -13,10 +14,13 @@ import { AsyncLocalStorage } from "node:async_hooks";
 loadDatabaseEnvironment();
 
 const target = databaseTarget();
-const databaseUrl = target.mode === "postgresql" ? target.url : undefined;
+// Next's build workers load every route to list it. They never need application data, so a build
+// gets an isolated in-memory database whatever is configured, and can open no real one (DEP-01A D-2).
+const isBuild = isBuildProcess(process.env);
+const databaseUrl = target.mode === "postgresql" && !isBuild ? target.url : undefined;
 
 const globalForDb = globalThis as typeof globalThis & {
-  __pundraPostgresqlPool?: Pool;
+  __pundraPostgresqlRuntime?: { url: string; pool: Pool };
   __pundraPgliteRuntime?: { directory: string; client: PGlite };
 };
 
@@ -24,22 +28,31 @@ export const databaseMode = databaseUrl ? "postgresql" : "pglite";
 
 let database: NodePgDatabase<typeof schema>;
 
-if (databaseUrl) {
-  const pool =
-    globalForDb.__pundraPostgresqlPool ??
-    new Pool({ connectionString: databaseUrl, max: process.env.VERCEL ? 5 : 10 });
+/** A dropped connection is reported here; without listeners it would be an uncaught exception (DEP-01A F-7). */
+function openPool(connectionString: string): Pool {
+  const pool = new Pool({ connectionString, max: process.env.VERCEL ? 5 : 10, connectionTimeoutMillis: 10_000 });
+  // The pool listens only while a connection is idle, so each connection also gets its own listener.
+  pool.on("connect", (client) => client.on("error", (error) => {
+    console.error(`A database connection was lost and will be replaced: ${error.message}`);
+  }));
+  pool.on("error", () => {});
+  return pool;
+}
 
-  if (process.env.NODE_ENV !== "production") {
-    globalForDb.__pundraPostgresqlPool = pool;
+if (databaseUrl) {
+  // Next compiles this module into several server bundles. They share one pool in production too, or
+  // each would open its own and the limit would not hold (DEP-01A F-6).
+  const cached = globalForDb.__pundraPostgresqlRuntime;
+  if (cached && cached.url !== databaseUrl) {
+    throw new Error("PostgreSQL target changed; restart the process before selecting another database.");
   }
+  const pool = cached?.pool ?? openPool(databaseUrl);
+  globalForDb.__pundraPostgresqlRuntime = { url: databaseUrl, pool };
 
   database = drizzlePostgres(pool, { schema });
 } else {
   // Zero-configuration local development database. Production deployments can
   // keep using a normal PostgreSQL DATABASE_URL without changing application code.
-  // Next's build workers each get an isolated in-memory instance; dynamic pages
-  // do not need application data while the route manifest is being collected.
-  const isBuild = process.env.npm_lifecycle_event === "build";
   const dataDirectory = isBuild
     ? "memory://"
     : (target as Extract<typeof target, { mode: "pglite" }>).directory;

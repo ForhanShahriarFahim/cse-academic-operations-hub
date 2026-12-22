@@ -196,13 +196,15 @@ npm run db:prepare
 npm run dev
 ```
 
+This prepares a development database on this computer. A PostgreSQL database on another computer, or opened with `NODE_ENV=production`, counts as **production PostgreSQL** ([DEP-01A](docs/specs/DEP-01A/spec.md)): preparation never loads the development dataset into it and never migrates it. Use the confirmed commands in the [deployment runbook](docs/operations/DEPLOYMENT.md). `DATABASE_URL` must hold its host and port in the address, not as parameters.
+
 Do not commit database credentials.
 
 ### Database environment and target preview
 
 The app and operator commands use Next's environment precedence from the project root: process values, `.env.<mode>.local`, `.env.local`, `.env.<mode>`, then `.env`. Test mode skips `.env.local`. Expansion (`$NAME`) and escaping (`\$`) follow Next. Explicit process values, including empty values used by disposable checks, take precedence. Files under `src/` are not loaded.
 
-Standalone `db:prepare`, `db:migrate`, `db:reset`, `db:check-terms` and `auth:bootstrap` default to **development** when `NODE_ENV` is absent; set it explicitly to `production` for production files or `test` for test files. `npm run dev` preparation uses development and `npm start` preparation uses production; a contradictory explicit `NODE_ENV` is refused before opening a database. Next manages environment loading within its runtime.
+Standalone `db:prepare`, `db:migrate`, `db:load-source`, `db:reset`, `db:check-terms` and `auth:bootstrap` default to **development** when `NODE_ENV` is absent; set it explicitly to `production` for production files or `test` for test files. `npm run dev` preparation uses development and `npm start` preparation uses production; a contradictory explicit `NODE_ENV` is refused before opening a database. Next manages environment loading within its runtime.
 
 Each operator command prints its command, environment, adapter and safe target before loading database code. PostgreSQL banners show only host, port and database. `npm run db:show-target` previews the selected target from any shell without opening it. Each command also accepts `--show-target` to preview without opening a database, migrating, seeding or changing accounts; bootstrap preview needs no email and prints no setup link. For example, `npm run db:migrate '--' --show-target`. A preview does not check connectivity or authorize reset. Reset still requires an exact `--confirm` and refuses the institutional directory, including aliases, parents and children. Safe, pinned inspection commands are in [BUG-24 verification](docs/specs/BUG-24/verification.md#owner-inspection).
 
@@ -212,11 +214,11 @@ In PowerShell, **quote the separator (`'--'`) or use `npm.cmd` when forwarding f
 
 The Next.js application can run on Vercel, but **the local PGlite file cannot be the production database**. Set up a persistent PostgreSQL service (for example a [Vercel Marketplace Postgres integration](https://vercel.com/docs/marketplace-storage)), then set `DATABASE_URL` in Vercel. The app intentionally refuses to start on Vercel without it. Use a pooled Postgres connection string and place the database near the Functions region.
 
-Before sending users to the deployment:
+**Do not upload a build made on a computer that holds `.data`;** let the host build from Git. The [deployment runbook](docs/operations/DEPLOYMENT.md) has the full procedure: database accounts, setup, releases, going back and the open ownership questions. In short:
 
 1. Set `DATABASE_URL`, `BETTER_AUTH_URL` (the final HTTPS origin), `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET` as Vercel environment variables. The Google OAuth Web client must authorize `https://YOUR_DOMAIN/api/auth/callback/google` exactly. A separate fixed preview domain/client is easiest for preview login.
-2. From a trusted local terminal pointing at that hosted database, run `npm run db:prepare` once, then `npm run auth:bootstrap` with the approved administrator email. Vercel's build does not run these database setup commands. Do not use `db:reset` on the hosted database.
-3. Deploy the repository as a Next.js project, then verify `/api/health`, anonymous public routine pages, Google sign-in, staff permissions, and sign-out against the production domain.
+2. Check the settings with `npm run deploy:check`. From a trusted local terminal pointing at that hosted database, run `npm run db:migrate '--' --confirm "<target>"`, add the data, then run `npm run auth:bootstrap` with the approved administrator email. Vercel's build does not run these database setup commands. Do not use `db:reset` on the hosted database.
+3. Deploy the repository as a Next.js project, then verify that `/api/health` answers 200 `ready`, anonymous public routine pages, Google sign-in, staff permissions, and sign-out against the production domain.
 4. Review the remaining institutional decisions and source-routine blockers before treating the public routine as official. No routine is automatically published by this deployment.
 
 This repository is **Vercel-compatible but not deployed or production-verified yet**. In particular, the Google callback cannot be tested without real OAuth credentials, and the local PGlite data is not automatically copied to hosted PostgreSQL.
@@ -226,12 +228,14 @@ This repository is **Vercel-compatible but not deployed or production-verified y
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Prepare and run the development server. Preparation refuses, and the server does not start, when the institutional `.data/pglite-summer-2026` has pending migrations |
-| `npm run build` | Create an optimized production build |
+| `npm run build` | Create an optimized production build, then fail if it lists private or unneeded project files. A build never opens a real database |
+| `npm run deploy:check` | Check the production settings without opening a database or printing values |
 | `npm start` | Prepare and run the production server (same refusal as `npm run dev`) |
-| `npm run db:migrate` | Apply checked-in migrations. On the institutional `.data/pglite-summer-2026` it runs only as `npm run db:migrate '--' --confirm "<target>"`, after every writer is stopped and a verified cold backup is taken ([runbook](docs/operations/DATABASE_RECOVERY.md#institutional-pglite-migration)); without the exact target it refuses and opens nothing. Other targets need no confirmation. |
+| `npm run db:migrate` | Apply checked-in migrations. On the institutional `.data/pglite-summer-2026` it runs only as `npm run db:migrate '--' --confirm "<target>"`, after every writer is stopped and a verified cold backup is taken ([runbook](docs/operations/DATABASE_RECOVERY.md#institutional-pglite-migration)); without the exact target it refuses and opens nothing. Production PostgreSQL also needs the exact target ([deployment runbook](docs/operations/DEPLOYMENT.md)). Other targets need no confirmation. |
+| `npm run db:load-source` | Load the Summer 2026 source routine into an empty PostgreSQL database, only as `npm run db:load-source '--' --confirm "<target>"`. Refuses if any records exist |
 | `npm run db:show-target` | Print the selected database target (environment, adapter, path or host) without opening it; works unchanged in PowerShell |
 | `npm run db:check-terms` | Read-only active-term diagnostic; exits 0 for zero/one, 2 for duplicates, 1 for failure. Add `-- --show-target` for a database-free preview. See [active-term recovery](docs/operations/ACTIVE_TERM_RECOVERY.md); duplicate migration refuses without automatically choosing a term. |
-| `npm run db:prepare` | Migrate and seed only when the database is empty. Refuses pending migrations on the institutional folder, like `npm run dev` |
+| `npm run db:prepare` | Migrate and seed only when the database is empty. Refuses pending migrations on the institutional folder, like `npm run dev`. On production PostgreSQL it only checks: it refuses pending migrations and stops if there are no terms |
 | `npm run auth:bootstrap` | Create the first administrator (explicit email required; `-- --password` prints a setup link; `-- --reset-link <email>` recovers a system administrator) |
 | `npm run db:reset` | Replace a development database's academic data with the Summer-2026 seed, keeping portal users, passwords, roles and setup links. It prints its target and runs only with `npm run db:reset -- --confirm "<target>"`. It refuses the default `.data/pglite-summer-2026` directory (the institutional database): point `PGLITE_DATA_DIR` at a disposable copy. See the [recovery runbook](docs/operations/DATABASE_RECOVERY.md). |
 | `npm run typecheck` | Run TypeScript validation |

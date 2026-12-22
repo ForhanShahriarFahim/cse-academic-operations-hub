@@ -8,10 +8,10 @@
 import { confirmsTarget, overlapsDefaultPglite } from "./target";
 import { databaseCommand, isCommand } from "./command";
 
-/** Used by db:prepare on a database with no academic term; no confirmation needed. */
-export async function seedDatabase() {
+/** Used by db:prepare on a database with no academic term, where no confirmation is needed, and by db:load-source. */
+export async function seedDatabase(command: "db:prepare" | "db:load-source" = "db:prepare") {
   const { seedSummer2026Database } = await import("./seed-summer-2026");
-  await seedSummer2026Database("db:prepare");
+  await seedSummer2026Database(command);
 }
 
 const KEPT = "portal users, passwords, sessions, roles, setup links and the access audit history";

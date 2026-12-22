@@ -57,6 +57,7 @@ import { checkAttendanceMarks, checkAttendanceMarksPostgres } from "./safety/att
 import { checkAttendanceLedger, checkAttendanceLedgerPostgres } from "./safety/attendance-ledger.check";
 import { checkPublicationReview, checkPublicationReviewPostgres } from "./safety/publication-review.check";
 import { checkExtraLoadGovernance, checkExtraLoadGovernancePostgres } from "./safety/extra-load-gov.check";
+import { checkBuildIsolation, checkDeployment, checkDeploymentPostgres } from "./safety/deployment.check";
 import { checkInstitutionSettings, checkInstitutionSettingsPostgres } from "./safety/institution-settings.check";
 
 function metadataFingerprint(directory: string): string {
@@ -161,6 +162,9 @@ async function main() {
     ["T-01 isolation", checkIsolation],
     ["BUG-24 environment", checkDatabaseEnvironment],
     ["BUG-AUTO-MIGRATE institutional guard (PGlite)", () => checkAutoMigrate()],
+    ["DEP-01A deployment files, settings and health (PGlite)", checkDeployment],
+    ["DEP-01A deployment databases (PostgreSQL)", () => checkDeploymentPostgres(process.env.SAFE01_PG_BIN), true],
+    ["DEP-01A build isolation", checkBuildIsolation],
     ["BUG-UI-TEST-TARGET browser test isolation", checkUiTestTarget],
     ["T-02 PGlite recovery", checkRecovery],
     ["T-03 two-term history", () => checkHistory()],

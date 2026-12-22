@@ -14,7 +14,7 @@ import * as schema from "./schema";
 
 type ResetDb = PgDatabase<PgQueryResultHKT, typeof schema>;
 
-export type ResetCommand = "db:reset" | "db:prepare";
+export type ResetCommand = "db:reset" | "db:prepare" | "db:load-source";
 
 interface TeacherLink { userId: number; email: string; teacherShortCode: string }
 interface ResetDetail {
