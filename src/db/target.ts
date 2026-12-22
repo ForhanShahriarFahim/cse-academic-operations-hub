@@ -7,11 +7,13 @@ import path from "node:path";
 import { DatabaseConfigurationError } from "./environment";
 export { loadDatabaseEnvironment } from "./environment";
 
+const LOOPBACK = /^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])$/i;
+
 /** The default local directory. It holds the institutional database and is never reset. */
 export const defaultPgliteDirectory = () => path.join(process.cwd(), ".data", "pglite-summer-2026");
 
 export type DatabaseTarget =
-  | { mode: "postgresql"; url: string; label: string }
+  | { mode: "postgresql"; url: string; label: string; local: boolean }
   | { mode: "pglite"; directory: string; label: string };
 
 export function databaseTarget(env: NodeJS.ProcessEnv = process.env): DatabaseTarget {
@@ -25,9 +27,13 @@ export function databaseTarget(env: NodeJS.ProcessEnv = process.env): DatabaseTa
     } catch {
       throw new DatabaseConfigurationError("DATABASE_URL must be a valid PostgreSQL URL with a host and database name.");
     }
+    // The driver lets these replace the address before the "?", so the label would name the wrong database.
+    if (["host", "hostaddr", "port"].some((name) => url.searchParams.has(name))) {
+      throw new DatabaseConfigurationError("DATABASE_URL must give its host and port in the address, not as parameters.");
+    }
     // host:port/database, never credentials or parameters.
     const safeDatabase = database.replace(/[\x00-\x1f\x7f]/g, (value) => encodeURIComponent(value));
-    return { mode: "postgresql", url: env.DATABASE_URL, label: `${url.hostname}:${url.port || "5432"}/${safeDatabase}` };
+    return { mode: "postgresql", url: env.DATABASE_URL, label: `${url.hostname}:${url.port || "5432"}/${safeDatabase}`, local: LOOPBACK.test(url.hostname) };
   }
   if (env.VERCEL) throw new DatabaseConfigurationError("DATABASE_URL is required on Vercel; embedded PGlite storage is for local development only.");
   const configured = env.PGLITE_DATA_DIR || defaultPgliteDirectory();
@@ -66,6 +72,15 @@ export function overlapsDefaultPglite(directory: string): boolean {
 /** BUG-AUTO-MIGRATE D-1: the institutional PGlite directory, however it is reached. Never PostgreSQL or memory://. */
 export function isProtectedTarget(target: DatabaseTarget): target is Extract<DatabaseTarget, { mode: "pglite" }> {
   return target.mode === "pglite" && overlapsDefaultPglite(target.directory);
+}
+
+/**
+ * DEP-01A: a PostgreSQL database that is opened in production mode or is not on this computer.
+ * The mode alone would not do: operator commands default to development. Preparation never loads
+ * development data into one (D-3) or migrates it without the operator naming it (D-4).
+ */
+export function isProductionPostgres(target: DatabaseTarget, env: NodeJS.ProcessEnv = process.env): boolean {
+  return target.mode === "postgresql" && (env.NODE_ENV === "production" || !target.local);
 }
 
 /** Whether `confirmation` names `target` exactly (paths compared after resolving). */

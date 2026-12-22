@@ -63,6 +63,9 @@ async function main() {
   assert.equal(kind(await noWrite(() => apply(["2026-07-01", "2026-07-02"], [file(new Uint8Array([1, 2, 3]), "fake.pdf", "application/pdf")]))), "validation", "the browser type is not trusted");
   assert.equal(kind(await noWrite(() => apply(["2026-07-01", "2026-07-02"], [1, 2, 3, 4].map(i => file(PDF(), `f${i}.pdf`))))), "validation", "at most 3");
   const exact = PDF(2 * 1024 * 1024), png = PNG();
+  const together = await noWrite(() => apply(["2026-07-01", "2026-07-02"], [file(exact, "a.pdf"), file(exact, "b.pdf"), file(png, "c.png")]));
+  assert.equal(kind(together), "validation", "over 4 MB together (DEP-01A D-5)");
+  assert.match(together.message, /4\.0 MB together\. Send up to 4 MB at a time and add the rest afterwards\. Nothing was saved\./);
   ok(await apply(["2026-07-01", "2026-07-02"], [file(exact, "C:\\fakepath\\doctor letter.pdf"), file(png, "x-ray.png")]));
   const app = await latest();
   let stored = await files(app.id);
@@ -70,7 +73,7 @@ async function main() {
   const attachEvents = await db.select().from(s.auditEvents).where(eq(s.auditEvents.action, "leave.attach"));
   assert.equal(attachEvents.length, 2, "one audit event per file, in the same transaction");
   assert.ok(attachEvents.every(e => e.entity === "leave_request" && e.entityId === app.id && !JSON.stringify([e.before, e.after, e.detail]).includes('"content"') && JSON.stringify([e.before, e.after, e.detail]).length < 2000), "audit has name, size, type and checksum, never the content");
-  lines.push("Apply refuses a file over 2 MB, a file that is not a PDF, JPEG or PNG by content (whatever its name or browser type) and a fourth file, with no write; exactly 2 MB is accepted; the application and its files are saved together with cleaned names, the true type, size and SHA-256, and one audit event per file without content.");
+  lines.push("Apply refuses a file over 2 MB, a file that is not a PDF, JPEG or PNG by content (whatever its name or browser type) a fourth file, and more than 4 MB together, with no write; exactly 2 MB is accepted; the application and its files are saved together with cleaned names, the true type, size and SHA-256, and one audit event per file without content.");
 
   // --- AC-02: add and remove.
   assert.equal(kind(await noWrite(async () => leave.addLeaveAttachmentsAction(form({ requestId: String(app.id), expectedUpdatedAt: "2000-01-01T00:00:00.000Z" }, [file(PDF(), "late.pdf")])))), "stale");

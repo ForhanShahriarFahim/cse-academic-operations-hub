@@ -11,6 +11,7 @@ import {
   CERT_SIG_MAX_BYTES,
   activationWarnings,
   backgroundNotices,
+  certImageSizeRefusal,
   certificateRegisterCsv,
   checkCertificateImage,
   cleanCertFileName,
@@ -84,7 +85,13 @@ function makeJpeg(width: number, height: number): Uint8Array {
   assert.equal(checkCertificateImage("empty.png", new Uint8Array(), "background").ok, false);
   assert.equal(checkCertificateImage("fake.png", new TextEncoder().encode("<svg onload=alert(1)/>"), "background").ok, false);
   assert.equal(checkCertificateImage("doc.pdf", new TextEncoder().encode("%PDF-1.7\n"), "background").ok, false);
-  assert.equal(checkCertificateImage("huge.png", makePng(1000, 1000, CERT_BG_MAX_BYTES), "background").ok, false);
+  // DEP-01A D-5: exactly 4 MB is accepted; one byte more is refused by the server check and by the form's own check.
+  assert.equal(CERT_BG_MAX_BYTES, 4 * 1024 * 1024);
+  assert.equal(checkCertificateImage("exact.png", makePng(1000, 1000, CERT_BG_MAX_BYTES - 24), "background").ok, true);
+  const over = checkCertificateImage("huge.png", makePng(1000, 1000, CERT_BG_MAX_BYTES - 23), "background");
+  assert.match((over as { message: string }).message, /^huge\.png is 4\.0 MB\. Backgrounds can be up to 4 MB\.$/);
+  assert.equal(certImageSizeRefusal({ name: "huge.png", size: CERT_BG_MAX_BYTES + 1 }, "background"), (over as { message: string }).message);
+  assert.equal(certImageSizeRefusal({ name: "ok.png", size: CERT_BG_MAX_BYTES }, "background"), null);
   assert.equal(checkCertificateImage("bomb.png", makePng(6001, 2000), "background").ok, false);
   assert.equal(checkCertificateImage("sig-big.png", makePng(400, 100, CERT_SIG_MAX_BYTES), "signature").ok, false);
   assert.equal(checkCertificateImage("sig-wide.png", makePng(2001, 500), "signature").ok, false);

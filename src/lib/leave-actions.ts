@@ -21,7 +21,7 @@ import {
   countLeaveDays, countText, formatDays, isParty, leaveDates, leaveYear, overlapMessage, overlapping, parseApplication, parseComment, parseType, uncoveredText,
   type LeaveCommand, type LeaveRequest,
 } from "./leave";
-import { ATTACH_MAX_BYTES, ATTACH_MAX_FILES, attachRefusal, checkFile, detachRefusal, formatBytes, kept, seesAttachments, type CheckedFile } from "./leave-files";
+import { attachRefusal, checkFile, detachRefusal, kept, seesAttachments, submissionRefusal, type CheckedFile } from "./leave-files";
 import {
   leaveActorFor, loadAttachments, loadLeaveCalendars, loadLeaveRequests, loadLeaveTypes, lockLeaveTypes, lockTeacherLeave, requestOf, teacherDepartmentId,
 } from "./leave-store";
@@ -165,16 +165,13 @@ function formParts(input: Record<string, unknown> | FormData): { raw: Record<str
 
 /** Read and check every file before any write (AC-01). One refusal refuses them all. */
 async function checkedFiles(files: File[]): Promise<{ ok: true; files: CheckedFile[] } | { ok: false; result: ActionResult }> {
-  if (files.length > ATTACH_MAX_FILES) {
-    const message = `Choose at most ${ATTACH_MAX_FILES} files. Nothing was saved.`;
+  const refusal = submissionRefusal(files);
+  if (refusal) {
+    const message = `${refusal} Nothing was saved.`;
     return { ok: false, result: invalid(message, { files: [message] }) };
   }
   const out: CheckedFile[] = [];
   for (const file of files) {
-    if (file.size > ATTACH_MAX_BYTES) {
-      const message = `${file.name || "The file"} is ${formatBytes(file.size)}. Files can be up to 2 MB. Nothing was saved.`;
-      return { ok: false, result: invalid(message, { files: [message] }) };
-    }
     const checked = checkFile(file.name, new Uint8Array(await file.arrayBuffer()));
     if (!checked.ok) return { ok: false, result: invalid(`${checked.message} Nothing was saved.`, { files: [`${checked.message} Nothing was saved.`] }) };
     out.push(checked.file);

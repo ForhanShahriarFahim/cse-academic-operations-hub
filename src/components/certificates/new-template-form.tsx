@@ -6,9 +6,11 @@ import Link from "next/link";
 import { Upload } from "lucide-react";
 import { createTemplateAction } from "@/lib/certificate-actions";
 import {
+  CERT_BG_MAX_LABEL,
   CERT_CATEGORIES,
   CERT_CATEGORY_LABELS,
   CERT_IMAGE_ACCEPT,
+  certImageSizeRefusal,
   type CertOrientation,
   type CertPageSize,
 } from "@/lib/certificates";
@@ -41,6 +43,14 @@ export function NewTemplateForm({ departments }: { departments: DeptOption[] }) 
     const fd = new FormData(e.currentTarget);
     setError(null);
     setFieldErrors({});
+    // Checked here too: a host can cut off an oversized request before the server could explain it.
+    const background = fd.get("background");
+    const tooLarge = background instanceof File ? certImageSizeRefusal(background, "background") : null;
+    if (tooLarge) {
+      setError(tooLarge);
+      setFieldErrors({ background: [tooLarge] });
+      return;
+    }
     startTransition(async () => {
       const res = await createTemplateAction(fd);
       if (!res.ok) {
@@ -139,7 +149,7 @@ export function NewTemplateForm({ departments }: { departments: DeptOption[] }) 
       </label>
 
       <label className="block text-[13px] font-semibold text-ink-2">
-        Certificate background artwork (PNG or JPEG, up to 5 MB) *
+        Certificate background artwork (PNG or JPEG, up to {CERT_BG_MAX_LABEL}) *
         <input
           name="background"
           type="file"

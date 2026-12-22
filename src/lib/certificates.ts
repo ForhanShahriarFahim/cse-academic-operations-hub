@@ -9,7 +9,9 @@
  */
 import { safeCsv } from "./csv-safe";
 
-export const CERT_BG_MAX_BYTES = 5 * 1024 * 1024; // 5 MB (D-2)
+/** DEP-01A D-5: 4 MB, below the 4.5 MB request limit of the planned host. Backgrounds stored under the earlier 5 MB limit stay valid. */
+export const CERT_BG_MAX_BYTES = 4 * 1024 * 1024;
+export const CERT_BG_MAX_LABEL = "4 MB";
 export const CERT_BG_MAX_PX = 6000;
 export const CERT_BG_LOW_DPI_PX = 1000;
 
@@ -283,16 +285,20 @@ export interface CheckedCertImage {
 
 export type CertImageCheck = { ok: true; image: CheckedCertImage } | { ok: false; message: string };
 
+/** Why an image is too large, from its size alone; null when it is not. The form asks before sending, the server always. */
+export function certImageSizeRefusal(file: { name: string; size: number }, kind: CertFileKind): string | null {
+  if (file.size <= (kind === "background" ? CERT_BG_MAX_BYTES : CERT_SIG_MAX_BYTES)) return null;
+  const [what, limit] = kind === "background" ? ["Backgrounds", CERT_BG_MAX_LABEL] : ["Signature images", "500 KB"];
+  return `${file.name || "The file"} is ${formatCertBytes(file.size)}. ${what} can be up to ${limit}.`;
+}
+
 /** Validate an uploaded background or signature image by content bytes, byte cap and parsed dimensions. */
 export function checkCertificateImage(name: string, bytes: Uint8Array, kind: CertFileKind): CertImageCheck {
   const shown = name.split(/[\\/]/).pop()?.trim() || "The file";
-  const maxBytes = kind === "background" ? CERT_BG_MAX_BYTES : CERT_SIG_MAX_BYTES;
   const maxPx = kind === "background" ? CERT_BG_MAX_PX : CERT_SIG_MAX_PX;
-  const maxLabel = kind === "background" ? "5 MB" : "500 KB";
   if (!bytes.length) return { ok: false, message: `${shown} is empty.` };
-  if (bytes.length > maxBytes) {
-    return { ok: false, message: `${shown} is ${formatCertBytes(bytes.length)}. ${kind === "background" ? "Backgrounds" : "Signature images"} can be up to ${maxLabel}.` };
-  }
+  const tooLarge = certImageSizeRefusal({ name: shown, size: bytes.length }, kind);
+  if (tooLarge) return { ok: false, message: tooLarge };
   const contentType = sniffCertImageType(bytes);
   if (!contentType) {
     return { ok: false, message: `${shown} is not a PNG or JPEG image. Export your artwork as PNG or JPEG and try again.` };

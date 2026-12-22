@@ -203,8 +203,8 @@ Module._load = function(request, parent, ...rest) {
       assert.match(refused.stderr, /npm run db:migrate '--' --confirm "/);
       assert.ok(!existsSync(hit), `no database import for ${JSON.stringify(args)}`);
     }
-    // The tripwire is armed: a PostgreSQL target needs no confirmation and reaches the driver import.
-    const postgres = execute(behind, MIGRATE, [], cleanEnv({ DATABASE_URL: "postgresql://user:password@auto-migrate.invalid/fixture" }), true);
+    // The tripwire is armed: a PostgreSQL target on this computer needs no confirmation (elsewhere it does: DEP-01A) and reaches the driver import.
+    const postgres = execute(behind, MIGRATE, [], cleanEnv({ DATABASE_URL: "postgresql://user:password@localhost/fixture" }), true);
     assert.equal(postgres.status, 1);
     assert.ok(existsSync(hit), "PostgreSQL target passes the guard and hits the armed tripwire");
     assert.doesNotMatch(postgres.output, /Refused/);

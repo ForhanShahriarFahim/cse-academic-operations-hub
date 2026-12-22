@@ -1,0 +1,143 @@
+# Deployment runbook
+
+How to put the portal on a host with PostgreSQL, change it safely and go back. Prepared under [DEP-01A](../specs/DEP-01A/spec.md) for issue #19.
+
+> **Status: written and tested on this computer only.** Nothing has been deployed. No hosting account, hosted database, live Google sign-in or hosted restore has been tested. DEP-01B covers staging, DEP-01C production. This document authorizes neither.
+
+## Before anything else
+
+**Never upload a build made on the computer that holds `.data`.** Let the host build from Git. Since DEP-01A the build leaves private folders out and `npm run build` fails if one appears, and `.vercelignore` keeps them out of a folder upload. Those are safety nets, not permission to use `vercel deploy --prebuilt`.
+
+These owners must be named before production ([D-07](../decisions/INSTITUTIONAL_DECISIONS.md)):
+
+| Responsibility | Owner |
+|---|---|
+| Hosting account and domain | _not named_ |
+| Production PostgreSQL | _not named_ |
+| Encrypted backups | _not named_ |
+| Backup keys, kept apart from the backups | _not named_ |
+| Restore drills | _not named_ |
+| Google sign-in credentials | _not named_ |
+| Who decides to go back a version | _not named_ |
+
+These are also open:
+
+- **Moving the institutional data.** No tool copies the local PGlite data into PostgreSQL. DEP-01B needs its own specification, a rehearsal on copies and the owner's permission.
+- **Official publication** of the routine needs its own approval (RUT-03). Deploying publishes nothing.
+- **Server logs can hold private values.** When a database query fails, the error in the log includes the values the query used, such as a session token or an email address ([DEP-01A F-12](../specs/DEP-01A/spec.md#findings-during-implementation)). Until that is fixed, treat the host's logs as private data and limit who can read them.
+- **Sign-in throttling** is counted separately by each server process. The lockout after 5 wrong passwords is stored in the database and always applies.
+
+## What the portal protects by itself
+
+"Production PostgreSQL" means any PostgreSQL database opened in production mode, or on another computer in any mode. A tunnel to another computer looks local, so set `NODE_ENV=production` when you use one.
+
+| Situation | What happens |
+|---|---|
+| `npm start`, `db:prepare` or `auth:bootstrap` finds pending migrations | Refuses, names them and changes nothing |
+| `db:migrate` without the exact target | Refuses and opens nothing |
+| Two migrations start together | The second waits, then finds nothing to do |
+| `db:prepare` or `npm start` finds no academic terms | Stops. Development data is never loaded automatically |
+| The database is unreachable, behind or ahead | `/api/health` answers 503 with that one word; 200 means ready |
+
+`db:reset` still replaces all academic data in any PostgreSQL database if the exact target is confirmed. **Never run it on staging or production.**
+
+## Settings
+
+Set these in the host's own settings, never in Git. Staging and production each need their own values.
+
+| Setting | Value |
+|---|---|
+| `DATABASE_URL` | The app account below. Use the provider's pooled address, ending in `sslmode=verify-full` |
+| `BETTER_AUTH_URL` | The final address, such as `https://portal.example.edu`, with nothing after it |
+| `BETTER_AUTH_SECRET` | At least 32 random characters. Changing it signs everyone out |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Both, or neither for password sign-in only |
+
+To check a set of values, put them in `.env.production.local` (ignored by Git) and run the command below. It opens no database and prints no values. Delete the file afterwards.
+
+```powershell
+npm run deploy:check
+```
+
+## Database accounts
+
+Use two accounts. The **owner** account runs migrations, from an operator's terminal only. The **app** account, used by the host, can read and write rows but cannot create, alter, empty or drop tables.
+
+Run the migrations first, then this once as the owner account. Replace the two capitalized values.
+
+<!-- least-privilege -->
+```sql
+create role portal_app login password 'CHOOSE_A_LONG_RANDOM_PASSWORD';
+revoke create on schema public from public;
+grant connect on database "DATABASE_NAME" to portal_app;
+grant usage on schema public, drizzle to portal_app;
+grant select, insert, update, delete on all tables in schema public to portal_app;
+grant usage, select on all sequences in schema public to portal_app;
+grant select on all tables in schema drizzle to portal_app;
+alter default privileges in schema public grant select, insert, update, delete on tables to portal_app;
+alter default privileges in schema public grant usage, select on sequences to portal_app;
+```
+
+The last two lines cover tables added by later migrations, if the same owner account runs them.
+
+## First setup (staging first, then production)
+
+Run operator commands from a trusted terminal whose settings name the **owner** account and that database, using a direct address rather than a pooled one. In PowerShell keep the quotes around `'--'`.
+
+1. Create an empty PostgreSQL database, in the same region as the app. Provider snapshots help, but do not replace the backup drill.
+2. Check the target. This opens nothing:
+
+   ```powershell
+   npm run db:show-target
+   ```
+
+3. Apply the migrations, repeating the target exactly as printed:
+
+   ```powershell
+   npm run db:migrate '--' --confirm "HOST:5432/DATABASE"
+   ```
+
+4. Create the app account with the statements above.
+5. Add the data. For production this is the DEP-01B data move. For a staging database with no real data, load the Summer 2026 source routine. It refuses if any records exist. If it stops partway, start again from step 1 with a new empty database:
+
+   ```powershell
+   npm run db:load-source '--' --confirm "HOST:5432/DATABASE"
+   ```
+
+6. Create the first administrator. Set `PORTAL_BOOTSTRAP_ADMIN_EMAIL` and the final `BETTER_AUTH_URL` in the terminal first. The printed link works once, for 72 hours:
+
+   ```powershell
+   npm run auth:bootstrap '--' --password
+   ```
+
+7. Run `npm run deploy:check` with the host's values, enter them on the host, and let it build from Git.
+8. Check the result:
+   - `/api/health` answers 200 with `ready`.
+   - The public routine opens without signing in.
+   - Sign-in, one edit and sign-out work, and the edit appears in the history.
+   - An account without a role is refused.
+   - If Google is on, its client allows exactly `https://YOUR_ADDRESS/api/auth/callback/google`.
+
+## Releasing a new version
+
+1. Take and verify a backup.
+2. Rehearse the migration on a restored copy.
+3. If the release has migrations, tell users the portal will be unavailable for a few minutes. Between the migration and the new version, one of them does not match the other, and `/api/health` says `ahead` or `behind`.
+4. Run `db:migrate '--' --confirm`, then deploy the version that contains those migrations.
+5. Repeat the checks in step 8 above.
+
+## Going back
+
+- **No migration in the release:** redeploy the previous version from the host's history.
+- **With a migration:** there are no reverse migrations, and the previous version may not work with the changed tables. Restore the backup into a **new, empty** database, check it, point `DATABASE_URL` at it and redeploy the previous version. Anything saved after the backup is lost, so the named owner decides.
+- Never restore over a live database, and never edit the migration journal.
+
+## Backup drill
+
+The encrypted `pg_dump` procedure is in the [recovery runbook](DATABASE_RECOVERY.md) and is proven only on a disposable local database. Before production, one drill must be done on staging: back up, restore into a new empty database, compare, start the app on it and record how long it took. Repeat on a schedule the owner sets.
+
+## Host limits
+
+- Vercel refuses requests over 4.5 MB. The portal therefore allows certificate backgrounds up to 4 MB and leave attachments up to 4 MB in one submission. Older, larger backgrounds are sent in parts.
+- The app keeps up to 10 database connections per process, or 5 on Vercel, where there can be many processes. Use the provider's pooled address for the app.
+- Only the host's own proxy should be able to set `X-Forwarded-For`, because throttling uses it. Vercel overwrites the header. On another host, check this first.
+- Check the plan's terms before choosing one. Whether a free plan covers a university portal has not been established.

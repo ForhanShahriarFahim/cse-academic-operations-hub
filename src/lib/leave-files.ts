@@ -7,6 +7,8 @@ import { LEAVE_STATUS_LABELS, canManageFor, isOwn, isParty, type LeaveActor, typ
 
 /** D-1: 2 MB each, 3 per application. */
 export const ATTACH_MAX_BYTES = 2 * 1024 * 1024;
+/** DEP-01A D-5: 4 MB in one submission, below the 4.5 MB request limit of the planned host. The rest can be added afterwards. */
+export const ATTACH_MAX_TOTAL_BYTES = 4 * 1024 * 1024;
 export const ATTACH_MAX_FILES = 3;
 export const ATTACH_NAME_MAX = 120;
 export const ATTACH_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;
@@ -14,7 +16,7 @@ export type AttachType = typeof ATTACH_TYPES[number];
 export const ATTACH_LABELS: Record<AttachType, string> = { "application/pdf": "PDF", "image/jpeg": "JPEG", "image/png": "PNG" };
 const EXTENSIONS: Record<AttachType, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 export const ATTACH_ACCEPT = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
-export const ATTACH_HINT = `Up to ${ATTACH_MAX_FILES} files: PDF, JPEG or PNG, 2 MB each.`;
+export const ATTACH_HINT = `Up to ${ATTACH_MAX_FILES} files: PDF, JPEG or PNG, 2 MB each and 4 MB at a time.`;
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const startsWith = (bytes: Uint8Array, prefix: readonly number[]) => bytes.length >= prefix.length && prefix.every((b, i) => bytes[i] === b);
@@ -39,6 +41,16 @@ export function cleanFileName(name: string, type: AttachType): string {
 }
 
 export const formatBytes = (n: number) => n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`;
+
+/** Why these files cannot be sent together, from their count and sizes alone; null when they can. The form asks before sending, the server always. */
+export function submissionRefusal(files: readonly { name: string; size: number }[]): string | null {
+  if (files.length > ATTACH_MAX_FILES) return `Choose at most ${ATTACH_MAX_FILES} files.`;
+  const large = files.find((file) => file.size > ATTACH_MAX_BYTES);
+  if (large) return `${large.name || "The file"} is ${formatBytes(large.size)}. Files can be up to 2 MB.`;
+  const total = files.reduce((sum, file) => sum + file.size, 0);
+  if (total > ATTACH_MAX_TOTAL_BYTES) return `These files are ${formatBytes(total)} together. Send up to 4 MB at a time and add the rest afterwards.`;
+  return null;
+}
 
 export interface CheckedFile { name: string; type: AttachType; bytes: Uint8Array }
 export type FileCheck = { ok: true; file: CheckedFile } | { ok: false; message: string };

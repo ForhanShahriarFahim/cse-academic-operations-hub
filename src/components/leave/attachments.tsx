@@ -4,8 +4,8 @@ import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/confirm-dialog";
 import { addLeaveAttachmentsAction, removeLeaveAttachmentAction } from "@/lib/leave-actions";
-import { ATTACH_ACCEPT, ATTACH_LABELS, ATTACH_MAX_FILES, formatBytes, type AttachType } from "@/lib/leave-files";
-import type { ActionResult } from "@/lib/action-result";
+import { ATTACH_ACCEPT, ATTACH_LABELS, ATTACH_MAX_FILES, formatBytes, submissionRefusal, type AttachType } from "@/lib/leave-files";
+import { invalid, type ActionResult } from "@/lib/action-result";
 
 export interface AttachmentItem { id: number; fileName: string; contentType: AttachType; byteSize: number; uploadedBy: string; uploadedAt: string; canRemove: boolean }
 
@@ -53,12 +53,15 @@ export function LeaveAttachments({ requestId, updatedAt, items, canAdd, addNote 
       </div></li>)}</ul>
       : <p className="mt-2 rounded-md border border-dashed border-[var(--color-line)] bg-wash px-3 py-2.5 text-[13px]">No files attached.</p>}
     {canAdd && left > 0 && <form ref={form} noValidate className="mt-3 rounded-md border-[1.5px] border-dashed border-[#818f83] bg-white p-3"
-      onSubmit={e => { e.preventDefault(); const data = new FormData(e.currentTarget); void run(() => addLeaveAttachmentsAction(data)); }}>
+      onSubmit={e => { e.preventDefault(); const data = new FormData(e.currentTarget);
+        // Checked here too: a host can cut off an oversized request before the server could explain it.
+        const refusal = submissionRefusal(data.getAll("files").filter(f => f instanceof File));
+        void run(async () => refusal ? invalid(refusal, { files: [refusal] }) : addLeaveAttachmentsAction(data)); }}>
       <input type="hidden" name="requestId" value={requestId} /><input type="hidden" name="expectedUpdatedAt" value={updatedAt} />
       <label className="block text-[13px] font-semibold">Add {left === ATTACH_MAX_FILES ? "files" : left === 1 ? "one more file" : `up to ${left} more files`}
         <input type="file" name="files" multiple={left > 1} accept={ATTACH_ACCEPT} required aria-invalid={fileError ? true : undefined} aria-describedby={`${id}-hint`}
           className="mt-1 block w-full min-h-11 rounded-md border border-[#818f83] bg-white px-2 py-2 text-[13px] font-normal file:mr-3 file:rounded file:border-0 file:bg-[var(--color-pine-tint)] file:px-2 file:py-1 file:font-semibold" /></label>
-      <span id={`${id}-hint`} className={`mt-1 block text-[11.5px] ${fileError ? "font-semibold text-[var(--color-clay)]" : "text-muted"}`}>{fileError ?? "PDF, JPEG or PNG, up to 2 MB each. Files download; they never open in the page."}</span>
+      <span id={`${id}-hint`} className={`mt-1 block text-[11.5px] ${fileError ? "font-semibold text-[var(--color-clay)]" : "text-muted"}`}>{fileError ?? "PDF, JPEG or PNG, up to 2 MB each and 4 MB at a time. Files download; they never open in the page."}</span>
       <button type="submit" disabled={pending} className="mt-2 inline-flex min-h-11 items-center rounded-md bg-[var(--color-pine)] px-4 text-[13px] font-semibold text-white disabled:opacity-60">{pending ? "Adding…" : "Add"}</button>
     </form>}
     {canAdd && left <= 0 && <p className="mt-2 text-[12px] text-muted">{ATTACH_MAX_FILES} files is the most an application can have.</p>}

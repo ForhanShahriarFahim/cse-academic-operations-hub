@@ -18,6 +18,7 @@ import {
   CERT_DATE_FORMAT_LABELS,
   CERT_FONTS,
   CERT_FONT_IDS,
+  CERT_BG_MAX_LABEL,
   CERT_IMAGE_ACCEPT,
   CERT_MAX_FIELDS,
   CERT_MAX_OVERLAYS,
@@ -26,6 +27,7 @@ import {
   CERT_WEIGHTS,
   activationWarnings,
   backgroundNotices,
+  certImageSizeRefusal,
   formatCertBytes,
   formatSerialNumber,
   normalizeCustomKey,
@@ -328,6 +330,10 @@ export function FieldDesigner({
     const fd = new FormData(form);
     fd.set("versionId", String(version.id));
     fd.set("expectedUpdatedAt", version.updatedAt);
+    // Checked here too: a host can cut off an oversized request before the server could explain it.
+    const background = fd.get("background");
+    const tooLarge = background instanceof File ? certImageSizeRefusal(background, "background") : null;
+    if (tooLarge) { setFeedback({ ok: false, message: tooLarge }); return; }
     setFeedback(null);
     startTransition(async () => {
       const res = await replaceDraftBackgroundAction(fd);
@@ -473,7 +479,7 @@ export function FieldDesigner({
               </label>
               <form onSubmit={onReplaceBackground} className="flex flex-wrap items-end gap-2 border-t border-[var(--color-line-soft)] pt-3">
                 <label className="min-w-0 flex-1 text-[12.5px] font-semibold text-ink-2">
-                  Replace background image (PNG or JPEG, up to 5 MB)
+                  Replace background image (PNG or JPEG, up to {CERT_BG_MAX_LABEL})
                   <input
                     name="background"
                     type="file"

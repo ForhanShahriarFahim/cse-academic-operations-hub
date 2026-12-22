@@ -1,0 +1,21 @@
+# DEP-01A D-2: never sent to the host. Private data first; .gitignore does not cover all of these.
+/.data
+/.tmp
+/tmp
+.env*
+/output
+/docs
+/tests
+/test-results
+/playwright-report
+/.playwright-cli
+/.claude
+/.github
+/.git
+*.log
+# The build runs this one script; the rest are operator and test tools.
+/scripts/*
+!/scripts/check-build-files.ts
+# These import the test tools above, so type checking on the host would fail with them.
+/playwright.config.ts
+/playwright.ux.config.ts

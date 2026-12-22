@@ -283,11 +283,11 @@ export async function getPublicationData(): Promise<PortalData> {
   return loadPortalData(true);
 }
 
-// This entry point exists only for the trusted first-run/seed CLI and the
+// This entry point exists only for the trusted first-run/seed CLI (db:prepare, db:reset, db:load-source) and the
 // review-data CLI (which refuses anything but the disposable review copy). It is
 // not used by pages, route handlers, or Server Actions.
 export async function getPortalDataForSeed(): Promise<PortalData> {
-  if (!/(?:^|[\\/])(?:prepare|seed|review-publishable)\.ts$/i.test(process.argv[1] ?? "")) {
+  if (!/(?:^|[\\/])(?:prepare|seed|load-source|review-publishable)\.ts$/i.test(process.argv[1] ?? "")) {
     throw new Error("Seed-only data access is unavailable outside the database CLI.");
   }
   return loadPortalData(true);
