@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19) (stays open; this is its first slice)
-Status: **Implemented and verified locally on 23 December 2026. Awaiting the owner's inspection and acceptance (T-09).**
+Status: **Accepted ("Accept and merge and update github also", 23 December 2026) and merged into `main`. #19 stays open.**
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01a` from local `main` (`ce11a3f`); one checkout/writer, no additional worktrees.
 
@@ -98,7 +98,7 @@ The full safety sweep is proposed because the shared database module changes. In
 - [x] **T-06** Upload limits (AC-08).
 - [x] **T-07** `deploy:check`, runbook and README (AC-10, AC-12).
 - [x] **T-08** Final checks and verification record (AC-11); present for acceptance.
-- [ ] **T-09** Owner acceptance, then merge into local `main`.
+- [x] **T-09** Owner acceptance, then merge into local `main`.
 
 ## Verification (23 December 2026)
 
@@ -140,4 +140,6 @@ To repeat the compiled check after a build, with `SAFE01_PG_BIN` set: `npx tsx s
 
 ## Handoff
 
-T-01–T-08 are done on `codex/dep-01a`. Next action: the owner inspects and accepts. Then record the exact words, merge `--no-ff` into local `main` and keep the branch. #19 stays open for DEP-01B and DEP-01C. F-12 needs its own decision. Nothing is pushed.
+On 23 December 2026 the owner replied **"Accept and merge and update github also"** to the delivery (`941884a`, `256e6aa`, `1720251`). `codex/dep-01a` is merged `--no-ff` into `main` and the branch is kept. The same words authorize pushing `main` and updating the GitHub issues. #19 stays open for DEP-01B and DEP-01C.
+
+**Next:** the owner chooses the next bounded item from `main`, inspection and specification only (suggested: F-12, keep private values out of server logs; then `DEP-01B` / #19 staging, which needs a hosting account and D-07 owners; `RUT-03` / #3 once D-05 is answered; `AUTH-01B` / #1 once live credentials exist). Accepting DEP-01A authorizes no deployment.
