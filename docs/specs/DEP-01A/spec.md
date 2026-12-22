@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19) (stays open; this is its first slice)
-Status: **Approved as written on 23 December 2026. Implementation in progress.**
+Status: **Implemented and verified locally on 23 December 2026. Awaiting the owner's inspection and acceptance (T-09).**
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01a` from local `main` (`ce11a3f`); one checkout/writer, no additional worktrees.
 
@@ -92,13 +92,45 @@ The full safety sweep is proposed because the shared database module changes. In
 
 - [x] **T-01** Inspect and specify (this document).
 - [x] **T-02** Owner approval of D-1–D-9; record and commit.
-- [ ] **T-03** Build contents, build detection and the trace check (AC-01, AC-02).
-- [ ] **T-04** Preparation, migration and health (AC-03–AC-05).
-- [ ] **T-05** Pool, headers and error page (AC-06, AC-07, AC-09).
-- [ ] **T-06** Upload limits (AC-08).
-- [ ] **T-07** `deploy:check`, runbook and README (AC-10, AC-12).
-- [ ] **T-08** Final checks and verification record (AC-11); present for acceptance.
+- [x] **T-03** Build contents, build detection and the trace check (AC-01, AC-02).
+- [x] **T-04** Preparation, migration and health (AC-03–AC-05).
+- [x] **T-05** Pool, headers and error page (AC-06, AC-07, AC-09).
+- [x] **T-06** Upload limits (AC-08).
+- [x] **T-07** `deploy:check`, runbook and README (AC-10, AC-12).
+- [x] **T-08** Final checks and verification record (AC-11); present for acceptance.
 - [ ] **T-09** Owner acceptance, then merge into local `main`.
+
+## Verification (23 December 2026)
+
+Everything ran on this computer, on disposable databases. No hosted service was used.
+
+| ID | Result |
+|---|---|
+| AC-01 | Pass. `npm run build` lists 2,656 files, **63.4 MB** in total (about 240 MB before) and 30.4 MB for the largest route; none is private or unneeded. The check refuses each of nine planted files, and a build without lists. The planted files were tested against the check itself, not with a second full build |
+| AC-02 | Pass. Three real Next.js builds of a small app around the real database module used memory only: no folder created, no connection made |
+| AC-03, AC-04 | Pass. Refusals change nothing, in production mode and for another computer in development mode. Three simultaneous `db:migrate` runs all succeed, with 38 migrations applied once |
+| AC-05 | Pass. 200 `ready`; 503 `behind`, `ahead` and `unreachable`; the compiled server also answers `ready` |
+| AC-06 | Pass. At most 10 connections for 54 parallel requests. After every connection was dropped, the next 54 requests succeeded with no uncaught exception |
+| AC-07 | Pass. The account made by the runbook's own SQL completes the sign-in and account scenarios with their audits, and a publication. It cannot change, empty or create tables |
+| AC-08 | Pass. Exactly 4 MB is accepted. One byte more, or three 2 MB leave files, is explained in the form with nothing sent; the server refuses the same and saves nothing. A stored 5 MB background arrives complete |
+| AC-09 | Pass. Headers checked on ten public, sign-in, portal and file responses. Error page at 1440 and 390 px in Edge: no axe violations, overflow or internal detail, and **Try again** recovers |
+| AC-10 | Pass. A valid set passes; 20 single faults are each named; no value printed; no database module loaded |
+| AC-11 | Pass. `typecheck`, `lint`, `test:domain`, `build`, `test:ui` (3 + 3) and all **99 of 99** safety groups with PostgreSQL 17.11. Every group reported the `.data` metadata unchanged |
+| AC-12 | Pass. README, runbooks, mutation inventory and brief updated; none claims hosted verification |
+
+To repeat the compiled check after a build, with `SAFE01_PG_BIN` set: `npx tsx scripts/review-deployment.ts`. It takes about a minute and saves screenshots in `.tmp/dep-01a/browser`.
+
+### Findings during implementation
+
+- **F-12, open: server logs can hold private values.** When a query fails, the database library puts the query's values in its error, and the server logs it. In the compiled check a session token reached the log. That token alone does not sign anyone in, because the cookie also needs the signing secret, but other values, such as an email address or a leave reason, could be logged the same way. This is older than DEP-01A and outside D-1–D-9, so it was not changed. It should be fixed before staging. Until then the runbook says to treat host logs as private.
+
+### Details the decisions left open
+
+- The command for loading the source routine is `db:load-source`. It also refuses if any teachers, courses, rooms, batches, students or classes exist. The guard in `src/lib/data.ts` that limits this data access to named commands now includes it.
+- The build check allows only known folders, so an unexpected file, such as a spreadsheet in the project folder, also fails the build if it is listed.
+- `DATABASE_URL` may not set its host or port as parameters. The driver would follow them while the commands showed, and asked to confirm, a different database.
+- `deploy:check` requires `sslmode=verify-full`, the only setting the driver promises to keep strict.
+- `/api/health` now returns `ok` and `status`. It no longer names the database type.
 
 ## Risks
 
@@ -108,4 +140,4 @@ The full safety sweep is proposed because the shared database module changes. In
 
 ## Handoff
 
-D-1–D-9 are approved. Next action: the first unticked task in the checklist. Nothing is pushed.
+T-01–T-08 are done on `codex/dep-01a`. Next action: the owner inspects and accepts. Then record the exact words, merge `--no-ff` into local `main` and keep the branch. #19 stays open for DEP-01B and DEP-01C. F-12 needs its own decision. Nothing is pushed.

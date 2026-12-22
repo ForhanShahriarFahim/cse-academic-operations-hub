@@ -24,6 +24,7 @@ These are also open:
 
 - **Moving the institutional data.** No tool copies the local PGlite data into PostgreSQL. DEP-01B needs its own specification, a rehearsal on copies and the owner's permission.
 - **Official publication** of the routine needs its own approval (RUT-03). Deploying publishes nothing.
+- **Server logs can hold private values.** When a database query fails, the error in the log includes the values the query used, such as a session token or an email address ([DEP-01A F-12](../specs/DEP-01A/spec.md#findings-during-implementation)). Until that is fixed, treat the host's logs as private data and limit who can read them.
 - **Sign-in throttling** is counted separately by each server process. The lockout after 5 wrong passwords is stored in the database and always applies.
 
 ## What the portal protects by itself
