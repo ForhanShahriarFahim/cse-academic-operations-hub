@@ -22,6 +22,11 @@ export const UI_TEST_ORIGIN = `http://localhost:${UI_TEST_PORT}`;
 export const UI_TEST_STATES = ["unpublished", "published"] as const;
 export type UiTestState = (typeof UI_TEST_STATES)[number];
 
+/**
+ * Route types that `next dev` generates. Next.js can write them twice at once while it starts and
+ * leave a file that does not parse, which then breaks `npm run typecheck` and `npm run build`.
+ */
+const GENERATED_TYPES = path.join(REPO_ROOT, ".next", "dev", "types");
 const DEV_SERVER_LOCK = path.join(REPO_ROOT, ".next", "dev", "lock");
 const TSX_CLI = path.join(REPO_ROOT, "node_modules", "tsx", "dist", "cli.mjs");
 const PLAYWRIGHT_CLI = path.join(REPO_ROOT, "node_modules", "@playwright", "test", "cli.js");
@@ -102,6 +107,8 @@ async function main(playwrightArgs: string[]): Promise<number> {
     if (state === "published" && (await publishing)) throw new Error("Publishing the browser test routine failed; see the message above.");
     console.log(`\nBrowser tests: ${state} routine`);
     if (await run([PLAYWRIGHT_CLI, "test", ...playwrightArgs], { ...process.env, UI_TEST_STATE: state })) failed.push(state);
+    // The server has stopped. Nothing needs these types, and the next dev server writes them again.
+    rmSync(GENERATED_TYPES, { recursive: true, force: true });
   }
   if (failed.length) console.error(`\nBrowser tests failed for: ${failed.join(", ")} routine.`);
   else console.log("\nBrowser tests passed for an unpublished and a published routine.");
