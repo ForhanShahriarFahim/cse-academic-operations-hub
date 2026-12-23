@@ -25,7 +25,7 @@ export default async function StartClassGroupsPage({ params, searchParams }: { p
   return <div className="mx-auto max-w-[1100px] min-w-0">
     <Link className="text-sm underline" href={base}>← Class groups</Link>
     <PageHeader context={"Class groups / " + data.target.name} title="Start class groups from a previous term"
-      description="Review existing offerings, teachers and weekly requirements before selecting groups to create." />
+      description="Check the batches, teachers and weekly need, then tick the groups to start." />
     {!data.editable ? <Notice title="Read-only term">{data.target.name} is {data.target.status}.</Notice>
       : !data.sources.length ? <Notice>No earlier active or completed term is available. <Link className="underline" href={base}>Return to class groups</Link>.</Notice>
         : <Panel>

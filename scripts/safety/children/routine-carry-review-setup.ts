@@ -63,9 +63,13 @@ async function main() {
   const offered = await changeOfferingsAction(null, form({ command: "start", termId: target.id, sourceId: source.id, fingerprint: offerings.startFingerprint, reason: "Review data" }, { pick }));
   assert.ok(offered.ok, offered.message);
   const groups = (await getClassGroupStartReview(db, target.id, source.id))!.review!;
-  // "leave-one": one group with an outside audience stays unstarted, for the class-group page check.
-  const left = process.argv[3] === "leave-one" ? groups.rows.find((row) => row.selectable && row.outsideAudience !== null)!.sourceGroupId : null;
-  const chosen = groups.rows.filter((row) => row.selectable && row.sourceGroupId !== left);
+  // "no-groups": the term stays a draft without class groups, for the class-group page (CRS-01E).
+  if (process.argv[3] === "no-groups") {
+    report({ groups: groups.rows.length, targetTermId: target.id });
+    await (db as unknown as { $client: { close(): Promise<void> } }).$client.close();
+    return;
+  }
+  const chosen = groups.rows.filter((row) => row.selectable);
   const started = await startClassGroupsAction(form({ termId: target.id, sourceId: source.id, fingerprint: groups.fingerprint, reason: "Review data" },
     { group: chosen.map((row) => row.sourceGroupId), outside: chosen.filter((row) => row.outsideAudience !== null).map((row) => row.sourceGroupId) }));
   assert.ok(started.ok, started.message);
