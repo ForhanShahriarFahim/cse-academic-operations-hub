@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19), which stays open. This is the first slice of DEP-01B (staging).
-Status: **Approved on 23 December 2026; implementation in progress.**
+Status: **Implemented and verified on 23 December 2026; waiting for the owner's acceptance.** Not merged, pushed or deployed.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01b1` from `main` (`4ffb581`); one checkout/writer, no additional worktrees.
 
@@ -87,11 +87,59 @@ The full safety sweep is not proposed, because no code that the running app uses
 
 - [x] **T-01** Inspect and specify (this document).
 - [x] **T-02** Owner approval of D-1–D-8; record and commit.
-- [ ] **T-03** Text comparison and the copy, with synthetic data for every table (AC-01–AC-03, AC-07).
-- [ ] **T-04** Command, refusals, backup check and `--check` (AC-04, AC-05, AC-08, AC-09).
-- [ ] **T-05** Sign-in data and the compiled check (AC-06, AC-10).
-- [ ] **T-06** Runbooks, final checks and verification record (AC-11, AC-12); present for acceptance.
+- [x] **T-03** Text comparison and the copy, with synthetic data for every table (AC-01–AC-03, AC-07).
+- [x] **T-04** Command, refusals, backup check and `--check` (AC-04, AC-05, AC-08, AC-09).
+- [x] **T-05** Sign-in data and the compiled check (AC-06, AC-10).
+- [x] **T-06** Runbooks, final checks and verification record (AC-11, AC-12); present for acceptance.
 - [ ] **T-07** Owner acceptance, then merge into local `main`.
+
+## Verification (23 December 2026)
+
+Everything ran on this computer, with synthetic data on disposable databases. No institutional database was opened, and nothing was sent to another computer.
+
+| ID | Result |
+|---|---|
+| AC-01 | Pass. An ordinary owner account moved 192 rows in 70 tables and 62 counters. A separate comparison written in SQL found the same rows in the same stored order. No table was empty, and new records get the next free numbers |
+| AC-02 | Pass. Microseconds, JSON `null`, empty text, Bangla, tabs, line breaks and backslashes, and a 5 MB file |
+| AC-03 | Pass. An old batch record and an old claim moved unchanged. Every check is on, and the same two records are refused when entered again |
+| AC-04 | Pass. 13 refusals before anything is opened and 13 after, each with its reason and nothing changed |
+| AC-05 | Pass. A connection lost while copying, a value altered on the way and a refused row each leave the target as it was, and the same database then takes the move |
+| AC-06 | Pass. Sessions, unfinished sign-ins, unused links and Google tokens are absent. The same password signs in; the old session does not |
+| AC-07 | Pass. A routine approved before the move was published after it without a new approval, through the real actions |
+| AC-08 | Pass. `--check` passes after a move, writes nothing, and names the table when one character differs |
+| AC-09 | Pass. The backup is unchanged, no private copy is left, and none of the 36 runs printed a stored value |
+| AC-10 | Pass. The compiled app with the runbook's app account: `ready`, old session refused, password sign-in, public routine, a roll-call, students and a 5 MB certificate file |
+| AC-11 | Pass. `typecheck`, `lint`, `test:domain` and `build`; the safety groups DEP-01B1, DEP-01A (3), BUG-LOG-PRIVACY (2), BUG-AUTO-MIGRATE, BUG-24, T-01, T-02 and T-06. The names, sizes and times of the 4,868 files in `.data` are unchanged |
+| AC-12 | Pass. The deployment and recovery runbooks, README and mutation inventory describe the command and say that no hosted database has been tested |
+
+The full safety sweep was not run, as planned: the running app loads none of the changed files.
+
+**Second runs.** The first build ran out of memory because the lint check was running beside it. It passed on its own, without a change.
+
+To repeat the compiled check after a build, with `SAFE01_PG_BIN` set: `npx tsx scripts/review-move.ts`. It saves screenshots in `.tmp/dep-01b1/browser`. To see how the command refuses without opening anything:
+
+```powershell
+npm run db:move
+```
+
+### Found and fixed while testing
+
+- **Counters survived a cancelled move.** PostgreSQL does not undo `setval` when a transaction is cancelled. Each counter now gets new storage inside the transaction, so a cancelled move leaves it alone (AC-05).
+- **The target is checked before the backup is copied**, and again once its tables are locked. An unsuitable target is refused within seconds and no private copy is made.
+
+### Details the decisions left open
+
+- Tables are filled with PostgreSQL's bulk copy. In a table emptied in the same transaction it only appends, which keeps the stored order (D-4).
+- If the connection fails at the very last step, the command says the result is unknown instead of guessing. `--check` settles it.
+- The TLS rule is now shared with `deploy:check` in `src/db/tls.ts`. That file, `move-source.ts` and `move-copy.ts` are additions to the expected list.
+- The backup's hash list may name the folder where the backup was made; it can be moved afterwards. A list made with the runbook's own PowerShell commands was accepted.
+- No audit event is added to the new database, because the audit history itself is moved and compared.
+
+### Not verified
+
+- Any hosted database, TLS connection to one, or PostgreSQL version other than 17.11.
+- The real data: whether it moves without a refusal, and how long it takes. Only a rehearsal on a copy can show this, and it needs the owner's permission.
+- Stopping the command with Ctrl+C was not tested. If it is killed, the target is unchanged, but the private copy may stay; a later run names it.
 
 ## Risks
 
@@ -102,6 +150,8 @@ The full safety sweep is not proposed, because no code that the running app uses
 
 ## Handoff
 
-**Next:** the owner approves D-1 to D-8 or changes them. The approval is recorded here (T-02) and committed before any code. Then T-03 to T-06 continue without further questions unless the scope changes.
+**Next:** the owner inspects the delivery (`f6d191e`, `66acf76` and the commit that adds this record) and accepts it or asks for changes. Record the acceptance here (T-07), then merge `codex/dep-01b1` into local `main`. Accepting it does not authorize a push, a hosting account or moving the real data.
 
-`next-env.d.ts` and the two `output/perf-01/verified-*.json` files were modified before this work. Leave them uncommitted. The probe scripts in `.tmp/dep-01b1` are ignored by Git and not needed again.
+**After that**, a rehearsal of the move on a copy of the real data is the useful next step that still needs no host. It needs the owner's permission, a fresh cold backup, and only the local PostgreSQL tools.
+
+`next-env.d.ts` and the two `output/perf-01/verified-*.json` files were modified before this work. Leave them uncommitted. The scripts in `.tmp/dep-01b1` are ignored by Git and not needed again.
