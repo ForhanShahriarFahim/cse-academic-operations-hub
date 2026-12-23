@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [RUT-06A](../RUT-06A/spec.md) D-8 and [RUT-03](../RUT-03/spec.md).
-Status: **T-03 and T-04 are built and tested on made-up data; waiting for the owner's acceptance. The real database was not opened.**
+Status: **T-03 and T-04 accepted on 23 December 2026 and merged into local `main`. T-05 and T-07 are open. The real database was not opened.**
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/term-01` from local `main` (`747894f`); one checkout/writer, no additional worktrees.
 
@@ -102,7 +102,7 @@ Steps 9 and 10 each have their own Undo.
 - [x] **T-03** Build the activation warning (AC-01 to AC-03).
 - [x] **T-04** Build the rehearsal script and run it on made-up data (AC-04, AC-07, AC-09).
 - [ ] **T-05** Owner fills in the fact sheet. **Second yes:** backup and rehearsal (AC-05, AC-06).
-- [ ] **T-06** Owner acceptance of the code, then merge into local `main`.
+- [x] **T-06** Owner acceptance of the code, then merge into local `main`.
 - [ ] **T-07** **Third yes:** the owner enters the real term; totals checked (AC-08).
 
 ## Verification of T-03 and T-04 (23 December 2026)
@@ -128,4 +128,6 @@ Everything ran on throwaway data. The real database was not opened.
 
 ## Handoff
 
-**Next:** the owner inspects and accepts T-03 and T-04 (T-06), and fills in the fact sheet for T-05. The two do not depend on each other. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+On 23 December 2026, asked "Do you accept this work, so I can merge `codex/term-01` into local `main`?", the owner replied **"Accept and merge"**. The branch is merged `--no-ff` and kept. Nothing is pushed. That does not permit the backup, the rehearsal on a copy of the real data, or the real term.
+
+**Next:** the owner fills in parts 1 to 4 of the fact sheet. Then ask for the second yes: the portal stopped, a fresh backup (`scripts/rehearse-move.ts backup`) and the rehearsal on a copy (T-05). Before the routine is published, a screen for class representatives and query contacts is needed (D-6), specified on its own. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
