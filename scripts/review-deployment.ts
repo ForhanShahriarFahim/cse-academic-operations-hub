@@ -137,10 +137,10 @@ async function main() {
 
       await browserChecks({ origin, owner, cookieValue: signedCookie(secret, token) });
       assert.doesNotMatch(log, /uncaught|unhandled/i);
-      for (const value of [PASSWORD, secret]) assert.ok(!log.includes(value), "no password or secret in the server log");
-      console.log("The server log holds no database password or sign-in secret");
-      // F-12, open: the database library puts a failed query's values into its error, and the server logs that.
-      if (log.includes(token)) console.log("KNOWN FINDING F-12: a failed query wrote its values, here a session token, to the server log");
+      // F-12: the browser checks above made queries fail, so the log has errors that could hold their values.
+      assert.match(log, /Failed query: [\s\S]*params: \[\d+ hidden\]/);
+      for (const value of [PASSWORD, secret, token]) assert.ok(!log.includes(value), "no password, secret or session token in the server log");
+      console.log("The server log holds no database password, sign-in secret or session token, also after failed queries");
     } finally {
       if (app && app.exitCode === null) { const ended = new Promise((resolve) => app!.once("exit", resolve)); app.kill(); await ended; }
       await owner.close();
