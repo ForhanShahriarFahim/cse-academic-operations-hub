@@ -57,7 +57,8 @@ export function ClassOption({ row, checked, disabled, onChange, timeMark, teache
       <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-pine)]" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
       <span className="flex min-w-0 flex-1 flex-wrap gap-x-3 sm:grid sm:grid-cols-[10.5rem_6rem_minmax(0,1.2fr)_minmax(0,1fr)_6.5rem]">
         <span className="tabular-nums">{fmtRange(row.start, row.end)}{timeMark && <Mark>{timeMark}</Mark>}</span>
-        <strong className="basis-[5.5rem] grow sm:grow-0">{row.course}</strong>
+        <strong>{row.course}</strong>
+        <span aria-hidden="true" className="basis-full sm:hidden" />
         <span className="min-w-0 break-words">{row.audience}</span>
         <span className="min-w-0">{row.teachers}{teacherMark && <Mark>{teacherMark}</Mark>}</span>
         <span>{row.rooms}</span>

@@ -12,8 +12,6 @@ import type * as PortalData from "../../../src/lib/data";
 import type { RoomRecord } from "../../../src/lib/room-records";
 import { Pool } from "pg";
 import type * as MeetingActions from "../../../src/lib/actions";
-import type * as AcademicActions from "../../../src/lib/academic-actions";
-import type * as Automation from "../../../src/lib/schedule-automation";
 import type { ActionResult } from "../../../src/lib/action-result";
 import { currentPlan, placeAllSuggestions, SUGGESTION_EVENT } from "./place-suggestions";
 const { db } = loadApp<typeof Db>("src/db/index.ts");

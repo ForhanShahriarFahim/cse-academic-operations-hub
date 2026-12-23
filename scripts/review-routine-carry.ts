@@ -1,10 +1,11 @@
 /**
- * RUT-06A compiled review with the full Summer 2026 source, on a disposable PGlite folder under .tmp.
+ * RUT-06A and RUT-06B compiled review with the full Summer 2026 source, on a disposable PGlite folder under .tmp.
  * It never opens the institutional database. Build first (npm run build).
  *
  *   npx tsx scripts/review-routine-carry.ts --check   numbers, copy, Undo, refusals, sizes, keyboard, accessibility, times
  *   npx tsx scripts/review-routine-carry.ts --serve   stays up for the owner: http://localhost:3281
  *   npx tsx scripts/review-routine-carry.ts --attach  the same check against a running --serve (it leaves the data as it was)
+ *   npx tsx scripts/review-routine-carry.ts --suggestions  Suggested placements (RUT-06B), against a running --serve
  *   npx tsx scripts/review-routine-carry.ts --groups  the outside-audience confirmation on the class-group page
  *
  * The Summer source is loaded once into .tmp/rut-06a/source and reused; delete that folder to load it again.
@@ -78,6 +79,62 @@ async function checkGroups(cookies: Record<string, string>, termId: number) {
   } finally { await browser.close(); }
 }
 
+/** RUT-06B on a term without any class: numbers, times, sizes, keyboard, accessibility, save and Undo. */
+async function checkSuggestions(cookies: Record<string, string>) {
+  mkdirSync(SHOTS, { recursive: true });
+  const browser = await chromium.launch({ channel: "msedge", headless: true }), begun = Date.now(), problems: string[] = [];
+  const step = (name: string) => console.log(`${((Date.now() - begun) / 1000).toFixed(1)} s  ${name}`);
+  const open = async (who: string, width: number) => {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    context.setDefaultTimeout(15_000);
+    await context.addCookies([{ name: "better-auth.session_token", value: cookies[who], domain: "localhost", path: "/", httpOnly: true, sameSite: "Lax" }]);
+    const page = await context.newPage();
+    page.on("console", (message) => { if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) problems.push(message.text()); });
+    page.on("response", (response) => { if (response.status() >= 400 && !response.url().endsWith("/favicon.ico")) problems.push(`${response.status()} ${response.url()}`); });
+    return page;
+  };
+  const timed = async (work: () => Promise<unknown>) => { const start = Date.now(); await work(); return (Date.now() - start) / 1000; };
+  const undo = async (page: Page) => { await page.getByRole("button", { name: "Undo these placements" }).focus(); await page.keyboard.press("Enter"); await page.getByText("The set of placements was undone.").waitFor(); };
+  try {
+    const page = await open("admin", 1440);
+    const load = () => page.goto(`${ORIGIN}/routine/auto`).then(() => page.getByRole("heading", { name: "Not suggested" }).waitFor());
+    const first = await timed(load);
+    if (await page.getByRole("button", { name: "Undo these placements" }).count()) await undo(page);
+    const again = await timed(load);
+    step(`opened: ${first} s, then ${again} s`);
+    assert.deepEqual(await page.locator("dl[aria-label=Summary] dd").allInnerTexts(), ["173", "2", "0"]);
+    assert.equal(await page.getByText("Not a printed period").count(), 1);
+    await inspect(page, "11-suggestions-1440"); step("desktop inspected");
+    await Promise.all([390, 320].map(async (width) => { const small = await open("admin", width); await small.goto(`${ORIGIN}/routine/auto`); await small.getByRole("heading", { name: "Not suggested" }).waitFor(); await inspect(small, `12-suggestions-${width}`); }));
+    step("narrow widths inspected");
+    // Untick a day with the keyboard, tick it again, leave one class out, save.
+    await page.getByRole("button", { name: "Untick all of Sunday" }).focus(); await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Tick all of Sunday", exact: true }).press("Enter");
+    await page.getByRole("checkbox").first().press("Space");
+    await page.getByLabel("Reason").fill("Review placements");
+    await page.getByRole("button", { name: "Place 172 classes" }).focus();
+    const save = await timed(async () => { await page.keyboard.press("Enter"); await page.getByText("172 classes placed.").waitFor({ timeout: 30_000 }); });
+    step(`placed in ${save} s`);
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.includes("172 classes placed.")), true, "focus moves to the result");
+    await page.getByText("3 classes still have no time.").waitFor();
+    await inspect(page, "13-placed-1440");
+    const other = await open("admin", 390);
+    await other.goto(`${ORIGIN}/conflicts`); await other.getByText("No teacher, room, student-audience, break, window or resource blockers in the working draft.").waitFor();
+    step("Validation shows no blocker");
+    await other.goto(`${ORIGIN}/routine/auto`); await other.getByRole("button", { name: "Undo these placements" }).waitFor();
+    await undo(page); step("undone");
+    await other.getByLabel("Reason").fill("Old page"); await other.getByRole("button", { name: "Place 1 class" }).click();
+    await other.getByText("The classes changed since you opened this page").waitFor();
+    await other.getByRole("button", { name: "Reload suggestions" }).click(); await other.getByRole("button", { name: "Place 173 classes" }).waitFor();
+    step("old page refused and reloaded");
+    const viewer = await open("viewer", 1440); await viewer.goto(`${ORIGIN}/routine/auto`); assert.match(viewer.url(), /\/forbidden$/);
+    assert.deepEqual(problems, [], "browser console");
+    // The first open also pays for a server that has just started; it is reported, not judged.
+    assert.ok(again < 3, `opening took ${again} s`); assert.ok(save < 10, `saving took ${save} s`);
+    console.log("Suggestions review passed.");
+  } finally { await browser.close(); }
+}
+
 async function check(cookies: Record<string, string>) {
   mkdirSync(SHOTS, { recursive: true });
   const browser = await chromium.launch({ channel: "msedge", headless: true });
@@ -142,7 +199,7 @@ async function check(cookies: Record<string, string>) {
     times.undo = await timed(async () => { await page.keyboard.press("Enter"); await page.getByText("The copy was undone. 149 classes were removed.").waitFor({ timeout: 30_000 }); });
     step(`undone in ${times.undo} s`);
     await old.page.getByRole("button", { name: "Undo this copy" }).click();
-    await old.page.getByText("This copy was already undone, or a newer copy exists. Reload the page.").waitFor();
+    await old.page.getByText("This copy was already undone, or a newer one exists. Reload the page.").waitFor();
     await old.page.getByRole("button", { name: "Reload review" }).click();
     await old.page.getByRole("button", { name: "Copy 148 classes" }).waitFor();
 
@@ -154,7 +211,8 @@ async function check(cookies: Record<string, string>) {
     await viewer.page.goto(ORIGIN + PAGE); assert.match(viewer.page.url(), /\/forbidden$/);
     await viewer.page.goto(ORIGIN + "/routine"); assert.equal(await viewer.page.getByRole("link", { name: "Copy from earlier term" }).count(), 0);
     assert.deepEqual([...problems, ...phone.problems, ...old.problems], [], "browser console");
-    assert.ok(times.firstOpen < 3 && times.open < 3, `opening took ${times.firstOpen} s, then ${times.open} s`);
+    // The first open also pays for a server that has just started; it is reported, not judged.
+    assert.ok(times.open < 3, `opening took ${times.open} s`);
     assert.ok(times.save < 10, `saving took ${times.save} s`);
     console.log("Browser review passed.", times);
     console.log("Validation page:", validation.replace(/\s+/g, " ").slice(0, 260));
@@ -163,6 +221,7 @@ async function check(cookies: Record<string, string>) {
 
 async function main() {
   const serve = process.argv.includes("--serve"), groupsOnly = process.argv.includes("--groups");
+  if (process.argv.includes("--suggestions")) return checkSuggestions(JSON.parse(readFileSync(SESSION, "utf8")) as Record<string, string>);
   if (process.argv.includes("--attach")) return check(JSON.parse(readFileSync(SESSION, "utf8")) as Record<string, string>);
   if (!existsSync(".next/BUILD_ID")) throw new Error("Run npm run build first.");
   mkdirSync(ROOT, { recursive: true });
@@ -188,9 +247,9 @@ async function main() {
     if (!serve) { await check(cookies); return; }
     const control = createServer((request, response) => {
       const who = new URL(request.url ?? "/", ORIGIN).searchParams.get("as");
-      if (who && cookies[who]) { response.writeHead(302, { "Set-Cookie": `better-auth.session_token=${cookies[who]}; Path=/; HttpOnly; SameSite=Lax`, Location: ORIGIN + PAGE }); response.end(); return; }
+      if (who && cookies[who]) { response.writeHead(302, { "Set-Cookie": `better-auth.session_token=${cookies[who]}; Path=/; HttpOnly; SameSite=Lax`, Location: ORIGIN + (new URL(request.url ?? "/", ORIGIN).searchParams.get("to") === "suggestions" ? "/routine/auto" : PAGE) }); response.end(); return; }
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      response.end(`<!doctype html><title>RUT-06A review</title><body style="font:16px system-ui;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>Copy class times: review</h1><p>A throwaway copy of the Summer 2026 source with a made-up next term. Nothing here touches your real data.</p><p><a href="/?as=admin">Open as administrator</a></p><p><a href="/?as=viewer">Open as viewer (should be refused)</a></p>`);
+      response.end(`<!doctype html><title>Next term review</title><body style="font:16px system-ui;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>Next term: review</h1><p>A throwaway copy of the Summer 2026 source with a made-up next term. Nothing here touches your real data.</p><p><a href="/?as=admin">Copy class times</a></p><p><a href="/?as=admin&amp;to=suggestions">Suggested placements</a></p><p><a href="/?as=viewer">Open as viewer (should be refused)</a></p>`);
     });
     await new Promise<void>((resolve) => control.listen(CONTROL_PORT, "127.0.0.1", resolve));
     writeFileSync(SESSION, JSON.stringify(cookies));

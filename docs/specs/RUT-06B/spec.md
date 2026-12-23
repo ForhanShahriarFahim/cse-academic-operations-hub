@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [RUT-06A](../RUT-06A/spec.md) (F-5, D-7).
-Status: **D-1 to D-7 approved on 23 December 2026; being built.** Nothing is delivered yet.
+Status: **Built and verified on 23 December 2026; waiting for the owner's inspection and acceptance.** Not merged, pushed or used on the real data.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-06b` from local `main` (`6703231`); one checkout/writer, no additional worktrees.
 
@@ -90,18 +90,48 @@ In every trial the 2 classes left over are BUS-3101, which has no teacher. The p
 
 ## Plan
 
-**Expected files:** `auto-schedule.ts`, `schedule-automation.ts`, the page and its panel; the apply action in `academic-actions.ts`; the saving and Undo code of `routine-carry-store.ts`, made shared instead of copied; a rule test, a safety group and a browser review. No new dependency.
+**Files:** `auto-schedule.ts` and `schedule-automation.ts`; the page and its panel; new `routine-suggestion-store.ts` and `routine-suggestion-actions.ts`, which replace the apply action in `academic-actions.ts`; saving and Undo shared with the copy page in `class-set-store.ts` and `components/class-sets/parts.tsx`; a rule test, a safety group and a mode of the existing browser review. No new dependency.
 
 - [x] **T-01** Inspect, run the trials and specify (this document and the sketch).
 - [x] **T-02** Owner decided D-1 to D-7; recorded and committed.
-- [ ] **T-03** Fast version with identical results (AC-01).
-- [ ] **T-04** Period and day rules, with tests (AC-03, AC-05).
-- [ ] **T-05** Ticks, saving, Undo and permissions (AC-04, AC-06 to AC-09).
-- [ ] **T-06** Page, browser review and full verification (AC-02, AC-10, AC-11); present for inspection.
+- [x] **T-03** Fast version with identical results (AC-01).
+- [x] **T-04** Period and day rules, with tests (AC-03, AC-05).
+- [x] **T-05** Ticks, saving, Undo and permissions (AC-04, AC-06 to AC-09).
+- [x] **T-06** Page, browser review and full verification (AC-02, AC-10, AC-11); present for inspection.
 - [ ] **T-07** Owner acceptance, then merge into local `main`.
+
+## Verification (23 December 2026)
+
+Everything ran on throwaway databases. The compiled review uses the full Summer 2026 source and a made-up next term without any class.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | Identical results for the empty term (76 s → 0.3 s) and the copied term, and for 150 random small terms with breaks, closed days, reservations, maintenance and capacities (1,869 placements). Commit `43f97a2` has the speed change alone |
+| AC-02 | Pass, with a note | The page opens in 1.3–1.8 s and saves 172 classes in 6.1–8.8 s. **The first open after the server starts takes 2.8–5.3 s**, because the app itself is still loading from this computer's disk |
+| AC-03 | Pass | 173 placed, 1 marked "Not a printed period", no course twice on a day. The 2 left over are BUS-3101, which has no teacher |
+| AC-04 | Pass | RUT-06B safety group; the compiled Validation page shows no blocker with 172 classes placed |
+| AC-05 | Pass | `verify-auto-schedule.ts`: single cases for each rule, and 60 random terms (1,161 placements) checked by the whole conflict checker |
+| AC-06 | Pass | RUT-06B, both databases; every refusal compared the whole database before and after |
+| AC-07 | Pass | RUT-06B on PostgreSQL 17.11: both saves were seen waiting on the same lock; one saved, one was refused |
+| AC-08 | Pass | RUT-06B, both databases |
+| AC-09 | Pass | RUT-06B; AUTH-01A lists both new actions and denies them |
+| AC-10 | Pass | Edge at 1440, 390 and 320 px: no sideways scrolling, no WCAG 2.1 A/AA finding; placing and Undo by keyboard; focus moves to the result |
+| AC-11 | Pass | `typecheck`, `lint`, `test:domain` and `build` pass. On both databases: RUT-06B, RUT-06A, ROM-01A, ROM-01B, ROM-01C, AUTH-01A, SET-01A, BUG-28 and CRS-01A; also RB-02C, T-01, T-04 and T-06. `.data` was never opened. AUTH-01A on PostgreSQL first ran out of time beside other tests, and passed alone. The other groups were not run, because no code that they test changed |
+
+**Details the decisions left open**
+
+- A course that is inactive is listed as not suggested. Before, it was suggested and then refused.
+- If a room, teacher or class changes, the suggestions change too, so the page asks for a new look. Before, the old page saved something else without saying so.
+- Two older tests now expect the new behavior: a changed room gives "look again" instead of a conflict, and one inactive course no longer stops the other placements.
+- One audit event now records the whole set, instead of one for each class.
+- The copy page (RUT-06A) uses the same saving, Undo and list code. Its own tests and browser review were repeated. On phones, the batch now always starts the second line on both pages.
+
+**Limit:** as with copying, a class placed in the builder at the same moment can still clash, because the builder's own save does not repeat its check under the lock.
+
+**Inspect it:** run `npx tsx scripts/review-routine-carry.ts --serve` and open `http://localhost:3281`.
 
 **Recovery:** no migration, so the change can be reverted. Wrongly placed classes are removed with Undo.
 
 ## Handoff
 
-T-01 and T-02 are complete. **Next:** T-03 to T-06 on this branch. The trial figures are above; the trial code was temporary. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+T-01 to T-06 are complete. **Next:** the owner inspects and accepts (T-07), then the branch merges into local `main`. The trial figures are above; the trial code was temporary. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.

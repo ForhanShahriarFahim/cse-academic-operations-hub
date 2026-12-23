@@ -10,8 +10,6 @@ import type * as MaintenanceActions from "../../../src/lib/room-maintenance-acti
 import type * as MaintenanceData from "../../../src/lib/room-maintenance-data";
 import type * as RoomActions from "../../../src/lib/room-actions";
 import type * as Actions from "../../../src/lib/actions";
-import type * as Auto from "../../../src/lib/academic-actions";
-import type * as AutoPlan from "../../../src/lib/schedule-automation";
 import type * as Grid from "../../../src/lib/time-grid-actions";
 import type * as Data from "../../../src/lib/data";
 import type { ActionResult } from "../../../src/lib/action-result";
@@ -22,8 +20,7 @@ const { saveMaintenanceAction: save } = loadApp<typeof MaintenanceActions>("src/
 const { getRoomMaintenance } = loadApp<typeof MaintenanceData>("src/lib/room-maintenance-data.ts");
 const { lifecycleRoomAction } = loadApp<typeof RoomActions>("src/lib/room-actions.ts");
 const commitments = freshTermActions(loadApp<typeof import("../../../src/lib/commitment-actions")>("src/lib/commitment-actions.ts"));
-const actions = freshTermActions(loadApp<typeof Actions>("src/lib/actions.ts")), auto = freshTermActions(loadApp<typeof Auto>("src/lib/academic-actions.ts")), grid = freshTermActions(loadApp<typeof Grid>("src/lib/time-grid-actions.ts"));
-const { buildAutoSchedulePlan } = loadApp<typeof AutoPlan>("src/lib/schedule-automation.ts");
+const actions = freshTermActions(loadApp<typeof Actions>("src/lib/actions.ts")), grid = freshTermActions(loadApp<typeof Grid>("src/lib/time-grid-actions.ts"));
 const { getPortalData } = loadApp<typeof Data>("src/lib/data.ts");
 const form = (values: Record<string, unknown>) => { const fd = new FormData(); for (const [key, value] of Object.entries(values)) for (const v of Array.isArray(value) ? value : [value]) fd.append(key, v instanceof File ? v : String(v)); return fd; };
 const base = { action: "create", entryId: "", startDate: "2026-06-13", endDate: "2026-06-13", weekdays: ["0"], startMinutes: "540", endMinutes: "600", reason: "Synthetic maintenance" };

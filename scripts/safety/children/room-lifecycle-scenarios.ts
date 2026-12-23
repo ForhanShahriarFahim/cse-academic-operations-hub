@@ -8,8 +8,6 @@ import type * as Schema from "../../../src/db/schema";
 import type * as RoomActions from "../../../src/lib/room-actions";
 import type * as RoomData from "../../../src/lib/room-data";
 import type * as Actions from "../../../src/lib/actions";
-import type * as Auto from "../../../src/lib/academic-actions";
-import type * as AutoPlan from "../../../src/lib/schedule-automation";
 import type * as Grid from "../../../src/lib/time-grid-actions";
 import type { ActionResult } from "../../../src/lib/action-result";
 import { currentPlan, placeAllSuggestions, SUGGESTION_EVENT } from "./place-suggestions";
@@ -19,8 +17,6 @@ const { lifecycleRoomAction, saveRoomAction } = loadApp<typeof RoomActions>("src
 const { getRoomLifecycleEvidence, getRoomRecord } = loadApp<typeof RoomData>("src/lib/room-data.ts");
 const actions = freshTermActions(loadApp<typeof Actions>("src/lib/actions.ts"));
 const commitments = freshTermActions(loadApp<typeof import("../../../src/lib/commitment-actions")>("src/lib/commitment-actions.ts"));
-const auto = freshTermActions(loadApp<typeof Auto>("src/lib/academic-actions.ts"));
-const { buildAutoSchedulePlan } = loadApp<typeof AutoPlan>("src/lib/schedule-automation.ts");
 const grid = freshTermActions(loadApp<typeof Grid>("src/lib/time-grid-actions.ts"));
 const form = (values: Record<string, unknown>) => { const fd = new FormData(); for (const [key, value] of Object.entries(values)) for (const v of Array.isArray(value) ? value : [value]) fd.append(key, v instanceof File ? v : String(v)); return fd; };
 const life = (r: { id: number; revision: number; code: string }, action = "deactivate") => lifecycleRoomAction(null, form({ roomId: r.id, revision: r.revision, action, reason: "Synthetic action", confirmation: r.code }));
