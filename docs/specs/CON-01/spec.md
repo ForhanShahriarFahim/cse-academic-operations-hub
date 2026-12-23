@@ -3,8 +3,8 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [TERM-01](../TERM-01/spec.md) D-6 and [AUTH-01A](../AUTH-01A/spec.md) D-4.
-Status: **Built and verified; awaiting the owner's acceptance.** Not merged or used on the real data.
-Updated: 23 December 2026 (Asia/Dhaka)
+Status: **Accepted on 24 December 2026 and merged into local `main`.** Not pushed or used on the real data.
+Updated: 24 December 2026 (Asia/Dhaka)
 Branch / base: `codex/con-01` from local `main` (`b312cde`); one checkout/writer, no additional worktrees.
 
 ## Authorization
@@ -85,7 +85,7 @@ From the code, and a trial that prepared a made-up next term from the Summer 202
 - [x] **T-03** Rules, store and action, with tests (AC-02 to AC-05, AC-08, AC-09).
 - [x] **T-04** Page, printed page and Publications warning (AC-01, AC-06, AC-07, AC-10).
 - [x] **T-05** Browser and print review, and all checks (AC-11, AC-12); present for inspection.
-- [ ] **T-06** Owner acceptance, then merge into local `main`.
+- [x] **T-06** Owner acceptance, then merge into local `main`.
 
 ## Verification (23 December 2026)
 
@@ -123,4 +123,6 @@ Also passed on this commit: T-03, and the older AUTH-01A browser review, which n
 
 ## Handoff
 
-**Next:** the owner inspects and accepts, then `codex/con-01` is merged into local `main` (T-06). Then tell the audit session, which waits for this folder. Suggested next item: the empty rows of graduated batches on the weekly sheets. Separately, TERM-01 still waits for parts 1 to 4 of the fact sheet. The trial script is `.tmp/con-01/trial.ts`, which is not in Git. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+On 24 December 2026, asked "Do you accept this work, so I can merge `codex/con-01` into local `main`?", the owner replied **"Accept and merge"**. The branch is merged `--no-ff` and kept. Nothing is pushed. That does not permit entering real contacts, which is part of the real term (TERM-01).
+
+**Next:** the audit session waits for this folder with its fixes on `codex/audit-01`. Suggested next item, inspection and specification only: the empty rows of graduated batches on the weekly sheets. Separately, TERM-01 still waits for parts 1 to 4 of the fact sheet. The trial script is `.tmp/con-01/trial.ts`, which is not in Git. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
