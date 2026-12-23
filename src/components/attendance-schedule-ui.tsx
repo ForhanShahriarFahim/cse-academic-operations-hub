@@ -241,7 +241,7 @@ export function useDetailsDialog(routine: RoutineSource<RoutineChoice> | null, d
   // Make-ups and substitute classes are started from their own roll-call, not moved into (RUT-05A).
   const found = session ? routineChoices(routine, session.classDate, dated, calendarEntries) : null;
   const choices = { classes: found?.classes.filter(item => !item.substitute) ?? [], published: found?.published ?? false, cancelled: found?.cancelled ?? [] };
-  function confirm() {
+  function submitRequest() {
     if (value.basis == null || value.basis === "class_change") { setError("Choose a routine class or Unscheduled class."); return; }
     if (value.basis === "routine" && value.meetingId == null) { setError("Choose a routine class."); return; }
     if (value.basis === "unscheduled" && value.reason.replace(/\s+/g, " ").trim().length < 3) { setError("Enter a reason of 3–300 characters."); return; }
@@ -251,7 +251,7 @@ export function useDetailsDialog(routine: RoutineSource<RoutineChoice> | null, d
 
   const element = <dialog ref={dialog} aria-labelledby="details-title" onCancel={(event) => { event.preventDefault(); settle(null); }}
     className="m-auto w-[min(560px,calc(100vw-32px))] rounded-xl border border-[var(--color-line)] bg-sheet p-0 text-[var(--color-ink)] shadow-2xl backdrop:bg-[rgba(16,29,22,0.45)]">
-    {session ? <form className="p-5" onSubmit={(event) => { event.preventDefault(); confirm(); }}>
+    {session ? <form className="p-5" onSubmit={(event) => { event.preventDefault(); submitRequest(); }}>
       <h2 id="details-title" className="font-display text-[18px] font-semibold leading-snug">Edit details · {fmtDate(session.classDate)} session</h2>
       <p className="mt-1 text-[12.5px] text-muted">Currently: {session.basisLabel}{session.scheduleBasis === "unrecorded" ? " (created before schedule details were recorded)" : ""}</p>
       <div className="mt-3"><ScheduleFields date={session.classDate} classes={choices.classes} published={choices.published} cancelled={choices.cancelled} value={value} onChange={(next) => { setValue(next); setError(null); }} /></div>

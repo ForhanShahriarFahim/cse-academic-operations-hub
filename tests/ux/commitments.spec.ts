@@ -251,8 +251,9 @@ test("term preparation previews and records a selected commitment as Pending", a
   const targetUrl = new URL(page.url()).pathname.replace(/\/setup$/, "");
   const policyInputs = page.locator('fieldset input[type="number"]');
   for (let index = 0; index < await policyInputs.count(); index++) await policyInputs.nth(index).fill("1");
-  await page.getByRole("button", { name: "Save policy & review activation" }).click();
-  await expect(page).toHaveURL(/\/activate$/);
+  // TERM-01: with an earlier term to prepare from, the policy leads to moving the batches up, before activation.
+  await page.getByRole("button", { name: "Save policy & move batches up" }).click();
+  await expect(page).toHaveURL(/\/rollover\?source=\d+$/);
   await page.goto(`${targetUrl}/rollover`);
   await page.getByLabel("Source term").selectOption({ label: "Summer 2026 · active" });
   await page.getByRole("button", { name: "Load source placements" }).click();
