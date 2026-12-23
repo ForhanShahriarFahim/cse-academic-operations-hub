@@ -26,7 +26,7 @@ import {
   parseCertificateSpreadsheetAction,
   previewBulkCertificatesAction,
 } from "@/lib/certificate-bulk-actions";
-import { pageGeometry } from "@/lib/certificates";
+import { issueFieldDefault, pageGeometry } from "@/lib/certificates";
 import {
   bulkMappableFields,
   CERT_BULK_MAX_ROWS,
@@ -121,12 +121,7 @@ export function BulkIssueWorkbench({
     const init: Record<string, string> = {};
     if (startTemplate) {
       for (const f of bulkMappableFields(startTemplate.version.layout)) {
-        if (f.allowSharedDefault) {
-          const instDefault = f.key === "institution_name" ? defaultInstitution?.universityName
-            : f.key === "department_name" ? defaultInstitution?.departmentName
-              : undefined;
-          init[f.key] = f.defaultValue || instDefault || "";
-        }
+        if (f.allowSharedDefault) init[f.key] = issueFieldDefault(f, defaultInstitution);
       }
       const activeTerm = terms.find((t) => t.id === defaultTermId);
       if (activeTerm && init.term === "") init.term = activeTerm.name;
@@ -160,7 +155,7 @@ export function BulkIssueWorkbench({
     setTitle(`${tpl.name} — ${defaultIssueDate}`);
     const nextShared: Record<string, string> = {};
     for (const f of bulkMappableFields(tpl.version.layout)) {
-      if (f.allowSharedDefault) nextShared[f.key] = f.defaultValue || "";
+      if (f.allowSharedDefault) nextShared[f.key] = issueFieldDefault(f, defaultInstitution);
     }
     const t = terms.find((x) => String(x.id) === termId);
     if (t && nextShared.term === "") nextShared.term = t.name;

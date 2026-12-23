@@ -18,6 +18,8 @@ import {
   defaultStarterLayout,
   formatCertificateDate,
   formatSerialNumber,
+  issueFieldDefault,
+  pickStudentFields,
   issueFormFields,
   pageGeometry,
   parseIsoDate,
@@ -298,6 +300,23 @@ function makeJpeg(width: number, height: number): Uint8Array {
   assert.ok(csv.includes(`"নুসরাত জাহান"`));
   assert.ok(csv.includes(`"001234"`));
   assert.ok(csv.includes(`"Voided"`));
+}
+
+// AUDIT-01 M3: the two institution fields start from the current profile unless the template has its own text.
+{
+  const profile = { universityName: "Pundra University", departmentName: "Department of CSE" };
+  const start = (key: string, defaultValue = "") => issueFieldDefault({ key, defaultValue }, profile);
+  assert.deepEqual([start("institution_name"), start("department_name"), start("course"), start("institution_name", "Own text")],
+    [profile.universityName, profile.departmentName, "", "Own text"]);
+  assert.equal(issueFieldDefault({ key: "institution_name", defaultValue: "" }), "");
+}
+// AUDIT-01 M6: a second pick never keeps the first student's batch or course; typed text stays.
+{
+  const first = pickStudentFields({ batch: "", course: "", event: "Fest" }, {}, { batchLabel: "HSC 25", courses: ["CSE-101"] });
+  assert.deepEqual(first.values, { batch: "HSC 25", course: "CSE-101", event: "Fest" });
+  assert.deepEqual(pickStudentFields(first.values, first.picked, { batchLabel: null, courses: ["EEE-201"] }).values, { batch: "", course: "EEE-201", event: "Fest" });
+  assert.deepEqual(pickStudentFields({ ...first.values, course: "Typed course" }, first.picked, { batchLabel: "HSC 26", courses: [] }).values,
+    { batch: "HSC 26", course: "Typed course", event: "Fest" });
 }
 
 console.log("CERT-01A certificate domain rules verified: PNG/JPEG sniffing & dimensions, page geometry, English/Bangla dates, serials, layouts, issue validation and safe UTF-8 CSV.");

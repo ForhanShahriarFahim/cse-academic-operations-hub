@@ -795,6 +795,25 @@ export function issueFormFields(layout: CertificateLayout): IssueFieldSpec[] {
   return [...map.values()];
 }
 
+/** SET-01C AC-07: the starting value of a field; the two institution fields come from the current profile. */
+export function issueFieldDefault(field: Pick<IssueFieldSpec, "key" | "defaultValue">, institution?: { universityName: string; departmentName: string }): string {
+  const profile = field.key === "institution_name" ? institution?.universityName : field.key === "department_name" ? institution?.departmentName : undefined;
+  return field.defaultValue || profile || "";
+}
+
+/**
+ * Batch and course after picking a student. Values that came from the previous pick (`picked`) are
+ * replaced or cleared, so one student's details never stay on another's certificate; typed text stays.
+ */
+export function pickStudentFields(values: Record<string, string>, picked: Record<string, string>, student: { batchLabel: string | null; courses: string[] }) {
+  const next = { ...values };
+  for (const [key, value] of Object.entries(picked)) if (next[key] === value) next[key] = "";
+  const filled: Record<string, string> = {};
+  if (student.batchLabel) filled.batch = student.batchLabel;
+  if (student.courses[0] && !next.course) filled.course = student.courses[0];
+  return { values: { ...next, ...filled }, picked: filled };
+}
+
 export interface IssueValidationInput {
   layout: CertificateLayout;
   recipientName: string;
