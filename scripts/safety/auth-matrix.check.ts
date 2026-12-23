@@ -176,7 +176,8 @@ const SERVER_ACTION_MANIFEST: Record<string, "guarded_mutation" | "authenticated
   "src/lib/publication-review-actions.ts#submitRoutineRequestAction": "guarded_mutation",
   "src/lib/publication-review-actions.ts#decideRoutineRequestAction": "guarded_mutation",
   "src/lib/publication-review-actions.ts#publishRoutineRequestAction": "guarded_mutation",
-  "src/lib/publication-review-actions.ts#setPublicContactOptOutAction": "guarded_mutation",
+  // routine-contacts-actions.ts
+  "src/lib/routine-contacts-actions.ts#saveRoutineContactsAction": "guarded_mutation",
   // rollover-actions.ts
   "src/lib/rollover-actions.ts#prepareRolloverAction": "guarded_mutation",
   // room-actions.ts & room-maintenance-actions.ts

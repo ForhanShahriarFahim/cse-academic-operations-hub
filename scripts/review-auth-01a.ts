@@ -486,7 +486,7 @@ async function main() {
           }
 
           // ---------------------------------------------------------------
-          // 4. Opt-out immutability in browser (teacher edit + /publications opt-outs)
+          // 4. Opt-out immutability in browser (teacher edit + /routine/contacts)
           // ---------------------------------------------------------------
           await coord.page.goto(`${ORIGIN}/teachers/${fsfId}/edit`, { waitUntil: "networkidle" });
           await coord.page.getByLabel(/Include mobile in published public routine/i).uncheck();
@@ -497,17 +497,16 @@ async function main() {
           await coord.page.getByRole("button", { name: /Save/i }).click();
           await coord.page.waitForURL((u) => !u.pathname.endsWith("/edit"), { timeout: 10_000 });
 
+          // CON-01: the numbers of representatives and query contacts are hidden on Routine contacts.
+          await coord.page.goto(`${ORIGIN}/routine/contacts`, { waitUntil: "networkidle" });
+          await coord.page.getByLabel(/^Print the mobile of (HSC|Diploma)-/).and(coord.page.locator(":enabled")).first().uncheck();
+          await coord.page.getByLabel("Print the mobile of contact 1").uncheck();
+          await coord.page.getByRole("button", { name: "Save contacts" }).click();
+          await coord.page.getByText("Contacts saved.").waitFor({ state: "visible", timeout: 10_000 });
+          await assertZeroOverflow(coord.page, "contacts-optouts-1440");
+          await runAxe(coord.page, "contacts-optouts-1440");
+          await coord.page.screenshot({ path: `${CAPTURES}/08-contacts-optouts-1440.png`, fullPage: true });
           await coord.page.goto(`${ORIGIN}/publications`, { waitUntil: "networkidle" });
-          await coord.page.getByText("Public contact opt-outs (D-02)").click();
-          const crBox = coord.page.locator('div[aria-label="Class representative opt-outs"] input[type="checkbox"]').first();
-          await crBox.click();
-          await coord.page.locator('div[aria-label="Class representative opt-outs"]').getByText(/Opted out/i).first().waitFor({ state: "visible", timeout: 10_000 });
-          const qcBox = coord.page.locator('div[aria-label="Query contact opt-outs"] input[type="checkbox"]').first();
-          await qcBox.click();
-          await coord.page.locator('div[aria-label="Query contact opt-outs"]').getByText(/Opted out/i).first().waitFor({ state: "visible", timeout: 10_000 });
-          await assertZeroOverflow(coord.page, "publications-optouts-1440");
-          await runAxe(coord.page, "publications-optouts-1440");
-          await coord.page.screenshot({ path: `${CAPTURES}/08-publications-optouts-1440.png`, fullPage: true });
 
           // Live public v2 MUST be unchanged before v3 is published!
           await anon.page.goto(`${ORIGIN}/public/routine/official`, { waitUntil: "networkidle" });
