@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Origin: finding F-12 of [DEP-01A](../DEP-01A/spec.md#findings-during-implementation); related to [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19), which stays open. No GitHub issue exists for it.
-Status: **Specified. Waiting for the owner's approval of D-1 to D-6. No application code has changed.**
+Status: **Approved on 23 December 2026. Implementation in progress.**
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/bug-log-privacy` from local `main` (`e650274`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 23 December 2026, after F-12 was listed as the suggested next task, the owner said "Go for the next task in a new session". That covers inspection and this specification only. Implementation needs the owner's approval of this document. Nothing here authorizes a push, a deployment or opening `.data`.
+
+On 23 December 2026, asked "Do you approve D-1 to D-6 as written so I can start the implementation on this branch, or do you want to change any of them first?", the owner answered **"Approved"**. That approves D-1 to D-6 as written and this document's scope, including its checks. Merging into local `main` still waits for the owner's acceptance (T-07).
 
 ## Problem
 
@@ -109,7 +111,7 @@ The full safety sweep (about 40 minutes, three groups at a time) is proposed bec
 ## Checklist
 
 - [x] **T-01** Inspect and specify (this document).
-- [ ] **T-02** Owner approval of D-1–D-6; record and commit.
+- [x] **T-02** Owner approval of D-1–D-6; record and commit.
 - [ ] **T-03** Clean database errors, with the start-up guard and the safety group (AC-01, AC-02, AC-04, AC-05, AC-07, AC-08).
 - [ ] **T-04** Better Auth filter (AC-06).
 - [ ] **T-05** Compiled check, runbook and PostgreSQL log settings (AC-03, AC-10).
@@ -125,6 +127,6 @@ The full safety sweep (about 40 minutes, three groups at a time) is proposed bec
 
 ## Handoff
 
-**Next:** the owner approves, changes or rejects D-1 to D-6. On approval, record the exact words and date under Authorization, commit, and continue with T-03 on this branch. The scratch probes are in `.tmp/bug-log-privacy/` (not in Git) and can seed the safety group: `driver-probe.ts` and `server-probe.ts`, both needing `SAFE01_PG_BIN`.
+**Next:** T-03 on this branch. The scratch probes are in `.tmp/bug-log-privacy/` (not in Git) and can seed the safety group: `driver-probe.ts` and `server-probe.ts`, both needing `SAFE01_PG_BIN`.
 
 `next-env.d.ts` and the two `output/perf-01/verified-*.json` files were modified before this work. Leave them uncommitted, and restore them after builds and the PERF-01 group.
