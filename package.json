@@ -10,6 +10,7 @@
     "db:check-terms": "tsx scripts/check-terms.ts",
     "db:prepare": "tsx src/db/prepare.ts",
     "db:load-source": "tsx src/db/load-source.ts",
+    "db:move": "tsx src/db/move.ts",
     "db:reset": "tsx src/db/seed.ts",
     "auth:bootstrap": "tsx scripts/bootstrap-admin.ts",
     "prestart": "tsx src/db/prepare.ts",

@@ -4,6 +4,7 @@
  */
 import { DatabaseConfigurationError, loadDatabaseEnvironment } from "../src/db/environment";
 import { databaseTarget } from "../src/db/target";
+import { tlsProblem } from "../src/db/tls";
 
 type Settings = Record<string, string | undefined>;
 export interface DeployFinding { setting: string; ok: boolean; message: string }
@@ -25,11 +26,7 @@ function checkDatabase(env: Settings): string | null {
   }
   const { searchParams, password } = new URL(value);
   if (!password && !searchParams.get("password")) return "has no password.";
-  // The driver checks the server's certificate for verify-full, and today treats require and verify-ca the same way,
-  // but says that will change. Only verify-full is safe to rely on.
-  if (searchParams.get("sslmode") !== "verify-full") return "does not require a verified TLS connection. Add sslmode=verify-full.";
-  if (searchParams.get("uselibpqcompat")) return "sets uselibpqcompat, which can weaken the TLS check. Remove it.";
-  return null;
+  return tlsProblem(value);
 }
 
 function checkOrigin(env: Settings): string | null {

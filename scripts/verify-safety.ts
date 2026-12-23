@@ -58,6 +58,7 @@ import { checkAttendanceLedger, checkAttendanceLedgerPostgres } from "./safety/a
 import { checkPublicationReview, checkPublicationReviewPostgres } from "./safety/publication-review.check";
 import { checkExtraLoadGovernance, checkExtraLoadGovernancePostgres } from "./safety/extra-load-gov.check";
 import { checkBuildIsolation, checkDeployment, checkDeploymentPostgres } from "./safety/deployment.check";
+import { checkMovePostgres } from "./safety/move.check";
 import { checkLogPrivacy, checkLogPrivacyPostgres } from "./safety/log-privacy.check";
 import { checkInstitutionSettings, checkInstitutionSettingsPostgres } from "./safety/institution-settings.check";
 
@@ -166,6 +167,7 @@ async function main() {
     ["DEP-01A deployment files, settings and health (PGlite)", checkDeployment],
     ["DEP-01A deployment databases (PostgreSQL)", () => checkDeploymentPostgres(process.env.SAFE01_PG_BIN), true],
     ["DEP-01A build isolation", checkBuildIsolation],
+    ["DEP-01B1 moving the data (PGlite to PostgreSQL)", () => checkMovePostgres(process.env.SAFE01_PG_BIN), true],
     ["BUG-LOG-PRIVACY errors, sign-in log and commands (PGlite)", checkLogPrivacy],
     ["BUG-LOG-PRIVACY errors, sign-in log and commands (PostgreSQL)", () => checkLogPrivacyPostgres(process.env.SAFE01_PG_BIN), true],
     ["BUG-UI-TEST-TARGET browser test isolation", checkUiTestTarget],
