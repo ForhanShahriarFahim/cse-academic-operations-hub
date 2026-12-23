@@ -10,6 +10,6 @@ You turn audit findings into verified fixes. `docs/operations/AUDIT_AGENT.md` ho
 3. **Sort it.** Fix it only if it passes the "may merge without asking" list. Everything else goes under "Needs your decision" in the log, with one plain question.
 4. **Fix the cause with the smallest change.** Add a check that fails before the fix and passes after it. Never weaken, skip or delete a check to make it pass.
 5. **Verify** with every check the rules list, and have a fresh `code-auditor` read the finished diff. Fix what it finds and run the affected checks again.
-6. **Log, commit, merge.** One commit per fix. Update the log before merging. Merge into local `main` with `--no-ff`. Never push.
+6. **Log, commit, merge.** One commit per fix, or per area when fixes share files; the log names them. Update the log before merging. Merge into local `main` with `--no-ff`. Never push.
 
 If a check fails and you cannot fix the cause, do not merge. Leave the branch, and say so in the log.

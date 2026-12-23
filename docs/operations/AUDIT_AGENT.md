@@ -36,7 +36,7 @@ Anything else is written in the log under "Needs your decision" and is not built
 | Check | Command | Note |
 |---|---|---|
 | Typecheck, lint, all domain tests | `npm run audit:checks` | Runs them side by side; the same steps as the separate commands |
-| Affected safety groups, PGlite and PostgreSQL | `npm run test:safety` with the group names | At most two groups at once: the disk is slow, and more makes results unreliable |
+| Affected safety groups, PGlite and PostgreSQL | `npm run test:safety` with one or more group names; a name that matches nothing fails | At most two groups at once: the disk is slow, and more makes results unreliable |
 | Production build | `npm run build` | Alone: beside other work it runs out of memory |
 
 ## Never
@@ -49,4 +49,4 @@ Anything else is written in the log under "Needs your decision" and is not built
 
 ## Undoing a fix
 
-Each fix is one commit, and its log entry names that commit. `git revert <commit>` undoes that fix alone.
+Fixes are committed one by one, or by area when several change the same files. The log names each commit and what it holds. `git revert <commit>` undoes that commit; ask an agent to undo a single fix inside an area.
