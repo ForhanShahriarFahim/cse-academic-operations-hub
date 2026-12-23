@@ -35,7 +35,7 @@ The last three were run on PostgreSQL only. The direct probe shows that PGlite e
 
 **Did not reach the log:** the typed password and the setup-link token, because only their hashes are sent to the database. The page sent to the browser did not contain the session token.
 
-The faults were made on purpose. According to the library's code, ordinary ones have the same effect, because it adds the values whatever the cause: a dropped connection, a timeout or a deadlock during a save. These were not run; AC-05 covers the dropped connection. Other stored values, such as phone numbers and student names, follow the same path.
+The faults were made on purpose. According to the library's code, ordinary ones have the same effect, because it adds the values whatever the cause: a dropped connection, a timeout or a deadlock during a save. A dropped connection was run later (AC-05): the save's own error does carry the values, but inside a transaction the library then reports its failed `rollback` instead, which has none. Other stored values, such as phone numbers and student names, follow the same path.
 
 ### How the values get there
 
@@ -112,9 +112,9 @@ The full safety sweep (about 40 minutes, three groups at a time) is proposed bec
 
 - [x] **T-01** Inspect and specify (this document).
 - [x] **T-02** Owner approval of D-1–D-6; record and commit.
-- [ ] **T-03** Clean database errors, with the start-up guard and the safety group (AC-01, AC-02, AC-04, AC-05, AC-07, AC-08).
-- [ ] **T-04** Better Auth filter (AC-06).
-- [ ] **T-05** Compiled check, runbook and PostgreSQL log settings (AC-03, AC-10).
+- [x] **T-03** Clean database errors, with the start-up guard and the safety group (AC-01, AC-02, AC-04, AC-05, AC-07, AC-08).
+- [x] **T-04** Better Auth filter (AC-06).
+- [x] **T-05** Compiled check, runbook and PostgreSQL log settings (AC-03, AC-10).
 - [ ] **T-06** Final checks and verification record (AC-09); present for acceptance.
 - [ ] **T-07** Owner acceptance, then merge into local `main`.
 

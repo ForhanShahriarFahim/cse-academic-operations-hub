@@ -24,7 +24,6 @@ These are also open:
 
 - **Moving the institutional data.** No tool copies the local PGlite data into PostgreSQL. DEP-01B needs its own specification, a rehearsal on copies and the owner's permission.
 - **Official publication** of the routine needs its own approval (RUT-03). Deploying publishes nothing.
-- **Server logs can hold private values.** When a database query fails, the error in the log includes the values the query used, such as a session token or an email address ([DEP-01A F-12](../specs/DEP-01A/spec.md#findings-during-implementation)). Until that is fixed, treat the host's logs as private data and limit who can read them.
 - **Sign-in throttling** is counted separately by each server process. The lockout after 5 wrong passwords is stored in the database and always applies.
 
 ## What the portal protects by itself
@@ -40,6 +39,22 @@ These are also open:
 | The database is unreachable, behind or ahead | `/api/health` answers 503 with that one word; 200 means ready |
 
 `db:reset` still replaces all academic data in any PostgreSQL database if the exact target is confirmed. **Never run it on staging or production.**
+
+## Logs
+
+When a database query fails, the app's log names the query, the error code and the table or rule, but not the values ([BUG-LOG-PRIVACY](../specs/BUG-LOG-PRIVACY/spec.md)). The reference shown on an error page is in the log too. To find the value behind a fault, repeat it on a disposable database; there is no setting that shows values.
+
+Two other logs are outside the app:
+
+- **PostgreSQL's own log.** By default it writes part of the failed row, such as a duplicate email. If the provider allows it, set the values below. They were tested on PostgreSQL 17.11. Even then, a value of the wrong type, such as text where a number belongs, still appears in the error message.
+
+  | Setting | Value | Without it |
+  |---|---|---|
+  | `log_error_verbosity` | `terse` | Failed rows are logged |
+  | `log_parameter_max_length` | `0` | Slow-query or statement logging also writes every value |
+  | `log_parameter_max_length_on_error` | `0` (the default) | The values of failed queries are logged |
+
+- **The host's logs.** They can hold addresses, account names and errors from other software. Limit who can read them.
 
 ## Settings
 

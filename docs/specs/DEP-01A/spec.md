@@ -122,7 +122,7 @@ To repeat the compiled check after a build, with `SAFE01_PG_BIN` set: `npx tsx s
 
 ### Findings during implementation
 
-- **F-12, open: server logs can hold private values.** When a query fails, the database library puts the query's values in its error, and the server logs it. In the compiled check a session token reached the log. That token alone does not sign anyone in, because the cookie also needs the signing secret, but other values, such as an email address or a leave reason, could be logged the same way. This is older than DEP-01A and outside D-1–D-9, so it was not changed. It should be fixed before staging. Until then the runbook says to treat host logs as private.
+- **F-12: server logs can hold private values.** Handled separately in [BUG-LOG-PRIVACY](../BUG-LOG-PRIVACY/spec.md), which has the current state. As found: when a query fails, the database library puts the query's values in its error, and the server logs it. In the compiled check a session token reached the log. That token alone does not sign anyone in, because the cookie also needs the signing secret, but other values, such as an email address or a leave reason, could be logged the same way. This is older than DEP-01A and outside D-1–D-9, so it was not changed. It had to be fixed before staging.
 
 ### Details the decisions left open
 
