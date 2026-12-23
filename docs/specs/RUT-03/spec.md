@@ -2,8 +2,8 @@
 
 Combined specification, sole checklist, verification record and handoff.
 
-Issue: [#3 RUT-03](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/3), still open on GitHub until the next synchronization.
-Status: **Closed without corrections; accepted on 23 December 2026 and merged into local `main`.** Not pushed. The term is over (D-1), so the routine stays an unpublished draft. The findings are kept for the next term.
+Issue: [#3 RUT-03](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/3), closed on GitHub as not planned on 23 December 2026.
+Status: **Closed without corrections; accepted on 23 December 2026 and merged into `main`.** Synchronized to GitHub the same day. The term is over (D-1), so the routine stays an unpublished draft. The findings are kept for the next term.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-03` from local `main` (`d665e8f`); one checkout/writer, no additional worktrees.
 
@@ -121,4 +121,4 @@ Nothing to recover: no code or data was changed.
 
 ## Handoff
 
-On 23 December 2026, asked "Do you accept this RUT-03 record, so I can merge `codex/rut-03` into local `main`?", the owner replied **"Accept and merge"**. The branch is merged `--no-ff` and kept. No code, real data or GitHub change; this does not permit a push. **Next:** the suggested item is preparing the next term's routine, inspection and specification only. It needs the term's name and dates, and the new routine document if there is one: that decides whether an importer or a copy of class times is worth building. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+On 23 December 2026, asked "Do you accept this RUT-03 record, so I can merge `codex/rut-03` into local `main`?", the owner replied **"Accept and merge"**. The branch is merged `--no-ff` and kept. No code or real data change. Later that day the owner asked: **"push main and update github also also, sync with GitHub issues as well."** That covers DEP-01B1, DEP-01B2 and RUT-03: `main` is pushed, #3 closed, and #16 and #19 updated. **Next:** the suggested item is preparing the next term's routine, inspection and specification only. It needs the term's name and dates, and the new routine document if there is one: that decides whether an importer or a copy of class times is worth building. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
