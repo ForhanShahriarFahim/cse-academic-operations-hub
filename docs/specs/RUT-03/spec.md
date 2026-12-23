@@ -1,15 +1,34 @@
-# RUT-03 — correct the Summer 2026 routine so it can be published
+# RUT-03 — the Summer 2026 routine's 13 blockers
 
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#3 RUT-03](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/3), which stays open.
-Status: **Proposed.** Waiting for the owner's decisions and the department's answers.
+Status: **Closing without corrections, waiting for the owner's acceptance.** The term is over (D-1), so the routine stays an unpublished draft. The findings are kept for the next term.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-03` from local `main` (`d665e8f`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 23 December 2026, asked "Shall I start RUT-03 with the inspection, specification and question sheet only?", the owner said **"Start RUT-03"**. That covers this document and the [question sheet](question-sheet.html). It does not cover code, any change to the real database, or publication.
+
+The same day, asked "Is Summer 2026 still running, or do you still need its routine published?", the owner answered **"No, it's over"**. That settles D-1: no correction and no publication. D-2 to D-7 were not decided and are no longer needed for this term.
+
+## Outcome
+
+- **Nothing is corrected.** The Summer 2026 routine keeps its 13 blockers and is never published. Its records stay as they are.
+- **The question sheet is now for the next term.** It keeps only the points that will matter again: Saturday times, the use of four rooms, two courses' room needs, the four unknown teachers, joint classes and one contact number. The first version is in `9bc9150`.
+- **Issue #3 can close as not needed** at the next GitHub synchronization, if the owner agrees. D-05 stays open only for the points on the sheet.
+
+### What the next term needs
+
+| Step | In the portal today |
+|---|---|
+| Create the term, move the batches up, set days and periods | Yes ([SET-01A](../SET-01A/spec.md), [BAT-01B](../BAT-01B/spec.md)) |
+| Start its courses and class groups from an earlier term | Yes, after review ([CRS-01B](../CRS-01B/spec.md), [CRS-01D](../CRS-01D/spec.md)). Groups with students from other departments are left for manual review: 48 of the 152 in the Summer source |
+| Bring in the weekly class times | **No.** They are not carried over from an earlier term, and the only importer reads the Summer 2026 file. Otherwise each class is placed in the Routine builder |
+| Approve and publish | Yes, with two different people (F-9) |
+
+The rooms, courses and teachers are shared by all terms, so F-5 to F-8 will affect the next routine too.
 
 ## Problem
 
@@ -60,7 +79,7 @@ The checks used the [checked-in source](../../source/CSE_SUMMER_2026_ROUTINE_V1_
 
 **A full solution exists.** With cause A settled by ending times, one class of each cause B pair moved, CSE-2106 needing any lab, and ENG-1202 either in a lab or allowed in a classroom, the checker reports 0 blockers. This only shows that it can be done; it is not a proposal for particular rooms.
 
-## Decisions for the owner
+## Decisions proposed before D-1 was answered
 
 | ID | Recommended rule | Alternative |
 |---|---|---|
@@ -74,7 +93,7 @@ The checks used the [checked-in source](../../source/CSE_SUMMER_2026_ROUTINE_V1_
 
 **Out of scope:** the next term's routine; student counts and room capacity (the source has none); hosting; a push; Google sign-in.
 
-## Acceptance criteria
+## Acceptance criteria (dropped)
 
 | ID | Criterion | Evidence |
 |---|---|---|
@@ -90,23 +109,16 @@ The checks used the [checked-in source](../../source/CSE_SUMMER_2026_ROUTINE_V1_
 ## Checklist
 
 - [x] **T-01** Inspect and specify; write the question sheet.
-- [ ] **T-02** Owner decides D-1–D-7; record and commit.
-- [ ] **T-03** The department answers the question sheet; record the answers (AC-01).
-- [ ] **T-04** Try the answers on a disposable copy (AC-02).
-- [ ] **T-05** Owner's go-ahead; backup, comparison and corrections (AC-03–AC-07).
-- [ ] **T-06** Present for acceptance, then merge into local `main`.
-- [ ] **T-07** Publication, with its own go-ahead (AC-08).
+- [x] **T-02** Owner decided D-1: the term is over.
+- [x] **T-03** Record the outcome and shorten the question sheet.
+- [ ] **T-04** Owner acceptance, then merge into local `main`.
 
-## Risks
-
-- **An answer can create a new clash.** T-04 finds this before the real data changes.
-- **Published versions cannot be edited.** A mistake needs a new version, so T-07 comes last.
-- **The transcription may differ from the PDF.** If the PDF is found, compare it before T-05.
+The earlier T-03–T-07 (corrections, backup and publication) and AC-01–AC-08 were dropped with D-1.
 
 ## Recovery
 
-Nothing has been changed yet. In T-05, a wrong correction is reversed on the same screen. The cold backup covers anything worse.
+Nothing to recover: no code or data was changed.
 
 ## Handoff
 
-Specification and question sheet written on `codex/rut-03`; no code, real data or GitHub change. **Next:** the owner answers D-1 first, then D-2–D-7, and passes on the question sheet. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+The record and the one-page question sheet are on `codex/rut-03`; no code, real data or GitHub change. **Next:** the owner accepts, then merge into local `main`. After that, the suggested item is preparing the next term's routine, inspection and specification only. It needs the term's name and dates, and the new routine document if there is one: that decides whether an importer or a copy of class times is worth building. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
