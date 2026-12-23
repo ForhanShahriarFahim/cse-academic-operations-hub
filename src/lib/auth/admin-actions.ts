@@ -12,7 +12,7 @@ import {
   type AccountChange, changeProblem, lastAdministratorMessage, removesLastAdministrator, roleWindow, selfChangeProblem, teacherRoleProblem,
 } from "./account-rules";
 import {
-  type AccountDb, activeAdministratorIds, authUserIdFor, hasPassword, issueLink, openAssignments, revokeOpenLink, revokeSessions,
+  type AccountDb, currentAdministrators, authUserIdFor, hasPassword, issueLink, openAssignments, revokeOpenLink, revokeSessions,
 } from "./account-store";
 import { ROLE_LABELS } from "./access-summary";
 import { linkUrl } from "./links";
@@ -294,7 +294,7 @@ export async function setStatusAction(_previous: AccountActionResult | null, for
         const change: AccountChange = { kind: "suspend" };
         const self = selfChangeProblem(actor.id, user.id, change);
         if (self) refuse(self);
-        if (removesLastAdministrator(user.id, await activeAdministratorIds(tx, now), change)) refuse(lastAdministratorMessage(user.displayName));
+        if (removesLastAdministrator(user.id, await currentAdministrators(tx, now), change)) refuse(lastAdministratorMessage(user.displayName));
       }
       if (user.status === status || (status === "active" && user.status === "invited")) return succeeded("No change.", { entityId: user.id });
       // Reactivating an account that never signed in returns it to invited.
@@ -367,7 +367,7 @@ export async function endRoleAction(_previous: AccountActionResult | null, formD
       const change: AccountChange = { kind: "end_role", role: assignment.role as Role };
       const self = selfChangeProblem(actor.id, user.id, change);
       if (self) refuse(self);
-      if (removesLastAdministrator(user.id, await activeAdministratorIds(tx, now), change)) refuse(lastAdministratorMessage(user.displayName));
+      if (removesLastAdministrator(user.id, await currentAdministrators(tx, now), change)) refuse(lastAdministratorMessage(user.displayName));
       const scheduled = assignment.activeFrom > now;
       await tx.update(roleAssignments).set({ activeTo: now }).where(eq(roleAssignments.id, assignment.id));
       await audit(tx, actor, scheduled ? "user.role.cancel" : "user.role.end", user.id, {

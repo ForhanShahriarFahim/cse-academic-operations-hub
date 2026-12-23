@@ -71,6 +71,10 @@ async function plantAccess(db: SafetyDb): Promise<Planted> {
     { userId: orphan.id, role: "teacher", departmentId: cse.id, activeTo: new Date(Date.now() - 86_400_000) },
   ]);
   await db.insert(schema.auditEvents).values({ actor: "synthetic", actorKind: "system", action: "user.create", entity: "portal_user", entityId: linked.id });
+  // AUDIT-01 D4: leave records reference teachers and departments, so a reset has to clear them too.
+  const [leaveType] = await db.insert(schema.leaveTypes).values({ departmentId: extra.id, name: "Synthetic leave" }).returning();
+  await db.insert(schema.leaveAllowances).values({ leaveTypeId: leaveType.id, year: 2026, days: "5", setByUserId: linked.id });
+  await db.insert(schema.leaveRequests).values({ teacherId: orphanTeacher.id, leaveTypeId: leaveType.id, firstDate: "2026-06-01", lastDate: "2026-06-01", days: "1", reason: "Synthetic", recordedByUserId: linked.id });
   return { linkedEmail: linked.email, linkedCode: teacher.shortCode, orphanEmail: orphan.email };
 }
 

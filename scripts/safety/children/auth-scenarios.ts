@@ -183,6 +183,9 @@ async function signInMatrix() {
   const cases: Array<[string, string, string]> = [
     ["nobody@example.invalid", "whatever long phrase", "no_account"],
     ["teacher@example.invalid", "wrong long phrase!", "wrong_password"],
+    // AUDIT-01 P4: 70 characters, although 140 UTF-16 units; it is judged as a password, not refused as too long.
+    ["teacher@example.invalid", "🦦".repeat(70), "wrong_password"],
+    ["teacher@example.invalid", "x".repeat(129), "too_long"],
     ["off@example.invalid", "password off long one", "password_off"],
     ["unset@example.invalid", "anything long enough", "wrong_password"],
     ["gone@example.invalid", "suspended long phrase", "not_usable"],

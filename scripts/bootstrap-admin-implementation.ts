@@ -8,7 +8,7 @@
  * Links are printed to this terminal only and never stored or logged: only
  * their hash is kept. Every change commits with a system-attributed audit event.
  */
-import { and, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { auditEvents, portalUsers, roleAssignments } from "../src/db/schema";
 import { migrateDatabase } from "../src/db/migrate";
@@ -36,14 +36,16 @@ async function bootstrap(email: string, withPassword: boolean) {
   // and a rerun for the same administrator writes nothing.
   const outcome = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('portal-bootstrap-admin'))`);
-    const existingAdmins = await tx.select({ userId: roleAssignments.userId }).from(roleAssignments)
-      .where(eq(roleAssignments.role, "system_administrator"));
+    const now = new Date();
+    // Only roles that can still be used count: with none left, this command is the way back in (owner decision, 23 December 2026).
+    const existingAdmins = await tx.select({ userId: roleAssignments.userId }).from(roleAssignments).innerJoin(portalUsers, eq(portalUsers.id, roleAssignments.userId))
+      .where(and(eq(roleAssignments.role, "system_administrator"), or(isNull(roleAssignments.activeTo), gt(roleAssignments.activeTo, now)), ne(portalUsers.status, "suspended")));
     const [existingUser] = await tx.select().from(portalUsers).where(eq(sql`lower(${portalUsers.email})`, email)).limit(1);
     if (existingAdmins.length > 0 && !existingAdmins.some((row) => row.userId === existingUser?.id)) {
       throw new Error("An administrator already exists. Manage additional administrators from the Access page, or use --reset-link for recovery.");
     }
     if (existingUser && existingAdmins.some((row) => row.userId === existingUser.id)) return { result: "unchanged" as const };
-    const now = new Date();
+    if (existingUser?.status === "suspended") throw new Error("This account is suspended. Use another email address for the new administrator.");
     const [user] = existingUser ? [existingUser] : await tx.insert(portalUsers).values({
       email,
       displayName: process.env.PORTAL_BOOTSTRAP_ADMIN_NAME?.trim() || "Portal Administrator",

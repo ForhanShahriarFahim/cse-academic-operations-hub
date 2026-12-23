@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { auditEvents, portalUsers } from "@/db/schema";
 import { auth } from "./provider";
 import { MAX_FAILED_SIGN_INS, isLocked, isUsableStatus, lockEndsAt, normalizeEmail } from "./account-policy";
+import { MAX_PASSWORD_LENGTH, passwordLength } from "./password-rules";
 
 export type SignInRefusal = "no_account" | "not_usable" | "password_off" | "locked" | "wrong_password" | "too_long";
 export type SignInOutcome = { ok: true; userId: number } | { ok: false; reason: SignInRefusal };
@@ -25,7 +26,7 @@ export async function attemptPasswordSignIn(rawEmail: string, password: string, 
     : !isUsableStatus(account.status) ? "not_usable"
     : !account.passwordEnabled ? "password_off"
     : isLocked(account.lockedUntil, now) ? "locked"
-    : password.length > 128 ? "too_long"
+    : passwordLength(password) > MAX_PASSWORD_LENGTH ? "too_long"
     : null;
   if (refusal || !account) {
     await context.password.hash(password.slice(0, 128));

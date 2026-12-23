@@ -5,7 +5,7 @@
 import { and, count, countDistinct, desc, eq, isNotNull, or, sql } from "drizzle-orm";
 import { db, databaseReadBatch } from "@/db";
 import {
-  academicTerms, attendanceSessions, auditEvents, courses, departments, externalCommitments, extraLoadClasses, meetingTeachers,
+  academicTerms, attendanceSessions, auditEvents, classChanges, classChangeTeachers, courses, departments, dutyAssignees, externalCommitments, extraLoadClaims, extraLoadClasses, leaveRequests, meetingTeachers,
   meetings, portalUsers, scheduleVersions, teachers, teachingGroups, workloadAllocations,
 } from "@/db/schema";
 import { DAY_SHORT, fmtTime } from "./time";
@@ -65,8 +65,20 @@ export async function getTeacherReferences(teacherId: number, shortCode: string,
     ? await reader.selectDistinct({ termId: attendanceSessions.termId }).from(attendanceSessions).where(eq(attendanceSessions.teacherId, teacherId))
     : [];
 
+  const [changeRows, changeStaff, claimRows, [leave], [duties], codeEvents] = await databaseReadBatch([
+    () => reader.select({ id: classChanges.id, termId: classChanges.termId }).from(classChanges).where(eq(classChanges.substituteTeacherId, teacherId)),
+    () => reader.select({ id: classChanges.id, termId: classChanges.termId }).from(classChangeTeachers).innerJoin(classChanges, eq(classChanges.id, classChangeTeachers.changeId)).where(eq(classChangeTeachers.teacherId, teacherId)),
+    () => reader.select({ termId: extraLoadClaims.termId }).from(extraLoadClaims).where(eq(extraLoadClaims.teacherId, teacherId)),
+    () => reader.select({ total: count() }).from(leaveRequests).where(eq(leaveRequests.teacherId, teacherId)),
+    () => reader.select({ total: count() }).from(dutyAssignees).where(eq(dutyAssignees.teacherId, teacherId)),
+    () => reader.select({ before: auditEvents.before, after: auditEvents.after }).from(auditEvents).where(and(eq(auditEvents.entity, "teacher"), eq(auditEvents.entityId, teacherId))),
+  ], reader !== db);
+  const changes = [...new Map([...changeRows, ...changeStaff].map((row) => [row.id, row])).values()];
+  // Published versions keep the code as it was then, so earlier codes from the change log are searched too.
+  const codes = new Set([shortCode, ...codeEvents.flatMap((event) => [event.before, event.after]).map((value) => (value as { shortCode?: unknown } | null)?.shortCode).filter((code): code is string => typeof code === "string" && !!code)]);
+
   const activeClasses = classRows.filter((row) => row.termId === termId && row.status === "active");
-  const terms = new Set<number>([...classRows, ...allocationRows, ...extraRows, ...externalRows, ...attendanceTerms].map((row) => row.termId));
+  const terms = new Set<number>([...classRows, ...allocationRows, ...extraRows, ...externalRows, ...attendanceTerms, ...changes, ...claimRows].map((row) => row.termId));
   return {
     termName: term?.name ?? "No active term",
     activeTerm: {
@@ -77,10 +89,10 @@ export async function getTeacherReferences(teacherId: number, shortCode: string,
     },
     anyTerm: {
       classes: classRows.length, allocations: allocationRows.length, extraLoad: extraRows.length, externals: externalRows.length,
-      attendanceSessions: attendance.sessions, terms: terms.size,
+      attendanceSessions: attendance.sessions, classChanges: changes.length, leave: leave.total, duties: duties.total, claims: claimRows.length, terms: terms.size,
     },
     portalAccount: account[0] ?? null,
-    publishedVersions: versions.filter((version) => snapshotMentionsCode(version.snapshot, shortCode))
+    publishedVersions: versions.filter((version) => [...codes].some((code) => snapshotMentionsCode(version.snapshot, code)))
       .map(({ termName, versionNumber }) => ({ termName, versionNumber })),
   };
 }

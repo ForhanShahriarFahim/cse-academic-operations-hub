@@ -3,6 +3,7 @@ import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
 import { type LinkPurpose, isUsableStatus, linkExpiresAt, normalizeEmail } from "./account-policy";
+import type { Administrators } from "./account-rules";
 import { hashLinkToken, newLinkToken } from "./links";
 
 /**
@@ -111,15 +112,15 @@ export async function storePasswordHash(tx: AccountDb, person: { email: string; 
  * under a transaction-scoped advisory lock, so two administrators removing each
  * other at once cannot both pass the last-administrator check.
  */
-export async function activeAdministratorIds(tx: AccountDb, now: Date): Promise<Set<number>> {
+export async function currentAdministrators(tx: AccountDb, now: Date): Promise<Administrators> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('portal-admin-guard'))`);
-  const rows = await tx.selectDistinct({ userId: roleAssignments.userId }).from(roleAssignments)
+  const rows = await tx.select({ userId: roleAssignments.userId, activeTo: roleAssignments.activeTo }).from(roleAssignments)
     .innerJoin(portalUsers, eq(roleAssignments.userId, portalUsers.id))
     .where(and(
       eq(roleAssignments.role, "system_administrator"), lte(roleAssignments.activeFrom, now),
       or(isNull(roleAssignments.activeTo), gt(roleAssignments.activeTo, now)), eq(portalUsers.status, "active"),
     ));
-  return new Set(rows.map((row) => row.userId));
+  return { active: new Set(rows.map((row) => row.userId)), permanent: new Set(rows.filter((row) => row.activeTo == null).map((row) => row.userId)) };
 }
 
 /** Roles not yet ended (current or scheduled) of the given kinds. */

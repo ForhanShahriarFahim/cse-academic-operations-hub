@@ -3,7 +3,8 @@ import { DEPLOYMENT_RUNBOOK, DatabaseRefusedError, reportDatabaseError } from ".
 import { databaseTarget, isProductionPostgres } from "./target";
 
 export async function prepareDatabase() {
-  const { academicTerms } = await import("./schema");
+  const { and, eq, sql } = await import("drizzle-orm");
+  const { academicTerms, auditEvents } = await import("./schema");
   const { db, databaseMode } = await import("./index");
   const { migrateDatabase } = await import("./migrate");
   const { seedDatabase } = await import("./seed");
@@ -27,7 +28,13 @@ export async function prepareDatabase() {
     console.log(`No academic terms found; loading the verified development dataset (${databaseMode}).`);
     await seedDatabase();
   } else {
-    console.log(`Database ready (${databaseMode}); existing academic data preserved.`);
+    // The source load writes many tables one after another and marks itself completed at the end.
+    const [unfinished] = await db.select({ id: auditEvents.id }).from(auditEvents)
+      .where(and(eq(auditEvents.action, "database.reset"), sql`${auditEvents.detail}->>'state' = 'started'`)).limit(1);
+    if (unfinished) {
+      console.warn(`WARNING: an earlier load of the source data into this database (${databaseMode}) did not finish, so its records may be incomplete.`);
+      console.warn("Nothing was changed. If this is a development database, delete its folder or use db:reset, then load it again.");
+    } else console.log(`Database ready (${databaseMode}); existing academic data preserved.`);
   }
 }
 

@@ -123,6 +123,18 @@ async function all(adminEmail: string, coordinatorEmail: string, teacherEmail: s
   await db.insert(schema.scheduleVersions).values({ termId, versionNumber: 99, state: "superseded", snapshot: { metadata: { teachers: [{ shortCode: "SYP" }] } } });
   const inSnapshot = keep(await deleteTeacherAction(null, form({ teacherId: published.id, expectedUpdatedAt: published.updatedAt.toISOString(), confirmCode: "SYP" })));
   assert.match(JSON.stringify(inSnapshot.issues), /publication v99/);
+  // AUDIT-01 D6: the code printed in a published version still counts after it was changed.
+  const renamed = keep(await saveTeacherAction(null, form({ ...valid, shortCode: "SYR", teacherId: published.id, expectedUpdatedAt: published.updatedAt.toISOString() })));
+  assert.equal(renamed.ok, true, renamed.message);
+  const oldCode = keep(await deleteTeacherAction(null, form({ teacherId: published.id, expectedUpdatedAt: (await teacherByCode("SYR")).updatedAt.toISOString(), confirmCode: "SYR" })));
+  assert.match(JSON.stringify(oldCode.issues), /publication v99/);
+  // AUDIT-01 D1: a leave application alone is a reason, not a crash.
+  const [resting] = await db.insert(schema.teachers).values({ shortCode: "SYL", fullName: "Synthetic On Leave", homeDepartmentId: cse.id }).returning();
+  const [leaveType] = await db.insert(schema.leaveTypes).values({ departmentId: cse.id, name: "Synthetic delete check" }).returning();
+  const [person] = await db.select().from(schema.portalUsers).limit(1);
+  await db.insert(schema.leaveRequests).values({ teacherId: resting.id, leaveTypeId: leaveType.id, firstDate: "2026-06-01", lastDate: "2026-06-01", days: "1", reason: "Synthetic", recordedByUserId: person.id });
+  const onLeave = keep(await deleteTeacherAction(null, form({ teacherId: resting.id, expectedUpdatedAt: resting.updatedAt.toISOString(), confirmCode: "SYL" })));
+  assert.match(JSON.stringify(onLeave.issues), /1 leave application/);
   const fresh = await teacherByCode("ZZN");
   const wrong = keep(await deleteTeacherAction(null, form({ teacherId: fresh.id, expectedUpdatedAt: fresh.updatedAt.toISOString(), confirmCode: "ZZX" })));
   assert.deepEqual(fieldsOf(wrong), ["confirmCode"]);

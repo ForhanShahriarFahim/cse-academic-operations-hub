@@ -122,6 +122,21 @@ async function operator(factory: DatabaseFactory, lines: string[]): Promise<void
     const suspended = await database.runChild(BOOTSTRAP, ["--reset-link", "owner@example.invalid"], env);
     assert.equal(suspended.status, 1);
     assert.match(suspended.stderr, /suspended/);
+
+    // AUDIT-01 P2: with no usable administrator left, the command lets a new one in, and only then.
+    const spare = { ...env, PORTAL_BOOTSTRAP_ADMIN_EMAIL: "spare@example.invalid", PORTAL_BOOTSTRAP_ADMIN_NAME: "Synthetic Spare" };
+    const same = await database.runChild(BOOTSTRAP, ["--password"], env);
+    assert.equal(same.status, 1); assert.match(same.stderr, /Use another email address/);
+    const wayIn = await database.runChild(BOOTSTRAP, ["--password"], spare);
+    assert.equal(wayIn.status, 0, wayIn.stderr.slice(-2000)); assert.ok(linkIn(wayIn.stdout));
+    const third = await database.runChild(BOOTSTRAP, ["--password"], { ...env, PORTAL_BOOTSTRAP_ADMIN_EMAIL: "third@example.invalid" });
+    assert.equal(third.status, 1); assert.match(third.stderr, /An administrator already exists/);
+    await withHandle(database, async ({ db }) => {
+      await db.update(schema.roleAssignments).set({ activeFrom: new Date(Date.now() - 86_400_000), activeTo: new Date(Date.now() - 1000) }).where(eq(schema.roleAssignments.role, "system_administrator"));
+    });
+    const ended = await database.runChild(BOOTSTRAP, ["--password"], { ...env, PORTAL_BOOTSTRAP_ADMIN_EMAIL: "third@example.invalid" });
+    assert.equal(ended.status, 0, ended.stderr.slice(-2000));
+    lines.push("Operator: with every administrator suspended or ended, --password creates a new one; while one can still sign in, another address is refused");
     lines.push("Operator: --password creates a Password administrator and prints a setup link once; --reset-link replaces it; strangers and suspended administrators are refused; system-attributed audits; links stored only as hashes");
   });
 }
