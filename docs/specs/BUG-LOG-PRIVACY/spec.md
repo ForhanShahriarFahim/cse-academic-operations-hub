@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Origin: finding F-12 of [DEP-01A](../DEP-01A/spec.md#findings-during-implementation); related to [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19), which stays open. No GitHub issue exists for it.
-Status: **Approved on 23 December 2026. Implementation in progress.**
+Status: **Implemented and verified on 23 December 2026. Waiting for the owner's acceptance (T-07).**
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/bug-log-privacy` from local `main` (`e650274`); one checkout/writer, no additional worktrees.
 
@@ -115,18 +115,55 @@ The full safety sweep (about 40 minutes, three groups at a time) is proposed bec
 - [x] **T-03** Clean database errors, with the start-up guard and the safety group (AC-01, AC-02, AC-04, AC-05, AC-07, AC-08).
 - [x] **T-04** Better Auth filter (AC-06).
 - [x] **T-05** Compiled check, runbook and PostgreSQL log settings (AC-03, AC-10).
-- [ ] **T-06** Final checks and verification record (AC-09); present for acceptance.
+- [x] **T-06** Final checks and verification record (AC-09); present for acceptance.
 - [ ] **T-07** Owner acceptance, then merge into local `main`.
+
+## Verification (23 December 2026)
+
+Everything ran on this computer, with synthetic values on disposable databases.
+
+| ID | Result |
+|---|---|
+| AC-01, AC-02 | Pass. 10 faults on PGlite and 11 on PostgreSQL 17.11, each alone, in a transaction and in a savepoint. No value in any field, stack, cause or printed form; the query, count, code, names and place remain. A control shows that the check does find the value in an unprotected error |
+| AC-03 | Pass. On the compiled app, all five faults leave no value in the log on PostgreSQL, and the token and email faults also on PGlite. The error page's reference stands directly after the query and code |
+| AC-04 | Pass. `code` and `constraint` checked directly, and every existing safety group passes |
+| AC-05 | Pass. A connection dropped during a save, alone and in a transaction, says so without the values |
+| AC-06 | Pass. Better Auth names the refused site and hides the rest. An attached error keeps its name, code and place; attached data only its field names |
+| AC-07 | Pass. `auth:bootstrap` and `db:migrate`, each refused by a constraint, print the query and code only |
+| AC-08 | Pass. Without the library method the module refuses to load, says why and opens nothing |
+| AC-09 | Pass. `typecheck`, `lint`, `test:domain`, `build`, `test:ui` (3 + 3), `review-deployment` and all **101 of 101** safety groups. `.data` file names, sizes and times are unchanged. Two parts needed a second run, see below |
+| AC-10 | Pass. The runbook has a Logs section; its PostgreSQL settings were measured on 17.11 |
+
+**Second runs.** The GOV-01B PostgreSQL group first failed because another test cluster took its network port at the same moment. The three browser tests for the unpublished routine did not start, because the development server missed its 120-second limit while the sweep was running. Both passed when repeated without a change to the code.
+
+To repeat the compiled check after a build, with `SAFE01_PG_BIN` set: `npx tsx scripts/review-log-privacy.ts`. It keeps both logs in `.tmp/bug-log-privacy`.
+
+### Details the decisions left open
+
+- The filter for Better Auth is its own small file, `src/lib/auth/log-privacy.ts`. The compiled check is `scripts/review-log-privacy.ts`.
+- The logged error is now called `DatabaseQueryError`. It is a new error built from the allowed fields, so a field added by a later library version is left out as well.
+- Messages written in the app's own triggers and migrations are kept whole. A check confirms that all 48 add only a status, a count or an object name.
+- For a refused web address the log keeps the site and path. Text that is not a web address is hidden completely.
+
+### Found, not changed
+
+- If a value cannot be converted before sending (P-5) inside a transaction, the PostgreSQL driver never answers the rollback, and the request waits. This was confirmed with the driver alone, without the app. The app sends no such values, so nothing needs to be done now.
+- Two test clusters started at the same moment can choose the same port. This affects only the safety checks, and a repeat succeeds.
+
+### Not verified
+
+- Google sign-in errors with a real provider (AUTH-01B), and any hosted log.
+- A timeout and a deadlock were not caused. They pass through the same method as the tested faults.
 
 ## Risks
 
 - **Less detail when finding a fault.** The value itself is gone from the log. Query, code, constraint and reference remain, and the audit history still shows completed changes.
-- **An internal library method.** Drizzle is pinned to exactly 0.45.2, so it changes only on purpose; D-5 and AC-08 cover that moment. The scratch version was not tried inside the compiled app, because that needs a code change. AC-03 tests it there.
+- **An internal library method.** Drizzle is pinned to exactly 0.45.2, so it changes only on purpose; D-5 and AC-08 cover that moment. AC-03 confirms it inside the compiled app.
 - **Values in errors that are not from the database.** An uncaught error from other code would still be logged as written. Inspection found none under `src/` that carries private values uncaught, but this is a reading of the code, not a guarantee.
 - **Google sign-in** errors cannot be tested before live credentials exist (AUTH-01B). D-3 applies to them; AC-06 uses synthetic ones.
 
 ## Handoff
 
-**Next:** T-03 on this branch. The scratch probes are in `.tmp/bug-log-privacy/` (not in Git) and can seed the safety group: `driver-probe.ts` and `server-probe.ts`, both needing `SAFE01_PG_BIN`.
+**Next:** the owner inspects and accepts (T-07), then `codex/bug-log-privacy` is merged `--no-ff` into local `main`. Implementation: `229e287` and `31d429c`. Nothing is pushed or deployed.
 
 `next-env.d.ts` and the two `output/perf-01/verified-*.json` files were modified before this work. Leave them uncommitted, and restore them after builds and the PERF-01 group.
