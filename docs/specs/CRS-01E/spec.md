@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [CRS-01D](../CRS-01D/spec.md) and [RUT-06A](../RUT-06A/spec.md) D-3.
-Status: **Proposed; waiting for the owner's decision on D-1 to D-5.** Nothing is built.
+Status: **D-1 to D-5 approved on 23 December 2026; being built.** Nothing is delivered yet.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/crs-01e` from local `main` (`0923905`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 23 December 2026, asked "Shall I write the short specification for the "tick all" button?", the owner said **"Write the specification"**. That covers this document, the [screen sketch](mockups/index.html) and counting on throwaway data. It does not cover code or any change to the real database.
+
+The same day, asked "Do you approve D-1 to D-5 as written, so I can build this and test it on throwaway databases only?", the owner answered **"Approve as written"**. That approves D-1 to D-5 and permits T-03 and T-04 on throwaway databases. It does not permit use on the real data, a merge or a push.
 
 ## Problem
 
@@ -71,7 +73,7 @@ With D-1 to D-3, a full term takes about **45 actions instead of 187**: one "Tic
 **Expected files:** `class-group-start-form.tsx`, one browser review mode in `review-routine-carry.ts`, and small wording changes on the page. The shared list parts of the routine pages are reused where they fit. No server change is expected.
 
 - [x] **T-01** Inspect, count and specify (this document and the sketch).
-- [ ] **T-02** Owner decides D-1 to D-5; record and commit.
+- [x] **T-02** Owner decided D-1 to D-5; recorded and committed.
 - [ ] **T-03** Build the lists, ticks and rows (AC-01 to AC-06).
 - [ ] **T-04** Browser review and checks (AC-07, AC-08); present for inspection.
 - [ ] **T-05** Owner acceptance, then merge into local `main`.
@@ -80,4 +82,4 @@ With D-1 to D-3, a full term takes about **45 actions instead of 187**: one "Tic
 
 ## Handoff
 
-T-01 is complete. No code or real data was changed. **Next:** the owner's decision on D-1 to D-5. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+T-01 and T-02 are complete. **Next:** T-03 and T-04 on this branch. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
