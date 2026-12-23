@@ -2,8 +2,8 @@
 
 Combined specification, sole checklist, verification record and handoff.
 
-Issue: [#3 RUT-03](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/3), which stays open.
-Status: **Closing without corrections, waiting for the owner's acceptance.** The term is over (D-1), so the routine stays an unpublished draft. The findings are kept for the next term.
+Issue: [#3 RUT-03](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/3), still open on GitHub until the next synchronization.
+Status: **Closed without corrections; accepted on 23 December 2026 and merged into local `main`.** Not pushed. The term is over (D-1), so the routine stays an unpublished draft. The findings are kept for the next term.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-03` from local `main` (`d665e8f`); one checkout/writer, no additional worktrees.
 
@@ -111,7 +111,7 @@ The checks used the [checked-in source](../../source/CSE_SUMMER_2026_ROUTINE_V1_
 - [x] **T-01** Inspect and specify; write the question sheet.
 - [x] **T-02** Owner decided D-1: the term is over.
 - [x] **T-03** Record the outcome and shorten the question sheet.
-- [ ] **T-04** Owner acceptance, then merge into local `main`.
+- [x] **T-04** Owner acceptance, then merge into local `main`.
 
 The earlier T-03–T-07 (corrections, backup and publication) and AC-01–AC-08 were dropped with D-1.
 
@@ -121,4 +121,4 @@ Nothing to recover: no code or data was changed.
 
 ## Handoff
 
-The record and the one-page question sheet are on `codex/rut-03`; no code, real data or GitHub change. **Next:** the owner accepts, then merge into local `main`. After that, the suggested item is preparing the next term's routine, inspection and specification only. It needs the term's name and dates, and the new routine document if there is one: that decides whether an importer or a copy of class times is worth building. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+On 23 December 2026, asked "Do you accept this RUT-03 record, so I can merge `codex/rut-03` into local `main`?", the owner replied **"Accept and merge"**. The branch is merged `--no-ff` and kept. No code, real data or GitHub change; this does not permit a push. **Next:** the suggested item is preparing the next term's routine, inspection and specification only. It needs the term's name and dates, and the new routine document if there is one: that decides whether an importer or a copy of class times is worth building. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
