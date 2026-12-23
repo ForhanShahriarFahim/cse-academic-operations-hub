@@ -189,6 +189,9 @@ const SERVER_ACTION_MANIFEST: Record<string, "guarded_mutation" | "authenticated
   "src/lib/routine-bulk-actions.ts#copyRoutinePatternAction": "guarded_mutation",
   "src/lib/routine-bulk-actions.ts#bulkMoveMeetingsAction": "guarded_mutation",
   "src/lib/routine-bulk-actions.ts#undoCopiedMeetingsAction": "guarded_mutation",
+  // routine-carry-actions.ts
+  "src/lib/routine-carry-actions.ts#carryClassTimesAction": "guarded_mutation",
+  "src/lib/routine-carry-actions.ts#undoCarryAction": "guarded_mutation",
   // student-directory.ts & student-roster-actions.ts
   "src/lib/student-directory.ts#searchStudents": "authenticated_read",
   "src/lib/student-directory.ts#studentDirectoryOptions": "authenticated_read",

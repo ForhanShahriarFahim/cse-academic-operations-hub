@@ -6,7 +6,7 @@
 import { loadApp } from "./controlled-runtime";
 const arity: Record<string,number> = {
   createMeetingAction:1,moveMeetingAction:5,updateMeetingAction:3,deleteMeetingAction:2,
-  copyRoutinePatternAction:1,bulkMoveMeetingsAction:1,undoCopiedMeetingsAction:1,
+  copyRoutinePatternAction:1,bulkMoveMeetingsAction:1,undoCopiedMeetingsAction:1,carryClassTimesAction:1,undoCarryAction:1,
   createExternalAction:1,editExternalAction:2,verifyExternalAction:2,returnExternalAction:2,archiveExternalAction:2,reactivateExternalAction:2,deleteExternalAction:1,
   updateAcademicPolicyAction:1,createExtraLoadClassAction:1,deleteExtraLoadClassAction:1,
   createManualTopSheetRowAction:1,deleteManualTopSheetRowAction:1,upsertStudentAction:1,

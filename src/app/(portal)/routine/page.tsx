@@ -85,6 +85,9 @@ export default async function RoutinePage({
           <>
             <RoutineExportMenu selection={selection} rowMode={rowMode} />
             {canManageRoutine ? (
+              <Link href="/routine/copy-term" className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-line)] bg-sheet px-3.5 text-[13.5px] font-medium">Copy from earlier term</Link>
+            ) : null}
+            {canManageRoutine ? (
               <Link href="/routine/auto" className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-line)] bg-sheet px-3.5 text-[13.5px] font-medium">Suggest placements</Link>
             ) : null}
             <Link href="/public/routine" target="_blank" className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-line)] bg-sheet px-3.5 text-[13.5px] font-medium">

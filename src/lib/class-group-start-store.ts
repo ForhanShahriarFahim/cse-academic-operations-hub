@@ -119,7 +119,8 @@ function projectGroups(facts: StartFacts, targetId: number, sourceId: number) {
       && exact.group.externalStudentCount === group.externalStudentCount;
     const comparison = comparableAudience && current?.valid && previous.valid
       ? signature(previous) === signature(current) ? "carried" : "changed" : null;
-    if (group.externalAudienceLabel !== null || group.externalStudentCount !== null) problems.push("The source group has an outside audience.");
+    // RUT-06A D-3: a named outside audience can be carried after its own confirmation; a count without a name cannot.
+    if (group.externalAudienceLabel === null && group.externalStudentCount !== null) problems.push("The source group has outside students without a name.");
     if (group.pendingReconciliation) problems.push("The source group is marked for reconciliation.");
     if (!course.active) problems.push("The course is inactive.");
     if (!previous.valid) problems.push("The source teacher allocations need review.");
@@ -134,7 +135,7 @@ function projectGroups(facts: StartFacts, targetId: number, sourceId: number) {
       : null;
     if (!parsed?.ok) problems.push("The source delivery or weekly requirement needs review.");
     return {
-      sourceGroupId: group.id, courseId: group.courseId, course, priorAudience, destinationAudience, offeringIds,
+      sourceGroupId: group.id, courseId: group.courseId, course, priorAudience, destinationAudience, offeringIds, outsideAudience: group.externalAudienceLabel,
       destinationGroupId: exact?.group.id ?? null, comparison, previous, current, delivery,
       requirement: parsed?.ok ? parsed.requirement : null, problems,
       selectable: !exact && !problems.length,
@@ -178,12 +179,13 @@ export async function getClassGroupStartReview(db: ClassGroupReader, targetId: n
   } };
 }
 
-export async function startClassGroupsInTransaction(tx: ClassGroupTx, actor: Actor, raw: Record<string, unknown>, picks: unknown[]) {
+export async function startClassGroupsInTransaction(tx: ClassGroupTx, actor: Actor, raw: Record<string, unknown>, picks: unknown[], confirmations: unknown[] = []) {
   const [scope] = await tx.select({ id: departments.id }).from(departments).where(eq(departments.code, "CSE"));
   if (!hasCapability(actor, "manage_class_groups", scope?.id ?? null)) return denied("You do not have permission to start class groups.", "forbidden");
   const termId = groupInteger(raw.termId);
   const sourceId = groupInteger(raw.sourceId);
   const selected = new Set(picks.map(groupInteger));
+  const confirmed = new Set(confirmations.map(groupInteger));
   const reason = groupReason(raw.reason);
   if (!termId || !sourceId || termId === sourceId || typeof raw.fingerprint !== "string") return invalid("Open a valid class-group review.");
   if (!reason) return invalid("Enter a reason using 1–300 plain-text characters.", { reason: ["Enter a reason."] });
@@ -197,13 +199,17 @@ export async function startClassGroupsInTransaction(tx: ClassGroupTx, actor: Act
   }
   const chosen = data.review.rows.filter(row => selected.has(row.sourceGroupId));
   if (chosen.length !== selected.size || chosen.some(row => !row.selectable)) return invalid("Select only eligible groups from this review.");
+  // Each outside audience needs its own confirmation, and a confirmation without its group is not a valid form.
+  const unconfirmed = chosen.filter(row => row.outsideAudience !== null && !confirmed.has(row.sourceGroupId));
+  if (unconfirmed.length) return invalid("Confirm that the students from other departments still attend: " + unconfirmed.map(row => row.course.code + " (" + row.outsideAudience + ")").join(", ") + ".", { outside: ["Confirm each outside audience, or untick the group."] });
+  if (confirmed.size !== confirmations.length || [...confirmed].some(id => !chosen.some(row => row.sourceGroupId === id && row.outsideAudience !== null))) return invalid("Confirm outside audiences only for the selected groups.");
   const groups = [];
   for (const row of chosen) {
     const { previous, course, sourceGroupId, destinationAudience, delivery, requirement } = row;
     if (!delivery || !requirement) throw new Error("A validated group requires a delivery and a weekly requirement.");
-    const groupId = await insertClassGroup(tx, { termId, courseId: row.courseId, deliveryMode: delivery }, row.offeringIds, requirement, previous.rows, previous.method);
+    const groupId = await insertClassGroup(tx, { termId, courseId: row.courseId, deliveryMode: delivery, externalAudienceLabel: row.outsideAudience }, row.offeringIds, requirement, previous.rows, previous.method);
     groups.push({
-      sourceGroupId, groupId, course: course.code, audience: destinationAudience, deliveryMode: delivery, requirement,
+      sourceGroupId, groupId, course: course.code, audience: destinationAudience, externalLabel: row.outsideAudience, deliveryMode: delivery, requirement,
       teachers: previous.rows.map(teacher => ({ teacherId: teacher.teacherId, code: teacher.code, units: formatUnits(teacher.units) })), method: previous.method,
     });
   }

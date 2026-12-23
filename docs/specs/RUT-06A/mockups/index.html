@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Copy class times from an earlier term · RUT-06A sketch</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f3ec; --surface: #fffefa; --ink: #101d16; --ink-2: #33423a; --muted: #56615a;
+      --pine: #134228; --pine-tint: #e3ebe2; --gold: #b3791f; --gold-text: #7a5212; --gold-tint: #f6ecd6;
+      --line: #d9d3c3; --line-soft: #e6e1d2;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--pine); outline-offset: 2px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 1.4rem clamp(1rem, 4vw, 2.4rem) 3rem; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.15; margin: 0; }
+    h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); margin: .5rem 0 .4rem; }
+    h2 { font-size: 1.3rem; }
+    p { margin: 0 0 .6rem; }
+    .hint { color: var(--muted); font-size: .87rem; }
+    .sketch { border-left: 3px solid var(--gold); background: var(--gold-tint); padding: .5rem .8rem; margin: .8rem 0 1.2rem; font-size: .87rem; }
+    label { font-weight: 600; }
+    select, textarea, button { font: inherit; max-width: 100%; }
+    select, textarea { background: #fff; border: 1px solid #8a8a7d; border-radius: 4px; padding: .45rem .55rem; }
+    .source { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: center; margin-bottom: 1.2rem; }
+    .tally { display: flex; flex-wrap: wrap; border-block: 1px solid var(--line); margin-bottom: 1.6rem; }
+    .tally div { flex: 1 1 9rem; padding: .7rem 1rem .7rem 0; }
+    .tally b { display: block; font: 500 1.7rem/1.1 Georgia, serif; font-variant-numeric: tabular-nums; }
+    section { margin-bottom: 2rem; }
+    section > p { max-width: 65ch; }
+    .clash { border: 1px solid var(--line); border-left: 3px solid var(--gold); background: var(--surface); border-radius: 4px; padding: .7rem .9rem; margin: 0 0 .7rem; }
+    .clash legend { float: left; width: 100%; font-weight: 600; padding: 0; margin-bottom: .35rem; }
+    .clash legend + * { clear: both; }
+    .opt { display: flex; gap: .6rem; align-items: baseline; padding: .28rem 0; border-top: 1px solid var(--line-soft); }
+    .opt label { font-weight: 400; }
+    input { accent-color: var(--pine); width: 1rem; height: 1rem; flex-shrink: 0; margin: 0; position: relative; top: .1rem; }
+    .day { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; border-bottom: 2px solid var(--pine); padding: .3rem 0; margin-top: 1rem; }
+    .day h3 { font-size: 1rem; margin: 0; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th { text-align: left; color: var(--muted); font-size: .8rem; font-weight: 600; padding: .4rem .6rem .3rem 0; }
+    td { border-top: 1px solid var(--line-soft); padding: .4rem .6rem .4rem 0; vertical-align: baseline; }
+    td:first-child, th:first-child { width: 1.8rem; }
+    .note { display: inline-block; font-size: .8rem; color: var(--gold-text); background: var(--gold-tint); padding: 0 .4rem; border-radius: 3px; }
+    details { border-top: 1px solid var(--line); padding: .6rem 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    details ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+    .save { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1rem; }
+    .save textarea { display: block; width: 100%; margin: .3rem 0 .8rem; }
+    .primary { background: var(--pine); color: #fff; border: 0; border-radius: 4px; padding: .6rem 1.1rem; font-weight: 600; }
+    .plain { background: none; border: 1px solid var(--pine); color: var(--pine); border-radius: 4px; padding: .45rem .9rem; font-weight: 600; }
+    .done { background: var(--pine-tint); border-left: 3px solid var(--pine); padding: .8rem 1rem; }
+    .done .row { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
+    @media (max-width: 640px) {
+      table, tbody, tr, td { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      tr { position: relative; border-top: 1px solid var(--line-soft); padding: .5rem 0 .5rem 1.8rem; }
+      td, td:first-child { border: 0; padding: 0; width: auto; }
+      td:first-child { position: absolute; left: 0; top: .5rem; }
+      td:nth-child(2), td:nth-child(3) { display: inline; }
+      td:nth-child(3)::before { content: "· "; }
+      td:nth-child(n+4) { display: inline; color: var(--ink-2); }
+      td:nth-child(4)::before { content: "\A"; white-space: pre; }
+      td:nth-child(n+5)::before { content: "· "; }
+      .tally div { flex-basis: 30%; padding-right: .5rem; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <a href="#">← Routine builder</a>
+  <h1>Copy class times from an earlier term</h1>
+  <p>Spring 2027 · Active. Copies the day, time and room of each class whose group was carried over.</p>
+  <p class="sketch">Review sketch. The term name is invented, the rows are examples from the Summer 2026 source, the teacher change is made up, and the counts come from the trial. The controls do not save.</p>
+
+  <div class="source">
+    <label for="source">Copy from</label>
+    <select id="source"><option>Summer 2026 · Completed</option></select>
+    <span class="hint">Spring 2027 was prepared from this term.</span>
+  </div>
+
+  <div class="tally" aria-label="Summary">
+    <div><b>150</b>ready to copy</div>
+    <div><b>21</b>need your choice</div>
+    <div><b>12</b>not copied</div>
+  </div>
+
+  <section aria-labelledby="choice">
+    <h2 id="choice">Needs your choice</h2>
+    <p>These classes clash with each other or need another room. Tick one of a pair, or leave both and place them in the builder.</p>
+
+    <fieldset class="clash">
+      <legend>Saturday 2:00–3:00 PM · both use NB-408</legend>
+      <div class="opt"><input type="checkbox" id="a1"><label for="a1"><strong>CSE-1204</strong> · Diploma-23B · NH</label></div>
+      <div class="opt"><input type="checkbox" id="a2"><label for="a2"><strong>CSE-4206</strong> · Diploma-18B · RRP</label></div>
+    </fieldset>
+    <fieldset class="clash">
+      <legend>Saturday 1:00–1:15 PM · both use NB-503</legend>
+      <div class="opt"><input type="checkbox" id="b1"><label for="b1"><strong>CSE-4237</strong> · HSC-23B · NR · 12:00–1:15 PM</label></div>
+      <div class="opt"><input type="checkbox" id="b2"><label for="b2"><strong>BUS-2201</strong> · Diploma-22B · MAR · 1:00–2:00 PM</label></div>
+    </fieldset>
+    <div class="clash">
+      <strong>Tuesday 9:00–10:00 AM · NB-608 is not a computer lab</strong>
+      <p style="margin:.35rem 0 0"><strong>CSE-2106</strong> · HSC-28B · SR. It needs another room, so it cannot be copied. <a href="#">Place it in the builder</a></p>
+    </div>
+    <p class="hint">9 more like these.</p>
+  </section>
+
+  <section aria-labelledby="ready">
+    <h2 id="ready">Ready to copy</h2>
+    <p>No clash with each other or with classes already placed. Untick any class that will change.</p>
+    <div class="day"><h3>Saturday</h3><button class="plain" type="button">Untick Saturday</button></div>
+    <table>
+      <thead><tr><th><span class="hint">Copy</span></th><th>Time</th><th>Course</th><th>Batch</th><th>Teacher</th><th>Room</th></tr></thead>
+      <tbody>
+        <tr><td><input type="checkbox" checked aria-label="Copy CSE-1203, Saturday 9:30"></td><td>9:30–10:45 AM</td><td><strong>CSE-1203</strong></td><td>HSC-29B</td><td>NH</td><td>NB-408</td></tr>
+        <tr><td><input type="checkbox" checked aria-label="Copy CSE-2103, Saturday 9:30"></td><td>9:30–10:45 AM</td><td><strong>CSE-2103</strong></td><td>HSC-27B</td><td>AKS</td><td>NB-407</td></tr>
+        <tr><td><input type="checkbox" checked aria-label="Copy CSE-2105, Saturday 9:30"></td><td>9:30 AM–12:00 PM</td><td><strong>CSE-2105</strong></td><td>HSC-28B</td><td>MZI <span class="note">Teacher changed, was AMAR</span></td><td>NB-504</td></tr>
+        <tr><td><input type="checkbox" checked aria-label="Copy EEE-1101, Saturday 10:45"></td><td>10:45 AM–12:00 PM</td><td><strong>EEE-1101</strong></td><td>HSC-30B</td><td>RIC</td><td>NB-508</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">The other classes and days follow in the same way.</p>
+  </section>
+
+  <section aria-labelledby="not">
+    <h2 id="not">Not copied</h2>
+    <details open><summary>Class group not carried over · 8 classes</summary>
+      <ul><li>MTH-2201, SS-2101, BAN-1201 and others: the teacher code is unknown. <a href="#">Review class groups</a></li></ul>
+    </details>
+    <details><summary>Recorded as an exception last term · 4 classes</summary>
+      <ul><li>Semester 5 HSC classes that were moved to Tuesday. Place them in the builder.</li></ul>
+    </details>
+  </section>
+
+  <section class="save" aria-labelledby="save">
+    <h2 id="save">Copy 150 classes into Spring 2027</h2>
+    <p class="hint">Summer 2026 is not changed. The copied classes are a draft; nothing is published.</p>
+    <label for="reason">Reason</label>
+    <textarea id="reason" rows="2">Start the Spring 2027 routine from Summer 2026</textarea>
+    <button class="primary" type="button">Copy 150 classes</button>
+  </section>
+
+  <section aria-labelledby="after">
+    <h2 id="after">After saving</h2>
+    <div class="done" role="status">
+      <p><strong>150 classes copied.</strong> 33 of last term's classes are not in this routine yet.</p>
+      <div class="row"><a href="#">Open the Routine builder</a><button class="plain" type="button">Undo this copy</button></div>
+      <p class="hint" style="margin:.5rem 0 0">Undo is available until one of these classes is changed or used for attendance.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
