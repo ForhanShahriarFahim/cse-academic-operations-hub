@@ -82,6 +82,11 @@ async function main() {
   await db.update(s.batchTermPlacements).set({studentCount:13,revision:2}).where(eq(s.batchTermPlacements.batchId,bs[1].id));
   assert.equal((await call(confirm)).outcome?.kind,"stale");
   assert.equal((await db.select().from(s.termRollovers).where(eq(s.termRollovers.targetTermId,t.id))).length,0);
+  // TERM-01: until the draft is prepared, activation needs the extra confirmation.
+  const early = (await termData.activationEvidence(t.id))!;assert.ok(early.unprepared);
+  const skipped = await termActions.activateTermAction(null,form({termId:t.id,revision:early.target.term.revision,generation:early.context.generation,previousActiveId:early.active?.term.id ?? "",fingerprint:early.fingerprint,reason:"Synthetic early activation",acknowledge:"on"}));
+  assert.ok(skipped.outcome?.kind === "validation" && skipped.outcome.fieldErrors.withoutBatches, skipped.message);
+  assert.equal((await db.select().from(s.academicTerms).where(eq(s.academicTerms.id,t.id)))[0].status,"draft");
   const latest = await call(values);okay(latest);confirm.fingerprint=latest.review!.fingerprint;
   const sourceBeforeCommit = await selectFingerprint(rawClient,`select * from batch_term_placements where term_id=${source.id}`);
   await setAuditInsertFault(handle,true);
@@ -117,7 +122,7 @@ async function main() {
   const changedSource = await selectFingerprint(rawClient,`select * from batch_term_placements where term_id=${source.id}`);
   assert.equal((await data.getRolloverSummary(t.id))?.held,1);
   const workspace = await data.getRolloverWorkspace(t.id,source.id);assert.ok(workspace?.receipt);
-  const activate = await termData.activationEvidence(t.id);assert.ok(activate?.target.ready);
+  const activate = await termData.activationEvidence(t.id);assert.ok(activate?.target.ready);assert.equal(activate!.unprepared,null);
   okay(await termActions.activateTermAction(null,form({termId:t.id,revision:activate!.target.term.revision,generation:activate!.context.generation,previousActiveId:activate!.active?.term.id ?? "",fingerprint:activate!.fingerprint,reason:"Synthetic separate activation",acknowledge:"on"})));
   const od = loadApp<typeof import("../../../src/lib/commitment-actions")>("src/lib/commitment-actions.ts");
   const context = loadApp<typeof import("../../../src/lib/term-context")>("src/lib/term-context.ts");
@@ -133,6 +138,8 @@ async function main() {
   const concurrent = await Promise.all([call(same),call(same)]);assert.equal(concurrent.filter(r => r.ok).length,1);
   assert.equal((await db.select().from(s.batchTermPlacements).where(eq(s.batchTermPlacements.termId,t2.id))).length,0);
   assert.equal((await db.select().from(s.termRollovers).where(eq(s.termRollovers.targetTermId,t2.id))).length,1);
+  assert.equal((await termData.activationEvidence(t2.id))!.unprepared,null);
+  lines.push("TERM-01: activation asks for the extra confirmation only until the draft is prepared; a prepared draft, also one with every batch held, activates as before.");
   lines.push("Concurrent identical all-held preparation gives one persisted receipt and one refusal without fake placement rows.");
   await rolloverRaces(source.id,available as RolloverChoice[],bs[1].id,lines);
   report({lines});

@@ -27,7 +27,7 @@ async function main() {
   const target = created.outcome?.kind === "success" ? created.outcome.entityId! : 0;
   ok(await terms.saveStartingPolicyAction(null, form({ termId: target, revision: 1, ...Object.fromEntries(records.POLICY_FIELDS.map((k) => [k, k === "extraClassRate" ? 200 : 1])) })));
   const evidence = (await termData.activationEvidence(target))!;
-  ok(await terms.activateTermAction(null, form({ termId: target, revision: evidence.target.term.revision, generation: evidence.context.generation, previousActiveId: evidence.active?.term.id ?? "", fingerprint: evidence.fingerprint, reason: "Synthetic publication checks", acknowledge: "on" })));
+  ok(await terms.activateTermAction(null, form({ termId: target, revision: evidence.target.term.revision, generation: evidence.context.generation, previousActiveId: evidence.active?.term.id ?? "", fingerprint: evidence.fingerprint, reason: "Synthetic publication checks", acknowledge: "on", ...(evidence.unprepared ? { withoutBatches: "on" } : {}) })));
   const token = (await context.captureActiveContext()).writeContext;
   assert.equal(token.activeTermId, target);
 

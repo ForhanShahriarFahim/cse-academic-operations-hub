@@ -168,7 +168,7 @@ async function main() {
   const nextId = (created.outcome as { entityId: number }).entityId;
   ok(await terms.saveStartingPolicyAction(null, form({ termId: nextId, revision: 1, theoryCreditHours: "3", sessionalCreditHours: "2", extraLoadThresholdCredits: "15", extraClassRate: "220", theoryAttendanceMarks: "10", sessionalAttendanceMarks: "5" })));
   const review = (await reads.activationEvidence(nextId))!;
-  ok(await terms.activateTermAction(null, form({ termId: nextId, revision: review.target.term.revision, generation: review.context.generation, previousActiveId: review.active?.term.id ?? "", fingerprint: review.fingerprint, reason: "Synthetic verification only", acknowledge: "on" })));
+  ok(await terms.activateTermAction(null, form({ termId: nextId, revision: review.target.term.revision, generation: review.context.generation, previousActiveId: review.active?.term.id ?? "", fingerprint: review.fingerprint, reason: "Synthetic verification only", acknowledge: "on", ...(review.unprepared ? { withoutBatches: "on" } : {}) })));
   assert.equal((await versions()).find(row => row.id === outgoing.id)!.status, "stale");
   assert.equal(kind(await noWrite(() => decide(outgoing.id, "approve"))), "stale", "old page context is refused");
   token = (await context.captureActiveContext()).writeContext;
