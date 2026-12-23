@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [RUT-03](../RUT-03/spec.md), which closed the Summer 2026 routine and suggested this item.
-Status: **Built and verified on 23 December 2026; waiting for the owner's inspection and acceptance.** Not merged, pushed or used on the real data.
+Status: **Accepted on 23 December 2026 and merged into local `main`.** Not pushed or used on the real data.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-06a` from local `main` (`3d1f7cc`); one checkout/writer, no additional worktrees.
 
@@ -105,7 +105,7 @@ These numbers describe the Summer 2026 import. They assume that every batch move
 - [x] **T-04** Matching, conflict check and saving, with Undo (AC-02 to AC-09).
 - [x] **T-05** Page, links and states (AC-10, AC-11).
 - [x] **T-06** Full verification (AC-12); present for inspection.
-- [ ] **T-07** Owner acceptance, then merge into local `main`.
+- [x] **T-07** Owner acceptance, then merge into local `main`.
 
 ## Verification (23 December 2026)
 
@@ -145,4 +145,4 @@ Everything ran on throwaway databases. The compiled review uses the full Summer 
 
 ## Handoff
 
-T-01 to T-06 are complete. **Next:** the owner inspects and accepts (T-07), then the branch merges into local `main`. After that, suggested: repair Suggested placements, which is too slow for a whole term (D-7). Using this on the real term needs the separate go-ahead in D-8. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+On 23 December 2026, asked "Do you accept this work, so I can merge `codex/rut-06a` into local `main`?", the owner replied **"Accept and merge"**. The branch is merged `--no-ff` and kept. Nothing is pushed. **Next:** the owner chooses the next item from local `main`, inspection and specification only. Suggested: repair Suggested placements, which is too slow for a whole term (F-5, D-7). Using the copy on the real term needs the term's name and dates, a fresh backup and a separate go-ahead (D-8). Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
