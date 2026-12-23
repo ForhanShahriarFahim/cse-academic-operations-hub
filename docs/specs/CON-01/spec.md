@@ -106,7 +106,7 @@ On commit `773ec7f`, with made-up data only. The real database was not opened; i
 | AC-11 | Pass | Edge at 1440, 390 and 320 px: no sideways scrolling, no WCAG 2.1 A/AA finding; filling in, ordering and saving by keyboard |
 | AC-12 | Pass | `typecheck`, `lint`, all 46 domain tests, `build` |
 
-Also passed: T-01, T-03, BAT-01A, SET-01C and T-06 on both databases where they have both; TCH-01, BAT-01B and PERF-01 on PGlite; and the older AUTH-01A browser review, which now uses the new page. The groups that do not read contacts were not run.
+Also passed on this commit: T-03, and the older AUTH-01A browser review, which now uses the new page. Passed shortly before the last correction below, and not repeated after it: T-01, T-04 and T-06; BAT-01A and SET-01C on both databases; BUG-25 on PostgreSQL; TCH-01, BAT-01B and PERF-01 on PGlite. That correction only leaves unticked numbers out of the draft sheet. The other groups were not run.
 
 **Found while checking**
 
