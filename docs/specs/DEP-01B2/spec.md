@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19), which stays open. Second slice of DEP-01B (staging), after [DEP-01B1](../DEP-01B1/spec.md).
-Status: **The rehearsal passed on 23 December 2026; all 10 criteria pass. Waiting for the owner's acceptance (T-07).** Not merged, pushed or deployed.
+Status: **Accepted on 23 December 2026 and merged into local `main`.** Not pushed or deployed.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01b2` from local `main` (`a8d341e`); one checkout/writer, no additional worktrees.
 
@@ -84,7 +84,7 @@ The other safety groups are not proposed again, because no code they test should
 - [x] **T-04** Owner confirms that the portal is stopped and gives the go-ahead (D-2, AC-02).
 - [x] **T-05** Take the backup and rehearse (AC-03–AC-09).
 - [x] **T-06** Record the result and update the runbooks (AC-10); present for acceptance.
-- [ ] **T-07** Owner acceptance, then merge into local `main`.
+- [x] **T-07** Owner acceptance, then merge into local `main`.
 
 ## Verification
 
@@ -143,7 +143,9 @@ No real record was refused, so D-7 was not needed.
 
 ## Handoff
 
-**Next:** ask the owner to accept DEP-01B2, then merge `codex/dep-01b2` into local `main` with `--no-ff` (T-07). Acceptance does not permit a push, a hosting account or the real move. Afterwards the owner chooses the next item (suggested: the rest of `DEP-01B` / #19 staging, which needs a hosting account and D-07 owners; `RUT-03` / #3 once D-05 is answered; `AUTH-01B` / #1 once live credentials exist).
+On 23 December 2026, asked "Do you accept DEP-01B2, so I can merge `codex/dep-01b2` into local `main`?", the owner replied **"Accept and merge"**. `codex/dep-01b2` is merged `--no-ff` into local `main` and the branch is kept. This does not permit a push, a hosting account or the real move. #19 stays open.
+
+**Next:** the owner chooses the next bounded item from local `main`, inspection and specification only (suggested: the rest of `DEP-01B` / #19 staging, which needs a hosting account and D-07 owners; `RUT-03` / #3 once D-05 is answered; `AUTH-01B` / #1 once live credentials exist).
 
 **To repeat the rehearsal** just before the real move, with the portal stopped, the owner's permission and `SAFE01_PG_BIN` set:
 
