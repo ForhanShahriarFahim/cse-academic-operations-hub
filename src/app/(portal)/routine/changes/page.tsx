@@ -5,7 +5,7 @@ import { loadLeaveRequests } from "@/lib/leave-store";
 import { can, requireActor } from "@/lib/auth";
 import { getPortalData } from "@/lib/data";
 import { loadClassChangeState } from "@/lib/class-change-store";
-import { audienceLabel, changeSummary, parseClassDate, parseClock, scheduleOn, upcomingChanges, type ClassChange } from "@/lib/class-changes";
+import { audienceLabel, changeSummary, entryWithoutLeaveLinks, parseClassDate, parseClock, scheduleOn, upcomingChanges, withoutLeaveLink, type ClassChange } from "@/lib/class-changes";
 import { followsRoutineLabel } from "@/lib/calendar-records";
 import { assertTermContext } from "@/lib/term-context";
 
@@ -29,7 +29,7 @@ async function leavePrefill(query: Record<string, string | string[] | undefined>
   const requestId = num(query.leave), meetingId = num(query.meeting);
   if (requestId == null || meetingId == null || (query.act !== "cancel" && query.act !== "substitute")) return null;
   const [request] = await loadLeaveRequests({ ids: [requestId], statuses: ["pending", "approved"] });
-  return request ? { requestId, teacherId: request.teacherId, kind: query.act, meetingId } : null;
+  return request ? { requestId, teacherId: request.teacherId, kind: query.act, meetingId, approved: request.status === "approved" } : null;
 }
 
 /** RUT-05A: the schedule for one date with its class changes, upcoming changes, Needs review and history. */
@@ -47,7 +47,7 @@ export default async function ClassChangesPage({ searchParams }: { searchParams:
   const canEdit = data.term.status === "active" && await can(actor, "manage_routine");
   await assertTermContext(data.writeContext);
 
-  const row = (change: ClassChange): ChangeRow => ({ ...change, summary: changeSummary(ctx, change),
+  const row = (change: ClassChange): ChangeRow => ({ ...withoutLeaveLink(change), summary: changeSummary(ctx, change),
     substitute: ctx.teachers.find(t => t.id === change.substituteTeacherId)?.shortCode ?? null });
   const activeMakeupFor = new Set(ctx.changes.filter(c => c.status === "active" && c.kind === "makeup" && c.replacesChangeId != null).map(c => c.replacesChangeId!));
   const groups: GroupChoice[] = ctx.groups.map(group => ({
@@ -68,7 +68,7 @@ export default async function ClassChangesPage({ searchParams }: { searchParams:
           source: e.source ?? null,
         })) }}
       published={schedule.published} publishedVersion={ctx.publishedVersion}
-      entries={schedule.entries} dayReview={schedule.needsReview.map(row)}
+      entries={schedule.entries.map(entryWithoutLeaveLinks)} dayReview={schedule.needsReview.map(row)}
       upcoming={upcoming.map(row)} needsReview={needsReview.map(row)}
       history={ctx.changes.filter(c => c.status === "withdrawn").sort((a, b) => (b.withdrawnAt ?? "").localeCompare(a.withdrawnAt ?? "")).map(row)}
       groups={groups} teachers={ctx.teachers.map(t => ({ ...t }))} rooms={ctx.rooms.map(r => ({ id: r.id, code: r.code, isActive: r.isActive }))}

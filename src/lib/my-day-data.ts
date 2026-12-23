@@ -118,11 +118,11 @@ export async function loadMyDay(showAll: ReadonlySet<string>, now = new Date()):
 
   // Extra load to record — a linked teacher with submit_extra_load (RUT-05B rule).
   if (teacherId != null && holds(actor, "submit_extra_load", now)) {
-    const claimed = new Set((await db.select({ changeId: extraLoadClasses.classChangeId }).from(extraLoadClasses)
-      .where(eq(extraLoadClasses.teacherId, teacherId))).flatMap(r => r.changeId == null ? [] : [r.changeId]));
+    const recorded = await db.select({ classChangeId: extraLoadClasses.classChangeId, classDate: extraLoadClasses.classDate, startMinutes: extraLoadClasses.startMinutes, endMinutes: extraLoadClasses.endMinutes })
+      .from(extraLoadClasses).where(eq(extraLoadClasses.teacherId, teacherId));
     const items = pastTeacherChanges(ctx, teacherId, today).flatMap(change => {
       const id = (change.kind === "makeup" ? change.entry.makeup?.id : change.entry.substitute?.id) ?? null;
-      if (id == null || !claimableChange(ctx, id, teacherId, today, claimed.has(id)).ok) return [];
+      if (id == null || !claimableChange(ctx, id, teacherId, today, recorded).ok) return [];
       return [{ key: `x${id}`, title: `${dayWord(change.date, today)} · ${fmtRange(change.entry.startMinutes, change.entry.endMinutes)} · ${change.entry.courseCode}`,
         detail: `${change.entry.courseTitle} · ${change.entry.audience}${change.entry.replaces ? ` · replaces ${shortDate(change.entry.replaces.classDate)}` : ""}`,
         tag: change.kind === "makeup" ? { label: "Make-up", tone: "pine" as const } : { label: "Covered", tone: "pine" as const },
@@ -132,7 +132,8 @@ export async function loadMyDay(showAll: ReadonlySet<string>, now = new Date()):
   }
 
   // Leave: to decide (approvers), classes to arrange (coordinators), and the teacher's own lines.
-  const open = await loadLeaveRequests({ statuses: ["pending", "approved"], from: today });
+  // A pending application waits for its decision even after its last date (LEAVE-01A allows past dates).
+  const open = [...await loadLeaveRequests({ statuses: ["pending"] }), ...await loadLeaveRequests({ statuses: ["approved"], from: today })];
   const views = await visibleViews(leaveCtx, open);
   if (leaveCtx.tabs.decide) {
     groups.push({ id: "decide", label: "Leave to decide", items: views.filter(v => v.canDecide).sort((a, b) => a.firstDate.localeCompare(b.firstDate)).map(v => ({

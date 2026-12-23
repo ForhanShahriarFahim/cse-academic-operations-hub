@@ -1,6 +1,6 @@
 /** CAL-01B database-free expected class counts and day-swap schedule integration (AC-02, AC-06, AC-07). */
 import assert from "node:assert/strict";
-import { routineClassesOn, type RoutineSlot, type RoutineSource } from "../src/lib/attendance-schedule";
+import { routineClassesOn, type RoutineSource } from "../src/lib/attendance-schedule";
 import {
   computeExpectedClassCounts,
   expectedCountsCsv,
@@ -9,6 +9,7 @@ import {
   summarizeTeachingRange,
   type ExpectedChangeInput,
   type ExpectedGroupInput,
+  type ExpectedSlot,
 } from "../src/lib/calendar-expected";
 import type { CalendarEntry, CalendarTerm, TeachingRange } from "../src/lib/calendar-records";
 import { scheduleOn, type ScheduleContext } from "../src/lib/class-changes";
@@ -38,12 +39,12 @@ const groups: ExpectedGroupInput[] = [
 // Group 10 (merged): Sun (1) 10:45-12:00 (75 min), Tue (3) 09:30-10:45 (75 min)
 // Group 20 (lab):    Thu (5) 14:30-17:00 (150 min)
 // Group 30:          unscheduled (0 slots)
-const draftSlots: RoutineSlot[] = [
-  { id: 101, teachingGroupId: 10, dayOfWeek: 1, startMinutes: 645, endMinutes: 720 },
-  { id: 102, teachingGroupId: 10, dayOfWeek: 3, startMinutes: 570, endMinutes: 645 },
-  { id: 201, teachingGroupId: 20, dayOfWeek: 5, startMinutes: 870, endMinutes: 1020 },
+const draftSlots: ExpectedSlot[] = [
+  { id: 101, teachingGroupId: 10, dayOfWeek: 1, startMinutes: 645, endMinutes: 720, roomIds: [1], teacherIds: [1] },
+  { id: 102, teachingGroupId: 10, dayOfWeek: 3, startMinutes: 570, endMinutes: 645, roomIds: [1], teacherIds: [1] },
+  { id: 201, teachingGroupId: 20, dayOfWeek: 5, startMinutes: 870, endMinutes: 1020, roomIds: [1], teacherIds: [1] },
 ];
-const routine: RoutineSource<RoutineSlot> = {
+const routine: RoutineSource<ExpectedSlot> = {
   termStart: term.startDate,
   termEnd: term.endDate,
   termEffectiveFrom: null,
@@ -68,13 +69,13 @@ assert.equal(summary.daySwapDays, 1);
 // 3. Expected counts with day_swap, closure, non-double-subtracted cancel, makeup outside teaching range, voided session exclusion.
 const changes: ExpectedChangeInput[] = [
   // Cancel on ALREADY-CLOSED Sunday holiday 2027-01-10 -> MUST NOT double-subtract!
-  { id: 1, kind: "cancel", status: "active", classDate: "2027-01-10", teachingGroupId: 10, meetingId: 101, startMinutes: 645, endMinutes: 720, copy: { dayOfWeek: 1, startMinutes: 645, endMinutes: 720 } },
+  { id: 1, kind: "cancel", status: "active", classDate: "2027-01-10", teachingGroupId: 10, meetingId: 101, startMinutes: 645, endMinutes: 720, copy: { dayOfWeek: 1, startMinutes: 645, endMinutes: 720, roomIds: [1], teacherIds: [1] } },
   // Cancel on OPEN Tuesday 2027-01-19 -> subtracts 1.
-  { id: 2, kind: "cancel", status: "active", classDate: "2027-01-19", teachingGroupId: 10, meetingId: 102, startMinutes: 570, endMinutes: 645, copy: { dayOfWeek: 3, startMinutes: 570, endMinutes: 645 } },
+  { id: 2, kind: "cancel", status: "active", classDate: "2027-01-19", teachingGroupId: 10, meetingId: 102, startMinutes: 570, endMinutes: 645, copy: { dayOfWeek: 3, startMinutes: 570, endMinutes: 645, roomIds: [1], teacherIds: [1] } },
   // Make-up held on 2027-01-25 (outside regular teaching range, inside term) -> adds 1!
   { id: 3, kind: "makeup", status: "active", classDate: "2027-01-25", teachingGroupId: 10, meetingId: null, startMinutes: 600, endMinutes: 675, copy: null },
   // Withdrawn cancel -> ignored.
-  { id: 4, kind: "cancel", status: "withdrawn", classDate: "2027-01-17", teachingGroupId: 10, meetingId: 101, startMinutes: 645, endMinutes: 720, copy: { dayOfWeek: 1, startMinutes: 645, endMinutes: 720 } },
+  { id: 4, kind: "cancel", status: "withdrawn", classDate: "2027-01-17", teachingGroupId: 10, meetingId: 101, startMinutes: 645, endMinutes: 720, copy: { dayOfWeek: 1, startMinutes: 645, endMinutes: 720, roomIds: [1], teacherIds: [1] } },
 ];
 
 const sessions = [
@@ -119,6 +120,13 @@ assert.equal(g20.recordedSessions, 1);
 const g30 = report.rows.find((r) => r.groupId === 30)!;
 assert.equal(g30.weeklySlots, 0);
 assert.equal(g30.effectiveExpected, 0);
+
+// AUDIT-01 A6: a cancellation whose class changed room or teacher since is not applied, as on the schedule (RUT-05A D-3).
+for (const facts of [{ roomIds: [2] }, { teacherIds: [1, 2] }]) {
+  const stale = changes.map((c) => c.id === 2 ? { ...c, copy: { ...c.copy!, ...facts } } : c);
+  const row = computeExpectedClassCounts({ term, teaching, calendarEntries: entries, routine, publishedVersionNumber: 2, groups, changes: stale, sessions }).rows.find((r) => r.groupId === 10)!;
+  assert.deepEqual([row.cancelledByChange, row.effectiveExpected], [0, 5]);
+}
 
 // 4. Filters and CSV parity.
 const filters = parseExpectedFilters({ stream: "DIPLOMA", type: "theory", q: "2101" });

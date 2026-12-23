@@ -7,7 +7,7 @@ import { academicTerms } from "@/db/schema";
 import { loadInstitutionHeader } from "@/lib/institution-store";
 import { getExtraLoadData } from "@/lib/academic-operations";
 import { can, requireActor } from "@/lib/auth";
-import { amountInWords } from "@/lib/extra-load";
+import { amountInWords, sheetAmount } from "@/lib/extra-load";
 import { buildApprovedTopSheet } from "@/lib/extra-load-claims";
 import { loadTermClaims } from "@/lib/extra-load-claim-store";
 import { fromPaisa, rateTrace, toPaisa } from "@/lib/policy-versions";
@@ -91,7 +91,7 @@ export default async function ExtraLoadTopSheetPrintPage({
                   <td>{index + 1}</td>
                   <td className="text-left">{row.teacherName}</td>
                   <td>{row.classCount}</td>
-                  <td>{row.amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}</td>
+                  <td>{sheetAmount(row.amount)}</td>
                   <td>&nbsp;</td>
                 </tr>
               ))}
@@ -100,7 +100,7 @@ export default async function ExtraLoadTopSheetPrintPage({
               ))}
               <tr className="font-bold">
                 <td colSpan={3} className="text-right">Total:</td>
-                <td>{sheet.totalAmount.toLocaleString("en-US", { maximumFractionDigits: 2 })}</td>
+                <td>{sheetAmount(sheet.totalAmount)}</td>
                 <td>&nbsp;</td>
               </tr>
             </tbody>
@@ -155,9 +155,9 @@ export default async function ExtraLoadTopSheetPrintPage({
         <colgroup><col className="w-[11%]" /><col className="w-[31%]" /><col className="w-[18%]" /><col className="w-[18%]" /><col /></colgroup>
         <thead><tr><th>Serial<br />No.</th><th>Teacher&apos;s Name</th><th>Number of<br />Classes</th><th>Number of<br />Amount</th><th>Signature</th></tr></thead>
         <tbody>
-          {rows.map((row, index) => <tr key={`${row.name}-${index}`}><td>{index + 1}</td><td className="text-left">{row.name}</td><td>{row.classes}</td><td>{row.amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}</td><td>&nbsp;</td></tr>)}
+          {rows.map((row, index) => <tr key={`${row.name}-${index}`}><td>{index + 1}</td><td className="text-left">{row.name}</td><td>{row.classes}</td><td>{sheetAmount(row.amount)}</td><td>&nbsp;</td></tr>)}
           {Array.from({ length: blankCount }, (_, index) => <tr key={`blank-${index}`}><td>{rows.length + index + 1}</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>)}
-          <tr className="font-bold"><td colSpan={3} className="text-right">Total:</td><td>{total.toLocaleString("en-US", { maximumFractionDigits: 2 })}</td><td>&nbsp;</td></tr>
+          <tr className="font-bold"><td colSpan={3} className="text-right">Total:</td><td>{sheetAmount(total)}</td><td>&nbsp;</td></tr>
         </tbody>
       </table>
       <p className="mt-3"><strong>In word:</strong> {amountInWords(total)}.</p>

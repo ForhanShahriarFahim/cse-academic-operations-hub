@@ -9,6 +9,7 @@ import {
   classChanges,
   courseOfferings,
   courses,
+  meetingRooms,
   meetings,
   meetingTeachers,
   scheduleVersions,
@@ -21,7 +22,7 @@ import {
   workloadAllocations,
 } from "@/db/schema";
 import { authorize, getOptionalActor, hasCapability, type Actor } from "./auth";
-import type { RoutineSlot, RoutineSource } from "./attendance-schedule";
+import type { RoutineSource } from "./attendance-schedule";
 import { buildCopyProposal, chooseDefaultCopySource, type CopySourceTerm } from "./calendar-copy";
 import {
   computeExpectedClassCounts,
@@ -30,6 +31,7 @@ import {
   summarizeExpectedTotals,
   type ExpectedChangeInput,
   type ExpectedGroupInput,
+  type ExpectedSlot,
 } from "./calendar-expected";
 import type { CalendarEntry, TeachingRange } from "./calendar-records";
 import { calendarInteger, readTermCalendar } from "./calendar-store";
@@ -115,7 +117,7 @@ export async function loadExpectedClassCounts(termId: number, search: Record<str
   const calendar = await readTermCalendar(db, termId);
   if (!calendar) return null;
 
-  const [termRows, versionRows, groupRows, offeringLinks, meetingRows, mtRows, allocRows, changeRows, sessionRows] = await databaseReadBatch([
+  const [termRows, versionRows, groupRows, offeringLinks, meetingRows, mtRows, allocRows, changeRows, sessionRows, roomRows] = await databaseReadBatch([
     () => db.select({ effectiveFrom: academicTerms.effectiveFrom }).from(academicTerms).where(eq(academicTerms.id, termId)).limit(1),
     () => db.select({ versionNumber: scheduleVersions.versionNumber, effectiveFrom: scheduleVersions.effectiveFrom, effectiveTo: scheduleVersions.effectiveTo, snapshot: scheduleVersions.snapshot })
       .from(scheduleVersions).where(and(eq(scheduleVersions.termId, termId), eq(scheduleVersions.state, "published"))).orderBy(desc(scheduleVersions.versionNumber)).limit(1),
@@ -148,6 +150,8 @@ export async function loadExpectedClassCounts(termId: number, search: Record<str
     }).from(meetings).innerJoin(teachingGroups, eq(teachingGroups.id, meetings.teachingGroupId)).where(eq(teachingGroups.termId, termId)).orderBy(asc(meetings.id)),
     () => db.select({
       groupId: meetings.teachingGroupId,
+      meetingId: meetingTeachers.meetingId,
+      teacherId: meetingTeachers.teacherId,
       shortCode: teachers.shortCode,
     }).from(meetingTeachers)
       .innerJoin(meetings, eq(meetings.id, meetingTeachers.meetingId))
@@ -177,30 +181,37 @@ export async function loadExpectedClassCounts(termId: number, search: Record<str
       teachingGroupId: attendanceSessions.teachingGroupId,
       status: attendanceSessions.status,
     }).from(attendanceSessions).where(and(eq(attendanceSessions.termId, termId), ne(attendanceSessions.status, "voided"))),
+    () => db.select({ meetingId: meetingRooms.meetingId, roomId: meetingRooms.roomId }).from(meetingRooms)
+      .innerJoin(meetings, eq(meetings.id, meetingRooms.meetingId))
+      .innerJoin(teachingGroups, eq(teachingGroups.id, meetings.teachingGroupId))
+      .where(eq(teachingGroups.termId, termId)),
   ]);
 
   const pub = versionRows[0];
   const pubSnap = pub && isPublishedSnapshot(pub.snapshot) && pub.snapshot.term.id === termId ? pub.snapshot : null;
 
   const draftDates: Record<number, { effectiveFrom: string | null; effectiveTo: string | null }> = {};
-  const draftSlots: RoutineSlot[] = meetingRows.map((m) => {
+  const draftSlots: ExpectedSlot[] = meetingRows.map((m) => {
     if (m.effectiveFrom || m.effectiveTo) {
       draftDates[m.id] = { effectiveFrom: m.effectiveFrom ?? null, effectiveTo: m.effectiveTo ?? null };
     }
-    return { id: m.id, teachingGroupId: m.teachingGroupId, dayOfWeek: m.dayOfWeek, startMinutes: m.startMinutes, endMinutes: m.endMinutes };
+    return { id: m.id, teachingGroupId: m.teachingGroupId, dayOfWeek: m.dayOfWeek, startMinutes: m.startMinutes, endMinutes: m.endMinutes,
+      roomIds: roomRows.filter((row) => row.meetingId === m.id).map((row) => row.roomId), teacherIds: mtRows.filter((row) => row.meetingId === m.id).map((row) => row.teacherId) };
   });
 
-  const publishedSlots: RoutineSlot[] | null = pubSnap
+  const publishedSlots: ExpectedSlot[] | null = pubSnap
     ? pubSnap.meetings.map((m) => ({
         id: m.id,
         teachingGroupId: m.teachingGroupId,
         dayOfWeek: m.dayOfWeek,
         startMinutes: m.startMinutes,
         endMinutes: m.endMinutes,
+        roomIds: m.rooms.map((room) => room.id),
+        teacherIds: m.teachers.map((teacher) => teacher.id),
       }))
     : null;
 
-  const routine: RoutineSource<RoutineSlot> = {
+  const routine: RoutineSource<ExpectedSlot> = {
     termStart: calendar.term.startDate,
     termEnd: calendar.term.endDate,
     termEffectiveFrom: termRows[0]?.effectiveFrom ?? null,
@@ -241,9 +252,10 @@ export async function loadExpectedClassCounts(termId: number, search: Record<str
   });
 
   const changes: ExpectedChangeInput[] = changeRows.map((c) => {
-    const rawCopy = c.routineCopy as { dayOfWeek?: unknown; startMinutes?: unknown; endMinutes?: unknown } | null;
+    const rawCopy = c.routineCopy as { dayOfWeek?: unknown; startMinutes?: unknown; endMinutes?: unknown; roomIds?: unknown; teacherIds?: unknown } | null;
+    const ids = (value: unknown) => Array.isArray(value) ? value.filter((id): id is number => typeof id === "number") : [];
     const copy = rawCopy && typeof rawCopy === "object" && typeof rawCopy.dayOfWeek === "number" && typeof rawCopy.startMinutes === "number" && typeof rawCopy.endMinutes === "number"
-      ? { dayOfWeek: rawCopy.dayOfWeek, startMinutes: rawCopy.startMinutes, endMinutes: rawCopy.endMinutes }
+      ? { dayOfWeek: rawCopy.dayOfWeek, startMinutes: rawCopy.startMinutes, endMinutes: rawCopy.endMinutes, roomIds: ids(rawCopy.roomIds), teacherIds: ids(rawCopy.teacherIds) }
       : null;
     return {
       id: c.id,

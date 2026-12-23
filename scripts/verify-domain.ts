@@ -3,7 +3,7 @@ import "./verify-room-records";
 import { attendanceContribution, attendanceMark, attendanceResult, parseStudentCsv, summarizeAttendance } from "../src/lib/attendance";
 import { csvCell } from "../src/lib/routine-csv";
 import { allocationTotals, computeWorkloads, formatWorkloadUnits } from "../src/lib/workload";
-import { amountInWords, isExtraLoadEligible, paymentForClasses } from "../src/lib/extra-load";
+import { amountInWords, isExtraLoadEligible, isOptionalAmount, paymentForClasses, sheetAmount } from "../src/lib/extra-load";
 
 const roster = parseStudentCsv(`STUDENT'S ID,STUDENT'S NAME,PHONE NUMBER,Department,Audience Type
 0322320205101068,Mst. Antana Fahmida,01819946506,CSE,local
@@ -70,6 +70,15 @@ assert.equal(paymentForClasses(4, 200), 800);
 assert.equal(paymentForClasses(4, 200, 750), 750);
 assert.equal(amountInWords(800), "Eight Hundred taka only");
 assert.equal(amountInWords(125_600), "One Lakh Twenty-Five Thousand Six Hundred taka only");
+// AUDIT-01 M2: the words match the figure to the paisa.
+assert.deepEqual([0, 0.4, 200.5, 601.5, 1000.05, 1999.999].map(amountInWords), ["Zero taka only", "Zero taka and Forty paisa only", "Two Hundred taka and Fifty paisa only",
+  "Six Hundred One taka and Fifty paisa only", "One Thousand taka and Five paisa only", "Two Thousand taka only"]);
+assert.deepEqual([800, 601.5, 125_600, 0].map(sheetAmount), ["800", "601.50", "125,600", "0"]);
+// AUDIT-01 M1: a typed rate or amount is accepted; the pattern once looked for the letter "d" and refused every number.
+for (const text of ["", " ", "0", "250", "250.5", "250.50", "12345678"]) assert.equal(isOptionalAmount(text, 8), true, text);
+for (const text of ["-5", "1.234", "d", "ddd", "1e3", "250.", ".5", "123456789", "1,000"]) assert.equal(isOptionalAmount(text, 8), false, text);
+// AUDIT-01 A8: exact half steps round up (ATT-04 D-2) for every maximum.
+assert.deepEqual([[7, 40, 7], [23, 40, 7], [1, 4, 2.3], [2, 3, 10], [1, 2, 5]].map(([a, n, m]) => attendanceResult(a, n, m).mark), [1.23, 4.03, 0.58, 6.67, 2.5]);
 
 // HARDEN-01 AC-02: spreadsheet formulas in exported text stay text; other cells are unchanged.
 assert.equal(csvCell("=HYPERLINK(\"http://x\")"), "\"'=HYPERLINK(\"\"http://x\"\")\"");

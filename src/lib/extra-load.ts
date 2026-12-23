@@ -33,10 +33,32 @@ function underThousand(value: number): string {
   return `${ONES[Math.floor(value / 100)]} Hundred${value % 100 ? ` ${underThousand(value % 100)}` : ""}`;
 }
 
-/** Bangladesh-friendly amount wording (crore/lakh/thousand). */
+/**
+ * An optional amount as typed: blank, or a non-negative number with at most `digits` whole digits
+ * and two decimal places. Checked as text: binary floating point cannot test decimal places reliably.
+ */
+export function isOptionalAmount(text: string, digits: number): boolean {
+  const match = /^(\d+)(?:\.\d{1,2})?$/.exec(text.trim());
+  return text.trim() === "" || (!!match && match[1].length <= digits);
+}
+
+/** An amount on an official sheet: whole taka plain, otherwise always two decimals. */
+export function sheetAmount(amount: number): string {
+  const paisa = Math.round(amount * 100) % 100;
+  return amount.toLocaleString("en-US", { minimumFractionDigits: paisa ? 2 : 0, maximumFractionDigits: 2 });
+}
+
+/** Bangladesh-friendly amount wording (crore/lakh/thousand), exact to the paisa so that it matches the figure. */
 export function amountInWords(amount: number): string {
-  let value = Math.max(0, Math.round(amount));
-  if (value === 0) return "Zero taka only";
+  const total = Math.max(0, Math.round(amount * 100));
+  const paisa = total % 100;
+  const taka = takaInWords((total - paisa) / 100);
+  return paisa ? `${taka} taka and ${underThousand(paisa)} paisa only` : `${taka} taka only`;
+}
+
+function takaInWords(taka: number): string {
+  let value = taka;
+  if (value === 0) return "Zero";
   const chunks: string[] = [];
   const units: Array<[number, string]> = [[10_000_000, "Crore"], [100_000, "Lakh"], [1_000, "Thousand"]];
   for (const [size, name] of units) {
@@ -44,5 +66,5 @@ export function amountInWords(amount: number): string {
     if (count) { chunks.push(`${underThousand(count)} ${name}`); value %= size; }
   }
   if (value) chunks.push(underThousand(value));
-  return `${chunks.join(" ")} taka only`;
+  return chunks.join(" ");
 }
