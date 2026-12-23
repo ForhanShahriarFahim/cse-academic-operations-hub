@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [RUT-06A](../RUT-06A/spec.md) (F-5, D-7).
-Status: **Proposed; waiting for the owner's decision on D-1 to D-7.** Nothing is built.
+Status: **D-1 to D-7 approved on 23 December 2026; being built.** Nothing is delivered yet.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-06b` from local `main` (`6703231`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 23 December 2026, asked "Shall I start the specification for repairing Suggested placements?", the owner said **"Start the specification"**. That covers this document, the [screen sketch](mockups/index.html) and trials on throwaway data. It does not cover code or any change to the real database.
+
+The same day, asked "Do you approve D-1 to D-7 as written, so I can build this and test it on throwaway databases only?", the owner answered **"Approve as written"**. That approves D-1 to D-7 and permits T-03 to T-06 on throwaway databases. It does not permit use on the real data, a merge or a push.
 
 ## Problem
 
@@ -91,7 +93,7 @@ In every trial the 2 classes left over are BUS-3101, which has no teacher. The p
 **Expected files:** `auto-schedule.ts`, `schedule-automation.ts`, the page and its panel; the apply action in `academic-actions.ts`; the saving and Undo code of `routine-carry-store.ts`, made shared instead of copied; a rule test, a safety group and a browser review. No new dependency.
 
 - [x] **T-01** Inspect, run the trials and specify (this document and the sketch).
-- [ ] **T-02** Owner decides D-1 to D-7; record and commit.
+- [x] **T-02** Owner decided D-1 to D-7; recorded and committed.
 - [ ] **T-03** Fast version with identical results (AC-01).
 - [ ] **T-04** Period and day rules, with tests (AC-03, AC-05).
 - [ ] **T-05** Ticks, saving, Undo and permissions (AC-04, AC-06 to AC-09).
@@ -102,4 +104,4 @@ In every trial the 2 classes left over are BUS-3101, which has no teacher. The p
 
 ## Handoff
 
-T-01 is complete. No code or real data was changed. **Next:** the owner's decision on D-1 to D-7. The trial figures are above; the trial code was temporary. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+T-01 and T-02 are complete. **Next:** T-03 to T-06 on this branch. The trial figures are above; the trial code was temporary. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
