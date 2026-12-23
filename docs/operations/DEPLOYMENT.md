@@ -22,7 +22,7 @@ These owners must be named before production ([D-07](../decisions/INSTITUTIONAL_
 
 These are also open:
 
-- **Moving the institutional data.** No tool copies the local PGlite data into PostgreSQL. DEP-01B needs its own specification, a rehearsal on copies and the owner's permission.
+- **Moving the institutional data.** The [command](#moving-the-data) exists and is tested on synthetic data only. The real move still needs a rehearsal on a copy, a chosen host and the owner's permission.
 - **Official publication** of the routine needs its own approval (RUT-03). Deploying publishes nothing.
 - **Sign-in throttling** is counted separately by each server process. The lockout after 5 wrong passwords is stored in the database and always applies.
 
@@ -98,7 +98,12 @@ The last two lines cover tables added by later migrations, if the same owner acc
 
 Run operator commands from a trusted terminal whose settings name the **owner** account and that database, using a direct address rather than a pooled one. In PowerShell keep the quotes around `'--'`.
 
-1. Create an empty PostgreSQL database, in the same region as the app. Provider snapshots help, but do not replace the backup drill.
+1. Create an empty PostgreSQL database, in the same region as the app. It must use UTF-8 and sort by character code, as the portal does today; the data move refuses any other order. Provider snapshots help, but do not replace the backup drill.
+
+   ```sql
+   create database "DATABASE_NAME" template template0 encoding 'UTF8' lc_collate 'C' lc_ctype 'C';
+   ```
+
 2. Check the target. This opens nothing:
 
    ```powershell
@@ -112,7 +117,7 @@ Run operator commands from a trusted terminal whose settings name the **owner** 
    ```
 
 4. Create the app account with the statements above.
-5. Add the data. For production this is the DEP-01B data move. For a staging database with no real data, load the Summer 2026 source routine. It refuses if any records exist. If it stops partway, start again from step 1 with a new empty database:
+5. Add the data. For production this is the [data move](#moving-the-data); skip step 6 afterwards, because the accounts move too. For a staging database with no real data, load the Summer 2026 source routine. It refuses if any records exist. If it stops partway, start again from step 1 with a new empty database:
 
    ```powershell
    npm run db:load-source '--' --confirm "HOST:5432/DATABASE"
@@ -131,6 +136,40 @@ Run operator commands from a trusted terminal whose settings name the **owner** 
    - Sign-in, one edit and sign-out work, and the edit appears in the history.
    - An account without a role is refused.
    - If Google is on, its client allows exactly `https://YOUR_ADDRESS/api/auth/callback/google`.
+
+## Moving the data
+
+`db:move` copies everything from a cold backup of the local PGlite database into a new PostgreSQL database ([DEP-01B1](../specs/DEP-01B1/spec.md)). It either finishes completely or changes nothing.
+
+> **Tested with synthetic data on PostgreSQL 17.11 on this computer only.** Moving the institutional data is a separate decision of the owner. It opens private student data.
+
+1. Do steps 1 to 4 of the first setup. Do not load the source routine or create an administrator.
+2. **Stop the portal and leave it stopped** until the new one is in use. Anything saved after the backup is not moved.
+3. Take a cold backup with its list of file hashes ([recovery runbook](DATABASE_RECOVERY.md#institutional-pglite-cold-backup-manual-not-yet-exercised)). It must be at the same migration as this version of the app.
+4. With `DATABASE_URL` set to the **owner** account, check the target. This opens nothing:
+
+   ```powershell
+   npm run db:move '--' --show-target
+   ```
+
+5. Move the data, repeating the target exactly as printed:
+
+   ```powershell
+   npm run db:move '--' --from "BACKUP_FOLDER" --confirm "HOST:5432/DATABASE"
+   ```
+
+6. Continue with step 7 of the first setup.
+
+What to expect:
+
+- Every record keeps its number, times and history. Each table is read back and compared before the move is kept. The output shows table names and counts only.
+- **Everyone signs in again**, with the same password or Google account. Sessions, unfinished sign-ins, unused setup and reset links and stored Google tokens stay behind; send new links to people who had an unused one.
+- A target with any data, another sort order, missing migrations, or on another computer without `sslmode=verify-full` is refused, and so is a backup that does not match its list.
+- To compare again later, use `--check` instead of `--confirm "..."`. It writes nothing. Once people use the new database, differences are normal.
+- If the command says it does not know whether the move was kept, `--check` settles it.
+- The command works on a private copy of the backup in `.tmp/db-move` and deletes it. If the command was killed, delete what is left there. A later run names it.
+
+Keep the backup, encrypted and away from this computer, until the new database has its own tested backup.
 
 ## Releasing a new version
 
