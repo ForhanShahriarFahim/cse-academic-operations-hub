@@ -39,6 +39,8 @@ function teacherChanges(previous: Row["previous"], current: Row["previous"]) {
   return changes;
 }
 
+/** Projected totals stay in view while there are few of them (CRS-01D D-3); a long list folds. */
+const SHORT_LIST = 8;
 const groups = (count: number) => count + (count === 1 ? " group" : " groups");
 const weeklyNeed = (row: Row) => !row.requirement ? null
   : (row.delivery === "teacher_managed" ? "Teacher-managed" : row.requirement.meetings + (row.requirement.meetings === 1 ? " class, " : " classes, ") + row.requirement.minutes + " min a week")
@@ -162,7 +164,7 @@ export function ClassGroupStartForm({ termId, sourceId, sourceName, termStatus, 
       <p aria-live="polite" className="mt-2 text-sm">{groups(chosen.length)} ticked{merged ? " · " + merged + " merged" : ""}</p>
       <p className="mt-2 text-sm text-muted">Groups start without class times.{termStatus === "active" ? " New allocations affect workload and extra-load eligibility immediately." : ""}</p>
       {above.length > 0 && <div className="mt-3 text-sm"><h3 className="font-semibold">Above the advisory limit</h3><ul aria-label="Teachers above the advisory limit" className="mt-1 space-y-1 tabular-nums">{above.map(loadLine)}</ul></div>}
-      {within.length > 0 && <Folded title={"Other teachers · " + within.length}><ul aria-label="Other projected workload totals" className="space-y-1 tabular-nums">{within.map(loadLine)}</ul></Folded>}
+      {within.length > 0 && <Folded title={(above.length ? "Other teachers · " : "Teachers · ") + within.length} open={within.length <= SHORT_LIST}><ul aria-label="Other projected workload totals" className="space-y-1 tabular-nums">{within.map(loadLine)}</ul></Folded>}
       <label htmlFor="start-reason" className="mt-3 block text-sm font-semibold">Reason</label>
       <textarea id="start-reason" name="reason" rows={3} required maxLength={300} value={reason}
         className={inputClass + " py-2"} onChange={event => setReason(event.target.value)} />
@@ -175,8 +177,8 @@ export function ClassGroupStartForm({ termId, sourceId, sourceName, termStatus, 
   </form>;
 }
 
-function Folded({ title, children }: { title: string; children: ReactNode }) {
-  return <details className="border-t border-line py-2.5 text-sm">
+function Folded({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
+  return <details open={open} className="border-t border-line py-2.5 text-sm">
     <summary className="cursor-pointer font-semibold">{title}</summary>
     <div className="mt-2">{children}</div>
   </details>;

@@ -6,6 +6,7 @@
  *   npx tsx scripts/review-routine-carry.ts --serve   stays up for the owner: http://localhost:3281
  *   npx tsx scripts/review-routine-carry.ts --attach  the same check against a running --serve (it leaves the data as it was)
  *   npx tsx scripts/review-routine-carry.ts --suggestions  Suggested placements (RUT-06B), against a running --serve
+ *   npx tsx scripts/review-routine-carry.ts --serve-groups  stays up with a term that has no class groups yet (CRS-01E)
  *   npx tsx scripts/review-routine-carry.ts --groups  ticking class groups together (CRS-01E)
  *
  * The Summer source is loaded once into .tmp/rut-06a/source and reused; delete that folder to load it again.
@@ -251,7 +252,7 @@ async function check(cookies: Record<string, string>) {
 }
 
 async function main() {
-  const serve = process.argv.includes("--serve"), groupsOnly = process.argv.includes("--groups");
+  const serveGroups = process.argv.includes("--serve-groups"), serve = serveGroups || process.argv.includes("--serve"), groupsOnly = serveGroups || process.argv.includes("--groups");
   if (process.argv.includes("--suggestions")) return checkSuggestions(JSON.parse(readFileSync(SESSION, "utf8")) as Record<string, string>);
   if (process.argv.includes("--attach")) return check(JSON.parse(readFileSync(SESSION, "utf8")) as Record<string, string>);
   if (!existsSync(".next/BUILD_ID")) throw new Error("Run npm run build first.");
@@ -274,13 +275,13 @@ async function main() {
 
     app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { env: environment(RUN, { NODE_ENV: "production", BETTER_AUTH_SECRET: secret, BETTER_AUTH_URL: ORIGIN }), stdio: ["ignore", "ignore", "inherit"] });
     await waitFor(`${ORIGIN}/login`);
-    if (groupsOnly) { await checkGroups(cookies, numbers.targetTermId); return; }
+    if (groupsOnly && !serve) { await checkGroups(cookies, numbers.targetTermId); return; }
     if (!serve) { await check(cookies); return; }
     const control = createServer((request, response) => {
       const who = new URL(request.url ?? "/", ORIGIN).searchParams.get("as");
-      if (who && cookies[who]) { response.writeHead(302, { "Set-Cookie": `better-auth.session_token=${cookies[who]}; Path=/; HttpOnly; SameSite=Lax`, Location: ORIGIN + (new URL(request.url ?? "/", ORIGIN).searchParams.get("to") === "suggestions" ? "/routine/auto" : PAGE) }); response.end(); return; }
+      if (who && cookies[who]) { response.writeHead(302, { "Set-Cookie": `better-auth.session_token=${cookies[who]}; Path=/; HttpOnly; SameSite=Lax`, Location: ORIGIN + (new URL(request.url ?? "/", ORIGIN).searchParams.get("to") === "suggestions" ? "/routine/auto" : serveGroups ? `/terms/${numbers.targetTermId}/groups/start` : PAGE) }); response.end(); return; }
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      response.end(`<!doctype html><title>Next term review</title><body style="font:16px system-ui;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>Next term: review</h1><p>A throwaway copy of the Summer 2026 source with a made-up next term. Nothing here touches your real data.</p><p><a href="/?as=admin">Copy class times</a></p><p><a href="/?as=admin&amp;to=suggestions">Suggested placements</a></p><p><a href="/?as=viewer">Open as viewer (should be refused)</a></p>`);
+      response.end(`<!doctype html><title>Next term review</title><body style="font:16px system-ui;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>Next term: review</h1><p>A throwaway copy of the Summer 2026 source with a made-up next term. Nothing here touches your real data.</p>${serveGroups ? '<p><a href="/?as=admin">Start class groups</a></p>' : '<p><a href="/?as=admin">Copy class times</a></p><p><a href="/?as=admin&amp;to=suggestions">Suggested placements</a></p>'}<p><a href="/?as=viewer">Open as viewer (should be refused)</a></p>`);
     });
     await new Promise<void>((resolve) => control.listen(CONTROL_PORT, "127.0.0.1", resolve));
     writeFileSync(SESSION, JSON.stringify(cookies));

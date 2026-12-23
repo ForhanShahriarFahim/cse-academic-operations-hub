@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [CRS-01D](../CRS-01D/spec.md) and [RUT-06A](../RUT-06A/spec.md) D-3.
-Status: **D-1 to D-5 approved on 23 December 2026; being built.** Nothing is delivered yet.
+Status: **Built and verified on 23 December 2026; waiting for the owner's inspection and acceptance.** Not merged, pushed or used on the real data.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/crs-01e` from local `main` (`0923905`); one checkout/writer, no additional worktrees.
 
@@ -70,16 +70,41 @@ With D-1 to D-3, a full term takes about **45 actions instead of 187**: one "Tic
 
 ## Plan
 
-**Expected files:** `class-group-start-form.tsx`, one browser review mode in `review-routine-carry.ts`, and small wording changes on the page. The shared list parts of the routine pages are reused where they fit. No server change is expected.
+**Files:** `class-group-start-form.tsx`, one line of the page, the `--groups` mode of `review-routine-carry.ts`, and the older `review-class-groups-browser.cjs`, which used the old button. No server change.
 
 - [x] **T-01** Inspect, count and specify (this document and the sketch).
 - [x] **T-02** Owner decided D-1 to D-5; recorded and committed.
-- [ ] **T-03** Build the lists, ticks and rows (AC-01 to AC-06).
-- [ ] **T-04** Browser review and checks (AC-07, AC-08); present for inspection.
+- [x] **T-03** Build the lists, ticks and rows (AC-01 to AC-06).
+- [x] **T-04** Browser review and checks (AC-07, AC-08); present for inspection.
 - [ ] **T-05** Owner acceptance, then merge into local `main`.
+
+## Verification (23 December 2026)
+
+Everything ran on throwaway databases, with the full Summer 2026 source and a made-up next term in the compiled app.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | The lists hold 101, 42, 2 and 7 groups, with nothing ticked |
+| AC-02 | Pass | "Tick all 101" and "Untick all 101" by keyboard; the count and workload follow |
+| AC-03 | Pass | 145 groups ticked in 45 actions and started together; the group list then shows 42 outside names with an unknown count, and every teacher carried |
+| AC-04 | Pass | CRS-01D safety group, both databases |
+| AC-05 | Pass | Each row shows the batches now and before, teachers with units and crediting, weekly need, and any problem or later change |
+| AC-06 | Pass | With the 101 ticked, 8 teachers are above their limit and come first |
+| AC-07 | Pass | Edge at 1440, 390 and 320 px: no sideways scrolling, no WCAG 2.1 A/AA finding; ticking and starting by keyboard |
+| AC-08 | Pass | `typecheck`, `lint`, `test:domain` and `build` pass. Safety groups: CRS-01D on both databases, CRS-01C on PGlite, and T-01. The older class-group start review passes too. `.data` was never opened. The other groups were not run, because no server code changed |
+
+An out-of-date page is still refused, with nothing saved and the ticks cleared.
+
+**Details the decisions left open**
+
+- "Not available here" folds its two lists: groups that need manual review, and groups that were already started. A third one names groups of this term that have no earlier match, as before.
+- Projected totals of teachers within their limit stay in view while there are at most eight, and fold when there are more. The older review script showed that folding them always would hide the total of a single ticked group.
+- On a computer, the selection and the Start button stay beside the list while it scrolls. On a phone they are at the end, as before.
+
+**Inspect it:** run `npx tsx scripts/review-routine-carry.ts --serve-groups` and open `http://localhost:3281`.
 
 **Recovery:** a page change only, so it can be reverted.
 
 ## Handoff
 
-T-01 and T-02 are complete. **Next:** T-03 and T-04 on this branch. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+T-01 to T-04 are complete. **Next:** the owner inspects and accepts (T-05), then the branch merges into local `main`. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
