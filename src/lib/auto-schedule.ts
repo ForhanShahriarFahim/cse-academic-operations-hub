@@ -1,6 +1,7 @@
 import { analyzeSchedule, type BreakRule, type PermittedWindow, type EngineInput } from "./conflicts";
 import type { TimeGrid } from "./time-grid";
 import { knownAudienceSubtotal, type MeetingView, type RoomRef, type TeacherRef } from "./serialize";
+import { overlaps } from "./time";
 
 export interface AutoScheduleGroup {
   audienceSelectable?:boolean;
@@ -74,6 +75,15 @@ function roomOrder(group: AutoScheduleGroup, rooms: RoomRef[]) {
     });
 }
 
+/** Two classes that cannot run at the same time: the pair rules of the conflict checker. */
+export function classesClash(a: MeetingView, b: MeetingView): boolean {
+  return a.dayOfWeek === b.dayOfWeek && overlaps(a.startMinutes, a.endMinutes, b.startMinutes, b.endMinutes) && (
+    a.teachingGroupId === b.teachingGroupId
+    || a.rooms.some((room) => b.rooms.some((other) => other.id === room.id))
+    || a.teachers.some((teacher) => b.teachers.some((other) => other.id === teacher.id))
+    || a.audiences.some((audience) => b.audiences.some((other) => other.batchId === audience.batchId)));
+}
+
 /** Deterministic first-fit suggestions. Nothing is written until the user applies the plan. */
 export function suggestSchedule(input: {
   maintenance?: EngineInput["maintenance"];
@@ -145,7 +155,11 @@ export function suggestSchedule(input: {
               externalAudienceLabel: group.externalAudienceLabel,
               externalStudentCount: group.externalStudentCount,
             };
-            const candidateIssues = analyzeSchedule({ meetings: [...working, candidate], externals: input.externals, breaks: input.breaks, windows: input.windows, grid: input.grid, maintenance: input.maintenance }).filter((issue) => issue.meetingIds.includes(tempId));
+            // Compare with the classes at the same time, then let the conflict checker judge this class alone and
+            // beside the ones it touches. Checking the whole routine for every option took over a minute (RUT-06B F-2).
+            if (working.some((meeting) => classesClash(meeting, candidate))) continue;
+            const touching = working.filter((meeting) => meeting.dayOfWeek === day && (meeting.endMinutes === start || meeting.startMinutes === end));
+            const candidateIssues = analyzeSchedule({ meetings: [...touching, candidate], externals: input.externals, breaks: input.breaks, windows: input.windows, grid: input.grid, maintenance: input.maintenance }).filter((issue) => issue.meetingIds.includes(tempId));
             if (candidateIssues.some((issue) => issue.severity === "blocker")) continue;
             chosen = candidate;
             chosenWarnings = candidateIssues.filter((issue) => issue.severity === "warning").map((issue) => issue.title);
