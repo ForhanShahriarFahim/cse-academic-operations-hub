@@ -16,6 +16,7 @@ import type * as Grid from "../../../src/lib/time-grid-actions";
 import type * as Data from "../../../src/lib/data";
 import type { ActionResult } from "../../../src/lib/action-result";
 import type { MaintenanceResult } from "../../../src/lib/room-maintenance-transaction";
+import { currentPlan, placeAllSuggestions, SUGGESTION_EVENT } from "./place-suggestions";
 const { db } = loadApp<typeof Db>("src/db/index.ts"), s = loadApp<typeof Schema>("src/db/schema.ts");
 const { saveMaintenanceAction: save } = loadApp<typeof MaintenanceActions>("src/lib/room-maintenance-actions.ts");
 const { getRoomMaintenance } = loadApp<typeof MaintenanceData>("src/lib/room-maintenance-data.ts");
@@ -135,7 +136,7 @@ async function races(lines: string[], termId: number, courseId: number, teacherI
         [pattern] = await db.select().from(s.periodPatterns).where(eq(s.periodPatterns.id, plan.patternId!));
         await db.update(s.meetings).set({ startMinutes: pattern.periods[0].start, endMinutes: pattern.periods[0].end }).where(eq(s.meetings.id, m!.id));
       }
-      if (writer === "auto") { await db.insert(s.teachingRequirements).values({ teachingGroupId: group.id, expectedWeeklyMinutes: 60, requiredMeetingsPerWeek: 1 }); await db.insert(s.workloadAllocations).values({ termId, teachingGroupId: group.id, teacherId, units: "1" }); assert.ok((await buildAutoSchedulePlan()).plan.suggestions.length); }
+      if (writer === "auto") { await db.insert(s.teachingRequirements).values({ teachingGroupId: group.id, expectedWeeklyMinutes: 60, requiredMeetingsPerWeek: 1 }); await db.insert(s.workloadAllocations).values({ termId, teachingGroupId: group.id, teacherId, units: "1" }); assert.ok((await currentPlan()).plan.suggestions.length); }
       const initial = await command(r.id, { action: mutation, ...(existing ? { entryId: String(existing.id), entryRevision: String(existing.revision), correctionReason: "Race correction" } : {}), startDate: mutation === "cancel" ? "2027-01-01" : "2026-06-01", endDate: mutation === "cancel" ? "2027-01-01" : "2026-09-30", weekdays: allDays, startMinutes: "0", endMinutes: "1440", confirmCancellation: "on" });
       const review: MaintenanceResult = mutation === "cancel" ? { ok: false, message: "Cancellation has explicit confirmation" } : await save(null, form({ ...initial, revision: "999999" }));
       assert.equal(review.ok, false);
@@ -149,9 +150,9 @@ async function races(lines: string[], termId: number, courseId: number, teacherI
         : writer === "update" ? actions.updateMeetingAction(m!.id, { dayOfWeek: 0, startMinutes: 550, endMinutes: 610, teacherIds: [teacherId], roomIds: [r.id], isException: false, exceptionNote: null }, m!.revision)
         : writer === "move" ? actions.moveMeetingAction(m!.id, 0, 550, 610, m!.revision)
         : writer === "od" ? commitments.createExternalAction(form({ kind: "combined", counterpartDepartment: "Synthetic race OD", teacherId, roomId: r.id, dayOfWeek: 0, startTime: "09:00", endTime: "10:00" }))
-        : writer === "auto" ? auto.applyAutoScheduleAction()
+        : writer === "auto" ? placeAllSuggestions()
         : grid.savePatternAction({ patternId: pattern!.id, expectedUpdatedAt: pattern!.updatedAt.toISOString(), name: pattern!.name, periods: pattern!.periods.map((p, i) => i === 0 ? { start: p.start + 1, end: p.end } : p), breaks: [], updateHours: true, moveClasses: true });
-      const assignmentEvent = { create: "meeting.create", update: "meeting.update", move: "meeting.move", od: "external.create", auto: "meeting.auto_create", bulk: "time_grid.pattern.save" }[writer];
+      const assignmentEvent = { create: "meeting.create", update: "meeting.update", move: "meeting.move", od: "external.create", auto: SUGGESTION_EVENT, bulk: "time_grid.pattern.save" }[writer];
       const beforeGrid = JSON.stringify(await db.select().from(s.periodPatterns)), beforeHours = JSON.stringify(await db.select().from(s.permittedWindows));
       const beforeMeetings = JSON.stringify(await db.select().from(s.meetings).where(eq(s.meetings.teachingGroupId, group.id)));
       const result = await overlap(maintenanceFirst ? `room.maintenance.${mutation}` : assignmentEvent, maintenanceFirst ? change : assignment, maintenanceFirst ? assignment : change);

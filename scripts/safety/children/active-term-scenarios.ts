@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { loadApp, report, signInAs } from "./controlled-runtime";
 import { fingerprintDatabase } from "../fingerprint";
 import type { ActionResult } from "../../../src/lib/action-result";
+import { placeAllSuggestions } from "./place-suggestions";
 
 const { db } = loadApp<typeof import("../../../src/db")>("src/db/index.ts");
 const s = loadApp<typeof import("../../../src/db/schema")>("src/db/schema.ts");
@@ -99,7 +100,7 @@ async function main() {
       ["deactivateStudent", () => academic.deactivateStudentAction(student.id, group)],
       ["createAttendance", () => academic.createAttendanceSessionAction(form({ teachingGroupId: group, classDate: "2026-06-13", phase: "midterm" }))],
       ["saveAttendance", () => academic.saveAttendanceAction(session.id, [{ studentId: student.id, status: "excused" }], 0)],
-      ["deleteAttendance", () => academic.deleteAttendanceSessionAction(session.id, 0)], ["autoApply", () => academic.applyAutoScheduleAction()],
+      ["deleteAttendance", () => academic.deleteAttendanceSessionAction(session.id, 0)], ["autoApply", () => placeAllSuggestions()],
       ["savePattern", () => grid.savePatternAction({ patternId: pattern.id, expectedUpdatedAt: pattern.updatedAt.toISOString(), name: "Synthetic", periods: pattern.periods, breaks: pattern.breaks, moveClasses: true, updateHours: true })],
       ["deletePattern", () => grid.deletePatternAction(pattern.id, pattern.updatedAt.toISOString())],
       ["setDayPlan", () => grid.setDayPlanAction({ stream: "HSC", batchId: null, dayOfWeek: 0, patternId: pattern.id, hours: { start: 540, end: 900 }, reason: "Synthetic", expectedUpdatedAt: null, moveClasses: true })],

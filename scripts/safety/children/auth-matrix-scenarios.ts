@@ -448,6 +448,7 @@ async function runAll() {
   const rollAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/rollover-actions.ts");
   const roomAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/room-actions.ts");
   const roomMaint = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/room-maintenance-actions.ts");
+  const suggestions = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/routine-suggestion-actions.ts");
   const routineCarry = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/routine-carry-actions.ts");
   const bulkRoutine = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/routine-bulk-actions.ts");
   const stuDir = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/student-directory.ts");
@@ -481,7 +482,6 @@ async function runAll() {
     { name: "changeAttendanceSessionAction", call: () => academic.changeAttendanceSessionAction(w.attSession.id, { command: "submit", revision: 1 }, ctx) },
     { name: "changeAttendanceDetailsAction", call: () => academic.changeAttendanceDetailsAction(w.attSession.id, { revision: 1, reason: "test" }, ctx) },
     { name: "lockSubmittedAttendanceAction", call: () => academic.lockSubmittedAttendanceAction(w.group.id, [w.attSession.id], null, ctx) },
-    { name: "applyAutoScheduleAction", call: () => academic.applyAutoScheduleAction(ctx) },
     // actions.ts
     { name: "createMeetingAction", call: () => actions.createMeetingAction(tform({ teachingGroupId: w.group.id, dayOfWeek: 0, startMinutes: 600, endMinutes: 660 }), ctx) },
     { name: "moveMeetingAction", call: () => actions.moveMeetingAction(w.meeting.id, 0, 600, 660, 1, ctx) },
@@ -616,6 +616,9 @@ async function runAll() {
     // routine-carry-actions.ts
     { name: "carryClassTimesAction", call: () => routineCarry.carryClassTimesAction({ sourceTermId: 1, fingerprint: "x", reason: "Deny", classIds: [1] }, ctx) },
     { name: "undoCarryAction", call: () => routineCarry.undoCarryAction(1, ctx) },
+    // routine-suggestion-actions.ts
+    { name: "placeSuggestionsAction", call: () => suggestions.placeSuggestionsAction({ fingerprint: "x", reason: "Deny", keys: ["1-0"] }, ctx) },
+    { name: "undoSuggestionsAction", call: () => suggestions.undoSuggestionsAction(1, ctx) },
     // student-directory.ts & student-roster-actions.ts
     { name: "changeStudent", call: () => stuDir.changeStudent(form({ operation: "create", studentCode: "DENY", fullName: "Deny" })) },
     { name: "addRosterStudent", call: () => stuRoster.addRosterStudent(tform({ teachingGroupId: w.group.id, studentCode: "DENY", fullName: "Deny" }), ctx) },

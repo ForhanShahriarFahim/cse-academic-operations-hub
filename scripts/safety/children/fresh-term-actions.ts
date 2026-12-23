@@ -6,12 +6,12 @@
 import { loadApp } from "./controlled-runtime";
 const arity: Record<string,number> = {
   createMeetingAction:1,moveMeetingAction:5,updateMeetingAction:3,deleteMeetingAction:2,
-  copyRoutinePatternAction:1,bulkMoveMeetingsAction:1,undoCopiedMeetingsAction:1,carryClassTimesAction:1,undoCarryAction:1,
+  copyRoutinePatternAction:1,bulkMoveMeetingsAction:1,undoCopiedMeetingsAction:1,carryClassTimesAction:1,undoCarryAction:1,placeSuggestionsAction:1,undoSuggestionsAction:1,
   createExternalAction:1,editExternalAction:2,verifyExternalAction:2,returnExternalAction:2,archiveExternalAction:2,reactivateExternalAction:2,deleteExternalAction:1,
   updateAcademicPolicyAction:1,createExtraLoadClassAction:1,deleteExtraLoadClassAction:1,
   createManualTopSheetRowAction:1,deleteManualTopSheetRowAction:1,upsertStudentAction:1,
   importStudentCsvAction:1,deactivateStudentAction:2,createAttendanceSessionAction:1,
-  saveAttendanceAction:3,deleteAttendanceSessionAction:2,changeAttendanceSessionAction:2,changeAttendanceDetailsAction:2,lockSubmittedAttendanceAction:3,applyAutoScheduleAction:0,
+  saveAttendanceAction:3,deleteAttendanceSessionAction:2,changeAttendanceSessionAction:2,changeAttendanceDetailsAction:2,lockSubmittedAttendanceAction:3,
   savePatternAction:1,deletePatternAction:2,setDayPlanAction:1,removeExceptionAction:2,copyGridFromTermAction:2,
 };
 export function freshTermActions<T extends object>(module:T):T {

@@ -3,12 +3,14 @@ import { db } from "@/db";
 import { courseOfferings, teachingGroupOfferings, teachingGroups } from "@/db/schema";
 import { getPortalData } from "./data";
 import { assertTermContext, cohortRead } from "./term-context";
+import { hasCapability, type Actor } from "./auth/policy";
 import { suggestSchedule, type AutoScheduleGroup } from "./auto-schedule";
 
-export async function buildAutoSchedulePlan() {
-  return cohortRead(()=>buildAutoScheduleSnapshot());
+/** D-5: like the builder, a department's coordinator gets no suggestions for another department's courses. */
+export async function buildAutoSchedulePlan(actor: Actor) {
+  return cohortRead(()=>buildAutoScheduleSnapshot(actor));
 }
-async function buildAutoScheduleSnapshot() {
+async function buildAutoScheduleSnapshot(actor: Actor) {
   const data = await getPortalData();
   const [rawGroups, links] = await Promise.all([
     db.select().from(teachingGroups).where(eq(teachingGroups.termId, data.term.id)),
@@ -38,8 +40,10 @@ async function buildAutoScheduleSnapshot() {
       isExternalCse: teacher.homeDepartmentCode != null && teacher.homeDepartmentCode !== "CSE",
       role: "instructor",
     }));
+    const owner = data.departments.find((row) => row.code === (course.owningDepartmentCode ?? "CSE"))?.id ?? null;
     return {
-      audienceSelectable: audiences.every(a=>data.batches.find(b=>b.id===a.batchId)?.status==="active"),
+      permitted: hasCapability(actor, "manage_routine", owner),
+      audienceSelectable: course.isActive && audiences.every(a=>data.batches.find(b=>b.id===a.batchId)?.status==="active"),
       teachingGroupId: coverage.teachingGroupId,
       courseCode: coverage.courseCode,
       courseTitle: coverage.courseTitle,

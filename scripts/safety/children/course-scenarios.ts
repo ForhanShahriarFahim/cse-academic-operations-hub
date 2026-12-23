@@ -7,6 +7,7 @@ import { setAuditInsertFault } from "../faults";
 import type { CourseResult } from "../../../src/lib/course-store";
 import { courseDraft } from "../../../src/lib/course-records";
 import { renderToStaticMarkup } from "react-dom/server";
+import { placeAllSuggestions } from "./place-suggestions";
 const { db } = loadApp<typeof import("../../../src/db")>("src/db/index.ts");
 const s = loadApp<typeof import("../../../src/db/schema")>("src/db/schema.ts");
 const actions = loadApp<typeof import("../../../src/lib/course-actions")>("src/lib/course-actions.ts");
@@ -103,7 +104,7 @@ async function main() {
   await db.update(s.teachingGroups).set({ deliveryMode: "fixed", externalAudienceLabel: "Synthetic external", externalStudentCount: 10 }).where(eq(s.teachingGroups.id, group.id));
   await db.insert(s.teachingRequirements).values({ teachingGroupId: group.id, expectedWeeklyMinutes: 75, requiredMeetingsPerWeek: 1 });
   await db.insert(s.workloadAllocations).values({ teachingGroupId: group.id, termId: term.id, teacherId: (await db.select().from(s.teachers))[0].id, units: "3.00" });
-  assert.equal((await academic.applyAutoScheduleAction(t.writeContext)).ok, false);
+  assert.equal((await placeAllSuggestions()).ok, false);
   lines.push("Normalized collisions/aliases and legacy values preserved. Explicit lifecycle retains completed/cancelled history; unknown statuses and unscheduled/teacher-managed groups block. Inactive course stays serialized; authoritative assignment seam/manual/automatic action refuse it.");
   const snapOnly = ok(await create("SNAP-1000"));
   const metadata = { schemaVersion: 3, generatedAt: "2026-01-01T00:00:00Z", versionNumber: 1, term: { id: term.id }, meetings: [], batches: [], breaks: [], issues: [], externalCommitments: [], metadata: { courses: [{ code: "SNAP-1000" }] } };

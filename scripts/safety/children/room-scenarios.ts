@@ -15,6 +15,7 @@ import type * as MeetingActions from "../../../src/lib/actions";
 import type * as AcademicActions from "../../../src/lib/academic-actions";
 import type * as Automation from "../../../src/lib/schedule-automation";
 import type { ActionResult } from "../../../src/lib/action-result";
+import { currentPlan, placeAllSuggestions, SUGGESTION_EVENT } from "./place-suggestions";
 const { db } = loadApp<typeof Db>("src/db/index.ts");
 const s = loadApp<typeof Schema>("src/db/schema.ts");
 const { saveRoomAction, loadRoomChangesAction } = loadApp<typeof Actions>("src/lib/room-actions.ts");
@@ -146,8 +147,6 @@ async function main() {
 async function actionRaces(lines: string[]) {
   const { createMeetingAction, updateMeetingAction } = freshTermActions(loadApp<typeof MeetingActions>("src/lib/actions.ts"));
   const { createExternalAction } = freshTermActions(loadApp<typeof import("../../../src/lib/commitment-actions")>("src/lib/commitment-actions.ts"));
-  const { applyAutoScheduleAction } = freshTermActions(loadApp<typeof AcademicActions>("src/lib/academic-actions.ts"));
-  const { buildAutoSchedulePlan } = loadApp<typeof Automation>("src/lib/schedule-automation.ts");
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
   const control = await pool.connect();
   const query = (text: string) => pool.query(text);
@@ -199,19 +198,20 @@ async function actionRaces(lines: string[]) {
         await db.insert(s.teachingGroupOfferings).values({ teachingGroupId: group.id, offeringId: offering.id });
         await db.insert(s.teachingRequirements).values({ teachingGroupId: group.id, expectedWeeklyMinutes: 150, requiredMeetingsPerWeek: 1 });
         await db.insert(s.workloadAllocations).values({ termId: term.id, teacherId: teachers[1].id, teachingGroupId: group.id, units: "1" });
-        assert.ok((await buildAutoSchedulePlan()).plan.suggestions.some((item) => item.teachingGroupId === group.id), "real auto plan includes known sessional");
+        assert.ok((await currentPlan()).plan.suggestions.some((item) => item.teachingGroupId === group.id), "real auto plan includes known sessional");
       }
       const baseRevision = (await db.select({ revision: s.meetings.revision }).from(s.meetings).where(eq(s.meetings.id, baseMeeting.id)))[0]!.revision;
       const edit = () => saveRoomAction(null, form(target, { capacity: writer === "od" ? "60" : "1" }));
       const write = () => writer === "create" ? createMeetingAction(form(undefined, { teachingGroupId: groupId, dayOfWeek: "0", startTime: "11:00", endTime: "12:15", teacherIds: [teachers[0].id], roomIds: [target.id] }))
         : writer === "update" ? updateMeetingAction(baseMeeting.id, { dayOfWeek: baseMeeting.dayOfWeek, startMinutes: baseMeeting.startMinutes, endMinutes: baseMeeting.endMinutes, teacherIds: [teachers[0].id, teachers[1].id], roomIds: [target.id], isException: false, exceptionNote: null }, baseRevision)
-        : writer === "auto" ? applyAutoScheduleAction()
+        : writer === "auto" ? placeAllSuggestions()
         : createExternalAction(form(undefined, { kind: "room_reservation", counterpartDepartment: "Synthetic OD", roomId: target.id, dayOfWeek: "0", startTime: "4:00 PM", endTime: "5:00 PM" }));
-      const action = editFirst ? "room.update" : writer === "create" ? "meeting.create" : writer === "update" ? "meeting.update" : writer === "auto" ? "meeting.auto_create" : "external.create";
+      const action = editFirst ? "room.update" : writer === "create" ? "meeting.create" : writer === "update" ? "meeting.update" : writer === "auto" ? SUGGESTION_EVENT : "external.create";
       const [first, second] = await overlap(action, editFirst ? edit : write, editFirst ? write : edit);
       assert.equal(first.ok, true, `${writer} first: ${first.message}`);
       if (writer === "od") assert.equal(second.ok, editFirst, second.message);
-      else assert.equal(second.outcome?.kind, "conflict", `${writer} second: ${second.message}`);
+      // A changed room changes the suggestions, so the person has to look again (RUT-06B D-4).
+      else assert.equal(second.outcome?.kind, writer === "auto" && editFirst ? "stale" : "conflict", `${writer} second: ${second.message}`);
       if (writer === "auto" && editFirst) assert.equal((await db.select().from(s.meetings).where(eq(s.meetings.teachingGroupId, groupId))).length, 0, "real auto failure inserts no class");
       assert.equal(JSON.stringify(await db.select().from(s.scheduleVersions)), notesBefore);
       // Retain synthetic rows but retire their events from the next placement scenario.

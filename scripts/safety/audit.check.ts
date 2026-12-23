@@ -136,10 +136,10 @@ async function checkApplicationPaths(factory: DatabaseFactory, lines: string[]):
     const versions = await withHandle(run, (handle) => handle.db.select().from(schema.scheduleVersions).where(eq(schema.scheduleVersions.termId, summer.termId)));
     assert.deepEqual(versions.map((version) => `${version.versionNumber}:${version.state}`).sort(), ["1:superseded", "2:published"]);
 
-    // Manual transaction: auto-placement (meetings, teachers, rooms, one audit per meeting).
+    // Manual transaction: auto-placement (meetings, teachers, rooms, one audit for the set).
     const placed = await category(run, "autoSchedule", [[null, signIn], [VIEWER, forbidden], [TEACHER, forbidden]],
       (email) => probe(run, email, "autoSchedule"), ["meetings", "meeting_teachers", "meeting_rooms", "audit_events"]);
-    const autoAudits = await auditRows(run, "meeting.auto_create");
+    const autoAudits = await auditRows(run, "meeting.suggest");
     assert.ok(autoAudits.length >= 1 && autoAudits.every((row) => row.actorUserId === summer.adminUserId), placed.result?.message);
 
     // UX-01 amendment A: full class edit (day, time, teachers, rooms) as one validated, audited change.
