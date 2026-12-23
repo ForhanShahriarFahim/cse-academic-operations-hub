@@ -221,7 +221,7 @@ The Next.js application can run on Vercel, but **the local PGlite file cannot be
 3. Deploy the repository as a Next.js project, then verify that `/api/health` answers 200 `ready`, anonymous public routine pages, Google sign-in, staff permissions, and sign-out against the production domain.
 4. Review the remaining institutional decisions and source-routine blockers before treating the public routine as official. No routine is automatically published by this deployment.
 
-This repository is **Vercel-compatible but not deployed or production-verified yet**. In particular, the Google callback cannot be tested without real OAuth credentials, and the local PGlite data reaches hosted PostgreSQL only through `db:move`, which has been tested with synthetic data only.
+This repository is **Vercel-compatible but not deployed or production-verified yet**. In particular, the Google callback cannot be tested without real OAuth credentials, and the local PGlite data reaches hosted PostgreSQL only through `db:move`, which has been tested only on this computer, with synthetic data and a copy of the real data.
 
 ## Commands
 
