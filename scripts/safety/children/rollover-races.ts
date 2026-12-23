@@ -48,7 +48,7 @@ export async function rolloverRaces(sourceId:number,choices:RolloverChoice[],bat
     const review=await actions.prepareRolloverAction(null,form(values));assert.equal(review.ok,true,review.message);
     const commit=()=>actions.prepareRolloverAction(null,form({...values,command:"commit",fingerprint:review.review!.fingerprint,confirmation:`${t.name} \u00b7 ${t.academicYear}`,acknowledge:"on"}));
     const edit=()=>terms.editTermAction(null,form({termId:t.id,revision:t.revision,name:`${t.name} edited`,academicYear:t.academicYear,startDate:t.startDate,endDate:t.endDate,effectiveFrom:""}));
-    const activate=async()=>{const r=await termData.activationEvidence(t.id);return terms.activateTermAction(null,form({termId:t.id,revision:r!.target.term.revision,generation:r!.context.generation,previousActiveId:r!.active?.term.id ?? "",fingerprint:r!.fingerprint,reason:"Synthetic activation race",acknowledge:"on"}));};
+    const activate=async()=>{const r=await termData.activationEvidence(t.id);return terms.activateTermAction(null,form({termId:t.id,revision:r!.target.term.revision,generation:r!.context.generation,previousActiveId:r!.active?.term.id ?? "",fingerprint:r!.fingerprint,reason:"Synthetic activation race",acknowledge:"on", ...(r!.unprepared ? { withoutBatches: "on" } : {})}));};
     return {t,commit,edit,activate};
   }
   const okay=(r:ActionResult)=>assert.equal(r.ok,true,r.message);

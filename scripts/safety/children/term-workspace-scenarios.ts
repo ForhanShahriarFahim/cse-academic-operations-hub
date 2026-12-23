@@ -30,7 +30,7 @@ const policyValues=Object.fromEntries(records.POLICY_FIELDS.map(key=>[key,key===
 const assertOk=(r:ActionResult)=>{assert.equal(r.ok,true,r.message);return r.outcome?.kind==="success"?r.outcome.entityId!:0;};
 async function create(name:string){return assertOk(await terms.createTermAction(null,form({name,academicYear:2040,startDate:"2040-01-01",endDate:"2040-06-30"})));}
 async function ready(name:string){const id=await create(name);assertOk(await terms.saveStartingPolicyAction(null,form({termId:id,revision:1,...policyValues})));return id;}
-async function reviewForm(id:number){const review=await reads.activationEvidence(id);assert.ok(review);return form({termId:id,revision:review.target.term.revision,generation:review.context.generation,previousActiveId:review.active?.term.id??"",fingerprint:review.fingerprint,reason:"Synthetic verification only",acknowledge:"on"});}
+async function reviewForm(id:number){const review=await reads.activationEvidence(id);assert.ok(review);return form({termId:id,revision:review.target.term.revision,generation:review.context.generation,previousActiveId:review.active?.term.id??"",fingerprint:review.fingerprint,reason:"Synthetic verification only",acknowledge:"on", ...(review.unprepared ? { withoutBatches: "on" } : {})});}
 async function activate(id:number){return terms.activateTermAction(null,await reviewForm(id));}
 // SET-01B: the active-term policy no longer changes in place; a dated proposal is the term-context policy writer.
 const review=loadApp<typeof import("../../../src/lib/publication-review-actions")>("src/lib/publication-review-actions.ts");
@@ -171,8 +171,15 @@ async function main(){
   signInAs(null);await assert.rejects(archive.getTermPublication(initialTerm,version.id),auth.AuthenticationError);signInAs("admin@example.invalid");
   await db.update(s.teachers).set({fullName:"Changed current identity"});assert.deepEqual(await archive.getTermPublication(initialTerm,version.id),frozen);
   const invalidReview=await reviewForm(draft);invalidReview.delete("reason");assert.equal((await terms.activateTermAction(null,invalidReview)).outcome?.kind,"validation");
+  // TERM-01: starting without the earlier batches needs its own tick; the refusal writes nothing and the decision is kept.
+  const unpreparedBefore=(await reads.activationEvidence(draft))!.unprepared;assert.ok(unpreparedBefore&&unpreparedBefore.batches>0);
+  const withoutTick=await reviewForm(draft);withoutTick.delete("withoutBatches");const untouched=await fingerprintDatabase(raw),refused=await terms.activateTermAction(null,withoutTick);
+  assert.equal(refused.outcome?.kind,"validation");assert.ok(refused.outcome?.kind==="validation"&&refused.outcome.fieldErrors.withoutBatches);assert.deepEqual(await fingerprintDatabase(raw),untouched);
+  const twice=await reviewForm(draft);twice.append("withoutBatches","on");assert.equal((await terms.activateTermAction(null,twice)).ok,false);
   const before=await fingerprintDatabase(raw);assertOk(await activate(draft));const after=await fingerprintDatabase(raw);
   for(const[name,value]of Object.entries(before.tables))if(!["public.academic_terms","public.term_context","public.audit_events"].includes(name))assert.deepEqual(after.tables[name],value,name);
+  const [decision]=await db.select().from(s.auditEvents).where(sql`${s.auditEvents.action}='term.activate' and ${s.auditEvents.entityId}=${draft}`);assert.deepEqual((decision.detail as Record<string,unknown>).activatedWithoutBatchesOf,unpreparedBefore);
+  lines.push("TERM-01: activating a draft without the earlier term's batches is refused without its own confirmation, writes nothing, and is recorded when confirmed.");
   await refuseAll(initial.writeContext);assert.equal(JSON.stringify((await db.select().from(s.scheduleVersions).where(eq(s.scheduleVersions.id,version.id)))[0].snapshot),saved);
   assertOk(await policyActions.proposePolicyChangeAction(await proposalForm(),(await context.captureActiveContext()).writeContext));
   // Disposable ABA seam; there is intentionally no production reopen action.

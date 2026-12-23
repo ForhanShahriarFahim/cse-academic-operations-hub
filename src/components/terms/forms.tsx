@@ -39,26 +39,27 @@ export function TermIdentityForm({term}:{term?:TermFields&{id:number;revision:nu
     </fieldset><p className="mt-4 text-xs text-muted">New drafts start empty. Policy, classes, students and time grids are not copied.</p>
   </form>;
 }
-export function StartingPolicyForm({termId,revision,policy}:{termId:number;revision:number;policy:Partial<Record<typeof POLICY_FIELDS[number],string>>|null}) {
-  const [result,submit,pending]=useTermSubmit(saveStartingPolicyAction,id=>`/terms/${id}/activate`);
+export function StartingPolicyForm({termId,revision,policy,prepareFrom}:{termId:number;revision:number;prepareFrom:number|null;policy:Partial<Record<typeof POLICY_FIELDS[number],string>>|null}) {
+  const [result,submit,pending]=useTermSubmit(saveStartingPolicyAction,id=>prepareFrom===null?`/terms/${id}/activate`:`/terms/${id}/rollover?source=${prepareFrom}`);
   const [values,setValues]=useState<Partial<Record<typeof POLICY_FIELDS[number],string>>>(policy??{});
   return <form action={submit} className="rounded-lg border border-[var(--color-line)] bg-sheet p-5"><Feedback result={result}/><input type="hidden" name="termId" value={termId}/><input type="hidden" name="revision" value={revision}/>
     <fieldset disabled={pending} className="grid min-w-0 gap-5 sm:grid-cols-2"><legend className="mb-4 font-display text-xl font-semibold">Explicit starting policy</legend>
       <p className="text-sm text-ink-2 sm:col-span-2">Legacy theory and sessional values are retained for the term record. They do not change recorded workload allocations or extra-load eligibility.</p>
       {POLICY_FIELDS.map(name=><label key={name} className="grid gap-2 text-sm">{POLICY_LABELS[name]}<input className={control} type="number" name={name} required min="0" max={name==="extraClassRate"?"99999999.99":"999.9"} step={name==="extraClassRate"?"0.01":"0.1"} value={values[name]??""} onChange={e=>setValues(current=>({...current,[name]:e.target.value}))} aria-describedby={`${name}-error`}/><Errors result={result} name={name}/></label>)}
-      <div className="flex flex-wrap items-center gap-4 sm:col-span-2"><button className={primary}>{pending?"Saving…":"Save policy & review activation"}</button><Link href={`/terms/${termId}`}>Finish later</Link></div>
+      <div className="flex flex-wrap items-center gap-4 sm:col-span-2"><button className={primary}>{pending?"Saving…":prepareFrom===null?"Save policy & review activation":"Save policy & move batches up"}</button><Link href={`/terms/${termId}`}>Finish later</Link></div>
     </fieldset><p className="mt-4 text-xs text-muted">Blank values are not zero. No previous or default policy is silently applied. Existing saved values above belong to this draft.</p>
   </form>;
 }
-export function ActivationForm({termId,name,revision,generation,previousActiveId,fingerprint,acknowledgement}:{termId:number;name:string;revision:number;generation:number;previousActiveId:number|null;fingerprint:string;acknowledgement:string}) {
+export function ActivationForm({termId,name,revision,generation,previousActiveId,fingerprint,acknowledgement,unprepared}:{termId:number;name:string;revision:number;generation:number;previousActiveId:number|null;fingerprint:string;acknowledgement:string;unprepared:string|null}) {
   const [result,submit,pending]=useTermSubmit(activateTermAction,id=>`/terms/${id}?activated=1`);
-  const [reason,setReason]=useState("");const [ack,setAck]=useState(false);
+  const [reason,setReason]=useState("");const [ack,setAck]=useState(false);const [without,setWithout]=useState(false);
   return <form action={submit} className="rounded-lg border border-[var(--color-line)] bg-sheet p-5"><Feedback result={result}/>
     {Object.entries({termId,revision,generation,previousActiveId:previousActiveId??"",fingerprint}).map(([key,value])=><input key={key} type="hidden" name={key} value={value}/>)}
     <fieldset disabled={pending} className="grid min-w-0 gap-4"><legend className="mb-4 font-display text-xl font-semibold">Confirm activation of {name}</legend>
       <label className="grid gap-2 text-sm">Reason for activation<textarea name="reason" className={control} rows={3} required maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} aria-describedby="reason-error"/><Errors result={result} name="reason"/></label>
       <label className="flex items-start gap-3 text-sm"><input name="acknowledge" type="checkbox" required checked={ack} onChange={e=>setAck(e.target.checked)} className="mt-1 h-4 w-4 shrink-0" aria-describedby="acknowledge-error"/><span>{acknowledgement}<Errors result={result} name="acknowledge"/></span></label>
-      <div className="flex flex-wrap items-center gap-4"><button className={primary} disabled={!ack||!reason.trim()||pending}>{pending?"Activating…":`Activate ${name}`}</button><Link href={`/terms/${termId}`}>Cancel</Link></div>
+      {unprepared&&<label className="flex items-start gap-3 text-sm"><input name="withoutBatches" type="checkbox" required checked={without} onChange={e=>setWithout(e.target.checked)} className="mt-1 h-4 w-4 shrink-0" aria-describedby="withoutBatches-error"/><span>Activate without moving batches up. The batches of {unprepared} are not in this term, and this cannot be done after activation.<Errors result={result} name="withoutBatches"/></span></label>}
+      <div className="flex flex-wrap items-center gap-4"><button className={primary} disabled={!ack||(!!unprepared&&!without)||!reason.trim()||pending}>{pending?"Activating…":`Activate ${name}`}</button><Link href={`/terms/${termId}`}>Cancel</Link></div>
     </fieldset>
   </form>;
 }

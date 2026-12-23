@@ -96,7 +96,7 @@ export async function saveStartingPolicyAction(_previous: ActionResult | null, f
 
 export async function activateTermAction(_previous: ActionResult | null, form: FormData): Promise<ActionResult> {
   return managedWrite("exclusive", async () => {
-    const malformed = malformedFields(form, ["termId","revision","generation","previousActiveId","fingerprint","reason","acknowledge"]); if (malformed) return malformed;
+    const malformed = malformedFields(form, ["termId","revision","generation","previousActiveId","fingerprint","reason","acknowledge","withoutBatches"]); if (malformed) return malformed;
     const id = Number(form.get("termId"));
     const reason = String(form.get("reason") ?? "").trim();
     if (!reason || reason.length > 500 || form.get("acknowledge") !== "on") return invalid("Enter a reason and acknowledge the activation effect.", {
@@ -111,6 +111,10 @@ export async function activateTermAction(_previous: ActionResult | null, form: F
       || Number(form.get("generation")) !== review.context.generation
       || String(form.get("previousActiveId") ?? "") !== String(review.active?.term.id ?? "")
       || Number(form.get("revision")) !== review.target.term.revision) return stale("Review changed; refresh activation review. No term statuses were changed.");
+    // TERM-01: preparing is refused after activation, so leaving it out must be a decision.
+    if (review.unprepared && form.get("withoutBatches") !== "on") return invalid(`The batches of ${review.unprepared.name} have not been moved up into this term. Prepare the term first, or confirm that you want to activate it without them.`, {
+      withoutBatches: ["Tick this only if this term should start without the earlier batches."],
+    });
     await auditedChange("term.activate", "academic_term", async tx => {
       if (review.active) await tx.update(academicTerms).set({ status: "completed", revision: sql`${academicTerms.revision} + 1` })
         .where(and(eq(academicTerms.id, review.active.term.id), eq(academicTerms.status, "active")));
@@ -133,7 +137,7 @@ export async function activateTermAction(_previous: ActionResult | null, form: F
       return { result: null, entityId: id,
         before: { active: review.active?.term ?? null, target: review.target.term, generation: review.context.generation },
         after: { activeId: id, completedId: review.active?.term.id ?? null, generation: review.context.generation + 1 },
-        detail: { reason, reviewFingerprint: review.fingerprint, stalePolicyProposals: staled.map(row => row.id), closedRoutineRequests: closedRequests.map(row => row.id), closedExtraLoadClaims: closedClaims.map(row => row.id) },
+        detail: { reason, reviewFingerprint: review.fingerprint, ...(review.unprepared ? { activatedWithoutBatchesOf: review.unprepared } : {}), stalePolicyProposals: staled.map(row => row.id), closedRoutineRequests: closedRequests.map(row => row.id), closedExtraLoadClaims: closedClaims.map(row => row.id) },
       };
     });
     refresh(); return succeeded(`${review.target.term.name} is now active. Previous publications and historical records are retained.`, { entityId: id });

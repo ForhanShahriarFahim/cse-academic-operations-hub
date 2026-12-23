@@ -286,7 +286,7 @@ async function main() {
   const actReview = (await termData.activationEvidence(fallId))!;
   ok(await termActions.activateTermAction(null, form({
     termId: fallId, revision: actReview.target.term.revision, generation: actReview.context.generation,
-    previousActiveId: actReview.active?.term.id ?? "", fingerprint: actReview.fingerprint, reason: "GOV-01B rollover check", acknowledge: "on",
+    previousActiveId: actReview.active?.term.id ?? "", fingerprint: actReview.fingerprint, reason: "GOV-01B rollover check", acknowledge: "on", ...(actReview.unprepared ? { withoutBatches: "on" } : {}),
   })));
   assert.equal((await claimStore.loadClaimDetail(claim5Id))!.status, "closed", "still-submitted Claim #5 closed automatically on term switch");
   assert.equal((await claimStore.loadClaimDetail(manualClaimId))!.status, "approved", "approved manual claim stays approved on completed term");

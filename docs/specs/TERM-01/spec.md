@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [RUT-06A](../RUT-06A/spec.md) D-8 and [RUT-03](../RUT-03/spec.md).
-Status: **D-1 to D-7 approved. T-03 and T-04 in progress on made-up data; the real database was not opened.**
+Status: **T-03 and T-04 are built and tested on made-up data; waiting for the owner's acceptance. The real database was not opened.**
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/term-01` from local `main` (`747894f`); one checkout/writer, no additional worktrees.
 
@@ -95,16 +95,37 @@ Steps 9 and 10 each have their own Undo.
 
 ## Plan
 
-**Files:** `terms/forms.tsx`, the setup and activation pages, `term-actions.ts`, `term-data.ts`; one safety group; the existing callers that activate a term without batches; `scripts/rehearse-next-term.ts`; the brief and this document. No migration, no new dependency.
+**Files:** `terms/forms.tsx`, the setup and activation pages, `term-actions.ts`, `term-data.ts`; the existing SET-01A and BAT-01B safety groups, extended, and the other tests that activate a term without batches; `scripts/rehearse-next-term.ts` with its steps and facts reader; `scripts/review-next-term.ts`; the brief and this document. No migration, no new dependency.
 
 - [x] **T-01** Inspect, try the whole sequence, and specify.
 - [x] **T-02** Owner decided D-1 to D-7; recorded and committed.
-- [ ] **T-03** Build the activation warning (AC-01 to AC-03).
-- [ ] **T-04** Build the rehearsal script and run it on made-up data (AC-04, AC-07, AC-09).
+- [x] **T-03** Build the activation warning (AC-01 to AC-03).
+- [x] **T-04** Build the rehearsal script and run it on made-up data (AC-04, AC-07, AC-09).
 - [ ] **T-05** Owner fills in the fact sheet. **Second yes:** backup and rehearsal (AC-05, AC-06).
 - [ ] **T-06** Owner acceptance of the code, then merge into local `main`.
 - [ ] **T-07** **Third yes:** the owner enters the real term; totals checked (AC-08).
 
+## Verification of T-03 and T-04 (23 December 2026)
+
+Everything ran on throwaway data. The real database was not opened.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass, one case not testable | With an earlier term, saving the policy opens Prepare next term with Summer 2026 chosen. Without one, it opens Review activation, with no warning. No role today can manage terms but not batches, so that case was only read in the code |
+| AC-02 | Pass | SET-01A and BAT-01B, both databases: refused without the tick with nothing written, accepted with it, and the decision is kept in the history. A prepared term needs no tick, also when every batch is held |
+| AC-03 | Pass | Edge at 1440, 390 and 320 px: no sideways scrolling, no WCAG 2.1 A/AA finding; activation by keyboard |
+| AC-04 | Pass | The script gives the numbers of this document in 42 s. It stops when the batches are skipped, when a semester 8 batch has no decision, and when a fact is missing. All copies were removed. A made-up backup folder passes too, in 24 s, with a repeated and a held batch |
+| AC-05, AC-06 | Not started | Need the fact sheet and the second yes |
+| AC-07 | Pass on made-up data | A name placed in the output on purpose stops the script, and nothing is shown |
+| AC-08 | Not started | Needs the third yes |
+| AC-09 | Pass | `typecheck`, `lint`, `test:domain` and `build`. Both databases: SET-01A, BAT-01B, BAT-01A, BUG-25, BUG-28, SET-01B, GOV-01A, GOV-01B and AUTH-01A; also T-01 and T-03. The other groups do not activate a term and were not run |
+
+**Inspect it:** run `npx tsx scripts/review-next-term.ts --serve` and open `http://localhost:3291`.
+
+**The facts file:** the script reads the fact sheet as a file with `name`, `academicYear`, `startDate`, `endDate`, `effectiveFrom`, the six `policy` values, `batches` (only those that repeat, are held or graduate) and `newBatches`. I write it from your sheet; a missing fact is named, never filled in.
+
+**Recovery:** no migration, so the change can be reverted.
+
 ## Handoff
 
-**Next:** the owner decides D-1 to D-7. T-03 and T-04 need no facts from the sheet; T-05 does. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+**Next:** the owner inspects and accepts T-03 and T-04 (T-06), and fills in the fact sheet for T-05. The two do not depend on each other. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
