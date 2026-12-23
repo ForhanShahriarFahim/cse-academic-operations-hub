@@ -6,7 +6,8 @@
  *   npx tsx scripts/review-routine-carry.ts --serve   stays up for the owner: http://localhost:3281
  *   npx tsx scripts/review-routine-carry.ts --attach  the same check against a running --serve (it leaves the data as it was)
  *   npx tsx scripts/review-routine-carry.ts --suggestions  Suggested placements (RUT-06B), against a running --serve
- *   npx tsx scripts/review-routine-carry.ts --groups  the outside-audience confirmation on the class-group page
+ *   npx tsx scripts/review-routine-carry.ts --serve-groups  stays up with a term that has no class groups yet (CRS-01E)
+ *   npx tsx scripts/review-routine-carry.ts --groups  ticking class groups together (CRS-01E)
  *
  * The Summer source is loaded once into .tmp/rut-06a/source and reused; delete that folder to load it again.
  */
@@ -55,27 +56,58 @@ async function inspect(page: Page, label: string) {
   await page.screenshot({ path: path.join(SHOTS, `${label}.png`), fullPage: true });
 }
 
-/** D-3 in the browser: the confirmation appears with the tick, is required, and starts the group. */
+/** CRS-01E on a draft term without class groups: the four lists, ticking together, one confirmation per outside audience, saving. */
 async function checkGroups(cookies: Record<string, string>, termId: number) {
   mkdirSync(SHOTS, { recursive: true });
-  const browser = await chromium.launch({ channel: "msedge", headless: true });
-  try {
-    const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
+  const browser = await chromium.launch({ channel: "msedge", headless: true }), begun = Date.now(), problems: string[] = [], start = `${ORIGIN}/terms/${termId}/groups/start`;
+  const step = (name: string) => console.log(`${((Date.now() - begun) / 1000).toFixed(1)} s  ${name}`);
+  const open = async (width: number) => {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
     context.setDefaultTimeout(20_000);
     await context.addCookies([{ name: "better-auth.session_token", value: cookies.admin, domain: "localhost", path: "/", httpOnly: true, sameSite: "Lax" }]);
     const page = await context.newPage();
-    await page.goto(`${ORIGIN}/terms/${termId}/groups/start`);
-    const group = page.locator("input[name=group]"), confirm = page.locator("input[name=outside]");
-    await group.waitFor(); assert.equal(await group.count(), 1); assert.equal(await confirm.count(), 0);
-    await group.check(); await page.getByText("students still attend this class. Their number starts as unknown.").waitFor();
-    await page.getByLabel("Reason").fill("Review group");
-    await inspect(page, "07-group-confirm-390");
-    await page.getByRole("button", { name: "Create selected groups" }).click();
-    assert.equal(await confirm.evaluate((input: HTMLInputElement) => input.validity.valueMissing && document.activeElement === input), true, "the browser asks for the confirmation");
-    await confirm.check(); await page.getByRole("button", { name: "Create selected groups" }).click();
-    await page.getByText("Created 1 class group.").waitFor();
-    await page.goto(`${ORIGIN}/terms/${termId}/groups`); await page.getByRole("link", { name: "Copy class times" }).click(); await page.waitForURL("**" + PAGE);
-    console.log("Class-group confirmation passed.");
+    page.on("console", (message) => { if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) problems.push(message.text()); });
+    page.on("response", (response) => { if (response.status() >= 400 && !response.url().endsWith("/favicon.ico")) problems.push(`${response.status()} ${response.url()}`); });
+    await page.goto(start); await page.getByRole("heading", { name: /^Ready/ }).waitFor();
+    return page;
+  };
+  try {
+    const page = await open(1440);
+    const list = (name: RegExp) => page.locator("section").filter({ has: page.getByRole("heading", { name, level: 2 }) }).getByRole("checkbox");
+    const ready = list(/^Ready/), outside = list(/^Students from other departments/), vacant = list(/^No teacher yet/), ticked = () => page.locator("input[name=group]:checked").count(), confirmed = () => page.locator("input[name=outside]").count();
+    // AC-01: 101, 42, 2 and 7, with nothing ticked.
+    assert.deepEqual([await ready.count(), await outside.count(), await vacant.count(), await ticked()], [101, 42, 2, 0]);
+    await page.getByText("Needs manual review · 7 groups").click(); assert.equal(await page.getByText(/^Unavailable teachers: /).count(), 7);
+    await inspect(page, "21-groups-1440"); step("lists inspected");
+    // AC-02, AC-06: together and back, by keyboard; overloaded teachers first.
+    const all = page.getByRole("button", { name: "Tick all 101" });
+    await all.focus(); await page.keyboard.press("Enter"); await page.getByText("101 groups ticked").waitFor();
+    assert.deepEqual([await ticked(), await confirmed()], [101, 0]);
+    const loads = await page.getByRole("list", { name: "Teachers above the advisory limit" }).getByRole("listitem").allInnerTexts();
+    assert.ok(loads.length > 0 && loads.every((text) => { const [, total, limit] = /→ ([0-9.]+) of ([0-9.]+) units/.exec(text)!; return Number(total) > Number(limit); }), loads.join("; "));
+    await inspect(page, "22-groups-ticked-1440"); step(`ticked together; above the limit: ${loads.join(", ")}`);
+    await page.getByRole("button", { name: "Untick all 101" }).press("Enter"); await page.getByText("0 groups ticked").waitFor(); assert.equal(await ticked(), 0);
+    await page.getByRole("button", { name: "Tick all 101" }).press("Enter");
+    await ready.first().press("Space"); await page.getByText("100 groups ticked").waitFor(); await page.getByRole("button", { name: "Tick all 101" }).press("Enter");
+    // AC-03: one tick is the confirmation; a group without a teacher is ticked on purpose.
+    await outside.first().press("Space"); assert.equal(await confirmed(), 1); await outside.first().press("Space"); assert.equal(await confirmed(), 0);
+    for (let index = 0; index < 42; index++) await outside.nth(index).check();
+    await vacant.nth(0).check(); await vacant.nth(1).check();
+    assert.deepEqual([await ticked(), await confirmed()], [145, 42]);
+    await page.getByText("145 groups ticked").waitFor(); step("145 groups ticked in 45 actions");
+    await Promise.all([390, 320].map(async (width) => { const small = await open(width); await small.getByRole("button", { name: "Tick all 101" }).click(); await inspect(small, `23-groups-${width}`); }));
+    step("narrow widths inspected");
+    const old = await open(1440); await old.getByRole("button", { name: "Tick all 101" }).click();
+    await page.getByLabel("Reason").fill("Review groups"); await page.getByRole("button", { name: "Start 145 groups" }).press("Enter");
+    await page.getByText("Created 145 class groups.").waitFor(); step("saved");
+    assert.deepEqual([await ready.count(), await outside.count(), await vacant.count()], [0, 0, 0]);
+    await page.getByText("Already started · 145 groups").click(); assert.equal(await page.getByText("Teachers carried").count(), 145);
+    await inspect(page, "24-groups-started-1440");
+    await old.getByLabel("Reason").fill("Old page"); await old.getByRole("button", { name: "Start 101 groups" }).click();
+    await old.getByRole("alert").filter({ hasText: "details changed" }).waitFor(); assert.equal(await old.locator("input[name=group]:checked").count(), 0); step("old page refused");
+    await page.goto(`${ORIGIN}/terms/${termId}/groups`); assert.equal(await page.getByText(/ · outside audience · count unknown/).count(), 42);
+    assert.deepEqual(problems, [], "browser console");
+    console.log("Class-group review passed.");
   } finally { await browser.close(); }
 }
 
@@ -220,7 +252,7 @@ async function check(cookies: Record<string, string>) {
 }
 
 async function main() {
-  const serve = process.argv.includes("--serve"), groupsOnly = process.argv.includes("--groups");
+  const serveGroups = process.argv.includes("--serve-groups"), serve = serveGroups || process.argv.includes("--serve"), groupsOnly = serveGroups || process.argv.includes("--groups");
   if (process.argv.includes("--suggestions")) return checkSuggestions(JSON.parse(readFileSync(SESSION, "utf8")) as Record<string, string>);
   if (process.argv.includes("--attach")) return check(JSON.parse(readFileSync(SESSION, "utf8")) as Record<string, string>);
   if (!existsSync(".next/BUILD_ID")) throw new Error("Run npm run build first.");
@@ -236,20 +268,20 @@ async function main() {
   const cookies = Object.fromEntries(Object.entries(tokens).map(([key, token]) => [key, signedCookie(secret, token)]));
   let app: ReturnType<typeof spawn> | null = null;
   try {
-    const numbers = JSON.parse(run("scripts/safety/children/routine-carry-review-setup.ts", [JSON.stringify(tokens), groupsOnly ? "leave-one" : "all"], environment(RUN, { NODE_ENV: "test", SAFE01_CHILD: "1", BETTER_AUTH_SECRET: "", BETTER_AUTH_URL: "" })).at(-1)!);
+    const numbers = JSON.parse(run("scripts/safety/children/routine-carry-review-setup.ts", [JSON.stringify(tokens), groupsOnly ? "no-groups" : "all"], environment(RUN, { NODE_ENV: "test", SAFE01_CHILD: "1", BETTER_AUTH_SECRET: "", BETTER_AUTH_URL: "" })).at(-1)!);
     console.log("Summer 2026 source:", JSON.stringify(numbers));
     // AC-02: the table in the specification, less two classes that have no teacher in the source.
     if (!groupsOnly) assert.deepEqual([numbers.groups, numbers.started, numbers.withOutside, numbers.classes, numbers.ready, numbers.pairs, numbers.blocked, numbers.skipped], [152, 145, 42, 183, 148, Array(9).fill(2), 3, { exception: 4, group: 8, teacher: 2 }]);
 
     app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { env: environment(RUN, { NODE_ENV: "production", BETTER_AUTH_SECRET: secret, BETTER_AUTH_URL: ORIGIN }), stdio: ["ignore", "ignore", "inherit"] });
     await waitFor(`${ORIGIN}/login`);
-    if (groupsOnly) { await checkGroups(cookies, numbers.targetTermId); return; }
+    if (groupsOnly && !serve) { await checkGroups(cookies, numbers.targetTermId); return; }
     if (!serve) { await check(cookies); return; }
     const control = createServer((request, response) => {
       const who = new URL(request.url ?? "/", ORIGIN).searchParams.get("as");
-      if (who && cookies[who]) { response.writeHead(302, { "Set-Cookie": `better-auth.session_token=${cookies[who]}; Path=/; HttpOnly; SameSite=Lax`, Location: ORIGIN + (new URL(request.url ?? "/", ORIGIN).searchParams.get("to") === "suggestions" ? "/routine/auto" : PAGE) }); response.end(); return; }
+      if (who && cookies[who]) { response.writeHead(302, { "Set-Cookie": `better-auth.session_token=${cookies[who]}; Path=/; HttpOnly; SameSite=Lax`, Location: ORIGIN + (new URL(request.url ?? "/", ORIGIN).searchParams.get("to") === "suggestions" ? "/routine/auto" : serveGroups ? `/terms/${numbers.targetTermId}/groups/start` : PAGE) }); response.end(); return; }
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      response.end(`<!doctype html><title>Next term review</title><body style="font:16px system-ui;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>Next term: review</h1><p>A throwaway copy of the Summer 2026 source with a made-up next term. Nothing here touches your real data.</p><p><a href="/?as=admin">Copy class times</a></p><p><a href="/?as=admin&amp;to=suggestions">Suggested placements</a></p><p><a href="/?as=viewer">Open as viewer (should be refused)</a></p>`);
+      response.end(`<!doctype html><title>Next term review</title><body style="font:16px system-ui;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>Next term: review</h1><p>A throwaway copy of the Summer 2026 source with a made-up next term. Nothing here touches your real data.</p>${serveGroups ? '<p><a href="/?as=admin">Start class groups</a></p>' : '<p><a href="/?as=admin">Copy class times</a></p><p><a href="/?as=admin&amp;to=suggestions">Suggested placements</a></p>'}<p><a href="/?as=viewer">Open as viewer (should be refused)</a></p>`);
     });
     await new Promise<void>((resolve) => control.listen(CONTROL_PORT, "127.0.0.1", resolve));
     writeFileSync(SESSION, JSON.stringify(cookies));

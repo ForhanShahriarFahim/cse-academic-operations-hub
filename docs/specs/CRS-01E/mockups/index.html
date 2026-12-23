@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Start class groups · CRS-01E sketch</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f3ec; --surface: #fffefa; --ink: #101d16; --ink-2: #33423a; --muted: #56615a;
+      --pine: #134228; --pine-tint: #e3ebe2; --gold: #b3791f; --gold-text: #7a5212; --gold-tint: #f6ecd6;
+      --line: #d9d3c3; --line-soft: #e6e1d2;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--pine); outline-offset: 2px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 1.4rem clamp(1rem, 4vw, 2.4rem) 3rem; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.15; margin: 0; }
+    h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); margin: .5rem 0 .4rem; }
+    h2 { font-size: 1.3rem; }
+    p { margin: 0 0 .6rem; }
+    .hint { color: var(--muted); font-size: .87rem; }
+    .sketch { border-left: 3px solid var(--gold); background: var(--gold-tint); padding: .5rem .8rem; margin: .8rem 0 1.2rem; font-size: .87rem; }
+    label { font-weight: 600; }
+    select, textarea, button { font: inherit; max-width: 100%; }
+    select, textarea { background: #fff; border: 1px solid #8a8a7d; border-radius: 4px; padding: .45rem .55rem; }
+    .source { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: center; margin-bottom: 1.2rem; }
+    .tally { display: flex; flex-wrap: wrap; border-block: 1px solid var(--line); margin-bottom: 1.6rem; }
+    .tally div { flex: 1 1 9rem; padding: .7rem 1rem .7rem 0; }
+    .tally b { display: block; font: 500 1.7rem/1.1 Georgia, serif; font-variant-numeric: tabular-nums; }
+    section { margin-bottom: 2rem; }
+    section > p { max-width: 65ch; }
+    .clash { border: 1px solid var(--line); border-left: 3px solid var(--gold); background: var(--surface); border-radius: 4px; padding: .7rem .9rem; margin: 0 0 .7rem; }
+    .clash legend { float: left; width: 100%; font-weight: 600; padding: 0; margin-bottom: .35rem; }
+    .clash legend + * { clear: both; }
+    .opt { display: flex; gap: .6rem; align-items: baseline; padding: .28rem 0; border-top: 1px solid var(--line-soft); }
+    .opt label { font-weight: 400; }
+    input { accent-color: var(--pine); width: 1rem; height: 1rem; flex-shrink: 0; margin: 0; position: relative; top: .1rem; }
+    .day { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; border-bottom: 2px solid var(--pine); padding: .3rem 0; margin-top: 1rem; }
+    .day h3 { font-size: 1rem; margin: 0; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th { text-align: left; color: var(--muted); font-size: .8rem; font-weight: 600; padding: .4rem .6rem .3rem 0; }
+    td { border-top: 1px solid var(--line-soft); padding: .4rem .6rem .4rem 0; vertical-align: baseline; }
+    td:first-child, th:first-child { width: 1.8rem; }
+    .note { display: inline-block; font-size: .8rem; color: var(--gold-text); background: var(--gold-tint); padding: 0 .4rem; border-radius: 3px; }
+    details { border-top: 1px solid var(--line); padding: .6rem 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    details ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+    .save { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1rem; }
+    .save textarea { display: block; width: 100%; margin: .3rem 0 .8rem; }
+    .primary { background: var(--pine); color: #fff; border: 0; border-radius: 4px; padding: .6rem 1.1rem; font-weight: 600; }
+    .plain { background: none; border: 1px solid var(--pine); color: var(--pine); border-radius: 4px; padding: .45rem .9rem; font-weight: 600; }
+    .done { background: var(--pine-tint); border-left: 3px solid var(--pine); padding: .8rem 1rem; }
+    .done .row { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
+    @media (max-width: 640px) {
+      table, tbody, tr, td { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      tr { position: relative; border-top: 1px solid var(--line-soft); padding: .5rem 0 .5rem 1.8rem; }
+      td, td:first-child { border: 0; padding: 0; width: auto; }
+      td:first-child { position: absolute; left: 0; top: .5rem; }
+      td:nth-child(2), td:nth-child(3) { display: inline; }
+      td:nth-child(3)::before { content: "· "; }
+      td:nth-child(n+4) { display: inline; color: var(--ink-2); }
+      td:nth-child(4)::before { content: "\A"; white-space: pre; }
+      td:nth-child(n+5)::before { content: "· "; }
+      .tally div { flex-basis: 30%; padding-right: .5rem; }
+    }
+      .cols { display: grid; gap: 1.5rem 2rem; grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; }
+    .cols aside { position: sticky; top: 1rem; }
+    .g { display: flex; gap: .7rem; padding: .55rem 0; border-top: 1px solid var(--line-soft); }
+    .g label { font-weight: 400; min-width: 0; }
+    .g small { display: block; color: var(--muted); font-size: .87rem; }
+    .g .confirm { display: block; font-weight: 600; font-size: .87rem; color: var(--gold-text); }
+    .load { list-style: none; padding: 0; margin: .4rem 0 0; font-size: .9rem; font-variant-numeric: tabular-nums; }
+    .load li { padding: .2rem 0; }
+    @media (max-width: 800px) { .cols { grid-template-columns: minmax(0, 1fr); } .cols aside { position: static; } }
+  </style>
+</head>
+<body>
+<main>
+  <a href="#">← Class groups</a>
+  <h1>Start class groups from a previous term</h1>
+  <p>Spring 2027 · Draft. Check the batches, teachers and weekly need, then tick the groups to start.</p>
+  <p class="sketch">Review sketch. The term name is invented. The groups and counts come from the Summer 2026 source; a few rows stand for each list. It is shown after "Tick all" and one confirmation; the unit totals at the side are examples. The controls do not save.</p>
+  <div class="source"><label for="source">Copy from</label><select id="source"><option>Summer 2026 · Completed</option></select></div>
+
+  <div class="cols">
+    <div>
+      <section aria-labelledby="ready">
+        <div class="day"><h2 id="ready">Ready <span class="hint">· 101 groups</span></h2><button class="plain" type="button">Untick all</button></div>
+      <div class="g"><input type="checkbox" id="g1" checked><label for="g1"><strong>CE-1102</strong> · Engineering Drawing and CAD Sessional<small>HSC-30B, was HSC-29B · RRR 2.00 units · 1 class, 60 min</small></label></div>
+      <div class="g"><input type="checkbox" id="g2" checked><label for="g2"><strong>CE-1102</strong> · Engineering Drawing and CAD Sessional<small>Diploma-24B, was Diploma-23B · SHM 2.00 units · 1 class, 60 min</small></label></div>
+      <div class="g"><input type="checkbox" id="g3" checked><label for="g3"><strong>CSE-1103</strong> · Discrete Mathematics<small>HSC-29B, was HSC-28B · AKS 3.00 units · 2 classes, 135 min</small></label></div>
+      <div class="g"><input type="checkbox" id="g4" checked><label for="g4"><strong>CSE-1103</strong> · Discrete Mathematics<small>Diploma-23B, was Diploma-22B · AKS 3.00 units · 1 class, 60 min</small></label></div>
+        <p class="hint">97 more groups.</p>
+      </section>
+      <section aria-labelledby="out">
+        <div class="day"><h2 id="out">Students from other departments <span class="hint">· 42 groups</span></h2></div>
+        <p class="hint">Tick a group only if these students still attend. Their number starts as unknown.</p>
+      <div class="g"><input type="checkbox" id="g5" checked><label for="g5"><strong>BAN-1201</strong> · Functional Bengali Language<small>HSC-30B, was HSC-29B · SA 2.00 units · 1 class, 75 min</small><span class="confirm">CSE+EEE+CE students still attend</span></label></div>
+      <div class="g"><input type="checkbox" id="g6"><label for="g6"><strong>BUS-2201</strong> · Financial, Cost and Managerial Accounting<small>HSC-28B, was HSC-27B · BNR 3.00 units · 2 classes, 135 min</small><span class="confirm">CSE+EEE+CE students still attend</span></label></div>
+      <div class="g"><input type="checkbox" id="g7"><label for="g7"><strong>BUS-3101</strong> · Technology Entrepreneurship for Business<small>HSC-26B, was HSC-25B · No teacher yet · 2 classes, 150 min</small><span class="confirm">CSE+EEE+CE students still attend</span></label></div>
+        <p class="hint">39 more groups.</p>
+      </section>
+      <section aria-labelledby="vac">
+        <div class="day"><h2 id="vac">No teacher yet <span class="hint">· 2 groups</span></h2></div>
+        <p class="hint">You can start these now and add the teacher later.</p>
+      <div class="g"><input type="checkbox" id="g8"><label for="g8"><strong>CSE-4000(A)</strong> · Thesis / Project<small>HSC-24B, was HSC-23B · No teacher yet · teacher-managed</small></label></div>
+      <div class="g"><input type="checkbox" id="g9"><label for="g9"><strong>CSE-4000(B)</strong> · Thesis or Project Work<small>HSC-23B, was HSC-22B · No teacher yet · teacher-managed</small></label></div>
+      </section>
+      <section aria-labelledby="no">
+        <h2 id="no">Not available here</h2>
+        <details open><summary>Needs manual review · 7 groups</summary>
+          <ul><li><strong>EEE-1202</strong> · Diploma-23B: teacher HUH is not available.</li><li><strong>MTH-2201</strong> · HSC-27B: teacher SI is not available.</li></ul>
+          <p class="hint" style="margin-top:.5rem"><a href="#">Create groups one by one</a></p>
+        </details>
+      </section>
+    </div>
+
+    <aside class="save" aria-labelledby="sel">
+      <h2 id="sel">102 groups ticked</h2>
+      <p class="hint">Groups start without class times.</p>
+      <strong>Above the advisory limit</strong>
+      <ul class="load"><li>NR · 22.00 of 15.00 units</li><li>MZI · 20.00 of 15.00 units</li></ul>
+      <details><summary>Other teachers · 31</summary></details>
+      <label for="reason">Reason</label>
+      <textarea id="reason" rows="2">Start Spring 2027 from Summer 2026</textarea>
+      <button class="primary" type="button">Start 102 groups</button>
+    </aside>
+  </div>
+</main>
+</body>
+</html>
