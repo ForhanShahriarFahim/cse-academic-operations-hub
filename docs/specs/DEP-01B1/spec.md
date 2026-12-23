@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19), which stays open. This is the first slice of DEP-01B (staging).
-Status: **Proposed; waiting for the owner's approval of D-1 to D-8.** Nothing is implemented.
+Status: **Approved on 23 December 2026; implementation in progress.**
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01b1` from `main` (`4ffb581`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 23 December 2026 the owner said "Go for the next task." The handoff listed DEP-01B first, for inspection and specification only. The rest of DEP-01B needs a hosting account and named owners (D-07), RUT-03 needs the D-05 answers, and AUTH-01B needs live credentials. This part needs none of them. Implementation needs the owner's approval of this document. Nothing here authorizes a push, a deployment, an account or opening `.data`.
+
+On 23 December 2026, asked "Do you approve D-1 to D-8 as written so I can start building the tool on this branch, or do you want to change any of them first?", the owner answered **"Approve as written"**. That approves D-1 to D-8 and this document's scope, on synthetic data only. Moving the real data still needs separate permission (D-1), and merging waits for the owner's acceptance (T-07).
 
 ## Problem
 
@@ -84,7 +86,7 @@ The full safety sweep is not proposed, because no code that the running app uses
 ## Checklist
 
 - [x] **T-01** Inspect and specify (this document).
-- [ ] **T-02** Owner approval of D-1–D-8; record and commit.
+- [x] **T-02** Owner approval of D-1–D-8; record and commit.
 - [ ] **T-03** Text comparison and the copy, with synthetic data for every table (AC-01–AC-03, AC-07).
 - [ ] **T-04** Command, refusals, backup check and `--check` (AC-04, AC-05, AC-08, AC-09).
 - [ ] **T-05** Sign-in data and the compiled check (AC-06, AC-10).
