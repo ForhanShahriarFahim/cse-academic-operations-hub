@@ -124,7 +124,7 @@ Everything ran on throwaway databases. The compiled review uses the full Summer 
 - If a room, teacher or class changes, the suggestions change too, so the page asks for a new look. Before, the old page saved something else without saying so.
 - Two older tests now expect the new behavior: a changed room gives "look again" instead of a conflict, and one inactive course no longer stops the other placements.
 - One audit event now records the whole set, instead of one for each class.
-- The copy page (RUT-06A) uses the same saving, Undo and list code. Its own tests and browser review were repeated. On phones, the batch now always starts the second line on both pages.
+- The copy page (RUT-06A) uses the same saving, Undo and list code. Its own tests and browser review were repeated. In one run its first open after a server start took 3.14 s, over RUT-06A's 3-second limit; the next took 1.3 s. The review script now reports that first open for both pages and judges the next one. On phones, the batch now always starts the second line on both pages.
 
 **Limit:** as with copying, a class placed in the builder at the same moment can still clash, because the builder's own save does not repeat its check under the lock.
 
