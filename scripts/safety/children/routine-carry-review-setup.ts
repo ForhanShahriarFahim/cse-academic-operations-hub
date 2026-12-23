@@ -63,7 +63,9 @@ async function main() {
   const offered = await changeOfferingsAction(null, form({ command: "start", termId: target.id, sourceId: source.id, fingerprint: offerings.startFingerprint, reason: "Review data" }, { pick }));
   assert.ok(offered.ok, offered.message);
   const groups = (await getClassGroupStartReview(db, target.id, source.id))!.review!;
-  const chosen = groups.rows.filter((row) => row.selectable);
+  // "leave-one": one group with an outside audience stays unstarted, for the class-group page check.
+  const left = process.argv[3] === "leave-one" ? groups.rows.find((row) => row.selectable && row.outsideAudience !== null)!.sourceGroupId : null;
+  const chosen = groups.rows.filter((row) => row.selectable && row.sourceGroupId !== left);
   const started = await startClassGroupsAction(form({ termId: target.id, sourceId: source.id, fingerprint: groups.fingerprint, reason: "Review data" },
     { group: chosen.map((row) => row.sourceGroupId), outside: chosen.filter((row) => row.outsideAudience !== null).map((row) => row.sourceGroupId) }));
   assert.ok(started.ok, started.message);
@@ -77,7 +79,8 @@ async function main() {
   report({
     groups: groups.rows.length, started: chosen.length, withOutside: chosen.filter((row) => row.outsideAudience !== null).length,
     classes: review.rows.length, ready: review.ready.length, pairs: review.choices.map((choice) => choice.ids.length), blocked: review.blocked.length, skipped,
-    teachersChanged: review.rows.filter((row) => row.previousTeachers !== null).length,
+    withoutTeacher: review.skipped.filter((item) => item.reason === "teacher").map((item) => { const row = review.rows.find((other) => other.id === item.id)!; return `${row.course} ${row.audience}: ${item.detail}`; }),
+    targetTermId: target.id, teachersChanged: review.rows.filter((row) => row.previousTeachers !== null).length,
   });
   await (db as unknown as { $client: { close(): Promise<void> } }).$client.close();
 }

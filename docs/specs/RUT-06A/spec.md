@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [RUT-03](../RUT-03/spec.md), which closed the Summer 2026 routine and suggested this item.
-Status: **D-1 to D-8 approved on 23 December 2026; being built.** Nothing is delivered yet.
+Status: **Built and verified on 23 December 2026; waiting for the owner's inspection and acceptance.** Not merged, pushed or used on the real data.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-06a` from local `main` (`3d1f7cc`); one checkout/writer, no additional worktrees.
 
@@ -97,18 +97,52 @@ These numbers describe the Summer 2026 import. They assume that every batch move
 
 ## Plan
 
-**Expected files:** a database-free `routine-carry.ts` for matching and grouping, with a check script; a store and a server action; the page and its form; `class-group-start-store.ts` and its form (D-3); links from the builder and the group list; the permission list; one safety group; one browser review script. The conflict checker, room locks and the overlap check of [RB-02C](../RB-02C/spec.md) are reused, not copied. No new dependency.
+**Files:** a database-free `routine-carry.ts` for matching and grouping, with a check script; a store and a server action; the page and its form; `class-group-start-store.ts` and its form (D-3); links from the builder and the group list; the permission list; one safety group; one browser review script. The conflict checker, room locks and room checks are reused, not copied. The separate overlap check of [RB-02C](../RB-02C/spec.md) is not needed: the save builds the whole review again under its locks and runs the conflict checker on the result. No new dependency.
 
 - [x] **T-01** Inspect, run the trial and specify (this document and the sketch).
 - [x] **T-02** Owner decided D-1 to D-8; recorded and committed.
-- [ ] **T-03** Class groups with an outside audience (AC-01).
-- [ ] **T-04** Matching, conflict check and saving, with Undo (AC-02 to AC-09).
-- [ ] **T-05** Page, links and states (AC-10, AC-11).
-- [ ] **T-06** Full verification (AC-12); present for inspection.
+- [x] **T-03** Class groups with an outside audience (AC-01).
+- [x] **T-04** Matching, conflict check and saving, with Undo (AC-02 to AC-09).
+- [x] **T-05** Page, links and states (AC-10, AC-11).
+- [x] **T-06** Full verification (AC-12); present for inspection.
 - [ ] **T-07** Owner acceptance, then merge into local `main`.
+
+## Verification (23 December 2026)
+
+Everything ran on throwaway databases. The compiled review uses the full Summer 2026 source and a made-up next term.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | Safety groups CRS-01D and RUT-06A, both databases; the confirmation also in Edge at 390 px |
+| AC-02 | Pass, one difference explained | 145 groups started, 42 of them with outside students. **148 classes are ready, not 150**: BUS-3101 has two weekly classes and no named teacher, and a class without a teacher is not copied. The 21, 4 and 8 are as predicted |
+| AC-03 | Pass | RUT-06A, both databases. If a group kept its teachers, each class keeps its own share of them |
+| AC-04 | Pass | RUT-06A; after copying 149 classes, the compiled Validation page shows 0 blocking conflicts |
+| AC-05 | Pass | RUT-06A: every refusal compared the whole database before and after |
+| AC-06 | Pass | RUT-06A on PostgreSQL 17.11: both copies were seen waiting on the same lock; one saved, one was refused |
+| AC-07 | Pass | RUT-06A, both databases |
+| AC-08 | Pass | RUT-06A, both databases; Undo by keyboard in Edge |
+| AC-09 | Pass | RUT-06A; AUTH-01A lists both new actions and denies them |
+| AC-10 | Pass | First open 2.6–2.8 s, later 1.2–1.4 s; saving 5.7–7.4 s; Undo about 1–1.6 s. The computer was short of memory and partly running other tests |
+| AC-11 | Pass | Edge at 1440, 390 and 320 px: no sideways scrolling, no WCAG 2.1 A/AA finding; copy and Undo by keyboard; focus moves to the result |
+| AC-12 | Pass | `typecheck`, `lint`, `test:domain` and `build` pass. Safety groups pass on both databases: RUT-06A, CRS-01C, CRS-01D, RB-02C, AUTH-01A; also T-01, T-03, T-04 and T-06. `.data` was never opened. The other groups were not run, because no code that they test changed |
+
+**Details the decisions left open**
+
+- The printed time label (4 classes, such as "10:00–11:15 AM*") is not copied; the exact times are.
+- A coordinator of one department sees the courses of another department as "not copied", because the builder does not let them schedule those either.
+- If a group needs fewer classes than last term, its classes become a choice with a limit.
+- A dated change recorded for a copied class also ends Undo.
+- Ticking the groups on the class-group page is still one by one, as before.
+
+**Limits**
+
+- Two people copying at once is safe. If someone places a single class in the **builder** at the same moment as a copy, the builder's own save does not repeat its clash check under the lock. That was so before this work; Validation would show the clash.
+- The portal has no `favicon.ico`, so browsers log one missing file. Also not new.
+
+**Inspect it:** run `npx tsx scripts/review-routine-carry.ts --serve` and open `http://localhost:3281`.
 
 **Recovery:** no migration, so the change can be reverted. A wrong copy is removed with Undo, or from the backup taken before real use (D-8).
 
 ## Handoff
 
-T-01 and T-02 are complete. **Next:** T-03 to T-06 on this branch. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+T-01 to T-06 are complete. **Next:** the owner inspects and accepts (T-07), then the branch merges into local `main`. After that, suggested: repair Suggested placements, which is too slow for a whole term (D-7). Using this on the real term needs the separate go-ahead in D-8. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
