@@ -22,7 +22,7 @@ These owners must be named before production ([D-07](../decisions/INSTITUTIONAL_
 
 These are also open:
 
-- **Moving the institutional data.** The [command](#moving-the-data) exists and is tested on synthetic data only. The real move still needs a rehearsal on a copy, a chosen host and the owner's permission.
+- **Moving the institutional data.** The [command](#moving-the-data) was rehearsed on a copy of the real data on 23 December 2026 ([DEP-01B2](../specs/DEP-01B2/spec.md)), when it held no students or attendance. The real move still needs a chosen host, a new rehearsal just before it and the owner's permission.
 - **Official publication** of the routine needs its own approval (RUT-03). Deploying publishes nothing.
 - **Sign-in throttling** is counted separately by each server process. The lockout after 5 wrong passwords is stored in the database and always applies.
 
@@ -141,7 +141,9 @@ Run operator commands from a trusted terminal whose settings name the **owner** 
 
 `db:move` copies everything from a cold backup of the local PGlite database into a new PostgreSQL database ([DEP-01B1](../specs/DEP-01B1/spec.md)). It either finishes completely or changes nothing.
 
-> **Tested with synthetic data on PostgreSQL 17.11 on this computer only.** Moving the institutional data is a separate decision of the owner. It opens private student data.
+> **Tested on PostgreSQL 17.11 on this computer only,** with synthetic data and once with a copy of the real data (1,585 rows, no student records yet). No hosted database has been tested. Moving the institutional data is a separate decision of the owner. It opens private data.
+>
+> Just before the real move, rehearse it on that day's backup: `npx tsx scripts/rehearse-move.ts rehearse --backup "BACKUP_FOLDER"`. It needs `SAFE01_PG_BIN` and a current build, uses a temporary server on this computer and removes everything afterwards.
 
 1. Do steps 1 to 4 of the first setup. Do not load the source routine or create an administrator.
 2. **Stop the portal and leave it stopped** until the new one is in use. Anything saved after the backup is not moved.
