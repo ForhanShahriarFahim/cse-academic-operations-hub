@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Origin: finding F-12 of [DEP-01A](../DEP-01A/spec.md#findings-during-implementation); related to [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19), which stays open. No GitHub issue exists for it.
-Status: **Implemented and verified on 23 December 2026. Waiting for the owner's acceptance (T-07).**
+Status: **Accepted on 23 December 2026 and merged into local `main`. Not pushed or deployed.**
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/bug-log-privacy` from local `main` (`e650274`); one checkout/writer, no additional worktrees.
 
@@ -116,7 +116,7 @@ The full safety sweep (about 40 minutes, three groups at a time) is proposed bec
 - [x] **T-04** Better Auth filter (AC-06).
 - [x] **T-05** Compiled check, runbook and PostgreSQL log settings (AC-03, AC-10).
 - [x] **T-06** Final checks and verification record (AC-09); present for acceptance.
-- [ ] **T-07** Owner acceptance, then merge into local `main`.
+- [x] **T-07** Owner acceptance, then merge into local `main`.
 
 ## Verification (23 December 2026)
 
@@ -164,6 +164,8 @@ To repeat the compiled check after a build, with `SAFE01_PG_BIN` set: `npx tsx s
 
 ## Handoff
 
-**Next:** the owner inspects and accepts (T-07), then `codex/bug-log-privacy` is merged `--no-ff` into local `main`. Implementation: `229e287` and `31d429c`. Nothing is pushed or deployed.
+On 23 December 2026 the owner replied **"Accept and merge"** to the delivery (`229e287`, `31d429c`, `6f73bef`). `codex/bug-log-privacy` is merged `--no-ff` into local `main` and the branch is kept. Those words do not cover a push, a GitHub update or a deployment.
+
+**Next:** the owner chooses the next bounded item from `main`, inspection and specification only (suggested: `DEP-01B` / #19 staging, which needs a hosting account and D-07 owners; `RUT-03` / #3 once D-05 is answered; `AUTH-01B` / #1 once live credentials exist).
 
 `next-env.d.ts` and the two `output/perf-01/verified-*.json` files were modified before this work. Leave them uncommitted, and restore them after builds and the PERF-01 group.
