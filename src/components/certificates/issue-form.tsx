@@ -96,6 +96,7 @@ export function IssueCertificateForm({
   // A reissue for a linked student starts from that student's batch and course, so picking someone else replaces them.
   const [picked, setPicked] = useState<Record<string, string>>((): Record<string, string> => reissue?.studentId
     ? { batch: reissue.fieldValues.batch ?? "", course: reissue.fieldValues.course ?? "" } : {});
+  const [pickedStudentId, setPickedStudentId] = useState<number | null>(reissue?.studentId ?? null);
   const [studentQuery, setStudentQuery] = useState("");
   const [studentMatches, setStudentMatches] = useState<CertificateStudentChoice[]>([]);
   const [studentMessage, setStudentMessage] = useState<string | null>(null);
@@ -146,7 +147,8 @@ export function IssueCertificateForm({
     setLinkedStudentId(stu.id);
     setRecipientName(stu.fullName);
     setRecipientCode(stu.studentCode);
-    const next = pickStudentFields(values, picked, stu);
+    const next = pickStudentFields(values, picked, stu, pickedStudentId === stu.id);
+    setPickedStudentId(stu.id);
     setValues(next.values);
     setPicked(next.picked);
     setStudentMatches([]);

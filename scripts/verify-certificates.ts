@@ -317,6 +317,10 @@ function makeJpeg(width: number, height: number): Uint8Array {
   assert.deepEqual(pickStudentFields(first.values, first.picked, { batchLabel: null, courses: ["EEE-201"] }).values, { batch: "", course: "EEE-201", event: "Fest" });
   assert.deepEqual(pickStudentFields({ ...first.values, course: "Typed course" }, first.picked, { batchLabel: "HSC 26", courses: [] }).values,
     { batch: "HSC 26", course: "Typed course", event: "Fest" });
+  // Picking the same student again, as when a reissue corrects a name, keeps the course; the next student still replaces it.
+  const again = pickStudentFields(first.values, first.picked, { batchLabel: "HSC 25", courses: [] }, true);
+  assert.deepEqual(again.values, first.values);
+  assert.equal(pickStudentFields(again.values, again.picked, { batchLabel: null, courses: [] }).values.course, "");
 }
 
 console.log("CERT-01A certificate domain rules verified: PNG/JPEG sniffing & dimensions, page geometry, English/Bangla dates, serials, layouts, issue validation and safe UTF-8 CSV.");

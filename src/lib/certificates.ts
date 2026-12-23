@@ -804,14 +804,15 @@ export function issueFieldDefault(field: Pick<IssueFieldSpec, "key" | "defaultVa
 /**
  * Batch and course after picking a student. Values that came from the previous pick (`picked`) are
  * replaced or cleared, so one student's details never stay on another's certificate; typed text stays.
+ * Picking the same student again (`sameStudent`) keeps the course already there.
  */
-export function pickStudentFields(values: Record<string, string>, picked: Record<string, string>, student: { batchLabel: string | null; courses: string[] }) {
+export function pickStudentFields(values: Record<string, string>, picked: Record<string, string>, student: { batchLabel: string | null; courses: string[] }, sameStudent = false) {
   const next = { ...values };
-  for (const [key, value] of Object.entries(picked)) if (next[key] === value) next[key] = "";
+  if (!sameStudent) for (const [key, value] of Object.entries(picked)) if (next[key] === value) next[key] = "";
   const filled: Record<string, string> = {};
   if (student.batchLabel) filled.batch = student.batchLabel;
   if (student.courses[0] && !next.course) filled.course = student.courses[0];
-  return { values: { ...next, ...filled }, picked: filled };
+  return { values: { ...next, ...filled }, picked: sameStudent ? { ...picked, ...filled } : filled };
 }
 
 export interface IssueValidationInput {
