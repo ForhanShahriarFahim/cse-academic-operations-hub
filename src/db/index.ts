@@ -7,11 +7,15 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import * as schema from "./schema";
 import { isBuildProcess } from "./environment";
+import { keepValuesOutOfErrors } from "./error-privacy";
 import { databaseTarget, loadDatabaseEnvironment } from "./target";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 // Standalone children use Next's supported loader; initialized Next runtimes keep their environment.
 loadDatabaseEnvironment();
+
+// Before anything can fail: query errors never carry the values of the query (BUG-LOG-PRIVACY).
+keepValuesOutOfErrors();
 
 const target = databaseTarget();
 // Next's build workers load every route to list it. They never need application data, so a build

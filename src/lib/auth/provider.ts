@@ -5,6 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authAccount, authSession, authUser, authVerification, portalUsers } from "@/db/schema";
 import { isUsableStatus, normalizeEmail } from "./account-policy";
+import { writeAuthLog } from "./log-privacy";
 
 /** Sign-in of any kind needs a long secret and a base URL (AUTH-02 AC-06: password sign-in works without Google). */
 export const authConfigured = Boolean(
@@ -30,6 +31,8 @@ export const auth = betterAuth({
     provider: "pg",
     schema: { user: authUser, session: authSession, account: authAccount, verification: authVerification },
   }),
+  // Its log lines can repeat request values (BUG-LOG-PRIVACY D-3).
+  logger: { log: writeAuthLog },
   // The portal sets and checks passwords through its own server actions
   // (src/lib/auth/sign-in.ts, account-actions.ts), so lockout, throttling and
   // audit always apply. The library's own HTTP routes for them stay closed.
