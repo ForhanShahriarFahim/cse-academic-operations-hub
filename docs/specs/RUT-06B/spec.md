@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [RUT-06A](../RUT-06A/spec.md) (F-5, D-7).
-Status: **Built and verified on 23 December 2026; waiting for the owner's inspection and acceptance.** Not merged, pushed or used on the real data.
+Status: **Accepted on 23 December 2026 and merged into local `main`.** Not pushed or used on the real data.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-06b` from local `main` (`6703231`); one checkout/writer, no additional worktrees.
 
@@ -98,7 +98,7 @@ In every trial the 2 classes left over are BUS-3101, which has no teacher. The p
 - [x] **T-04** Period and day rules, with tests (AC-03, AC-05).
 - [x] **T-05** Ticks, saving, Undo and permissions (AC-04, AC-06 to AC-09).
 - [x] **T-06** Page, browser review and full verification (AC-02, AC-10, AC-11); present for inspection.
-- [ ] **T-07** Owner acceptance, then merge into local `main`.
+- [x] **T-07** Owner acceptance, then merge into local `main`.
 
 ## Verification (23 December 2026)
 
@@ -134,4 +134,4 @@ Everything ran on throwaway databases. The compiled review uses the full Summer 
 
 ## Handoff
 
-T-01 to T-06 are complete. **Next:** the owner inspects and accepts (T-07), then the branch merges into local `main`. The trial figures are above; the trial code was temporary. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+On 23 December 2026, asked "Do you accept this work, so I can merge `codex/rut-06b` into local `main`?", the owner replied **"Accept and merge"**. The branch is merged `--no-ff` and kept. Nothing is pushed. **Next:** the owner chooses the next item from local `main`, inspection and specification only. Suggested: a "tick all" button for starting class groups, a small addition that saves about 145 ticks for a full term. Using the copy and the suggestions on the real term needs the term's name and dates, a fresh backup and a separate go-ahead (RUT-06A D-8). The trial figures are above; the trial code was temporary. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
