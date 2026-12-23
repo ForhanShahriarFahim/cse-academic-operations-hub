@@ -60,6 +60,8 @@ export interface PublicContactsSummary {
   excludedUnscheduledCount: number;
   representativeCount: number;
   unlistedRepresentativeCount: number;
+  /** Batches that print "Not listed" (CON-01 D-4). */
+  unlistedBatches: string[];
   representativesOptedOutPhone: number;
   queryContactCount: number;
   queryContactsOptedOutPhone: number;
@@ -237,6 +239,7 @@ export function summarizePublicContacts(input: ProjectPublicContactsInput): Publ
     if (contact.publishPhone === false && cleanText(contact.phone)) queryContactsOptedOutPhone += 1;
   }
 
+  const unlisted = projection.classRepresentatives.filter((r) => r.fullName === null);
   const teachersWithPhone = projection.teachers.filter((t) => t.phone !== null).length;
   const teachersWithEmail = projection.teachers.filter((t) => t.email !== null).length;
 
@@ -253,7 +256,8 @@ export function summarizePublicContacts(input: ProjectPublicContactsInput): Publ
     excludedUnresolvedCount,
     excludedUnscheduledCount,
     representativeCount: projection.classRepresentatives.length,
-    unlistedRepresentativeCount: projection.classRepresentatives.filter((r) => r.fullName === null).length,
+    unlistedRepresentativeCount: unlisted.length,
+    unlistedBatches: unlisted.map((r) => `${r.stream === "HSC" ? "HSC" : "Diploma"}-${r.batchLabel}`),
     representativesOptedOutPhone,
     queryContactCount: projection.queryContacts.length,
     queryContactsOptedOutPhone,

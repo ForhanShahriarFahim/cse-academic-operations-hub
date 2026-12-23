@@ -67,7 +67,7 @@ export type FieldErrors = Partial<Record<TeacherField, string[]>>;
 
 const CODE = /^[A-Z0-9]{1,8}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE = /^\+?[0-9][0-9 -]{0,28}$/;
+export const PHONE_PATTERN = /^\+?[0-9][0-9 -]{0,28}$/;
 
 const text = (value: unknown) => (typeof value === "string" ? value : value == null ? "" : String(value)).trim();
 const optional = (value: unknown) => text(value) || null;
@@ -106,7 +106,7 @@ export function normalizeTeacher(
   let phonePrivate: string | null | undefined;
   if (options.includePhone) {
     phonePrivate = optional(raw.phonePrivate)?.replace(/\s+/g, " ") ?? null;
-    if (phonePrivate && !PHONE.test(phonePrivate)) fail("phonePrivate", "Use digits, spaces, + and - only, up to 30 characters.");
+    if (phonePrivate && !PHONE_PATTERN.test(phonePrivate)) fail("phonePrivate", "Use digits, spaces, + and - only, up to 30 characters.");
   }
 
   const limitText = text(raw.advisoryLoadUnits);

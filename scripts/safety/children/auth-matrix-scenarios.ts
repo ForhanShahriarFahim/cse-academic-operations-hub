@@ -28,6 +28,8 @@ import type * as PolicyModule from "../../../src/lib/auth/account-policy";
 import type * as PublicRoutineModule from "../../../src/lib/public-routine";
 import type * as PublicationReviewModule from "../../../src/lib/publication-review-actions";
 import type * as PublicationDataModule from "../../../src/lib/publication-review-data";
+import type * as ContactActionsModule from "../../../src/lib/routine-contacts-actions";
+import type * as ContactStoreModule from "../../../src/lib/routine-contacts-store";
 import type * as TeacherActionsModule from "../../../src/lib/teacher-actions";
 import type * as TermArchiveModule from "../../../src/lib/term-archive";
 import type * as TermContextModule from "../../../src/lib/term-context";
@@ -42,6 +44,8 @@ const { safeReturnPath } = loadApp<typeof PolicyModule>("src/lib/auth/account-po
 const publicRoutine = loadApp<typeof PublicRoutineModule>("src/lib/public-routine.ts");
 const pubReviewActions = loadApp<typeof PublicationReviewModule>("src/lib/publication-review-actions.ts");
 const pubReviewData = loadApp<typeof PublicationDataModule>("src/lib/publication-review-data.ts");
+const contactActions = loadApp<typeof ContactActionsModule>("src/lib/routine-contacts-actions.ts");
+const contactStore = loadApp<typeof ContactStoreModule>("src/lib/routine-contacts-store.ts");
 const teacherActions = loadApp<typeof TeacherActionsModule>("src/lib/teacher-actions.ts");
 const termArchive = loadApp<typeof TermArchiveModule>("src/lib/term-archive.ts");
 const termContext = loadApp<typeof TermContextModule>("src/lib/term-context.ts");
@@ -245,16 +249,16 @@ async function seedWorld() {
     { batchId: batchDip.id, termId: term.id, semester: 1, studentCount: 25 },
   ]);
 
-  const [crHsc] = await db.insert(schema.classRepresentatives).values({
+  await db.insert(schema.classRepresentatives).values({
     termId: term.id, batchId: batchHsc.id, fullName: "Synthetic CR One", phone: "01800-111111", isActive: true, sortOrder: 1,
-  }).returning();
+  });
   await db.insert(schema.classRepresentatives).values({
     termId: term.id, batchId: batchDip.id, fullName: null, phone: null, isActive: true, sortOrder: 2,
   });
-  const [queryContact] = await db.insert(schema.departmentContacts).values({
+  await db.insert(schema.departmentContacts).values({
     termId: term.id, fullName: "Synthetic Query Coord", designation: "Course Coordinator, CSE",
     phone: "01700-333333", email: "private-query@example.invalid", purpose: "routine_query", sortOrder: 1,
-  }).returning();
+  });
 
   const [course] = await db.insert(schema.courses).values({
     code: "CSE-1101", title: "Structured Programming", credits: "3.0", courseType: "theory", owningDepartmentId: cse.id, semester: 8,
@@ -333,7 +337,7 @@ async function seedWorld() {
   }).returning();
 
   return {
-    cse, eee, term, teacherA, teacherB, teacherUT, room, batchHsc, batchDip, crHsc, queryContact,
+    cse, eee, term, teacherA, teacherB, teacherUT, room, batchHsc, batchDip,
     course, group, meeting, attSession, extraClass, leaveType, leaveReq, leaveAtt, claim, teacherATask,
     admin, coord, approver, teacherAUser, teacherBUser, eeeCoord, accounts, viewer, suspended, invitedGoogle, noGoogle,
   };
@@ -602,7 +606,8 @@ async function runAll() {
     { name: "submitRoutineRequestAction", call: () => pubAct.submitRoutineRequestAction("Routine change summary", ctx) },
     { name: "decideRoutineRequestAction", call: () => pubAct.decideRoutineRequestAction(1, { command: "approve" }, ctx) },
     { name: "publishRoutineRequestAction", call: () => pubAct.publishRoutineRequestAction(1, { fingerprint: "a".repeat(64), expectedLatestVersionId: null }, ctx) },
-    { name: "setPublicContactOptOutAction", call: () => pubAct.setPublicContactOptOutAction({ kind: "class_representative", id: w.crHsc.id, publishPhone: false }, ctx) },
+    // routine-contacts-actions.ts
+    { name: "saveRoutineContactsAction", call: () => contactActions.saveRoutineContactsAction({ representatives: [], contacts: [], fingerprint: "a".repeat(64) }, ctx) },
     // rollover-actions.ts
     { name: "prepareRolloverAction", call: () => rollAct.prepareRolloverAction(null, tform()) },
     // room-actions.ts & room-maintenance-actions.ts
@@ -863,10 +868,12 @@ async function runAll() {
     // publishPhone and publishEmail omitted => opted out (false)
   })));
   assert.equal(optTeacher.ok, true, JSON.stringify(optTeacher));
-  const optCr = await as(coordSess.cookie, () => pubReviewActions.setPublicContactOptOutAction({ kind: "class_representative", id: w.crHsc.id, publishPhone: false }, ctx));
-  assert.equal(optCr.ok, true, JSON.stringify(optCr));
-  const optQuery = await as(coordSess.cookie, () => pubReviewActions.setPublicContactOptOutAction({ kind: "query_contact", id: w.queryContact.id, publishPhone: false }, ctx));
-  assert.equal(optQuery.ok, true, JSON.stringify(optQuery));
+  const optContacts = await as(coordSess.cookie, async () => {
+    const { rows, fingerprint } = await contactStore.getRoutineContactsPage();
+    const hidden = <T extends { publishPhone: boolean }>(row: T) => ({ ...row, publishPhone: false });
+    return contactActions.saveRoutineContactsAction({ representatives: rows.representatives.map(hidden), contacts: rows.contacts.map(hidden), fingerprint }, ctx);
+  });
+  assert.equal(optContacts.ok, true, JSON.stringify(optContacts));
 
   // Existing published v2 is UNCHANGED!
   const pubV2AfterOptOut = await publicRoutine.getPublicRoutineData();

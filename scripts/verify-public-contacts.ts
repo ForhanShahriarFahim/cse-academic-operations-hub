@@ -1,6 +1,7 @@
 /**
  * AUTH-01A (AC-01): pure domain tests for D-02 source-bounded public contact projection.
  */
+import { fillFrom, parseContacts, renamed, representativesOfTerm, withoutNumber } from "../src/lib/routine-contacts";
 import assert from "node:assert/strict";
 import {
   PUBLIC_CONTACTS_POLICY_VERSION,
@@ -177,4 +178,33 @@ assert.equal(validatePublicContacts(null), null);
 assert.equal(validatePublicContacts({ ...projected, policyVersion: "wrong" }), null);
 assert.equal(validatePublicContacts({ ...projected, teachers: [{ shortCode: 123 }] }), null);
 
-console.log("AUTH-01A public-contacts domain verification passed.");
+// 9. CON-01: the lines of the term, filling in, replacing a person, and what is refused
+const termBatches = [{ id: 4, stream: "DIPLOMA" as const, label: "9B" }, { id: 3, stream: "DIPLOMA" as const, label: "10B" }, { id: 2, stream: "HSC" as const, label: "30B" }, { id: 1, stream: "HSC" as const, label: "29B" }];
+const entry = { fullName: "Synthetic One", phone: "01000-000001", publishPhone: true, isActive: true };
+assert.deepEqual(representativesOfTerm(termBatches, [{ batchId: 2, ...entry }, { batchId: 9, ...entry }, { batchId: 3, ...entry, isActive: false }]).map((r) => [r.batchId, r.fullName, r.phone, r.publishPhone, r.sortOrder]),
+  [[1, null, null, false, 0], [2, "Synthetic One", "01000-000001", true, 1], [4, null, null, false, 2], [3, null, null, false, 3]], "one line per batch of the term in print order, and none for batch 9");
+
+const blank = (batchId: number) => ({ batchId, fullName: "", phone: "", publishPhone: false });
+const old = { representatives: [{ batchId: 1, fullName: "Old One", phone: "01000-000002", publishPhone: false }, { batchId: 2, fullName: "Old Two", phone: "01000-000003", publishPhone: true }], contacts: [{ id: 7, fullName: "Old Contact", designation: "Head", phone: "01000-000004", publishPhone: true }] };
+const kept = { batchId: 2, fullName: "Typed", phone: "", publishPhone: false };
+const filledRows = fillFrom({ representatives: [blank(1), kept, blank(3)], contacts: [] }, old);
+assert.deepEqual(filledRows.representatives, [old.representatives[0], kept, blank(3)], "only empty rows are filled, with their earlier setting");
+assert.deepEqual(filledRows.contacts, [{ ...old.contacts[0], id: null }], "an earlier contact becomes a new entry");
+const typedContact = [{ id: null, fullName: "Typed", designation: "", phone: "", publishPhone: false }];
+assert.equal(fillFrom({ representatives: [], contacts: typedContact }, old).contacts, typedContact);
+assert.equal(renamed(old.representatives[1], "New Person").publishPhone, false);
+assert.equal(renamed(old.representatives[1], "Old Two ").publishPhone, true);
+
+const good = { representatives: [{ batchId: 1, fullName: "  A   B ", phone: " +880 1000-000005 ", publishPhone: true }, { batchId: 2, fullName: "No Number", phone: "", publishPhone: true }], contacts: old.contacts };
+const parsedRows = parseContacts(good);
+assert.ok(parsedRows && "rows" in parsedRows);
+assert.deepEqual(parsedRows.rows.representatives, [{ batchId: 1, fullName: "A B", phone: "+880 1000-000005", publishPhone: true }, { batchId: 2, fullName: "No Number", phone: "", publishPhone: false }]);
+const refusedKeys = (input: unknown) => { const outcome = parseContacts(input); assert.ok(outcome && "errors" in outcome); return Object.keys(outcome.errors).sort(); };
+assert.deepEqual(refusedKeys({ representatives: [{ ...blank(1), phone: "01000-000001" }, { ...blank(2), fullName: "x".repeat(121), phone: "phone" }], contacts: [] }), ["representative-1-fullName", "representative-2-fullName", "representative-2-phone"]);
+assert.deepEqual(refusedKeys({ representatives: [], contacts: [{ id: null, fullName: " ", designation: "", phone: "", publishPhone: false }] }), ["contact-0-designation", "contact-0-fullName", "contact-0-phone"]);
+for (const junk of [null, [], { representatives: [] }, { representatives: [blank(1), blank(1)], contacts: [] }, { representatives: [{ ...blank(1), batchId: "1" }], contacts: [] }, { representatives: [], contacts: [old.contacts[0], old.contacts[0]] }, { representatives: [], contacts: Array(13).fill({ ...old.contacts[0], id: null }) }]) assert.equal(parseContacts(junk), null);
+assert.equal(JSON.stringify(withoutNumber(old.contacts[0])).includes("01000"), false);
+const lacking = summarizePublicContacts({ ...baseInput, classRepresentatives: [{ stream: "HSC", batchLabel: "22B", fullName: null, phone: null, sortOrder: 0 }], queryContacts: [] });
+assert.deepEqual([lacking.unlistedBatches, lacking.queryContactCount], [["HSC-22B"], 0]);
+
+console.log("AUTH-01A and CON-01 public-contacts domain verification passed.");

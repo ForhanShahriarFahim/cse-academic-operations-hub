@@ -15,6 +15,7 @@ import * as a7 from "@/lib/extra-load-claim-actions";
 import * as a8 from "@/lib/routine-bulk-actions";
 import * as a9 from "@/lib/routine-carry-actions";
 import * as a10 from "@/lib/routine-suggestion-actions";
+import * as a11 from "@/lib/routine-contacts-actions";
 import { setTeacherStatusAction as teacherStatus } from "@/lib/teacher-actions";
 
 const TermScope = createContext<{ value: TermWriteContext; report: (r: ActionResult) => ActionResult } | null>(null);
@@ -50,7 +51,7 @@ export function useTermActions(){
   submitRoutineRequestAction: (changeSummary: string, options?: { includePublicContacts?: boolean }) => a5.submitRoutineRequestAction(changeSummary, context, options).then(report),
   decideRoutineRequestAction: (requestId: number, decision: a5.RoutineDecision) => a5.decideRoutineRequestAction(requestId, decision, context).then(report),
   publishRoutineRequestAction: (requestId: number, page: { fingerprint: string; expectedLatestVersionId: number | null }) => a5.publishRoutineRequestAction(requestId, page, context).then(report),
-  setPublicContactOptOutAction: (input: a5.PublicContactOptOutInput) => a5.setPublicContactOptOutAction(input, context).then(report),
+  saveRoutineContactsAction: (input: Parameters<typeof a11.saveRoutineContactsAction>[0]) => a11.saveRoutineContactsAction(input, context).then(report),
   updateAcademicPolicyAction: (formData: Parameters<typeof a1.updateAcademicPolicyAction>[0]) => a1.updateAcademicPolicyAction(formData, context).then(report),
   previewPolicyChangeAction: (formData: FormData) => a3.previewPolicyChangeAction(formData, context).then(report),
   proposePolicyChangeAction: (formData: FormData) => a3.proposePolicyChangeAction(formData, context).then(report),

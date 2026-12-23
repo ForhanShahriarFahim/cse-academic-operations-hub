@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Routine contacts · CON-01 sketch</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f3ec; --surface: #fffefa; --ink: #101d16; --ink-2: #33423a; --muted: #56615a;
+      --pine: #134228; --pine-tint: #e3ebe2; --gold: #b3791f; --gold-text: #7a5212; --gold-tint: #f6ecd6;
+      --clay: #b43a1f; --line: #d9d3c3; --line-soft: #e6e1d2; --field: #8a8a7d;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    a { color: var(--pine); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--pine); outline-offset: 2px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 1.4rem clamp(1rem, 4vw, 2.4rem) 3rem; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.15; margin: 0; }
+    h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); margin: .5rem 0 .4rem; }
+    h2 { font-size: 1.3rem; }
+    h3 { font-size: 1rem; margin: 0; border-bottom: 2px solid var(--pine); padding: .3rem 0; }
+    p { margin: 0 0 .6rem; max-width: 68ch; }
+    .hint { color: var(--muted); font-size: .87rem; }
+    .sketch { border-left: 3px solid var(--gold); background: var(--gold-tint); padding: .5rem .8rem; margin: .8rem 0 1.2rem; font-size: .87rem; max-width: none; }
+    button, input { font: inherit; max-width: 100%; }
+    input[type=text], input[type=tel] { width: 100%; background: #fff; border: 1px solid var(--field); border-radius: 4px; padding: .38rem .5rem; }
+    input[aria-invalid=true] { border: 2px solid var(--clay); }
+    input[type=checkbox] { accent-color: var(--pine); width: 1.1rem; height: 1.1rem; margin: 0; flex-shrink: 0; }
+    .error { color: var(--clay); font-size: .85rem; margin: .2rem 0 0; }
+    .fill { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; border-block: 1px solid var(--line); padding: .8rem 0; margin-bottom: 1.8rem; }
+    .fill p { margin: 0; flex: 1 1 20rem; }
+    section { margin-bottom: 2.4rem; }
+    .streams { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.2rem; margin-top: .8rem; }
+    .row { display: grid; gap: .3rem .7rem; align-items: center; border-top: 1px solid var(--line-soft); padding: .42rem 0; }
+    .rep { grid-template-columns: 2.7rem minmax(0, 1fr) 8.6rem 3.4rem; }
+    .contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 8.6rem 3.4rem 5.2rem; align-items: start; }
+    .heads { border: 0; color: var(--muted); font-size: .8rem; font-weight: 600; align-items: end; padding-bottom: .2rem; }
+    .batch { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .show { display: flex; gap: .45rem; align-items: center; min-height: 2.2rem; }
+    .show span { display: none; }
+    .link { background: none; border: 0; color: var(--pine); text-decoration: underline; text-underline-offset: .2em; padding: .35rem 0; }
+    .primary { background: var(--pine); color: #fff; border: 0; border-radius: 4px; padding: .6rem 1.1rem; font-weight: 600; }
+    .plain { background: none; border: 1px solid var(--pine); color: var(--pine); border-radius: 4px; padding: .45rem .9rem; font-weight: 600; }
+    .save { position: sticky; bottom: 0; background: var(--paper); border-top: 1px solid var(--line); padding: .8rem 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+    .save p { margin: 0; }
+    .warn { border-left: 3px solid var(--gold); background: var(--surface); padding: .7rem 1rem; }
+    .sheet { background: #fff; border: 1px solid var(--line); padding: 1rem; font: 12px/1.35 Arial, sans-serif; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .sheet table { width: 100%; border-collapse: collapse; }
+    .sheet th, .sheet td { border: 1px solid #000; padding: .15rem .35rem; text-align: left; }
+    .sheet caption { text-align: left; font-weight: 700; padding-bottom: .25rem; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    @media (max-width: 900px) { .streams { grid-template-columns: 1fr; gap: 1.4rem; } }
+    @media (max-width: 640px) {
+      .heads { display: none; }
+      .rep { grid-template-columns: 2.7rem minmax(0, 1fr); }
+      .rep > :nth-child(n+3) { grid-column: 2; }
+      .contact { grid-template-columns: minmax(0, 1fr); padding: .8rem 0; }
+      .show span { display: inline; }
+      .sheet { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <a href="#">← Publications</a>
+  <h1>Routine contacts</h1>
+  <p>Spring 2027 · Active. The people printed on the last page of the official routine. Nothing is public until the routine is approved and published.</p>
+  <p class="sketch">Review sketch. The term, names and numbers are invented; the batches are those of the trial. “Fill in” works here, but nothing is saved.</p>
+
+  <div class="fill">
+    <p id="fill-text">13 of the 16 batches had a representative in Summer 2026, and there were 3 query contacts.</p>
+    <button class="plain" type="button" id="fill">Fill in empty rows from Summer 2026</button>
+  </div>
+
+  <section aria-labelledby="reps">
+    <h2 id="reps">Class representatives</h2>
+    <p>One for each batch of this term. Leave a name empty if there is none; the routine then prints “Not listed”.</p>
+    <div class="streams" id="streams"></div>
+  </section>
+
+  <section aria-labelledby="queries">
+    <h2 id="queries">Contacts for any query</h2>
+    <p>Printed under the representatives, in this order.</p>
+    <div class="row contact heads" aria-hidden="true"><div>Name</div><div>Role</div><div>Mobile</div><div>Print mobile</div><div></div></div>
+    <div id="contacts"></div>
+    <p style="margin-top:.8rem"><button class="plain" type="button" id="add">Add a contact</button></p>
+  </section>
+
+  <div class="save">
+    <button class="primary" type="button">Save contacts</button>
+    <p class="hint" id="count" role="status"></p>
+  </div>
+
+  <section aria-labelledby="pub" style="margin-top:2.4rem">
+    <h2 id="pub">On the Publications page</h2>
+    <p class="hint">Above “Submit for approval”, in place of today’s list of opt-outs. It does not stop the submission.</p>
+    <div class="warn">
+      <p><strong>3 batches have no class representative:</strong> HSC-30B, Diploma-23B, Diploma-24B. The routine will print “Not listed” for them.</p>
+      <a href="#">Open routine contacts</a>
+    </div>
+  </section>
+
+  <section aria-labelledby="print">
+    <h2 id="print">On the printed page</h2>
+    <p class="hint">Every batch of the term has a line. A mobile that is not ticked prints as “—”.</p>
+    <div class="sheet">
+      <table><caption>Class representatives, B.Sc. in CSE (HSC)</caption><thead><tr><th>Batch</th><th>Class representative</th><th>Mobile</th></tr></thead>
+        <tbody><tr><td>29 B</td><td>Sample Person 7</td><td>01000-000007</td></tr><tr><td>30 B</td><td><i>Not listed</i></td><td>—</td></tr></tbody></table>
+      <table><caption>Class representatives, B.Sc. in CSE (Diploma)</caption><thead><tr><th>Batch</th><th>Class representative</th><th>Mobile</th></tr></thead>
+        <tbody><tr><td>22 B</td><td>Sample Person 13</td><td>—</td></tr><tr><td>23 B</td><td><i>Not listed</i></td><td>—</td></tr></tbody></table>
+    </div>
+  </section>
+</main>
+<script>
+  const streams = [["HSC", "B.Sc. in CSE (HSC)", [23, 24, 25, 26, 27, 28, 29, 30]], ["DIP", "B.Sc. in CSE (Diploma)", [17, 18, 19, 20, 21, 22, 23, 24]]];
+  const unlisted = new Set(["HSC30", "DIP23", "DIP24"]);
+  const mobile = (n) => `01000-${String(n).padStart(6, "0")}`;
+  const show = (label, on) => `<label class="show"><input type="checkbox" aria-label="Print the mobile of ${label}" ${on ? "checked" : ""}><span>Print mobile</span></label>`;
+  let person = 0;
+  document.getElementById("streams").innerHTML = streams.map(([key, title, list]) => `<div><h3>${title}</h3>
+    <div class="row rep heads" aria-hidden="true"><div>Batch</div><div>Name</div><div>Mobile</div><div>Print mobile</div></div>
+    ${list.map((number) => { const id = key + number, n = unlisted.has(id) ? 0 : ++person; return `<div class="row rep" data-person="${n}">
+      <div class="batch">${number}B</div>
+      <div><input type="text" aria-label="Name, ${key} ${number}B" placeholder="Not listed"></div>
+      <div><input type="tel" aria-label="Mobile, ${key} ${number}B"></div>${show(`${key} ${number}B`, false)}</div>`; }).join("")}</div>`).join("");
+  const contacts = document.getElementById("contacts");
+  const addContact = (name = "", role = "", phone = "", on = false) => {
+    const row = document.createElement("div"); row.className = "row contact";
+    row.innerHTML = `<div><input type="text" aria-label="Contact name" placeholder="Name" value="${name}"></div><div><input type="text" aria-label="Role" placeholder="Role" value="${role}"></div>
+      <div><input type="tel" aria-label="Contact mobile" placeholder="Mobile" value="${phone}"></div>${show("this contact", on)}<div><button class="link" type="button">Remove</button></div>`;
+    row.querySelector("button").onclick = () => { row.remove(); tally(); };
+    contacts.append(row); tally();
+  };
+  const tally = () => {
+    const rows = [...document.querySelectorAll(".rep[data-person]")], named = rows.filter((row) => row.querySelector("input").value).length;
+    document.getElementById("count").textContent = `${named} of ${rows.length} batches have a representative · ${contacts.children.length} query contacts`;
+  };
+  document.getElementById("fill").onclick = () => {
+    for (const row of document.querySelectorAll(".rep[data-person]")) {
+      const n = Number(row.dataset.person), [name, phone, print] = row.querySelectorAll("input");
+      if (!n || name.value) continue;
+      name.value = `Sample Person ${n}`; phone.value = mobile(n); print.checked = n !== 13;
+    }
+    if (!contacts.children.length) for (let i = 1; i <= 3; i += 1) addContact(`Sample Contact ${i}`, i < 3 ? "Lecturer & Course Coordinator" : "Head of Department", mobile(100 + i), true);
+    document.getElementById("fill-text").textContent = "Filled in from Summer 2026. Check each name: a batch may have a new representative. Nothing is saved yet.";
+    tally();
+  };
+  document.getElementById("add").onclick = () => addContact();
+  document.addEventListener("input", tally); tally();
+</script>
+</body>
+</html>

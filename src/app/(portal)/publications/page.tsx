@@ -7,7 +7,6 @@ import { getPublicationReview } from "@/lib/publication-review-data";
 import { statusWord } from "@/lib/publication-review";
 import { PageHeader, Badge, Panel, StatCard, EmptyNote } from "@/components/ui";
 import { RoutineRequestPanel } from "@/components/routine-request-panel";
-import { PublicContactOptOuts } from "@/components/public-contact-opt-outs";
 import { Eye, History } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -73,15 +72,6 @@ export default async function PublicationsPage() {
           latestVersionId={latest?.id ?? null} nextVersion={(latest?.versionNumber ?? 0) + 1}
         />
       </div>
-
-      {review.canManage && (
-        <div className="mt-4">
-          <PublicContactOptOuts
-            classRepresentatives={data.classRepresentatives}
-            queryContacts={data.queryContacts}
-          />
-        </div>
-      )}
 
       <div className="mt-5 grid gap-4 xl:grid-cols-5">
         <div className="space-y-4 xl:col-span-3">
