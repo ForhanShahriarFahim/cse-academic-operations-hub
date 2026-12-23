@@ -51,6 +51,7 @@ import {
   type PublicationRoutineMetadata,
 } from "./serialize";
 import type { DayPlan, PeriodPattern, Stream, TimeGrid } from "./time-grid";
+import { representativesOfTerm } from "./routine-contacts";
 
 export interface BatchView {
   id: number;
@@ -200,8 +201,9 @@ export interface PortalData {
   publishedSnapshot: PublicationSnapshotV3 | null;
   publishedSnapshotLegacy: boolean;
   publicationMetadata: PublicationRoutineMetadata;
+  /** One line for each batch of the term, in print order; without an entry the name is null (CON-01 D-5). */
   classRepresentatives: {
-    id: number; batchId: number; stream: "HSC" | "DIPLOMA"; batchLabel: string;
+    batchId: number; stream: "HSC" | "DIPLOMA"; batchLabel: string;
     fullName: string | null; phone: string | null; publishPhone: boolean; isActive: boolean; sortOrder: number;
   }[];
   queryContacts: {
@@ -491,6 +493,7 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
     .sort((a, b) => b.sortOrder - a.sortOrder);
   const timeGrid = timeGridFromRows(patternRows, dayPlanRows);
   const breakViews = streamBreaks(timeGrid);
+  const representatives = representativesOfTerm(batchViews.filter((batch) => semesterByBatch.has(batch.id)), representativeRows);
   const publicationMetadata: PublicationRoutineMetadata = {
     teachers: teacherRows.map((teacher) => ({
       shortCode: teacher.shortCode,
@@ -508,20 +511,12 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
       courseType: course.courseType,
       semester: course.semester,
     })),
-    classRepresentatives: representativeRows.map((representative) => {
-      const batch = batchById.get(representative.batchId);
-      return {
-        stream: (batch?.stream ?? "HSC") as "HSC" | "DIPLOMA",
-        batchLabel: batch?.label ?? "?",
-        fullName: representative.fullName,
-        phone: representative.phone,
-        sortOrder: representative.sortOrder,
-      };
-    }),
+    // A number that is not to be printed is left out here too, so the draft sheet equals the published one (CON-01 D-3).
+    classRepresentatives: representatives.map(({ stream, batchLabel, fullName, phone, publishPhone, sortOrder }) => ({ stream, batchLabel, fullName, phone: publishPhone ? phone : null, sortOrder })),
     queryContacts: contactRows.map((contact) => ({
       fullName: contact.fullName,
       designation: contact.designation,
-      phone: contact.phone,
+      phone: contact.publishPhone ? contact.phone : "",
       email: contact.email,
       sortOrder: contact.sortOrder,
     })),
@@ -654,20 +649,7 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
       : null,
     publishedSnapshotLegacy: normalizedPublished?.legacyContext ?? false,
     publicationMetadata: privateContacts ? publicationMetadata : publicMetadata(publicationMetadata),
-    classRepresentatives: representativeRows.map((representative) => {
-      const batch = batchById.get(representative.batchId);
-      return {
-        id: representative.id,
-        batchId: representative.batchId,
-        stream: (batch?.stream ?? "HSC") as "HSC" | "DIPLOMA",
-        batchLabel: batch?.label ?? "?",
-        fullName: representative.fullName,
-        phone: privateContacts ? representative.phone : null,
-        publishPhone: representative.publishPhone,
-        isActive: representative.isActive,
-        sortOrder: representative.sortOrder,
-      };
-    }).sort((a, b) => a.sortOrder - b.sortOrder),
+    classRepresentatives: representatives.map((representative) => ({ ...representative, phone: privateContacts ? representative.phone : null })),
     queryContacts: contactRows.map((contact) => ({
       id: contact.id,
       fullName: contact.fullName,

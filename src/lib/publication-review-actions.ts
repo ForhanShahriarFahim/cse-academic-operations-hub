@@ -10,7 +10,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { classRepresentatives, departmentContacts, routinePublicationRequests } from "@/db/schema";
+import { routinePublicationRequests } from "@/db/schema";
 import { withActiveTermContext } from "./active-term";
 import { auditedChange } from "./auth/audit";
 import { actionActor, guardAnyAction } from "./auth/action-guard";
@@ -178,89 +178,4 @@ async function publishInTerm(requestId: unknown, page: { fingerprint?: string; e
   if (!("versionNumber" in result)) return result;
   refresh();
   return succeeded(`Version ${result.versionNumber} published (${data.meetings.length} classes, ${candidate.issues.length} advisory warning(s) acknowledged).`, { entityId: request.id });
-}
-
-// ---------------------------------------------------------------------------
-// Public contact opt-outs (AUTH-01A D-4)
-// ---------------------------------------------------------------------------
-
-export type PublicContactOptOutInput = {
-  kind: "class_representative" | "query_contact";
-  id: number;
-  publishPhone: boolean;
-};
-
-/** Toggle whether a term class representative or query contact's mobile appears in future public routines. */
-export async function setPublicContactOptOutAction(
-  input: PublicContactOptOutInput,
-  context?: TermWriteContext,
-): Promise<ActionResult> {
-  return withActiveTermContext(() => setPublicContactOptOutInTerm(input), context, "share");
-}
-
-async function setPublicContactOptOutInTerm(raw: unknown): Promise<ActionResult> {
-  const actor = await actionActor("manage_routine");
-  if ("ok" in actor) return actor;
-  const input = raw as Partial<PublicContactOptOutInput> | null;
-  if (
-    !input
-    || (input.kind !== "class_representative" && input.kind !== "query_contact")
-    || typeof input.id !== "number"
-    || !Number.isSafeInteger(input.id)
-    || input.id < 1
-    || typeof input.publishPhone !== "boolean"
-  ) {
-    return invalid("Choose a valid contact entry and visibility option.");
-  }
-  const term = await getActiveTerm();
-  if (input.kind === "class_representative") {
-    const [existing] = await db.select().from(classRepresentatives)
-      .where(and(eq(classRepresentatives.id, input.id), eq(classRepresentatives.termId, term.id))).limit(1);
-    if (!existing) return stale("That class representative is not part of the active term. Refresh the page.", "missing");
-    if (existing.publishPhone === input.publishPhone) return succeeded("Nothing changed.", { entityId: existing.id });
-    await auditedChange("public_contact.opt_out", "class_representative", async (tx) => {
-      const [updated] = await tx.update(classRepresentatives)
-        .set({ publishPhone: input.publishPhone })
-        .where(and(eq(classRepresentatives.id, existing.id), eq(classRepresentatives.termId, term.id)))
-        .returning({ id: classRepresentatives.id, publishPhone: classRepresentatives.publishPhone });
-      return {
-        result: updated?.id ?? existing.id,
-        entityId: existing.id,
-        before: { publishPhone: existing.publishPhone },
-        after: { publishPhone: input.publishPhone },
-        detail: { termId: term.id, kind: "class_representative", fullName: existing.fullName },
-      };
-    }, actor);
-    refresh();
-    return succeeded(
-      input.publishPhone
-        ? "Class representative mobile will be included in future approved public routines."
-        : "Class representative mobile opted out of future public routines. Existing published versions are unchanged.",
-      { entityId: existing.id },
-    );
-  }
-  const [existing] = await db.select().from(departmentContacts)
-    .where(and(eq(departmentContacts.id, input.id), eq(departmentContacts.termId, term.id))).limit(1);
-  if (!existing) return stale("That query contact is not part of the active term. Refresh the page.", "missing");
-  if (existing.publishPhone === input.publishPhone) return succeeded("Nothing changed.", { entityId: existing.id });
-  await auditedChange("public_contact.opt_out", "department_contact", async (tx) => {
-    const [updated] = await tx.update(departmentContacts)
-      .set({ publishPhone: input.publishPhone })
-      .where(and(eq(departmentContacts.id, existing.id), eq(departmentContacts.termId, term.id)))
-      .returning({ id: departmentContacts.id, publishPhone: departmentContacts.publishPhone });
-    return {
-      result: updated?.id ?? existing.id,
-      entityId: existing.id,
-      before: { publishPhone: existing.publishPhone },
-      after: { publishPhone: input.publishPhone },
-      detail: { termId: term.id, kind: "query_contact", fullName: existing.fullName },
-    };
-  }, actor);
-  refresh();
-  return succeeded(
-    input.publishPhone
-      ? "Query contact mobile will be included in future approved public routines."
-      : "Query contact mobile opted out of future public routines. Existing published versions are unchanged.",
-    { entityId: existing.id },
-  );
 }

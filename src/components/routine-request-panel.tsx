@@ -120,8 +120,9 @@ export function RoutineRequestPanel(props: RequestPanelProps) {
   const { open, draft } = props;
   const isSubmitter = !!open && open.submittedById === props.actorId;
 
-  const contactsSummaryBox = (contacts: PublicContactsSummary, enabled: boolean) => (
-    <div className="mt-3 rounded-md border border-[var(--color-line-soft)] bg-paper px-3 py-2.5 text-[12px] text-ink-2">
+  const contactsSummaryBox = (contacts: PublicContactsSummary, enabled: boolean) => {
+    const representatives = contacts.representativeCount - contacts.unlistedRepresentativeCount;
+    return <div className="mt-3 rounded-md border border-[var(--color-line-soft)] bg-paper px-3 py-2.5 text-[12px] text-ink-2">
       <p className="font-semibold text-ink">
         Public contacts (D-02): {enabled ? "Allowlisted contacts included" : "Redacted (no mobile or email published)"}
       </p>
@@ -131,14 +132,18 @@ export function RoutineRequestPanel(props: RequestPanelProps) {
           ? ` (${contacts.teachersWithPhone} mobile, ${contacts.teachersWithEmail} email; ${contacts.teachersOmittedPhone} mobile / ${contacts.teachersOmittedEmail} email omitted)`
           : " (all mobiles & emails omitted)"}
         {" · "}
-        {contacts.representativeCount} class representative{contacts.representativeCount === 1 ? "" : "s"}
-        {contacts.unlistedRepresentativeCount ? ` (${contacts.unlistedRepresentativeCount} not listed)` : ""}
+        {representatives} class representative{representatives === 1 ? "" : "s"}
         {" · "}
         {contacts.queryContactCount} query contact{contacts.queryContactCount === 1 ? "" : "s"}
         {contacts.vacancyCodes.length ? ` · Placeholder excluded from named list: ${contacts.vacancyCodes.join(", ")}` : ""}
       </p>
-    </div>
-  );
+      {(contacts.unlistedBatches.length > 0 || contacts.queryContactCount === 0) && <div role="note" className="mt-2 border-l-[3px] border-[var(--color-gold)] bg-gold-tint px-2.5 py-1.5 text-ink">
+        {contacts.unlistedBatches.length > 0 && <p><strong>{contacts.unlistedBatches.length === 1 ? "1 batch has" : `${contacts.unlistedBatches.length} batches have`} no class representative:</strong> {contacts.unlistedBatches.join(", ")}. The routine prints “Not listed” for {contacts.unlistedBatches.length === 1 ? "it" : "them"}.</p>}
+        {contacts.queryContactCount === 0 && <p><strong>There is no contact for any query.</strong> The routine prints none.</p>}
+      </div>}
+      {props.canManage && <Link href="/routine/contacts" className="mt-1.5 inline-block font-semibold text-[var(--color-pine)] underline underline-offset-2">Open routine contacts</Link>}
+    </div>;
+  };
 
   const submitForm = (heading: string) => (
     <div>

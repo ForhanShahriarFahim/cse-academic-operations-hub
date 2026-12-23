@@ -26,7 +26,7 @@ type View = {
   windows: number[];
   versions: string[];
   publishedSnapshotTerm: string | null;
-  representatives: string[];
+  representatives: Array<string | null>;
   contacts: string[];
   reconciliations: string[];
   attendance: Array<{ groupId: number; roster: string[]; sessions: Array<{ id: number }> }>;
@@ -132,7 +132,8 @@ export async function checkHistory(factory: DatabaseFactory = pgliteFactory): Pr
     assert.equal(springDraft.publishedSnapshotTerm, null);
     assert.equal(springDraft.publicRoutine, null, "public routine fell back to another term");
     assert.equal(springDraft.csv.publicHsc.status, 404);
-    assert.deepEqual(springDraft.representatives, ["Synthetic Spring Representative"]);
+    // One line per Spring batch (CON-01 D-5): the Diploma batch has no entry, and nobody comes from Summer.
+    assert.deepEqual(springDraft.representatives, ["Synthetic Spring Representative", null]);
     assert.deepEqual(springDraft.contacts, ["Synthetic Spring Coordinator"]);
     assert.deepEqual(springDraft.reconciliations, []);
     assert.ok(springDraft.batches.includes("HSC-21B@null"), "graduated batch has no Spring placement");
