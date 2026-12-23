@@ -10,6 +10,7 @@ import type * as AuthModule from "../../../src/lib/auth";
 import type * as ActionsModule from "../../../src/lib/actions";
 import type * as AcademicActionsModule from "../../../src/lib/academic-actions";
 import type * as AdminActionsModule from "../../../src/lib/auth/admin-actions";
+import { placeAllSuggestions } from "./place-suggestions";
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();
@@ -32,7 +33,7 @@ async function run(operation: string, argument: unknown): Promise<unknown> {
       return freshTermActions(loadApp<typeof ActionsModule>("src/lib/actions.ts")).updateMeetingAction(meetingId, update, expectedRevision);
     }
     case "autoSchedule":
-      return freshTermActions(loadApp<typeof AcademicActionsModule>("src/lib/academic-actions.ts")).applyAutoScheduleAction();
+      return placeAllSuggestions();
     case "createAccount":
       return loadApp<typeof AdminActionsModule>("src/lib/auth/admin-actions.ts").createAccountAction(null, form(argument as Record<string, string>));
     default:

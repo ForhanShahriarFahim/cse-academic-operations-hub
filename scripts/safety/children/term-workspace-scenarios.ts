@@ -6,6 +6,8 @@ import { loadApp,report,signInAs } from "./controlled-runtime";
 import { fingerprintDatabase } from "../fingerprint";
 import type { ActionResult } from "../../../src/lib/action-result";
 import type { TermWriteContext } from "../../../src/lib/term-context-value";
+import { NO_SUGGESTION } from "./place-suggestions";
+const suggestionActions = loadApp<typeof import("../../../src/lib/routine-suggestion-actions")>("src/lib/routine-suggestion-actions.ts");
 
 const database=loadApp<typeof import("../../../src/db")>("src/db/index.ts"),{db}=database;
 const s=loadApp<typeof import("../../../src/db/schema")>("src/db/schema.ts");
@@ -52,7 +54,7 @@ function attempts(token?:TermWriteContext):Array<[string,()=>Promise<ActionResul
     ["deleteExtra",()=>academic.deleteExtraLoadClassAction(1,token)],["createManual",()=>academic.createManualTopSheetRowAction(form({}),token)],["deleteManual",()=>academic.deleteManualTopSheetRowAction(1,token)],
     ["submitRecordedClaim",()=>claimActions.submitRecordedClaimAction({teacherId:1,classIds:[1]},token)],["submitManualClaim",()=>claimActions.submitManualClaimAction({manualSummaryId:1},token)],["withdrawClaim",()=>claimActions.withdrawClaimAction(1,null,token)],["decideClaim",()=>claimActions.decideClaimAction(1,{command:"approve",expectedRevision:1,contentFingerprint:"0".repeat(64)},token)],
     ["upsertStudent",()=>academic.upsertStudentAction(form({}),token)],["importStudent",()=>academic.importStudentCsvAction(form({}),token)],["deactivateStudent",()=>academic.deactivateStudentAction(1,1,token)],
-    ["createAttendance",()=>academic.createAttendanceSessionAction(form({}),token)],["saveAttendance",()=>academic.saveAttendanceAction(1,[],0,token)],["deleteAttendance",()=>academic.deleteAttendanceSessionAction(1,0,token)],["attendanceDetails",()=>academic.changeAttendanceDetailsAction(1,{revision:0,basis:"unscheduled"},token)],["autoSchedule",()=>academic.applyAutoScheduleAction(token)],
+    ["createAttendance",()=>academic.createAttendanceSessionAction(form({}),token)],["saveAttendance",()=>academic.saveAttendanceAction(1,[],0,token)],["deleteAttendance",()=>academic.deleteAttendanceSessionAction(1,0,token)],["attendanceDetails",()=>academic.changeAttendanceDetailsAction(1,{revision:0,basis:"unscheduled"},token)],["autoSchedule",()=>suggestionActions.placeSuggestionsAction(NO_SUGGESTION,token)],
     ["savePattern",()=>grid.savePatternAction({} as Parameters<typeof grid.savePatternAction>[0],token)],["deletePattern",()=>grid.deletePatternAction(1,null,token)],
     ["setDayPlan",()=>grid.setDayPlanAction({} as Parameters<typeof grid.setDayPlanAction>[0],token)],["removeException",()=>grid.removeExceptionAction(1,null,token)],["copyGrid",()=>grid.copyGridFromTermAction(1,0,token)],
     ["deactivateTeacher",()=>teachers.setTeacherStatusAction(null,form({action:"deactivate",teacherId:1,...(token?{_activeTermId:token.activeTermId,_termGeneration:token.generation}:{})}))],

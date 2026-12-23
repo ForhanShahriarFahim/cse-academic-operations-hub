@@ -47,7 +47,6 @@ const SERVER_ACTION_MANIFEST: Record<string, "guarded_mutation" | "authenticated
   "src/lib/academic-actions.ts#changeAttendanceDetailsAction": "guarded_mutation",
   "src/lib/academic-actions.ts#lockSubmittedAttendanceAction": "guarded_mutation",
   "src/lib/academic-actions.ts#attendanceSessionHistoryAction": "authenticated_read",
-  "src/lib/academic-actions.ts#applyAutoScheduleAction": "guarded_mutation",
   // actions.ts
   "src/lib/actions.ts#createMeetingAction": "guarded_mutation",
   "src/lib/actions.ts#moveMeetingAction": "guarded_mutation",
@@ -192,6 +191,9 @@ const SERVER_ACTION_MANIFEST: Record<string, "guarded_mutation" | "authenticated
   // routine-carry-actions.ts
   "src/lib/routine-carry-actions.ts#carryClassTimesAction": "guarded_mutation",
   "src/lib/routine-carry-actions.ts#undoCarryAction": "guarded_mutation",
+  // routine-suggestion-actions.ts
+  "src/lib/routine-suggestion-actions.ts#placeSuggestionsAction": "guarded_mutation",
+  "src/lib/routine-suggestion-actions.ts#undoSuggestionsAction": "guarded_mutation",
   // student-directory.ts & student-roster-actions.ts
   "src/lib/student-directory.ts#searchStudents": "authenticated_read",
   "src/lib/student-directory.ts#studentDirectoryOptions": "authenticated_read",

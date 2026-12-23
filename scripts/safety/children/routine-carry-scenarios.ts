@@ -197,7 +197,7 @@ async function main() {
   const live = await getPortalData();
   assert.deepEqual(analyzeSchedule({ meetings: live.meetings, externals: live.externals, breaks: live.breaks, windows: live.windows, grid: live.timeGrid, maintenance: live.maintenance }).filter((issue) => issue.severity === "blocker"), []);
   const again = await view();
-  assert.deepEqual([again.review!.present, again.review!.ready, again.review!.choices, again.copy!.count, again.copy!.undoable], [5, [], [], 5, true]);
+  assert.deepEqual([again.review!.present, again.review!.ready, again.review!.choices, again.copy!.count, again.copy!.undoNote], [5, [], [], 5, null]);
   assert.ok(again.review!.skipped.some((item) => item.id === limited.ids[0] && item.reason === "complete"));
   assert.deepEqual(again.review!.blocked.map((item) => item.id), [clash.ids[0], ...unsuitable.ids], "the other class of the pair now meets a placed class");
   await unchanged(() => carry.carryClassTimesAction(seen), "stale");
@@ -222,11 +222,11 @@ async function main() {
   const [labCopy] = (await placed()).filter((row) => row.courseId === lab.id);
   const [session] = await db.insert(s.attendanceSessions).values({ termId: fall.id, teachingGroupId: labCopy.meeting.teachingGroupId, teacherId: sya.id, meetingId: labCopy.meeting.id, classDate: "2026-10-18", startMinutes: 600, endMinutes: 750, scheduleBasis: "routine" }).returning();
   assert.match((await unchanged(() => carry.undoCarryAction(latest.id), "conflict")).issues![0].detail, /Attendance was taken/);
-  assert.equal((await view()).copy!.undoable, false);
+  assert.match((await view()).copy!.undoNote!, /Attendance/);
   await db.delete(s.attendanceSessions).where(eq(s.attendanceSessions.id, session.id));
-  assert.equal((await view()).copy!.undoable, true);
+  assert.equal((await view()).copy!.undoNote, null);
   assert.ok((await builder.moveMeetingAction(labCopy.meeting.id, 1, 615, 765, labCopy.meeting.revision)).ok);
-  assert.match((await unchanged(() => carry.undoCarryAction(latest.id), "conflict")).issues![0].detail, /1 copied class was changed/);
+  assert.match((await unchanged(() => carry.undoCarryAction(latest.id), "conflict")).issues![0].detail, /1 of these classes was changed/);
   lines.push("AC-08: Undo removes exactly the copied classes once, keeps a class placed by hand, and is refused after attendance or a change to a copied class.");
 
   // A changed teacher is used and marked.

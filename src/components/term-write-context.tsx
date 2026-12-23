@@ -14,6 +14,7 @@ import * as a6 from "@/lib/class-change-actions";
 import * as a7 from "@/lib/extra-load-claim-actions";
 import * as a8 from "@/lib/routine-bulk-actions";
 import * as a9 from "@/lib/routine-carry-actions";
+import * as a10 from "@/lib/routine-suggestion-actions";
 import { setTeacherStatusAction as teacherStatus } from "@/lib/teacher-actions";
 
 const TermScope = createContext<{ value: TermWriteContext; report: (r: ActionResult) => ActionResult } | null>(null);
@@ -71,7 +72,8 @@ export function useTermActions(){
   changeAttendanceSessionAction: (sessionId: number, input: Parameters<typeof a1.changeAttendanceSessionAction>[1]) => a1.changeAttendanceSessionAction(sessionId, input, context).then(report),
   changeAttendanceDetailsAction: (sessionId: number, input: Parameters<typeof a1.changeAttendanceDetailsAction>[1]) => a1.changeAttendanceDetailsAction(sessionId, input, context).then(report),
   lockSubmittedAttendanceAction: (teachingGroupId: number, sessionIds: number[], note: string | null) => a1.lockSubmittedAttendanceAction(teachingGroupId, sessionIds, note, context).then(report),
-  applyAutoScheduleAction: () => a1.applyAutoScheduleAction(context).then(report),
+  placeSuggestionsAction: (input: Parameters<typeof a10.placeSuggestionsAction>[0]) => a10.placeSuggestionsAction(input, context).then(report),
+  undoSuggestionsAction: (setId: number) => a10.undoSuggestionsAction(setId, context).then(report),
   savePatternAction: (input: Parameters<typeof a2.savePatternAction>[0]) => a2.savePatternAction(input, context).then(report),
   deletePatternAction: (patternId: Parameters<typeof a2.deletePatternAction>[0], expectedUpdatedAt: Parameters<typeof a2.deletePatternAction>[1]) => a2.deletePatternAction(patternId, expectedUpdatedAt, context).then(report),
   setDayPlanAction: (input: Parameters<typeof a2.setDayPlanAction>[0]) => a2.setDayPlanAction(input, context).then(report),

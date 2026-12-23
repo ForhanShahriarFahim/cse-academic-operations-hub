@@ -8,18 +8,15 @@ import type * as Schema from "../../../src/db/schema";
 import type * as RoomActions from "../../../src/lib/room-actions";
 import type * as RoomData from "../../../src/lib/room-data";
 import type * as Actions from "../../../src/lib/actions";
-import type * as Auto from "../../../src/lib/academic-actions";
-import type * as AutoPlan from "../../../src/lib/schedule-automation";
 import type * as Grid from "../../../src/lib/time-grid-actions";
 import type { ActionResult } from "../../../src/lib/action-result";
+import { currentPlan, placeAllSuggestions, SUGGESTION_EVENT } from "./place-suggestions";
 const { db } = loadApp<typeof Db>("src/db/index.ts");
 const s = loadApp<typeof Schema>("src/db/schema.ts");
 const { lifecycleRoomAction, saveRoomAction } = loadApp<typeof RoomActions>("src/lib/room-actions.ts");
 const { getRoomLifecycleEvidence, getRoomRecord } = loadApp<typeof RoomData>("src/lib/room-data.ts");
 const actions = freshTermActions(loadApp<typeof Actions>("src/lib/actions.ts"));
 const commitments = freshTermActions(loadApp<typeof import("../../../src/lib/commitment-actions")>("src/lib/commitment-actions.ts"));
-const auto = freshTermActions(loadApp<typeof Auto>("src/lib/academic-actions.ts"));
-const { buildAutoSchedulePlan } = loadApp<typeof AutoPlan>("src/lib/schedule-automation.ts");
 const grid = freshTermActions(loadApp<typeof Grid>("src/lib/time-grid-actions.ts"));
 const form = (values: Record<string, unknown>) => { const fd = new FormData(); for (const [key, value] of Object.entries(values)) for (const v of Array.isArray(value) ? value : [value]) fd.append(key, v instanceof File ? v : String(v)); return fd; };
 const life = (r: { id: number; revision: number; code: string }, action = "deactivate") => lifecycleRoomAction(null, form({ roomId: r.id, revision: r.revision, action, reason: "Synthetic action", confirmation: r.code }));
@@ -115,14 +112,14 @@ async function races(lines: string[], termId: number, baseGroupId: number, baseM
         await db.insert(s.teachingGroupOfferings).values({ teachingGroupId: g.id, offeringId: offering.id });
         await db.insert(s.teachingRequirements).values({ teachingGroupId: g.id, expectedWeeklyMinutes: 150, requiredMeetingsPerWeek: 1 });
         await db.insert(s.workloadAllocations).values({ termId, teacherId: teacherIds[1], teachingGroupId: g.id, units: "1" });
-        assert.ok((await buildAutoSchedulePlan()).plan.suggestions.some((x) => x.teachingGroupId === groupId));
+        assert.ok((await currentPlan()).plan.suggestions.some((x) => x.teachingGroupId === groupId));
       }
       const meetingRevision = (await db.select({ revision: s.meetings.revision }).from(s.meetings).where(eq(s.meetings.id, baseMeeting.id)))[0]!.revision;
       const lifecycle = () => life(room, action);
       const write = () => writer === "create" ? actions.createMeetingAction(form({ teachingGroupId: groupId, dayOfWeek: 0, startTime: "11:00", endTime: "12:15", teacherIds: [teacherIds[0]], roomIds: [room.id] }))
         : writer === "update" ? actions.updateMeetingAction(baseMeeting.id, { ...baseMeeting, teacherIds: teacherIds.slice(0, 2), roomIds: [room.id], isException: false, exceptionNote: null }, meetingRevision)
-        : writer === "auto" ? auto.applyAutoScheduleAction() : commitments.createExternalAction(form({ kind: "room_reservation", counterpartDepartment: "Synthetic race", roomId: room.id, dayOfWeek: 0, startTime: "4:00 PM", endTime: "5:00 PM" }));
-      const [winner, loser] = await overlap(firstLife ? `room.${action}` : writer === "create" ? "meeting.create" : writer === "update" ? "meeting.update" : writer === "auto" ? "meeting.auto_create" : "external.create", firstLife ? lifecycle : write, firstLife ? write : lifecycle);
+        : writer === "auto" ? placeAllSuggestions() : commitments.createExternalAction(form({ kind: "room_reservation", counterpartDepartment: "Synthetic race", roomId: room.id, dayOfWeek: 0, startTime: "4:00 PM", endTime: "5:00 PM" }));
+      const [winner, loser] = await overlap(firstLife ? `room.${action}` : writer === "create" ? "meeting.create" : writer === "update" ? "meeting.update" : writer === "auto" ? SUGGESTION_EVENT : "external.create", firstLife ? lifecycle : write, firstLife ? write : lifecycle);
       assert.ok(winner.ok, `${writer}/${action}/${firstLife}: ${winner.message}`); assert.equal(loser.ok, false, `${writer}/${action}/${firstLife}: ${loser.message}`);
       if (writer === "auto" && firstLife) assert.equal((await db.select().from(s.meetings).where(eq(s.meetings.teachingGroupId, groupId))).length, 0);
       assert.equal(JSON.stringify(await db.select().from(s.scheduleVersions)), snapshotBefore);

@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { withActiveTermContext } from "./active-term";
 import type { ActionResult } from "./action-result";
 import { actionActor } from "./auth/action-guard";
-import { saveCarry, undoCarry, type CarryInput } from "./routine-carry-store";
+import { CARRIED, undoClassSet } from "./class-set-store";
+import { saveCarry, type CarryInput } from "./routine-carry-store";
 import type { TermWriteContext } from "./term-context-value";
 
 export async function carryClassTimesAction(input: CarryInput, context?: TermWriteContext): Promise<ActionResult> {
@@ -22,7 +23,7 @@ export async function undoCarryAction(copyId: number, context?: TermWriteContext
   return withActiveTermContext(async () => {
     const actor = await actionActor("manage_routine");
     if ("ok" in actor) return actor;
-    const result = await undoCarry(actor, copyId);
+    const result = await undoClassSet(actor, copyId, CARRIED);
     if (result.ok) revalidatePath("/", "layout");
     return result;
   }, context);

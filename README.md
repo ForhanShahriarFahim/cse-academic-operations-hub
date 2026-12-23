@@ -75,7 +75,7 @@ Review this delivery only with the guarded synthetic launcher `node node_modules
 ### Build and publish a routine
 
 1. Set the term's teaching days, periods, breaks, class hours and any batch exceptions in **Days & periods** (copy them from an earlier term to start), and confirm academic policy in **Settings**.
-2. Add or move classes in **Routine Builder**, or preview safe suggestions in **Auto-schedule gaps**.
+2. Add or move classes in **Routine Builder**, copy an earlier term's class times with **Copy from earlier term**, or choose from **Suggest placements**.
 3. Review blockers and advisories in **Validation**.
 4. Resolve every blocker.
 5. Publish a new immutable version from **Publications**.
@@ -317,7 +317,8 @@ cse-academic-operations-hub/
 | `/routine` | Manual exact-time builder plus Day/Week, batch filter, print, and draft CSV |
 | `/routine/export` | URL-addressed draft routine CSV export |
 | `/routine/periods` | Days & periods: per-term period patterns, stream days, class hours and batch exceptions |
-| `/routine/auto` | Safe automatic placement suggestions |
+| `/routine/copy-term` | Copy class times from an earlier term, after review, with Undo |
+| `/routine/auto` | Suggested placements for classes without a time: choose, place, undo |
 | `/conflicts` | Blockers and advisory warnings |
 | `/attendance` | Roster, CSV import, attendance, and summaries |
 | `/extra-load` | Extra-class ledger, honorarium, and print center |
