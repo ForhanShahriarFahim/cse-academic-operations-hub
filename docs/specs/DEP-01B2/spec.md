@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19), which stays open. Second slice of DEP-01B (staging), after [DEP-01B1](../DEP-01B1/spec.md).
-Status: **Approved on 23 December 2026 for the script and synthetic tests (T-03). The backup and the rehearsal wait for the separate go-ahead (T-04).**
+Status: **Approved on 23 December 2026. The script is written and tested on synthetic data (T-03). The backup and the rehearsal wait for the separate go-ahead (T-04); no backup has been taken and no real data opened.**
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01b2` from local `main` (`a8d341e`); one checkout/writer, no additional worktrees.
 
@@ -78,11 +78,34 @@ The other safety groups are not proposed again, because no code they test should
 
 - [x] **T-01** Inspect and specify (this document).
 - [x] **T-02** Owner approval of D-1–D-7; record and commit.
-- [ ] **T-03** Write the script and test it on synthetic data (AC-01, AC-10).
+- [x] **T-03** Write the script and test it on synthetic data (AC-01, AC-10).
 - [ ] **T-04** Owner confirms that the portal is stopped and gives the go-ahead (D-2, AC-02).
 - [ ] **T-05** Take the backup and rehearse (AC-03–AC-09).
 - [ ] **T-06** Record the result and update the runbooks (AC-10); present for acceptance.
 - [ ] **T-07** Owner acceptance, then merge into local `main`.
+
+## Verification
+
+### T-03 — synthetic data only (23 December 2026)
+
+Four runs of `npx tsx scripts/rehearse-move.ts rehearse --synthetic`, one after another, on PostgreSQL 17.11:
+
+| Run | Result |
+|---|---|
+| No fault | Passes in 96 s. 186 rows in 70 tables moved, `--check` the same, 61 + 5 pages work |
+| `--fault refused-row`: an account address used twice | `db:move` stops and names the table and rule, not the address |
+| `--fault open-log`: the same, without the runbook's log settings | The address is found in PostgreSQL's log, so the search works and the settings matter (F-5) |
+| `--fault page`: the app may not read rooms | 31 pages are reported as failing |
+
+- **AC-01: pass.** Every run removed the server and all copies, and the files in `.data` kept their names, sizes and times.
+- **Refusals:** no command, no destination, a destination inside the project, no `--portal-stopped`, no backup, the live folder and an unknown fault. A stand-in process named like the portal also stops the backup.
+- **AC-10, first part:** `typecheck` and `lint` pass. Nothing in `src/`, `drizzle/` or the shared test files changed.
+
+**Found while testing.** The first version linked only some of the app's logged errors to a page, because Next.js cuts a page's data into pieces. The script now joins the pieces and also watches the app's log after each page. Two invented records had a shape that the app never stores, and their pages failed; the script gives them a valid shape in its own copy.
+
+**Details the decisions left open.** The script reads the backup once itself, so the counts are checked by something other than `db:move`. The comparison with the counts of 19 December (AC-04) uses the counts that it saves in the ignored `.tmp/dep-01b2/rehearsal.json`. Values shorter than five characters, such as initials, are not searched for. Pages are requested without a browser, so faults that appear only in a browser are not covered.
+
+**Not verified:** the backup command's copy of the real folder. The same copying code was used on synthetic data.
 
 ## Risks
 
@@ -97,6 +120,9 @@ The other safety groups are not proposed again, because no code they test should
 
 ## Handoff
 
-**Next:** record the owner's approval or changes to D-1–D-7 (T-02), then do T-03. Stop at T-04 for the separate go-ahead; approval of this document does not permit the backup or opening a copy.
+**Next:** T-04. Ask the owner to confirm that the portal is stopped and to give the go-ahead. The earlier approval does not permit the backup or opening a copy. After a yes, run T-05 with `SAFE01_PG_BIN` set:
+
+1. `npx tsx scripts/rehearse-move.ts backup --to "F:\AI\backups\academic-operations-portal\pglite-summer-2026-pre-DEP-01B2-<yyyyMMdd-HHmm>" --portal-stopped`
+2. `npx tsx scripts/rehearse-move.ts rehearse --backup "<that folder>"`
 
 `next-env.d.ts` and the two `output/perf-01/verified-*.json` files were modified before this work. Leave them uncommitted.
