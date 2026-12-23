@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [RUT-06A](../RUT-06A/spec.md) D-8 and [RUT-03](../RUT-03/spec.md).
-Status: **Proposed. Nothing is built, and the real database was not opened.**
+Status: **D-1 to D-7 approved. T-03 and T-04 in progress on made-up data; the real database was not opened.**
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/term-01` from local `main` (`747894f`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 23 December 2026 the owner said "Go for the next task." Asked how to go ahead with the real next term, the owner chose **"Plan it, dates later"**: a step-by-step plan with the name and dates left blank. That covers this document, the [fact sheet](fact-sheet.html) and trials on throwaway data. It does not cover code, a backup, or any use of the real data.
+
+The same day, asked "Do you approve D-1 to D-7 as written, so I can fix the activation trap and write the rehearsal script, using made-up data only?", the owner answered **"Approve as written"**. That approves D-1 to D-7 and permits T-03 and T-04 on made-up data. It does not permit the backup, the rehearsal on a copy of the real data, the real term, a merge or a push.
 
 ## Problem
 
@@ -96,7 +98,7 @@ Steps 9 and 10 each have their own Undo.
 **Files:** `terms/forms.tsx`, the setup and activation pages, `term-actions.ts`, `term-data.ts`; one safety group; the existing callers that activate a term without batches; `scripts/rehearse-next-term.ts`; the brief and this document. No migration, no new dependency.
 
 - [x] **T-01** Inspect, try the whole sequence, and specify.
-- [ ] **T-02** Owner decides D-1 to D-7; record and commit.
+- [x] **T-02** Owner decided D-1 to D-7; recorded and committed.
 - [ ] **T-03** Build the activation warning (AC-01 to AC-03).
 - [ ] **T-04** Build the rehearsal script and run it on made-up data (AC-04, AC-07, AC-09).
 - [ ] **T-05** Owner fills in the fact sheet. **Second yes:** backup and rehearsal (AC-05, AC-06).
