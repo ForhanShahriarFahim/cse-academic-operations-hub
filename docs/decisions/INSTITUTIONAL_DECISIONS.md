@@ -24,7 +24,7 @@ Status: unresolved. Can `pundra-cse-academic-portal-specification.md` be restore
 
 ## D-05 — Routine source corrections
 
-Status: unresolved. Confirm teacher codes `SI`, `AS`, `MNI`, `HUH`, NB-508/NB-608 lab use and HSC-25B Saturday–Tuesday replacements for imported Friday entries. Do not invent names, capabilities or placements. The recorded import has 13 blockers. Owner/approver: institutional coordinator to be identified. Effective term: Summer 2026. Affects RUT-03 (#3); retain before/after source evidence.
+Status: unresolved. Confirm teacher codes `SI`, `AS`, `MNI`, `HUH`, NB-508/NB-608 lab use and HSC-25B Saturday–Tuesday replacements for imported Friday entries. Do not invent names, capabilities or placements. The recorded import has 13 blockers. Owner/approver: institutional coordinator to be identified. Effective term: Summer 2026. Affects RUT-03 (#3); retain before/after source evidence. The exact questions, ready to send, are in the [RUT-03 question sheet](../specs/RUT-03/question-sheet.html) (23 December 2026); it adds the Saturday clashes, the use of NB-506, and whether LAW-3201 and CSE-2206 are joint HSC and Diploma classes.
 
 ## D-06 — Policy authority and separation of duties
 
