@@ -113,7 +113,7 @@ async function check(cookie: string) {
     const other = await open(1440); await other.goto(url); await other.getByLabel("Name, Diploma-24B").fill("Synthetic Late");
     await save(page).press("Enter"); await page.getByText("Contacts saved. 14 of 16 batches have a representative.").waitFor();
     assert.equal(await filled(page), 14);
-    step("four fields refused beside themselves, corrected, ordered and saved by keyboard");
+    step("unsuitable fields are refused beside themselves, then corrected, ordered and saved by keyboard");
 
     await save(other).press("Enter"); await other.getByText("Someone else changed these contacts").waitFor();
     assert.equal(await other.getByLabel("Name, Diploma-24B").inputValue(), "Synthetic Late"); await inspect(other, "03-out-of-date-1440");

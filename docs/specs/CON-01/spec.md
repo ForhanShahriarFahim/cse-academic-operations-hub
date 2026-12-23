@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [TERM-01](../TERM-01/spec.md) D-6 and [AUTH-01A](../AUTH-01A/spec.md) D-4.
-Status: **D-1 to D-7 approved on 23 December 2026; being built.** Not accepted, merged or used on the real data.
+Status: **Built and verified; awaiting the owner's acceptance.** Not merged or used on the real data.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/con-01` from local `main` (`b312cde`); one checkout/writer, no additional worktrees.
 
@@ -82,17 +82,45 @@ From the code, and a trial that prepared a made-up next term from the Summer 202
 
 - [x] **T-01** Inspect, try on throwaway data, and specify (this document and the sketch).
 - [x] **T-02** Owner decided D-1 to D-7; recorded and committed.
-- [ ] **T-03** Rules, store and action, with tests (AC-02 to AC-05, AC-08, AC-09).
-- [ ] **T-04** Page, printed page and Publications warning (AC-01, AC-06, AC-07, AC-10).
-- [ ] **T-05** Browser and print review, and all checks (AC-11, AC-12); present for inspection.
+- [x] **T-03** Rules, store and action, with tests (AC-02 to AC-05, AC-08, AC-09).
+- [x] **T-04** Page, printed page and Publications warning (AC-01, AC-06, AC-07, AC-10).
+- [x] **T-05** Browser and print review, and all checks (AC-11, AC-12); present for inspection.
 - [ ] **T-06** Owner acceptance, then merge into local `main`.
 
-## Verification
+## Verification (23 December 2026)
 
-Not started. For the sketch only: no sideways scrolling and no WCAG 2.1 A/AA finding at 1440, 390 and 320 px.
+On commit `773ec7f`, with made-up data only. The real database was not opened; its files have the same dates as on 19 December.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | Edge: 16 batches; Fill in gives 13 and 3; a reload shows that nothing was stored |
+| AC-02 | Pass | CON-01 group, both databases; browser |
+| AC-03 | Pass | Domain test; browser: the message is beside the field, the typing stays, and the first marked field gets the focus |
+| AC-04 | Pass | CON-01 group: of two saves started together, one is refused, also with separate PostgreSQL connections |
+| AC-05 | Pass | Domain test; CON-01 group; browser: replacing a name clears the tick |
+| AC-06 | Pass, after a correction | See below. Edge and the A4 print: 16 lines in order, "Not listed" twice, and "—" for an unticked mobile |
+| AC-07 | Pass | CON-01 group: the approver sees the same warning; browser |
+| AC-08 | Pass | CON-01 group: no number in any history entry |
+| AC-09 | Pass | CON-01 and AUTH-01A groups, both databases; T-04 |
+| AC-10 | Pass | GOV-01A and AUTH-01A, both databases; BUG-25 |
+| AC-11 | Pass | Edge at 1440, 390 and 320 px: no sideways scrolling, no WCAG 2.1 A/AA finding; filling in, ordering and saving by keyboard |
+| AC-12 | Pass | `typecheck`, `lint`, all 46 domain tests, `build` |
+
+Also passed: T-01, T-03, BAT-01A, SET-01C and T-06 on both databases where they have both; TCH-01, BAT-01B and PERF-01 on PGlite; and the older AUTH-01A browser review, which now uses the new page. The groups that do not read contacts were not run.
+
+**Found while checking**
+
+- **Corrected: an unticked mobile was still on the draft sheet.** Only the published page hid it. The printed sheet showed it when I looked at it; the test now compares the numbers too, and failed before the correction.
+- **Changed test:** the term-history check (T-03) expected a batch without an entry to be missing. It now expects the empty line of D-5.
+- **Not part of this task: the weekly routine sheets still print an empty row for each graduated batch** (HSC-22B and Diploma-16B in the trial). It was so before. It should be corrected before the next term is published.
+- **Not part of this task:** the draft sheet, which only signed-in people see, still shows the number of a *teacher* who is set to hidden. The published page hides it.
+
+**Independent review:** the `code-auditor` agent was not available in this session, so the diff was reread in full instead, as the project rules allow. It found nothing more. The audit log is on `codex/audit-01`, which is not merged; add an entry there afterwards.
+
+**Inspect it:** run `npx tsx scripts/review-routine-contacts.ts --serve` and open `http://localhost:3301`.
 
 **Recovery:** no migration, so the change can be reverted. Entries that were saved stay readable by the earlier code.
 
 ## Handoff
 
-**Next:** T-03 to T-05, then present the result for acceptance. Separately, TERM-01 still waits for parts 1 to 4 of the fact sheet. The trial script is `.tmp/con-01/trial.ts`, which is not in Git. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+**Next:** the owner inspects and accepts, then `codex/con-01` is merged into local `main` (T-06). Then tell the audit session, which waits for this folder. Suggested next item: the empty rows of graduated batches on the weekly sheets. Separately, TERM-01 still waits for parts 1 to 4 of the fact sheet. The trial script is `.tmp/con-01/trial.ts`, which is not in Git. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
