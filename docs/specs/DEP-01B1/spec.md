@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19), which stays open. This is the first slice of DEP-01B (staging).
-Status: **Implemented and verified on 23 December 2026; waiting for the owner's acceptance.** Not merged, pushed or deployed.
+Status: **Accepted on 23 December 2026 and merged into local `main`.** Not pushed or deployed.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01b1` from `main` (`4ffb581`); one checkout/writer, no additional worktrees.
 
@@ -91,7 +91,7 @@ The full safety sweep is not proposed, because no code that the running app uses
 - [x] **T-04** Command, refusals, backup check and `--check` (AC-04, AC-05, AC-08, AC-09).
 - [x] **T-05** Sign-in data and the compiled check (AC-06, AC-10).
 - [x] **T-06** Runbooks, final checks and verification record (AC-11, AC-12); present for acceptance.
-- [ ] **T-07** Owner acceptance, then merge into local `main`.
+- [x] **T-07** Owner acceptance, then merge into local `main`.
 
 ## Verification (23 December 2026)
 
@@ -150,8 +150,8 @@ npm run db:move
 
 ## Handoff
 
-**Next:** the owner inspects the delivery (`f6d191e`, `66acf76` and the commit that adds this record) and accepts it or asks for changes. Record the acceptance here (T-07), then merge `codex/dep-01b1` into local `main`. Accepting it does not authorize a push, a hosting account or moving the real data.
+On 23 December 2026, asked "Do you accept DEP-01B1 so I can merge `codex/dep-01b1` into local `main`?", the owner replied **"accepted"**. That covers the delivery (`f6d191e`, `66acf76`, `80a44ed`). `codex/dep-01b1` is merged `--no-ff` into local `main` and the branch is kept. It does not authorize a push, a hosting account or opening or moving the real data. #19 stays open.
 
-**After that**, a rehearsal of the move on a copy of the real data is the useful next step that still needs no host. It needs the owner's permission, a fresh cold backup, and only the local PostgreSQL tools.
+**Next:** the owner chooses the next bounded item from local `main`, inspection and specification only (suggested: rehearse the move on a copy of the real data, which needs the owner's permission and a fresh cold backup but no host; then the rest of `DEP-01B` / #19 staging, which needs a hosting account and D-07 owners; `RUT-03` / #3 once D-05 is answered; `AUTH-01B` / #1 once live credentials exist).
 
 `next-env.d.ts` and the two `output/perf-01/verified-*.json` files were modified before this work. Leave them uncommitted. The scripts in `.tmp/dep-01b1` are ignored by Git and not needed again.
