@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [TERM-01](../TERM-01/spec.md) D-6 and [AUTH-01A](../AUTH-01A/spec.md) D-4.
-Status: **Proposed; awaiting the owner's decisions on D-1 to D-7.** No application code has changed.
+Status: **D-1 to D-7 approved on 23 December 2026; being built.** Not accepted, merged or used on the real data.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/con-01` from local `main` (`b312cde`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 23 December 2026 the owner said "Go for the next task." The real next term waits for the owner's [fact sheet](../TERM-01/fact-sheet.html), so this is the next item that can proceed. It covers this document, the [screen sketch](mockups/index.html) and a trial on throwaway data. It does not cover code or any use of the real data.
+
+The same day, asked "Do you approve D-1 to D-7 as written, so I can build the Routine contacts page on `codex/con-01` and test it on made-up data only?", the owner answered **"Approve as written"**. That approves D-1 to D-7 and permits T-03 to T-05 on made-up data. It does not permit use on the real data, a merge or a push.
 
 ## Problem
 
@@ -79,7 +81,7 @@ From the code, and a trial that prepared a made-up next term from the Summer 202
 **Files:** a new page `routine/contacts` with its form; new `routine-contacts.ts` (rules), store and action files; `routine-publication.ts`, `public-contacts.ts` and `data.ts` for D-5; the Publications page and request panel; the old opt-out control and its action are removed, with their test callers moved to the new action; one new safety group and one review script. No migration, no new dependency.
 
 - [x] **T-01** Inspect, try on throwaway data, and specify (this document and the sketch).
-- [ ] **T-02** Owner decides D-1 to D-7; record and commit.
+- [x] **T-02** Owner decided D-1 to D-7; recorded and committed.
 - [ ] **T-03** Rules, store and action, with tests (AC-02 to AC-05, AC-08, AC-09).
 - [ ] **T-04** Page, printed page and Publications warning (AC-01, AC-06, AC-07, AC-10).
 - [ ] **T-05** Browser and print review, and all checks (AC-11, AC-12); present for inspection.
@@ -93,4 +95,4 @@ Not started. For the sketch only: no sideways scrolling and no WCAG 2.1 A/AA fin
 
 ## Handoff
 
-**Next:** the owner decides D-1 to D-7. Record the exact words here and commit before any code (T-02). Separately, TERM-01 still waits for parts 1 to 4 of the fact sheet. The trial script is `.tmp/con-01/trial.ts`, which is not in Git. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+**Next:** T-03 to T-05, then present the result for acceptance. Separately, TERM-01 still waits for parts 1 to 4 of the fact sheet. The trial script is `.tmp/con-01/trial.ts`, which is not in Git. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
