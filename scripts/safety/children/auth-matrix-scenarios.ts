@@ -448,6 +448,7 @@ async function runAll() {
   const rollAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/rollover-actions.ts");
   const roomAct = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/room-actions.ts");
   const roomMaint = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/room-maintenance-actions.ts");
+  const routineCarry = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/routine-carry-actions.ts");
   const bulkRoutine = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/routine-bulk-actions.ts");
   const stuDir = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/student-directory.ts");
   const stuRoster = loadApp<Record<string, (...args: unknown[]) => Promise<unknown>>>("src/lib/student-roster-actions.ts");
@@ -612,6 +613,9 @@ async function runAll() {
     { name: "copyRoutinePatternAction", call: () => bulkRoutine.copyRoutinePatternAction({ stream: "HSC", sourceDay: 0, targetDay: 1, mode: "period_position", selections: [] }, ctx) },
     { name: "bulkMoveMeetingsAction", call: () => bulkRoutine.bulkMoveMeetingsAction({ items: [], targetDay: 1, shiftSlots: 0 }, ctx) },
     { name: "undoCopiedMeetingsAction", call: () => bulkRoutine.undoCopiedMeetingsAction({ items: [] }, ctx) },
+    // routine-carry-actions.ts
+    { name: "carryClassTimesAction", call: () => routineCarry.carryClassTimesAction({ sourceTermId: 1, fingerprint: "x", reason: "Deny", classIds: [1] }, ctx) },
+    { name: "undoCarryAction", call: () => routineCarry.undoCarryAction(1, ctx) },
     // student-directory.ts & student-roster-actions.ts
     { name: "changeStudent", call: () => stuDir.changeStudent(form({ operation: "create", studentCode: "DENY", fullName: "Deny" })) },
     { name: "addRosterStudent", call: () => stuRoster.addRosterStudent(tform({ teachingGroupId: w.group.id, studentCode: "DENY", fullName: "Deny" }), ctx) },

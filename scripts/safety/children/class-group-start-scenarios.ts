@@ -27,10 +27,11 @@ async function main() {
   ]).returning();
   const review = async () => (await getClassGroupStartReview(db, target.id, null))!.review!;
   const row = async (id: number) => (await review()).rows.find(item => item.sourceGroupId === id)!;
-  const apply = async (fingerprint: string, ids: number[], reason = "Synthetic carry-forward") => {
+  const apply = async (fingerprint: string, ids: number[], reason = "Synthetic carry-forward", outside: number[] = []) => {
     const form = new FormData();
     for (const [key, value] of Object.entries({ termId: target.id, sourceId: source.id, fingerprint, reason })) form.set(key, String(value));
     for (const id of ids) form.append("group", String(id));
+    for (const id of outside) form.append("outside", String(id));
     return startClassGroupsAction(form);
   };
   const unchanged = async (work: () => ReturnType<typeof apply>, outcome: string, allowSequenceAdvance = false) => {
@@ -43,7 +44,17 @@ async function main() {
     else assert.deepEqual(after, before);
   };
   assert.equal((await getClassGroupStartReview(db, target.id, target.id))?.review, null);
-  assert.match((await row(merged.id)).problems.join(), /outside audience/);
+  // RUT-06A D-3: a named outside audience needs its own confirmation; a count without a name stays manual.
+  const outsideRow = await row(merged.id);
+  assert.deepEqual([outsideRow.outsideAudience, outsideRow.selectable, outsideRow.problems], ["EEE-22B", true, []]);
+  const outsideToken = (await review()).fingerprint;
+  await unchanged(() => apply(outsideToken, [merged.id]), "validation");
+  await unchanged(() => apply(outsideToken, [sessional.id], undefined, [merged.id]), "validation");
+  await unchanged(() => apply(outsideToken, [sessional.id], undefined, [sessional.id]), "validation");
+  await unchanged(() => apply(outsideToken, [merged.id], undefined, [merged.id, merged.id]), "validation");
+  await db.update(s.teachingGroups).set({ externalAudienceLabel: null, externalStudentCount: 12 }).where(eq(s.teachingGroups.id, merged.id));
+  assert.match((await row(merged.id)).problems.join(), /outside students without a name/);
+  await db.update(s.teachingGroups).set({ externalStudentCount: null }).where(eq(s.teachingGroups.id, merged.id));
   await db.update(s.teachingGroups).set({ externalAudienceLabel: null, notes: "Historical only" }).where(eq(s.teachingGroups.id, merged.id));
   assert.deepEqual((await row(merged.id)).offeringIds, targetOffers.slice(0, 2).map(item => item.id));
   assert.equal((await row(merged.id)).selectable, true);
@@ -100,7 +111,7 @@ async function main() {
   assert.equal((await row(merged.id)).current?.rows[0].units, 275);
   assert.ok((await apply((await review()).fingerprint, [sessional.id])).ok);
   report({ lines: [
-    "Merged audience projection follows the term slots, including a changed cohort and a repeating cohort. Absent/cancelled, ambiguous, external and unavailable-teacher cases refused.",
+    "Merged audience projection follows the term slots, including a changed cohort and a repeating cohort. Absent/cancelled, ambiguous and unavailable-teacher cases refused. A named outside audience is refused without its own confirmation.",
     "Real action rejects stale, duplicate, forged, unapproved and anonymous submissions. Injected audit failure rolls back the whole selection.",
     "Selected apply preserves unrelated tables, records one history receipt and stays repeatable. Exact comparison reports carried allocations and a unit-only change.",
   ] });

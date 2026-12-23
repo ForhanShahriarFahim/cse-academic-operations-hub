@@ -86,6 +86,11 @@ export function ClassGroupStartForm({ termId, sourceId, sourceName, termStatus, 
         </div>
         <p className="mt-2">{sourceName} audience: {row.priorAudience.join(", ") || "No linked cohort"}</p>
         <p>Destination audience: {row.destinationAudience.join(", ") || "No match"}{row.offeringIds.length > 1 ? " · Merged class" : ""}</p>
+        {row.outsideAudience !== null && <p>Students from other departments: {row.outsideAudience}</p>}
+        {row.selectable && row.outsideAudience !== null && selected.includes(row.sourceGroupId) && <div className="mt-2 flex items-baseline gap-2 border-l-2 border-gold pl-3">
+          <input type="checkbox" name="outside" id={"outside-" + row.sourceGroupId} value={row.sourceGroupId} required disabled={pending || stale} />
+          <label htmlFor={"outside-" + row.sourceGroupId}>{row.outsideAudience} students still attend this class. Their number starts as unknown.</label>
+        </div>}
         <p>{sourceName} teachers: {teacherList(row.previous)}</p>
         {row.requirement && <p>Weekly requirement: {row.delivery === "teacher_managed" ? "Teacher-managed"
           : row.requirement.meetings + " meetings · " + row.requirement.minutes + " minutes"}{row.requirement.provisional ? " · Provisional" : ""}</p>}

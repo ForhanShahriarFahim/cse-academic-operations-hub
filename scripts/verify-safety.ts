@@ -45,6 +45,7 @@ import { checkCalendar, checkCalendarPostgres } from "./safety/calendar.check";
 import { checkCalendarComplete, checkCalendarCompletePostgres } from "./safety/calendar-complete.check";
 import { checkMeetingRevisions, checkMeetingRevisionsPostgres } from "./safety/meeting-revision.check";
 import { checkRoutineBulk, checkRoutineBulkPostgres } from "./safety/routine-bulk.check";
+import { checkRoutineCarry, checkRoutineCarryPostgres } from "./safety/routine-carry.check";
 import { checkAttendanceLifecycle, checkAttendanceLifecyclePostgres } from "./safety/attendance-lifecycle.check";
 import { checkAttendanceSchedule, checkAttendanceSchedulePostgres } from "./safety/attendance-schedule.check";
 import { checkClassChanges, checkClassChangesPostgres } from "./safety/class-change.check";
@@ -102,6 +103,8 @@ async function main() {
     ["RB-02B meeting revisions (PostgreSQL)", () => checkMeetingRevisionsPostgres(process.env.SAFE01_PG_BIN), true],
     ["RB-02C bulk copy and move (PGlite)", checkRoutineBulk],
     ["RB-02C bulk copy and move (PostgreSQL)", () => checkRoutineBulkPostgres(process.env.SAFE01_PG_BIN), true],
+    ["RUT-06A class times from an earlier term (PGlite)", checkRoutineCarry],
+    ["RUT-06A class times from an earlier term (PostgreSQL)", () => checkRoutineCarryPostgres(process.env.SAFE01_PG_BIN), true],
     ["CRS-01C class groups (PGlite)", checkClassGroups],
     ["CRS-01C class groups (PostgreSQL)", () => checkClassGroupsPostgres(process.env.SAFE01_PG_BIN), true],
     ["CRS-01D class group start (PGlite)", checkClassGroupStart],

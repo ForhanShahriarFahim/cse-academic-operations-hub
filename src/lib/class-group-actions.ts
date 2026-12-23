@@ -45,10 +45,10 @@ export async function startClassGroupsAction(form: FormData): Promise<ActionResu
     if (values.length !== 1 || typeof values[0] !== "string") return invalid("Submit each review field once as text.");
     raw[field] = values[0];
   }
-  const picks = form.getAll("group");
+  const picks = form.getAll("group"), confirmations = form.getAll("outside");
   let result: ActionResult;
   try {
-    result = await db.transaction(tx => startClassGroupsInTransaction(tx, actor, raw, picks));
+    result = await db.transaction(tx => startClassGroupsInTransaction(tx, actor, raw, picks, confirmations));
   } catch {
     return invalid("The selected class groups could not be saved. Your selections are kept. Try again.");
   }

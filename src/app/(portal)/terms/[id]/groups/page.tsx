@@ -9,6 +9,7 @@ import { GROUP_STATE_LABELS, SCHEDULE_LABELS, classGroupFilters, classGroupQuery
 import { COURSE_TYPES } from "@/lib/course-records";
 import { offeringStatusLabel } from "@/lib/offering-records";
 import { loadInstitutionHeader } from "@/lib/institution-store";
+import { can, getOptionalActor } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export default async function TermClassGroupsPage({ params, searchParams }: { pa
   const { id } = await params, search = await searchParams, filters = classGroupFilters(search);
   const [data, institution] = await Promise.all([getTermClassGroups(id), loadInstitutionHeader()]);
   if (!data) notFound();
+  const actor = await getOptionalActor(), canCopyTimes = data.term.status === "active" && !!actor && await can(actor, "manage_routine");
   const { term, canEdit } = data, base = `/terms/${term.id}/groups`, query = classGroupQuery(search), active = term.status === "active";
   const needle = filters.q.toLowerCase();
   const matchesAudience = (stream: string, batchId: number) => (filters.stream === "all" || stream === filters.stream) && (!filters.cohort || batchId === filters.cohort);
@@ -40,7 +42,7 @@ export default async function TermClassGroupsPage({ params, searchParams }: { pa
     <Link href={`/terms/${term.id}`} className="no-print mb-3 inline-block text-sm underline">← {term.name}</Link>
     <PageHeader context="Planning records / Courses & offerings" title={`Class groups — ${term.name}`}
       description={<>Who teaches each offered course, to which cohorts, and how much is needed each week. {active ? "This is the active term." : `This is a ${term.status} term; viewing it does not change the active term.`}</>}
-      actions={<><PrintButton /><Link className={buttonClass.secondary} href={`/terms/${term.id}/offerings`}>Term offerings</Link>{data.editor && <Link className={buttonClass.secondary} href={`${base}/history${query}`}>Change history</Link>}{canEdit && <Link className={buttonClass.secondary} href={base + "/start"}>Start from previous term</Link>}{canEdit && data.ungrouped.length > 0 && <Link className={buttonClass.primary} href={`${base}/new${query}`}>Create class group</Link>}</>} />
+      actions={<><PrintButton /><Link className={buttonClass.secondary} href={`/terms/${term.id}/offerings`}>Term offerings</Link>{data.editor && <Link className={buttonClass.secondary} href={`${base}/history${query}`}>Change history</Link>}{canEdit && <Link className={buttonClass.secondary} href={base + "/start"}>Start from previous term</Link>}{canCopyTimes && <Link className={buttonClass.secondary} href="/routine/copy-term">Copy class times</Link>}{canEdit && data.ungrouped.length > 0 && <Link className={buttonClass.primary} href={`${base}/new${query}`}>Create class group</Link>}</>} />
     {done && <Notice tone="success" className="mb-4">{done}</Notice>}
     {!data.editable && <Notice className="mb-4" title="Read-only term">{term.name} is {term.status}. Its class groups are shown as they were and cannot be changed.</Notice>}
     {data.editable && !data.editor && <Notice className="mb-4" title="View only">You can see this term&apos;s class groups, teachers and units. Changing them needs an administrator or routine coordinator role.</Notice>}

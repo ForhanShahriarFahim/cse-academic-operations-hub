@@ -13,6 +13,7 @@ import * as a5 from "@/lib/publication-review-actions";
 import * as a6 from "@/lib/class-change-actions";
 import * as a7 from "@/lib/extra-load-claim-actions";
 import * as a8 from "@/lib/routine-bulk-actions";
+import * as a9 from "@/lib/routine-carry-actions";
 import { setTeacherStatusAction as teacherStatus } from "@/lib/teacher-actions";
 
 const TermScope = createContext<{ value: TermWriteContext; report: (r: ActionResult) => ActionResult } | null>(null);
@@ -36,6 +37,8 @@ export function useTermActions(){
   copyRoutinePatternAction: (input: Parameters<typeof a8.copyRoutinePatternAction>[0]) => a8.copyRoutinePatternAction(input, context).then(report),
   bulkMoveMeetingsAction: (input: Parameters<typeof a8.bulkMoveMeetingsAction>[0]) => a8.bulkMoveMeetingsAction(input, context).then(report),
   undoCopiedMeetingsAction: (input: Parameters<typeof a8.undoCopiedMeetingsAction>[0]) => a8.undoCopiedMeetingsAction(input, context).then(report),
+  carryClassTimesAction: (input: Parameters<typeof a9.carryClassTimesAction>[0]) => a9.carryClassTimesAction(input, context).then(report),
+  undoCarryAction: (copyId: number) => a9.undoCarryAction(copyId, context).then(report),
   createExternalAction: (formData: FormData) => a4.createExternalAction(formData, context).then(report),
   editExternalAction: (id: number, formData: FormData) => a4.editExternalAction(id, formData, context).then(report),
   verifyExternalAction: (id: number, formData: FormData) => a4.verifyExternalAction(id, formData, context).then(report),
