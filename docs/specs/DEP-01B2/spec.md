@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19), which stays open. Second slice of DEP-01B (staging), after [DEP-01B1](../DEP-01B1/spec.md).
-Status: **Proposed. Waiting for the owner's decision on D-1 to D-7. No backup has been taken and no real data opened.**
+Status: **Approved on 23 December 2026 for the script and synthetic tests (T-03). The backup and the rehearsal wait for the separate go-ahead (T-04).**
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01b2` from local `main` (`a8d341e`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 23 December 2026, asked "Should I write the specification for rehearsing the move on a copy of your real data?", the owner said "Write the specification". That covers this document only. The script needs approval of this document. The backup and the rehearsal also need the separate go-ahead in D-2.
+
+The same day, asked "Do you approve D-1 to D-7 as written, so I can write the rehearsal script and test it on made-up data only?", the owner answered **"Approved."** That approves D-1 to D-7 and this document's scope, and permits T-03. It does not permit T-05.
 
 ## Problem
 
@@ -75,7 +77,7 @@ The other safety groups are not proposed again, because no code they test should
 ## Checklist
 
 - [x] **T-01** Inspect and specify (this document).
-- [ ] **T-02** Owner approval of D-1–D-7; record and commit.
+- [x] **T-02** Owner approval of D-1–D-7; record and commit.
 - [ ] **T-03** Write the script and test it on synthetic data (AC-01, AC-10).
 - [ ] **T-04** Owner confirms that the portal is stopped and gives the go-ahead (D-2, AC-02).
 - [ ] **T-05** Take the backup and rehearse (AC-03–AC-09).
