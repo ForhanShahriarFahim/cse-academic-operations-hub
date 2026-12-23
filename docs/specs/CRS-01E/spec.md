@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [CRS-01D](../CRS-01D/spec.md) and [RUT-06A](../RUT-06A/spec.md) D-3.
-Status: **Built and verified on 23 December 2026; waiting for the owner's inspection and acceptance.** Not merged, pushed or used on the real data.
+Status: **Accepted on 23 December 2026 and merged into local `main`.** Not pushed or used on the real data.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/crs-01e` from local `main` (`0923905`); one checkout/writer, no additional worktrees.
 
@@ -76,7 +76,7 @@ With D-1 to D-3, a full term takes about **45 actions instead of 187**: one "Tic
 - [x] **T-02** Owner decided D-1 to D-5; recorded and committed.
 - [x] **T-03** Build the lists, ticks and rows (AC-01 to AC-06).
 - [x] **T-04** Browser review and checks (AC-07, AC-08); present for inspection.
-- [ ] **T-05** Owner acceptance, then merge into local `main`.
+- [x] **T-05** Owner acceptance, then merge into local `main`.
 
 ## Verification (23 December 2026)
 
@@ -107,4 +107,4 @@ An out-of-date page is still refused, with nothing saved and the ticks cleared.
 
 ## Handoff
 
-T-01 to T-04 are complete. **Next:** the owner inspects and accepts (T-05), then the branch merges into local `main`. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+On 23 December 2026, asked "Do you accept this work, so I can merge `codex/crs-01e` into local `main`?", the owner replied **"Accept and merge"**. The branch is merged `--no-ff` and kept. Nothing is pushed. **Next:** the portal's own steps for preparing a term are ready. The suggested item is the real next term: it needs the term's name and dates, a fresh backup and a separate go-ahead (RUT-06A D-8). Otherwise the owner chooses another item, inspection and specification only. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
