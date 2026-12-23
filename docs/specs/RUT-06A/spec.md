@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [RUT-03](../RUT-03/spec.md), which closed the Summer 2026 routine and suggested this item.
-Status: **Proposed; waiting for the owner's decision on D-1 to D-8.** Nothing is built.
+Status: **D-1 to D-8 approved on 23 December 2026; being built.** Nothing is delivered yet.
 Updated: 23 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-06a` from local `main` (`3d1f7cc`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 23 December 2026 the owner said **"Go for the next task."** The [brief](../../PROJECT_BRIEF.md) named this item, "inspection and specification only". That covers this document, the [screen sketch](mockups/index.html) and a trial on a throwaway database. It does not cover code or any change to the real database.
+
+The same day, asked "Do you approve D-1 to D-8 as written, so I can build the page for copying class times and test it on throwaway databases only?", the owner answered **"Approve as written"**. That approves D-1 to D-8 and permits T-03 to T-06 on throwaway databases. It does not permit use on the real data (D-8), a merge or a push.
 
 ## Problem
 
@@ -98,7 +100,7 @@ These numbers describe the Summer 2026 import. They assume that every batch move
 **Expected files:** a database-free `routine-carry.ts` for matching and grouping, with a check script; a store and a server action; the page and its form; `class-group-start-store.ts` and its form (D-3); links from the builder and the group list; the permission list; one safety group; one browser review script. The conflict checker, room locks and the overlap check of [RB-02C](../RB-02C/spec.md) are reused, not copied. No new dependency.
 
 - [x] **T-01** Inspect, run the trial and specify (this document and the sketch).
-- [ ] **T-02** Owner decides D-1 to D-8; record and commit.
+- [x] **T-02** Owner decided D-1 to D-8; recorded and committed.
 - [ ] **T-03** Class groups with an outside audience (AC-01).
 - [ ] **T-04** Matching, conflict check and saving, with Undo (AC-02 to AC-09).
 - [ ] **T-05** Page, links and states (AC-10, AC-11).
@@ -109,4 +111,4 @@ These numbers describe the Summer 2026 import. They assume that every batch move
 
 ## Handoff
 
-T-01 is complete. No code or real data was changed. **Next:** the owner's decision on D-1 to D-8. If a new routine document exists, inspect it before anything is built. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+T-01 and T-02 are complete. **Next:** T-03 to T-06 on this branch. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
