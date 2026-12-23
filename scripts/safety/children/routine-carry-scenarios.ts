@@ -209,6 +209,14 @@ async function main() {
   const kept = await builder.createMeetingAction(byHand);
   assert.ok(kept.ok, kept.message);
   await unchanged(() => carry.undoCarryAction(event.id + 1000), "stale");
+  // AUDIT-01 R1: a coordinator limited to CSE cannot undo a set that holds another department's class.
+  await db.update(s.courses).set({ owningDepartmentId: eee.id }).where(eq(s.courses.id, plain.course.id));
+  const [limitedUser] = await db.insert(s.portalUsers).values({ email: "cse-only@example.invalid", displayName: "Synthetic CSE coordinator", status: "active" }).returning();
+  await db.insert(s.roleAssignments).values({ userId: limitedUser.id, role: "routine_coordinator", departmentId: cse.id });
+  signInAs(limitedUser.email);
+  await unchanged(() => carry.undoCarryAction(event.id), "permission");
+  signInAs(coordinator.email);
+  await db.update(s.courses).set({ owningDepartmentId: cse.id }).where(eq(s.courses.id, plain.course.id));
   const undone = await carry.undoCarryAction(event.id);
   assert.ok(undone.ok, undone.message);
   assert.deepEqual((await placed()).map((row) => row.courseId), [exception.course.id], "only the class placed by hand remains");

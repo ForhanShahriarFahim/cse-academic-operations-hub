@@ -177,12 +177,12 @@ function uniqueMeetings(groups: ProjectedMeeting[][]): ProjectedMeeting[] {
 function RoutineMeeting({ item, slot }: { item: ProjectedMeeting; slot?: ProjectedSlot }) {
   const meeting = item.meeting;
   const shared = sharingLabel(meeting);
-  const custom = meeting.customTimeLabel != null || !slot || meeting.startMinutes !== slot.start || meeting.endMinutes !== slot.end;
+  const custom = !slot || meeting.startMinutes !== slot.start || meeting.endMinutes !== slot.end;
   return <div className={`mb-1 rounded border px-1.5 py-1 last:mb-0 ${item.validationStatus === "blocker" ? "border-[var(--color-clay)] bg-[var(--color-clay)]/[0.06]" : shared ? "border-[var(--color-gold)]/40 bg-[var(--color-gold)]/[0.06]" : "border-[var(--color-line)] bg-white"}`}>
     <p className="flex items-center gap-1"><span className="font-mono text-[10.5px] font-bold">{meeting.courseCode}</span>{meeting.isException && <Asterisk size={9} className="text-gold-text" />}{item.validationStatus !== "clear" && <AlertTriangle size={9} className={item.validationStatus === "blocker" ? "text-[var(--color-clay)]" : "text-gold-text"} />}</p>
     <p className="font-mono text-[9px] text-ink-2">{meeting.teachers.map((teacher) => teacher.shortCode).join("+") || "UT"} · {meeting.rooms.map((room) => room.code).join("/") || "—"}</p>
     {shared && <p className="text-[8px] font-semibold text-gold-text">{shared}</p>}
-    {custom && <p className="mt-0.5 inline-flex items-center gap-0.5 rounded bg-[var(--color-pine)]/10 px-1 text-[8px] font-bold text-[var(--color-pine)]"><Clock3 size={8} /> {meeting.customTimeLabel ?? fmtRange(meeting.startMinutes, meeting.endMinutes)}</p>}
+    {custom && <p className="mt-0.5 inline-flex items-center gap-0.5 rounded bg-[var(--color-pine)]/10 px-1 text-[8px] font-bold text-[var(--color-pine)]"><Clock3 size={8} /> {fmtRange(meeting.startMinutes, meeting.endMinutes)}</p>}
   </div>;
 }
 

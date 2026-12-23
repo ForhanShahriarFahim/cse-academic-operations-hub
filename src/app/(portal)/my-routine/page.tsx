@@ -77,11 +77,11 @@ export default async function MyRoutinePage({ searchParams }: {
   const routine = teacherRoutineFor(data, chosen.source, teacher);
   const { ctx, today } = await loadClassChangeState(data);
   const changes = teacherChanges(ctx, teacher.id, today);
-  const claimed = new Set((await db.select({ changeId: extraLoadClasses.classChangeId }).from(extraLoadClasses)
-    .where(eq(extraLoadClasses.teacherId, teacher.id))).flatMap((row) => row.changeId == null ? [] : [row.changeId]));
+  const recorded = await db.select({ classChangeId: extraLoadClasses.classChangeId, classDate: extraLoadClasses.classDate, startMinutes: extraLoadClasses.startMinutes, endMinutes: extraLoadClasses.endMinutes })
+    .from(extraLoadClasses).where(eq(extraLoadClasses.teacherId, teacher.id));
   const past: PastChange[] = pastTeacherChanges(ctx, teacher.id, today).map((change) => {
     const changeId = (change.kind === "makeup" ? change.entry.makeup?.id : change.entry.substitute?.id) ?? null;
-    const check = changeId == null ? null : claimableChange(ctx, changeId, teacher.id, today, claimed.has(changeId));
+    const check = changeId == null ? null : claimableChange(ctx, changeId, teacher.id, today, recorded);
     return { change, changeId, claimable: !!check?.ok, reason: check && !check.ok ? check.reason : null };
   });
   const header = chosen.kind === "published"

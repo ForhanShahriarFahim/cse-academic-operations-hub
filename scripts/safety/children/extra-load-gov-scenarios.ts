@@ -109,6 +109,21 @@ async function main() {
   signInAs("admin@example.invalid");
   assert.equal(kind(await noWrite(() => changes.withdrawClassChangeAction(makeup.id, "Try withdraw claimed", token))), "conflict", "RUT-05B make-up locked while claimed");
 
+  // AUDIT-01 M4: the same extra class cannot be recorded, and so paid, twice. M1: typed manual amounts are saved exactly.
+  {
+    const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+    const twice = await noWrite(() => academic.createExtraLoadClassAction(form({ teacherId: teacherA.id, teachingGroupId: cFixture.teachingGroupId!, classDate: cFixture.classDate,
+      startTime: clock(cFixture.startMinutes + 5), endTime: clock(cFixture.endMinutes + 5) }), token));
+    assert.equal(kind(twice), "conflict", twice.message);
+    assert.match(twice.message, /already has an extra class/);
+    ok(await academic.createManualTopSheetRowAction(form({ teacherName: "Synthetic Typed Rate", classCount: 3, rateOverride: "250.50" }), token));
+    const [typed] = await db.select().from(s.extraLoadManualSummaries).where(eq(s.extraLoadManualSummaries.teacherName, "Synthetic Typed Rate"));
+    assert.deepEqual([Number(typed.rateOverride), typed.amountOverride], [250.5, null]);
+    for (const rateOverride of ["1.234", "-5", "abc"]) assert.equal((await noWrite(() => academic.createManualTopSheetRowAction(form({ teacherName: "Bad", classCount: 1, rateOverride }), token))).ok, false);
+    ok(await academic.deleteManualTopSheetRowAction(typed.id, token));
+    lines.push("A second extra class for the same teacher at an overlapping time is refused with no write; a manual row keeps a typed rate exactly, and a third decimal, a negative or text is refused.");
+  }
+
   // AC-02: Role matrix & strict separation of duties (submitter != reviewer, linked teacher != reviewer, Accounts denied on academic writes).
   for (const email of ["teacher-a@example.invalid", "accounts@example.invalid", "coord@example.invalid", "viewer@example.invalid"]) {
     signInAs(email);

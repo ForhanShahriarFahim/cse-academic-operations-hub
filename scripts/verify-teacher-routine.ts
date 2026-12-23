@@ -10,6 +10,7 @@ import { tidyLabel, audienceText, projectTeacherRoutine, teacherRoutineDiff, uni
 import { parseSummer2026Routine } from "../src/lib/source-routine";
 import type { DayPlan, PeriodPattern, TimeGrid } from "../src/lib/time-grid";
 import { legacyTimeGrid } from "../src/lib/time-grid-legacy";
+import { fmtRangeShort } from "../src/lib/time";
 import { computeWorkloads } from "../src/lib/workload";
 
 // Days: 0 Saturday, 1 Sunday, 2 Monday, 6 Friday. Minutes since midnight.
@@ -323,6 +324,8 @@ for (const teacher of summerTeachers) {
   const shown = result.programs.flatMap(codesIn).sort();
   assert.deepEqual(shown, expected, `${teacher.shortCode}: every class shown exactly once`);
   assert.deepEqual(result.meetingIds.slice().sort(), expected);
+  // AUDIT-01 R3: the agenda prints the stored time; the source file's own time labels can be out of date.
+  for (const entry of result.agenda) if (entry.kind === "class") assert.equal(entry.time, fmtRangeShort(entry.start, entry.end));
   for (const program of result.programs) {
     for (const table of program.tables) {
       for (const day of table.days) {

@@ -292,17 +292,14 @@ async function submitManualClaimInTerm(input: { manualSummaryId: number; note?: 
   const policy = await loadTermPolicy(term.id);
   const rateOverride = manual.rateOverride == null ? null : Number(manual.rateOverride);
   const amountOverride = manual.amountOverride == null ? null : Number(manual.amountOverride);
-  const priced = policy?.timeline
-    ? manualAmount(policy.timeline, { recordedDate: recordedDate(manual.createdAt), classCount: manual.classCount, rateOverride, amountOverride })
-    : amountOverride != null
-      ? { rate: rateOverride, policyVersion: null, amount: amountOverride }
-      : null;
-  if (!priced) {
-    const message = "This term has no approved payment policy yet, and this manual entry has no amount override.";
+  // GOV-01B: no baseline, no claim. Approval compares with the policy, so such a claim could never be approved.
+  if (!policy?.timeline) {
+    const message = "This term has no approved payment policy yet. Claims cannot be submitted until a baseline policy is approved on Settings.";
     return conflicted(message, [{ severity: "blocker", title: "Policy required", detail: message }]);
   }
+  const priced = manualAmount(policy.timeline, { recordedDate: recordedDate(manual.createdAt), classCount: manual.classCount, rateOverride, amountOverride });
 
-  const used = policy?.timeline && priced.policyVersion != null ? versionsUsed(policy.timeline, [priced.policyVersion]) : [];
+  const used = priced.policyVersion != null ? versionsUsed(policy.timeline, [priced.policyVersion]) : [];
   const policyVersionSummary = used.length
     ? rateTrace(used)
     : amountOverride != null

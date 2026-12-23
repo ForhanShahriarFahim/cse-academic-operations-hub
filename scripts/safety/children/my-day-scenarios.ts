@@ -34,6 +34,8 @@ async function main() {
   const leave = (first: string, status: string) => ({ teacherId: sya.id, departmentId: cse.id, leaveTypeId: type.id, firstDate: first, lastDate: first, days: "1.0",
     reason: REASON, status, applicantUserId: teacherA.id, recordedByUserId: teacherA.id, decidedByUserId: status === "approved" ? approver.id : null, decidedAt: status === "approved" ? NOW : null });
   const [approved, pending] = await db.insert(s.leaveRequests).values([leave("2026-06-21", "approved"), leave("2026-06-27", "pending")]).returning();
+  // AUDIT-01 A3: sick leave recorded afterwards still waits for its decision.
+  const [late] = await db.insert(s.leaveRequests).values(leave("2026-06-10", "pending")).returning();
 
   const before = await fingerprintDatabase(raw);
   const visit = async (email: string, all: string[] = []) => { signInAs(email); return myDay.loadMyDay(new Set(all), NOW); };
@@ -64,7 +66,7 @@ async function main() {
 
   // Approver: leave to decide with type and dates; never the reason.
   const ap = await visit("approver@example.invalid");
-  assert.deepEqual(group(ap, "decide").map(i => [i.title, i.href]), [[`${sya.shortCode} · Casual leave`, `/leave/${pending.id}`]]);
+  assert.deepEqual(group(ap, "decide").map(i => [i.title, i.href]), [late, pending].map(r => [`${sya.shortCode} · Casual leave`, `/leave/${r.id}`]));
   assert.equal(ap.day, null, "an unlinked approver has no classes");
   assert.ok(!JSON.stringify(ap).includes(REASON), "no reason for the approver on My day");
 

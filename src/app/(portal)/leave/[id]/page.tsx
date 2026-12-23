@@ -13,6 +13,7 @@ import {
 } from "@/lib/leave";
 import { leaveHistory, loadAttachments, loadLeaveCalendars, loadLeaveRequests, userNames } from "@/lib/leave-store";
 import { attachRefusal, detachRefusal, kept, mayAttach, seesAttachments } from "@/lib/leave-files";
+import { dhakaToday } from "@/lib/calendar-records";
 import { fmtRange } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -84,7 +85,7 @@ export default async function LeaveRequestPage({ params, searchParams }: { param
               `${formatDays(balance.remaining)} left of ${formatDays(balance.allowance ?? 0)} (${formatDays(balance.taken)} taken, ${formatDays(balance.upcoming)} approved upcoming, ${formatDays(balance.pending)} pending)`}
               {warning && <span className="block font-semibold text-gold-text">{warning}</span>}</dd></>}
             {full && view.recordedFor && view.recordedBy && <><dt className="font-semibold text-muted">Recorded by</dt><dd>{view.recordedBy}, for the teacher</dd></>}
-            {full && request.firstDate < request.createdAt.slice(0, 10) && <><dt className="font-semibold text-muted">Note</dt><dd>Recorded after the leave</dd></>}
+            {full && request.firstDate < dhakaToday(new Date(request.createdAt)) && <><dt className="font-semibold text-muted">Note</dt><dd>Recorded after the leave</dd></>}
             {full && view.decisionComment && <><dt className="font-semibold text-muted">Decision comment</dt><dd>“{view.decisionComment}” — {view.decidedBy}</dd></>}
             {full && view.cancelReason && <><dt className="font-semibold text-muted">{request.status === "withdrawn" ? "Withdrawn" : "Cancelled"}</dt><dd>“{view.cancelReason}”</dd></>}
             {full && others.filter(o => o.id !== request.id && (o.status === "approved" || o.status === "pending")).length > 0 && <><dt className="font-semibold text-muted">Other leave this year</dt>

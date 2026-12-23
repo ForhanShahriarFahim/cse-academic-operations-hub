@@ -3,6 +3,7 @@
  * One shared projection feeds screen, CSV export and A4 landscape print.
  */
 import { routineClassesOn, WEEKDAY_SHORT, type RoutineSlot, type RoutineSource } from "./attendance-schedule";
+import { sameRoutineClass } from "./class-changes";
 import { lookupDate, type CalendarEntry, type CalendarTerm, type TeachingRange } from "./calendar-records";
 import { safeCsv } from "./csv-safe";
 import { fmtRange } from "./time";
@@ -28,8 +29,11 @@ export interface ExpectedChangeInput {
   meetingId: number | null;
   startMinutes: number;
   endMinutes: number;
-  copy: { dayOfWeek: number; startMinutes: number; endMinutes: number } | null;
+  copy: { dayOfWeek: number; startMinutes: number; endMinutes: number; roomIds: number[]; teacherIds: number[] } | null;
 }
+
+/** A routine class with what D-3 compares: a cancellation counts only while the class is still the one that was cancelled. */
+export interface ExpectedSlot extends RoutineSlot { roomIds: number[]; teacherIds: number[] }
 
 export interface ExpectedSessionInput {
   id: number;
@@ -41,7 +45,7 @@ export interface ExpectedClassCountsInput {
   term: CalendarTerm;
   teaching: TeachingRange | null;
   calendarEntries: readonly CalendarEntry[];
-  routine: RoutineSource<RoutineSlot>;
+  routine: RoutineSource<ExpectedSlot>;
   publishedVersionNumber: number | null;
   groups: readonly ExpectedGroupInput[];
   changes: readonly ExpectedChangeInput[];
@@ -281,7 +285,7 @@ export function computeExpectedClassCounts(input: ExpectedClassCountsInput): Exp
         (c) =>
           c.meetingId === meeting.id &&
           c.teachingGroupId === meeting.teachingGroupId &&
-          (!c.copy || (c.copy.dayOfWeek === meeting.dayOfWeek && c.copy.startMinutes === meeting.startMinutes && c.copy.endMinutes === meeting.endMinutes)),
+          sameRoutineClass(c.copy, meeting),
       );
       if (cancelled) {
         acc.cancelledByChange++;

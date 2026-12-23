@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   blockers, cancelRefusal, checkMakeup, checkSubstitute, copyOf, makeupRefusal, missingConfirmations, neededConfirmations, parseChange, parseClock,
   scheduleOn, substituteRefusal, teacherChanges, teacherDay, upcomingChanges, withdrawRefusal,
+  appliedChanges, entryWithoutLeaveLinks, withdrawClash, withoutLeaveLink,
   availabilityAt, claimableChange, defaultLength, pastTeacherChanges, makeupSlots, noticeCsvRows, noticeRows, parseLength, parseNoticeQuery, NOTICE_CSV_HEADERS, type NoticeQuery,
   type ClassChange, type GroupInfo, type PlacementEnv, type ScheduleContext,
 } from "../src/lib/class-changes";
@@ -97,6 +98,33 @@ assert.deepEqual(day.needsReview.map(c => c.id), [c2.id]);
 assert.equal(day.entries.find(e => e.meetingId === 1)?.status, "scheduled", "not applied silently");
 assert.deepEqual(scheduleOn(ctxWith([c2], [m2, m3]), TUE).needsReview.map(c => c.id), [c2.id], "deleted class");
 const otherRoom = { ...m1, rooms: [m1.rooms[0], { ...m1.rooms[0], id: 12, code: "R-405" }] };
+// AUDIT-01 A4: the attendance form gets only the changes in force.
+assert.deepEqual(appliedChanges(ctxWith([c2]), c2.teachingGroupId).map(c => c.id), [c2.id]);
+assert.deepEqual(appliedChanges(ctxWith([c2], [otherRoom, m2, m3]), c2.teachingGroupId), [], "a cancellation that needs review is not in force");
+// AUDIT-01 A5: a cancelled class cannot return onto a room, teacher or batch that a make-up took meanwhile.
+{
+  const off = cancel(m1, TUE), inSlot = (values: Partial<ClassChange>) => change({ kind: "makeup", classDate: TUE, teachingGroupId: 23, startMinutes: m1.startMinutes, endMinutes: m1.endMinutes, ...values });
+  const refusal = (...others: ClassChange[]) => withdrawClash(ctxWith([off, ...others]), off);
+  assert.equal(refusal(), null, "the slot is still free");
+  assert.match(refusal(inSlot({ roomIds: [m1.rooms[0].id] }))!, new RegExp(m1.rooms[0].code));
+  assert.match(refusal(inSlot({ teacherIds: [m1.teachers[0].id] }))!, new RegExp(m1.teachers[0].shortCode));
+  assert.match(refusal(inSlot({ teachingGroupId: m1.teachingGroupId }))!, /HSC 22/);
+  assert.equal(refusal(inSlot({ roomIds: [m1.rooms[0].id], startMinutes: m1.endMinutes, endMinutes: m1.endMinutes + 60 })), null, "back to back is no clash");
+  assert.equal(refusal(inSlot({ roomIds: [m1.rooms[0].id], status: "withdrawn" })), null);
+  const made = inSlot({ roomIds: [m1.rooms[0].id] });
+  assert.equal(withdrawClash(ctxWith([off, made]), made), null, "a make-up can always be withdrawn");
+  // The replaced teacher returns too: ARH was covered on r3 and took a make-up at that time.
+  const covering = change({ kind: "substitute", classDate: TUE, teachingGroupId: 23, meetingId: 3, startMinutes: 630, endMinutes: 705, copy: { ...copyOf(m3, false, null), replacedTeacherIds: [1] }, substituteTeacherId: 2 });
+  const busy = change({ kind: "makeup", classDate: TUE, teachingGroupId: 22, startMinutes: 630, endMinutes: 705, roomIds: [11], teacherIds: [1] });
+  assert.match(withdrawClash(ctxWith([covering, busy]), covering)!, /ARH/);
+  assert.equal(withdrawClash(ctxWith([covering]), covering), null);
+}
+// AUDIT-01 P3: pages open to everyone never carry the link to a leave application.
+{
+  const linked = cancel(m1, TUE, { leaveRequestId: 41 });
+  assert.equal(withoutLeaveLink(linked).leaveRequestId, null);
+  assert.ok(!JSON.stringify(scheduleOn(ctxWith([linked]), TUE).entries.map(entryWithoutLeaveLinks)).includes("41"));
+}
 assert.deepEqual(scheduleOn(ctxWith([c2], [otherRoom, m2, m3]), TUE).needsReview.map(c => c.id), [c2.id], "room changed");
 assert.deepEqual(scheduleOn(ctxWith([c2]), TUE).needsReview, [], "unchanged class applies");
 const review = upcomingChanges(ctxWith([c2, c1], [moved, m2, m3]), "2027-01-10");
@@ -337,6 +365,10 @@ console.log("RUT-05B search rules: free teachers and rooms with reasons and orde
   const okSub = claimableChange(claimCtx, sub.id, 2, after, false);
   assert.ok(okSub.ok && okSub.role === "covering" && okSub.entry.teachingGroupId === 23, "substitute can claim the covered class");
   assert.ok(claimableChange(claimCtx, mk.id, 2, TUE, false).ok, "claimable on the class date itself");
+  // AUDIT-01 M4: a class recorded by hand at the make-up's time counts as recorded, so it is not offered again.
+  const byHand = { classChangeId: null, classDate: TUE, startMinutes: mk.startMinutes + 10, endMinutes: mk.endMinutes + 10 };
+  assert.ok(!claimableChange(claimCtx, mk.id, 2, after, [byHand]).ok);
+  assert.ok(claimableChange(claimCtx, mk.id, 2, after, [{ ...byHand, classDate: NEXT_TUE }, { ...byHand, startMinutes: mk.endMinutes, endMinutes: mk.endMinutes + 60 }]).ok);
   const reason = (id: number, teacherId: number, today = after, recorded = false, c = claimCtx) => { const r = claimableChange(c, id, teacherId, today, recorded); return r.ok ? null : r.reason; };
   assert.equal(reason(mk.id, 2, "2027-01-11"), "Available after the class date.");
   assert.equal(reason(c1.id, 2), "A cancelled class cannot be recorded as extra load.");

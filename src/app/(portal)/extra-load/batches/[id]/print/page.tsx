@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
 import { loadInstitutionHeader } from "@/lib/institution-store";
 import { can, requireActor } from "@/lib/auth";
-import { amountInWords } from "@/lib/extra-load";
+import { amountInWords, sheetAmount } from "@/lib/extra-load";
 import { buildApprovedTopSheet, PAYMENT_METHOD_LABELS } from "@/lib/extra-load-claims";
 import { loadPaymentBatchDetail } from "@/lib/extra-load-claim-store";
 
@@ -58,7 +58,7 @@ export default async function ExtraLoadBatchTopSheetPrintPage({ params }: { para
                 <td>{index + 1}</td>
                 <td className="text-left">{row.teacherName}</td>
                 <td>{row.classCount}</td>
-                <td>{row.amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}</td>
+                <td>{sheetAmount(row.amount)}</td>
                 <td>&nbsp;</td>
               </tr>
             ))}
@@ -67,7 +67,7 @@ export default async function ExtraLoadBatchTopSheetPrintPage({ params }: { para
             ))}
             <tr className="font-bold">
               <td colSpan={3} className="text-right">Total:</td>
-              <td>{sheet.totalAmount.toLocaleString("en-US", { maximumFractionDigits: 2 })}</td>
+              <td>{sheetAmount(sheet.totalAmount)}</td>
               <td>&nbsp;</td>
             </tr>
           </tbody>

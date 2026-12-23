@@ -12,7 +12,9 @@ import {
   type CertificateStudentChoice,
 } from "@/lib/certificate-actions";
 import {
+  issueFieldDefault,
   issueFormFields,
+  pickStudentFields,
   pageGeometry,
   type CertCategory,
 } from "@/lib/certificates";
@@ -67,9 +69,11 @@ export function IssueCertificateForm({
   const [pending, startTransition] = useTransition();
   const [searching, startSearch] = useTransition();
 
-  const startTemplate = templates.find((t) => t.id === (reissue?.templateId ?? initialTemplateId)) ?? templates[0];
+  // A reissue whose template is no longer active starts without one: the person chooses, nothing is switched silently.
+  const reissueTemplateMissing = reissue != null && !templates.some((t) => t.id === reissue.templateId);
+  const startTemplate = reissueTemplateMissing ? undefined : templates.find((t) => t.id === (reissue?.templateId ?? initialTemplateId)) ?? templates[0];
   const [templateId, setTemplateId] = useState<number>(startTemplate?.id ?? 0);
-  const selected = templates.find((t) => t.id === templateId) ?? templates[0];
+  const selected = templates.find((t) => t.id === templateId);
 
   const [recipientName, setRecipientName] = useState(reissue?.recipientName ?? "");
   const [recipientCode, setRecipientCode] = useState(reissue?.recipientCode ?? "");
@@ -78,14 +82,9 @@ export function IssueCertificateForm({
   const [issueDate, setIssueDate] = useState(reissue?.issueDate ?? defaultToday);
 
   const [values, setValues] = useState<Record<string, string>>(() => {
-    const init: Record<string, string> = {};
+    const init: Record<string, string> = selected ? {} : { ...reissue?.fieldValues };
     if (selected) {
-      for (const f of issueFormFields(selected.version.layout)) {
-        const instDefault = f.key === "institution_name" ? defaultInstitution?.universityName
-          : f.key === "department_name" ? defaultInstitution?.departmentName
-            : undefined;
-        init[f.key] = reissue?.fieldValues[f.key] ?? f.defaultValue ?? instDefault ?? "";
-      }
+      for (const f of issueFormFields(selected.version.layout)) init[f.key] = reissue?.fieldValues[f.key] ?? issueFieldDefault(f, defaultInstitution);
       if (!init.term && defaultTermId) {
         const t = terms.find((x) => x.id === (reissue?.termId ?? defaultTermId));
         if (t) init.term = t.name;
@@ -94,6 +93,10 @@ export function IssueCertificateForm({
     return init;
   });
 
+  // A reissue for a linked student starts from that student's batch and course, so picking someone else replaces them.
+  const [picked, setPicked] = useState<Record<string, string>>((): Record<string, string> => reissue?.studentId
+    ? { batch: reissue.fieldValues.batch ?? "", course: reissue.fieldValues.course ?? "" } : {});
+  const [pickedStudentId, setPickedStudentId] = useState<number | null>(reissue?.studentId ?? null);
   const [studentQuery, setStudentQuery] = useState("");
   const [studentMatches, setStudentMatches] = useState<CertificateStudentChoice[]>([]);
   const [studentMessage, setStudentMessage] = useState<string | null>(null);
@@ -113,12 +116,7 @@ export function IssueCertificateForm({
     setValues((prev) => {
       const next: Record<string, string> = { ...prev };
       for (const f of issueFormFields(tpl.version.layout)) {
-        if (next[f.key] === undefined) {
-          const instDefault = f.key === "institution_name" ? defaultInstitution?.universityName
-            : f.key === "department_name" ? defaultInstitution?.departmentName
-              : undefined;
-          next[f.key] = f.defaultValue ?? instDefault ?? "";
-        }
+        if (next[f.key] === undefined) next[f.key] = issueFieldDefault(f, defaultInstitution);
       }
       return next;
     });
@@ -149,11 +147,10 @@ export function IssueCertificateForm({
     setLinkedStudentId(stu.id);
     setRecipientName(stu.fullName);
     setRecipientCode(stu.studentCode);
-    setValues((prev) => ({
-      ...prev,
-      ...(stu.batchLabel ? { batch: stu.batchLabel } : {}),
-      ...(stu.courses[0] && !prev.course ? { course: stu.courses[0] } : {}),
-    }));
+    const next = pickStudentFields(values, picked, stu, pickedStudentId === stu.id);
+    setPickedStudentId(stu.id);
+    setValues(next.values);
+    setPicked(next.picked);
     setStudentMatches([]);
     setStudentMessage(`Prefilled from student directory: ${stu.fullName} (${stu.studentCode}).`);
   }
@@ -186,7 +183,23 @@ export function IssueCertificateForm({
     });
   }
 
-  if (!selected) return null;
+  if (!selected) {
+    return reissue ? (
+      <div className="max-w-xl space-y-4 rounded-lg border border-[var(--color-line)] bg-white p-4">
+        <div role="status" className="rounded-md border-l-4 border-[var(--color-gold)] bg-gold-tint px-3.5 py-2.5 text-[13px] text-gold-text">
+          <strong>The template of {reissue.serialNumber} is no longer active.</strong> Choose the template for the replacement. The recipient&apos;s details are kept.
+        </div>
+        <label className="block text-[13px] font-semibold text-ink-2">
+          Active template
+          <select value="" onChange={(e) => { if (e.target.value) onTemplateChange(Number(e.target.value)); }}
+            className="mt-1 block min-h-11 w-full rounded-md border border-[var(--color-line)] bg-white px-3 text-[13.5px] font-normal">
+            <option value="">Choose a template…</option>
+            {templates.map((t) => <option key={t.id} value={t.id}>{t.name} (v{t.version.versionNumber} · {t.serialPrefix})</option>)}
+          </select>
+        </label>
+      </div>
+    ) : null;
+  }
 
   const geom = pageGeometry(selected.version.pageSize, selected.version.orientation);
   const year = /^\d{4}/.test(issueDate) ? issueDate.slice(0, 4) : String(new Date().getFullYear());

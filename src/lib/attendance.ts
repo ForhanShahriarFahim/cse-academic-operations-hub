@@ -134,7 +134,8 @@ export function attendanceContribution(sessionState: string, recordedStatus: str
 }
 
 export function attendanceMarkFromCounts(attended: number, total: number, maximum: number): number {
-  return total ? Math.round((attended / total) * maximum * 100) / 100 : 0;
+  // Multiply before dividing: (attended / total) * maximum can land just under an exact half step.
+  return total ? Math.round((attended * Math.round(maximum * 100)) / total) / 100 : 0;
 }
 
 export function attendanceResult(attended: number, total: number, maximum: number | null) {

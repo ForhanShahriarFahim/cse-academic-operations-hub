@@ -52,6 +52,7 @@ import {
   canPickCertStudents,
   certDepartments,
   lockCertificateTemplate,
+  prefixTakenElsewhere,
   searchIssuedCertificates,
   signatureUsageCounts,
   type IssuedCertificateSummary,
@@ -327,6 +328,7 @@ export async function createTemplateAction(formData: FormData): Promise<ActionRe
     if (duplicate) {
       return invalid("A template with this name already exists in the department.", { name: ["Choose a different template name."] });
     }
+    if (await prefixTakenElsewhere(departmentId, serialPrefix)) return invalid("Another department already uses this serial prefix.", { serialPrefix: ["Choose a prefix that no other department uses."] });
 
     const created = await auditedChange("certificate.template_create", "certificate_template", async (tx) => {
       const [bg] = await tx.insert(certificateFiles).values({
@@ -417,6 +419,7 @@ export async function editTemplateDetailsAction(raw: {
       ))
       .limit(1);
     if (dup) return invalid("Another template in this department already uses that name.", { name: ["Choose a different name."] });
+    if (serialPrefix !== current.serialPrefix && await prefixTakenElsewhere(current.departmentId, serialPrefix)) return invalid("Another department already uses this serial prefix.", { serialPrefix: ["Choose a prefix that no other department uses."] });
 
     await auditedChange("certificate.template_update", "certificate_template", async (tx) => {
       await tx.update(certificateTemplates).set({

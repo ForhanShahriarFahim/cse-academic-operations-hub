@@ -32,7 +32,7 @@ import { readTermCalendar } from "./calendar-store";
 import { effectiveWeekdayOf } from "./calendar-records";
 import { loadClassChangeState } from "./class-change-store";
 import { loadActiveClassClaimMap, loadActiveManualClaimMap } from "./extra-load-claim-store";
-import type { ScheduleContext } from "./class-changes";
+import { appliedChanges, type ScheduleContext } from "./class-changes";
 
 export interface TeachingGroupOption {
   id: number;
@@ -248,7 +248,7 @@ export interface DatedChanges {
   cover: number[] | null;
 }
 function datedChanges(ctx: ScheduleContext, groupId: number, cover: number[] | null): DatedChanges {
-  const active = ctx.changes.filter((change) => change.status === "active" && change.teachingGroupId === groupId);
+  const active = appliedChanges(ctx, groupId);
   const teacher = (id: number | null) => ctx.teachers.find((row) => row.id === id)?.shortCode ?? "Unknown teacher";
   return {
     cancelled: active.filter((change) => change.kind === "cancel" && change.meetingId != null).map((change) => ({ meetingId: change.meetingId!, classDate: change.classDate, note: change.note ?? "" })),

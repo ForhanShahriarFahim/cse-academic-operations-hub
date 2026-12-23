@@ -200,12 +200,37 @@ async function main() {
   ok(await withdraw(c3.id, "Class moved; recording again if needed"));
   lines.push("After the routine class moves, its recorded cancellation is listed as Needs review and the class shows as scheduled until a coordinator withdraws it.");
 
+  // AUDIT-01 A2/A5: nothing returns to a slot that another change has taken, and no roll-call returns to a class that is not held.
+  const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  const sessionNow = async (id: number) => (await db.select().from(s.attendanceSessions).where(eq(s.attendanceSessions.id, id)))[0];
+  const command = async (id: number, name: "void" | "restore") => actions.changeAttendanceSessionAction(id, { command: name, revision: (await sessionNow(id)).revision, reason: "Synthetic correction" }, token);
+  const submitted = async (id: number) => {
+    const values = (await db.select().from(s.attendanceRecords).where(eq(s.attendanceRecords.sessionId, id))).map(r => ({ studentId: r.studentId, status: "present" as const }));
+    ok(await actions.changeAttendanceSessionAction(id, { command: "submit", revision: (await sessionNow(id)).revision, values }, token));
+  };
+  ok(await create({ classDate: "2026-07-25", basis: "routine", meetingId: theory.id }));
+  const held = await latestSession();
+  await submitted(held.id); ok(await command(held.id, "void"));
+  ok(await cancel("2026-07-25"));
+  const c4 = await latestChange();
+  assert.equal(kind(await noWrite(() => command(held.id, "restore"))), "conflict", "a cancelled class takes no roll-call back");
+  ok(await record({ kind: "makeup", classDate: "2026-07-25", teachingGroupId: lab.id, startTime: clock(theory.startMinutes), endTime: clock(theory.endMinutes), roomIds: [classroom.id], teacherIds: [syb.id], note: "Uses the freed slot" }));
+  const taken = await latestChange();
+  assert.equal(kind(await noWrite(() => withdraw(c4.id))), "conflict", "the freed slot is taken");
+  ok(await create({ teachingGroupId: lab.id, classDate: "2026-07-25", basis: "class_change", changeId: taken.id }));
+  const extra = await latestSession();
+  await submitted(extra.id); ok(await command(extra.id, "void"));
+  ok(await withdraw(taken.id)); ok(await withdraw(c4.id));
+  assert.equal(kind(await noWrite(() => command(extra.id, "restore"))), "conflict", "a withdrawn make-up takes no roll-call back");
+  ok(await command(held.id, "restore"));
+  lines.push("A cancellation cannot be withdrawn while a make-up uses its slot; a voided roll-call cannot be restored to a cancelled class or a withdrawn make-up, and can be once the class is held again.");
+
   // AC-06: nothing outside class changes, attendance, audit and the synthetic account changed; the public routine is identical.
   const after = await fingerprintDatabase(raw);
   for (const [name, value] of Object.entries(before.tables)) if (!CHANGING.has(name)) assert.deepEqual(after.tables[name], value, `${name} unchanged`);
   assert.equal(JSON.stringify(await pub.getPublicRoutineData()), publicBefore, "public routine unchanged");
   const counts = (await audits()).reduce<Record<string, number>>((all, a) => (a.action.startsWith("class_change.") ? { ...all, [a.action]: (all[a.action] ?? 0) + 1 } : all), {});
-  assert.deepEqual(counts, { "class_change.record": 5, "class_change.withdraw": 3 }, "one audit event per successful write");
+  assert.deepEqual(counts, { "class_change.record": 7, "class_change.withdraw": 5 }, "one audit event per successful write");
   lines.push("Publication, routine, room, calendar and every other table outside class changes, attendance, audit and the synthetic accounts are byte-identical before and after; the public routine read is unchanged; each successful write has exactly one audit event.");
   report({ lines });
 }

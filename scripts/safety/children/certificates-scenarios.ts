@@ -158,6 +158,15 @@ async function main() {
   const templateId = tplRes.outcome?.kind === "success" ? tplRes.outcome.entityId! : 0;
   assert.ok(templateId > 0);
 
+  // AUDIT-01 M5: serial numbers are unique across departments, so another department cannot take this prefix.
+  {
+    const other = new FormData();
+    for (const [key, value] of Object.entries({ departmentId: String(eee.id), name: "EEE Workshop", category: "participation", serialPrefix: "CSE-WKS", pageSize: "a4", orientation: "landscape" })) other.set(key, value);
+    other.set("background", fileFromBytes(makePng(1200, 850), "eee.png"));
+    const refused = await noWrite(() => actions.createTemplateAction(other));
+    assert.equal(refused.outcome?.kind === "validation" && Object.keys(refused.outcome.fieldErrors)[0], "serialPrefix");
+  }
+
   // Also create a draft-only template and verify it can be deleted cleanly
   const draftOnlyFd = new FormData();
   draftOnlyFd.set("departmentId", String(cse.id));
@@ -381,6 +390,11 @@ async function main() {
   assert.ok(csvText.includes("নুসরাত জাহান"), "Bangla recipient preserved in CSV");
   assert.ok(csvText.includes(`"'=Formula Student 1"`), "spreadsheet formula escaped");
   assert.ok(csvText.includes("CSE-WKS-2026-0001") && csvText.includes("Voided") && csvText.includes("CSE-WKS-2026-0007"));
+
+  // AUDIT-01 M8: the export reads every page.
+  const reader = store.certDepartments((await auth.getOptionalActor())!);
+  const wholeRegister = await store.allIssuedCertificates(reader, {}, 2);
+  assert.ok(wholeRegister.length > 4); assert.equal(new Set(wholeRegister.map((row) => row.id)).size, (await store.searchIssuedCertificates(reader, {})).total);
 
   const crossSite = await csvRoute.POST(new Request("http://localhost/certificates/register/export", {
     method: "POST",

@@ -36,14 +36,21 @@ export function changeProblem(change: AccountChange): string | null {
   return null;
 }
 
-/** Whether the change would leave no active system administrator. */
-export function removesLastAdministrator(targetId: number, activeAdministratorIds: ReadonlySet<number>, change: AccountChange): boolean {
+/** Current system administrators, and those among them whose role has no end date. */
+export interface Administrators { active: ReadonlySet<number>; permanent: ReadonlySet<number> }
+
+/**
+ * Whether the change would leave no system administrator, now or once temporary roles end: the last one without
+ * an end date always stays (owner decision, 23 December 2026).
+ */
+export function removesLastAdministrator(targetId: number, admins: Administrators, change: AccountChange): boolean {
   const removesAdmin = change.kind === "suspend" || (change.kind === "end_role" && change.role === "system_administrator");
-  return removesAdmin && activeAdministratorIds.has(targetId) && activeAdministratorIds.size <= 1;
+  if (!removesAdmin || !admins.active.has(targetId)) return false;
+  return admins.active.size <= 1 || (admins.permanent.has(targetId) && admins.permanent.size <= 1);
 }
 
 export function lastAdministratorMessage(displayName: string): string {
-  return `${displayName} is the only active system administrator. Add another system administrator before suspending ${displayName} or removing the role.`;
+  return `${displayName} is the only system administrator without an end date. Give another person the System administrator role with no end date before suspending ${displayName} or removing the role.`;
 }
 
 export function teacherRoleProblem(role: Role, hasTeacherLink: boolean): string | null {

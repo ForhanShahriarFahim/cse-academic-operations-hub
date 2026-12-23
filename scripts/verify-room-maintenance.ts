@@ -40,6 +40,13 @@ const closed = projectRoomOccupancy(data, room, "2026-10-24"); assert.equal(clos
 assert.equal(projectRoomOccupancy(data, { ...room, isActive: false }, "2026-10-24").days[0].gaps.length, 0);
 data.externals = [{ id: 5, roomId: 1, kind: "unresolved_note", dayOfWeek: null, startMinutes: null, endMinutes: null }, { id: 6, roomId: 1, kind: "teaching", dayOfWeek: null }] as ExternalCommitmentView[];
 const uncertain = projectRoomOccupancy(data, room, "2026-10-24"); assert.ok(uncertain.days[0].uncertain); assert.equal(uncertain.uncertainty.length, 1); assert.equal(uncertain.totals.booked, 180);
+// AUDIT-01 R4: another department's dated booking occupies the room only inside its dates.
+const plain = data.externals;
+data.externals = [{ id: 9, roomId: 1, kind: "room_reservation", dayOfWeek: 0, startMinutes: 780, endMinutes: 840, verificationStatus: "verified", counterpartDepartment: "EEE", effectiveFrom: "2026-10-17", effectiveTo: "2026-10-17" }] as ExternalCommitmentView[];
+const bookingOn = (date?: string) => projectRoomOccupancy(data, room, date).days.flatMap((day) => day.events).filter((event) => event.key === "e9");
+assert.equal(bookingOn("2026-10-17").length, 1); assert.equal(bookingOn("2026-10-24").length, 0);
+assert.equal(bookingOn()[0].effective, "2026-10-17 – 2026-10-17");
+data.externals = plain;
 const issues = analyzeSchedule({ meetings: data.meetings, externals: data.externals, breaks: [], windows: [], maintenance: data.maintenance });
 assert.ok(issues.some((i) => i.type === "room_maintenance" && i.meetingIds.includes(1)));
 const unknown = issues.find((i) => i.externalId === 5)!; assert.equal(unknown.dayOfWeek, null); assert.deepEqual(unknown.meetingIds, []); assert.ok(!issues.some((i) => i.externalId === 6));

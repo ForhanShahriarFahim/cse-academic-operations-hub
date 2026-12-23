@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { authAccount, authSession, authUser, authVerification, portalUsers } from "@/db/schema";
 import { isUsableStatus, normalizeEmail } from "./account-policy";
 import { writeAuthLog } from "./log-privacy";
+import { MAX_PASSWORD_LENGTH } from "./password-rules";
 
 /** Sign-in of any kind needs a long secret and a base URL (AUTH-02 AC-06: password sign-in works without Google). */
 export const authConfigured = Boolean(
@@ -41,7 +42,8 @@ export const auth = betterAuth({
     disableSignUp: true,
     autoSignIn: false,
     minPasswordLength: 12,
-    maxPasswordLength: 128,
+    // The library counts UTF-16 units, where one emoji is two; the portal itself limits characters (password-rules.ts).
+    maxPasswordLength: MAX_PASSWORD_LENGTH * 2,
   },
   disabledPaths: [
     "/sign-in/email", "/sign-up/email", "/request-password-reset", "/reset-password", "/reset-password/:token",

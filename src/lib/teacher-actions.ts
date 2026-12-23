@@ -17,6 +17,7 @@ import { can, type Actor } from "./auth";
 import { actionActor } from "./auth/action-guard";
 import { auditedChange } from "./auth/audit";
 import { conflicted, invalid, stale, succeeded, type ActionResult } from "./action-result";
+import { isForeignKeyViolation } from "./db-errors";
 import {
   NEXT_STATUS, allowedFrom, deactivationBlockers, deletionRefusals, isPlaceholder, normalizeTeacher, shortCodeClash,
   teacherChanges, transitionRefusal, type LifecycleAction,
@@ -192,6 +193,10 @@ async function deleteTeacherActionInTerm(_previous: ActionResult | null, formDat
     if (error instanceof FieldProblem) return invalid("Check the highlighted field.", { [error.field]: [error.message] });
     if (error instanceof StaleProblem) return stale(error.message, error.reason);
     if (error instanceof ConflictProblem) return conflicted(error.message, error.issues);
+    if (isForeignKeyViolation(error)) {
+      const message = "This teacher can't be deleted because another record refers to them. Deactivate the teacher instead.";
+      return conflicted(message, [{ severity: "blocker", title: "In use", detail: message }]);
+    }
     throw error;
   }
 }

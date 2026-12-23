@@ -81,7 +81,7 @@ export function analyzeSchedule(input: EngineInput): Issue[] {
       const detail = (result: ReturnType<typeof maintenanceOverlap>) => `${result.kind === "overlap" ? `First overlap ${result.firstDate}; ${result.occurrences} occurrence(s)` : result.kind === "unverified" ? result.reason : ""} · ${fmtRange(entry.startMinutes, entry.endMinutes)} · ${entry.reason}`;
       for (const m of input.meetings.filter((m) => m.rooms.some((r) => r.id === entry.roomId))) {
         // New candidates use whole-term bounds. A missing existing context fails closed.
-        const dates = m.id < 0 ? {} : context.meetingDates[m.id] ?? { effectiveFrom: "invalid", effectiveTo: "invalid" };
+        const dates = m.id < 0 ? context.meetingDates[m.id] ?? {} : context.meetingDates[m.id] ?? { effectiveFrom: "invalid", effectiveTo: "invalid" };
         const overlap = maintenanceOverlap(entry, { ...context, ...dates, ...m });
         if (overlap.kind !== "clear") issues.push({ id: `maintenance-${entry.id}-m${m.id}`, severity: "blocker", type: "room_maintenance", title: `Room maintenance: ${m.rooms.find((r) => r.id === entry.roomId)?.code}`, detail: detail(overlap), dayOfWeek: m.dayOfWeek, meetingIds: [m.id], roomId: entry.roomId, href: `/rooms/${entry.roomId}/maintenance` });
       }
@@ -198,7 +198,7 @@ export function analyzeSchedule(input: EngineInput): Issue[] {
     const streams = meetingStreams(m);
 
     // External commitments and the impact preview share the dated overlap rule.
-    const dates = m.id < 0 ? {} : input.maintenance?.meetingDates[m.id] ?? { effectiveFrom: "invalid", effectiveTo: "invalid" };
+    const dates = m.id < 0 ? input.maintenance?.meetingDates[m.id] ?? {} : input.maintenance?.meetingDates[m.id] ?? { effectiveFrom: "invalid", effectiveTo: "invalid" };
     const datedMeeting = { ...m, ...dates };
     for (const e of input.externals) {
       for (const clash of commitmentClashes(e, [datedMeeting], input.maintenance)) {

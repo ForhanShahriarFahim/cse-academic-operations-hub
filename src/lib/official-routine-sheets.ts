@@ -1,5 +1,5 @@
 import type { ProjectedBatchRow, ProjectedMeeting, RoutineDayProjection } from "./routine-projection";
-import { fmtRange, fmtRangeShort, overlaps } from "./time";
+import { fmtRangeShort, overlaps } from "./time";
 
 /**
  * Layout of the official routine package's routine sheets (RUT-04 amendment B).
@@ -60,14 +60,14 @@ interface SlotRange { start: number; end: number }
 
 const meetingClass = (item: ProjectedMeeting, start: number, end: number): SheetClass => {
   const meeting = item.meeting;
-  const label = meeting.customTimeLabel;
   const exact = meeting.startMinutes === start && meeting.endMinutes === end;
   return {
     code: meeting.courseCode,
     teachers: meeting.teachers.map((teacher) => teacher.shortCode).join("/") || "UT",
     rooms: meeting.rooms.map((room) => room.code).join("/") || "Room pending",
     note: meeting.externalAudienceLabel,
-    time: label && label !== fmtRange(start, end) ? label : exact ? null : fmtRangeShort(meeting.startMinutes, meeting.endMinutes),
+    // Always the stored time: an imported time label can be out of date after a move.
+    time: exact ? null : fmtRangeShort(meeting.startMinutes, meeting.endMinutes),
   };
 };
 

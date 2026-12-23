@@ -38,8 +38,9 @@ export async function loadNotice(data: PortalData, raw: Record<string, unknown>)
     notice: ok ? noticeRows(ctx, query as NoticeQuery) : null, batches, teachers, scope };
 }
 
+/** Starts with the UTF-8 mark, like the other exports, so that Excel shows "–" and Bangla text correctly. */
 export function noticeCsv(notice: Notice): string {
-  return [[...NOTICE_CSV_HEADERS], ...noticeCsvRows(notice)].map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  return "\uFEFF" + [[...NOTICE_CSV_HEADERS], ...noticeCsvRows(notice)].map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
 export function noticeFilename(query: NoticeQuery): string {

@@ -78,7 +78,7 @@ export function effectivePlan(grid: TimeGrid, stream: Stream, batchId: number | 
 }
 
 /** Days are ordered from the start of the stream's own week (the day after its longest gap). */
-function weekOrder(anchorDays: number[]): number[] {
+export function weekOrder(anchorDays: number[]): number[] {
   const set = new Set(anchorDays);
   if (set.size === 0 || set.size === 7) return [0, 1, 2, 3, 4, 5, 6];
   let bestStart = 0;

@@ -27,8 +27,10 @@ async function main() {
   await db.update(s.workloadAllocations).set({ units: "14.00" }).where(eq(s.workloadAllocations.id, theoryAllocation.id));
   await db.update(s.workloadAllocations).set({ units: "2.00" }).where(eq(s.workloadAllocations.id, allocations[1].id));
   await db.update(s.teachers).set({ advisoryLoadUnits: "30.0" }).where(eq(s.teachers.id, teacherA.id));
+  // One extra class is recorded once (AUDIT-01 M4), so every attempt gets its own date and is refused only for the reason it tests.
+  let day = 7;
   const create = (values: Record<string, unknown> = {}, writeContext = token) => actions.createExtraLoadClassAction(form({
-    teacherId: teacherA.id, teachingGroupId: group.id, classDate: "2026-07-08", startTime: "09:00", endTime: "10:00", ...values,
+    teacherId: teacherA.id, teachingGroupId: group.id, classDate: `2026-07-${String(++day).padStart(2, "0")}`, startTime: "09:00", endTime: "10:00", ...values,
   }), writeContext);
   const records = () => db.select().from(s.extraLoadClasses).orderBy(asc(s.extraLoadClasses.id));
   const audits = () => db.select().from(s.auditEvents).orderBy(asc(s.auditEvents.id));

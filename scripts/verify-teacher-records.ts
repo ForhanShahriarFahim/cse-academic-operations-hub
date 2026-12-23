@@ -75,11 +75,14 @@ assert.equal(effectiveLimit("12.5"), 12.5);
 const empty: TeacherReferences = {
   termName: "Summer 2026",
   activeTerm: { classes: [], allocations: [], extraLoad: [], externals: [] },
-  anyTerm: { classes: 0, allocations: 0, extraLoad: 0, externals: 0, attendanceSessions: 0, terms: 0 },
+  anyTerm: { classes: 0, allocations: 0, extraLoad: 0, externals: 0, attendanceSessions: 0, classChanges: 0, leave: 0, duties: 0, claims: 0, terms: 0 },
   portalAccount: null, publishedVersions: [],
 };
 assert.deepEqual(deactivationBlockers(empty), []);
 assert.deepEqual(deletionRefusals(empty), []);
+// AUDIT-01 D1: a duty, leave, class change or claim alone keeps the record.
+for (const [key, text] of [["classChanges", "1 class change"], ["leave", "1 leave application"], ["duties", "1 duty"], ["claims", "1 extra-load claim"]] as const)
+  assert.deepEqual(deletionRefusals({ ...empty, anyTerm: { ...empty.anyTerm, [key]: 1 } }), [`It is used by ${text}.`]);
 const busy: TeacherReferences = {
   ...empty,
   activeTerm: {
@@ -88,7 +91,7 @@ const busy: TeacherReferences = {
     extraLoad: [{ classDate: "2026-09-12", courseCode: "CSE-2201" }],
     externals: [{ counterpartDepartment: "EEE", courseLabel: "EEE-1101" }],
   },
-  anyTerm: { classes: 9, allocations: 2, extraLoad: 1, externals: 1, attendanceSessions: 214, terms: 2 },
+  anyTerm: { classes: 9, allocations: 2, extraLoad: 1, externals: 1, attendanceSessions: 214, classChanges: 0, leave: 0, duties: 0, claims: 0, terms: 2 },
   portalAccount: { email: "kah@example.edu" },
   publishedVersions: [{ termName: "Summer 2026", versionNumber: 3 }],
 };

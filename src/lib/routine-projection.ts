@@ -1,4 +1,4 @@
-import { dayGroups, streamDays, isExceptionOnlyDay, type Stream, type TimeGrid } from "./time-grid";
+import { dayGroups, streamDays, isExceptionOnlyDay, weekOrder, type Stream, type TimeGrid } from "./time-grid";
 import type { BreakRule, Issue } from "./conflicts";
 import type { ExternalCommitmentView, MeetingView } from "./serialize";
 import { overlaps } from "./time";
@@ -93,6 +93,24 @@ export interface RoutineProjection {
   issueCount: { blockers: number; warnings: number };
 }
 
+/** Days to show for a stream: its teaching days, and any other day on which one of its classes is placed by an approved exception (with `batchId`: one of that batch's classes). */
+export function routineDays(source: Pick<RoutineSource, "timeGrid" | "meetings">, stream: Stream, batchId?: number): number[] {
+  const planned = streamDays(source.timeGrid, stream);
+  const extra = source.meetings.filter((meeting) => meeting.audiences.some((audience) => audience.stream === stream && (batchId == null || audience.batchId === batchId))).map((meeting) => meeting.dayOfWeek)
+    .filter((day) => !planned.includes(day));
+  // Extra days follow the stream's days as they stand, so one of them is never the day a page opens on.
+  return [...planned, ...weekOrder(planned.length ? planned : extra).filter((day) => extra.includes(day))];
+}
+
+/** Day tabs for both streams, from `routineDays`; a day only some batches use is marked. */
+export function routineDayTabs(source: Pick<RoutineSource, "timeGrid" | "meetings">): Record<Stream, { all: number[]; exceptionOnly: number[] }> {
+  const of = (stream: Stream) => {
+    const planned = streamDays(source.timeGrid, stream), all = routineDays(source, stream);
+    return { all, exceptionOnly: all.filter((day) => !planned.includes(day) || isExceptionOnlyDay(source.timeGrid, stream, day)) };
+  };
+  return { HSC: of("HSC"), DIPLOMA: of("DIPLOMA") };
+}
+
 type SearchParams = Record<string, string | string[] | undefined>;
 
 function one(value: string | string[] | undefined): string | undefined {
@@ -101,7 +119,7 @@ function one(value: string | string[] | undefined): string | undefined {
 
 export function parseRoutineSelection(
   params: SearchParams,
-  source: Pick<RoutineSource, "batches" | "timeGrid">,
+  source: Pick<RoutineSource, "batches" | "timeGrid" | "meetings">,
   options: { strict?: boolean } = {},
 ): { selection: RoutineSelection; errors: string[] } {
   const batches = source.batches;
@@ -118,7 +136,7 @@ export function parseRoutineSelection(
     errors.push("view must be day or week");
   }
 
-  const validDays = streamDays(source.timeGrid, stream);
+  const validDays = routineDays(source, stream);
   const rawDay = one(params.day);
   const parsedDay = rawDay == null || rawDay === "" ? validDays[0] : Number(rawDay);
   const day = Number.isInteger(parsedDay) && validDays.includes(parsedDay) ? parsedDay : validDays[0] ?? 0;
@@ -169,8 +187,8 @@ export function projectRoutine({
   selection: RoutineSelection;
 }): RoutineProjection {
   const grid = source.timeGrid;
-  const days = streamDays(grid, selection.stream);
-  const selectedDays = selection.view === "week" ? days : days.includes(selection.day) ? [selection.day] : days.slice(0, 1);
+  const days = routineDays(source, selection.stream);
+  const selectedDays = selection.view === "week" ? routineDays(source, selection.stream, selection.batchId) : days.includes(selection.day) ? [selection.day] : days.slice(0, 1);
   const dayOrder = new Map(days.map((day, index) => [day, index]));
   const availableBatches = source.batches
     .filter((batch) => batch.stream === selection.stream)
@@ -229,7 +247,7 @@ export function projectRoutine({
     return {
       dayOfWeek,
       groups,
-      exceptionOnly: isExceptionOnlyDay(grid, selection.stream, dayOfWeek),
+      exceptionOnly: isExceptionOnlyDay(grid, selection.stream, dayOfWeek) || !streamDays(grid, selection.stream).includes(dayOfWeek),
       externals: source.externals
         .filter((item) => item.dayOfWeek === dayOfWeek && item.startMinutes != null && item.endMinutes != null)
         .sort((a, b) => (a.startMinutes ?? 0) - (b.startMinutes ?? 0) || a.id - b.id),

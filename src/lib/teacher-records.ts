@@ -204,7 +204,7 @@ export interface TeacherReferences {
     extraLoad: Array<{ classDate: string; courseCode: string }>;
     externals: Array<{ counterpartDepartment: string; courseLabel: string | null }>;
   };
-  anyTerm: { classes: number; allocations: number; extraLoad: number; externals: number; attendanceSessions: number; terms: number };
+  anyTerm: { classes: number; allocations: number; extraLoad: number; externals: number; attendanceSessions: number; classChanges: number; leave: number; duties: number; claims: number; terms: number };
   portalAccount: { email: string } | null;
   publishedVersions: Array<{ termName: string; versionNumber: number }>;
 }
@@ -251,6 +251,10 @@ export function deletionRefusals(refs: TeacherReferences): string[] {
     anyTerm.extraLoad && plural(anyTerm.extraLoad, "extra-load class", "extra-load classes"),
     anyTerm.externals && plural(anyTerm.externals, "other-department commitment"),
     anyTerm.attendanceSessions && plural(anyTerm.attendanceSessions, "attendance session"),
+    anyTerm.classChanges && plural(anyTerm.classChanges, "class change"),
+    anyTerm.leave && plural(anyTerm.leave, "leave application"),
+    anyTerm.duties && plural(anyTerm.duties, "duty", "duties"),
+    anyTerm.claims && plural(anyTerm.claims, "extra-load claim"),
   ].filter(Boolean);
   if (used.length) reasons.push(`It is used by ${used.join(", ")}${anyTerm.terms > 1 ? ` across ${anyTerm.terms} terms` : ""}.`);
   if (refs.portalAccount) reasons.push(`A portal account (${refs.portalAccount.email}) is linked to it.`);

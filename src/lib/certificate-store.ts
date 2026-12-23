@@ -2,7 +2,7 @@
  * CERT-01A database reads, locks and atomic serial allocation.
  * Every caller scopes reads to the actor's authorized `manage_certificates` departments.
  */
-import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   academicTerms,
@@ -512,6 +512,17 @@ export interface RegisterFilter {
   pageSize?: number;
 }
 
+/** Every certificate matching the filter, read page by page. One issued meanwhile can shift a page, so repeats are dropped. */
+export async function allIssuedCertificates(depts: CertDepartments, filter: Omit<RegisterFilter, "page" | "pageSize">, pageSize = 5000) {
+  const found = new Map<number, IssuedCertificateSummary>();
+  for (let page = 1, more = true; more; page++) {
+    const result = await searchIssuedCertificates(depts, { ...filter, page, pageSize });
+    for (const row of result.rows) found.set(row.id, row);
+    more = result.more;
+  }
+  return [...found.values()];
+}
+
 export async function searchIssuedCertificates(depts: CertDepartments, filter: RegisterFilter = {}) {
   if (!canManageAnyCerts(depts)) return { rows: [] as IssuedCertificateSummary[], page: 1, more: false, total: 0 };
 
@@ -720,6 +731,20 @@ export async function lockCertificateTemplate(templateId: number): Promise<void>
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Serial numbers are unique across the portal but counted per department, so a prefix belongs to one
+ * department: sharing it would make the second department's first certificate fail. Call in the saving transaction.
+ */
+export async function prefixTakenElsewhere(departmentId: number, serialPrefix: string): Promise<boolean> {
+  await db.execute(sql`select pg_advisory_xact_lock(hashtext('certificate-serial-prefix'))`);
+  const [template] = await db.select({ id: certificateTemplates.id }).from(certificateTemplates)
+    .where(and(eq(certificateTemplates.serialPrefix, serialPrefix), ne(certificateTemplates.departmentId, departmentId))).limit(1);
+  if (template) return true;
+  const [counter] = await db.select({ departmentId: certificateSerialCounters.departmentId }).from(certificateSerialCounters)
+    .where(and(eq(certificateSerialCounters.serialPrefix, serialPrefix), ne(certificateSerialCounters.departmentId, departmentId))).limit(1);
+  return !!counter;
+}
 
 /** Atomically allocate a contiguous block of `count` serial numbers for (department, prefix, year). Returns first sequence number. */
 export async function allocateSerialBlock(

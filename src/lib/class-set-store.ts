@@ -9,10 +9,11 @@
  */
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { academicTerms, attendanceSessions, auditEvents, classChanges, meetingRooms, meetings, meetingTeachers } from "@/db/schema";
+import { academicTerms, attendanceSessions, auditEvents, classChanges, courses, meetingRooms, meetings, meetingTeachers, teachingGroups } from "@/db/schema";
 import { requireActiveTerm } from "./active-term";
-import { conflicted, invalid, stale, succeeded, type ActionResult } from "./action-result";
-import type { Actor } from "./auth/policy";
+import { conflicted, denied, invalid, stale, succeeded, type ActionResult } from "./action-result";
+import { cseDepartmentId } from "./auth";
+import { hasCapability, type Actor } from "./auth/policy";
 import type { PortalData } from "./data";
 import { isForeignKeyViolation } from "./db-errors";
 import { assertGroupMaintenanceClear } from "./room-maintenance-transaction";
@@ -104,15 +105,26 @@ async function undoBlock(classes: PlacedClass[], current: Array<{ id: number; re
   return change ? "A dated change was recorded for one of these classes." : null;
 }
 
+const OTHER_DEPARTMENT = "This set includes classes of another department, which you cannot change. Ask someone who manages the whole routine to undo it.";
+/** As in the Routine builder, the right to remove a class comes from its course's department (none means CSE). */
+async function mayUndo(actor: Actor, classIds: number[]): Promise<boolean> {
+  if (!classIds.length) return true;
+  const owners = await db.selectDistinct({ departmentId: courses.owningDepartmentId }).from(meetings)
+    .innerJoin(teachingGroups, eq(teachingGroups.id, meetings.teachingGroupId)).innerJoin(courses, eq(courses.id, teachingGroups.courseId))
+    .where(inArray(meetings.id, classIds));
+  const cse = owners.some((owner) => owner.departmentId == null) ? await cseDepartmentId() : null;
+  return owners.every((owner) => hasCapability(actor, "manage_routine", owner.departmentId ?? cse));
+}
+
 /** The set that the page offers to undo, or explains why it cannot. */
-export async function latestClassSet(termId: number, kind: ClassSetKind): Promise<ClassSet | null> {
+export async function latestClassSet(actor: Actor, termId: number, kind: ClassSetKind): Promise<ClassSet | null> {
   const event = await latestEvent(termId, kind);
   if (!event) return null;
   const classes = placedClasses(event.after);
   const current = classes.length ? await db.select({ id: meetings.id, revision: meetings.revision }).from(meetings).where(inArray(meetings.id, classes.map((item) => item.meetingId))) : [];
   return {
     id: event.id, at: event.at.toISOString(), actor: event.actorDisplayName ?? event.actor, count: classes.length,
-    detail: (event.detail ?? {}) as Record<string, unknown>, undoNote: await undoBlock(classes, current),
+    detail: (event.detail ?? {}) as Record<string, unknown>, undoNote: await undoBlock(classes, current) ?? (await mayUndo(actor, classes.map((item) => item.meetingId)) ? null : OTHER_DEPARTMENT),
   };
 }
 
@@ -127,6 +139,7 @@ export async function undoClassSet(actor: Actor, setId: number, kind: ClassSetKi
       const event = await latestEvent(term.id, kind);
       if (!event || event.id !== setId) return stale(`This ${kind.name} was already undone, or a newer one exists. Reload the page.`);
       const classes = placedClasses(event.after), ids = classes.map((item) => item.meetingId);
+      if (!await mayUndo(actor, ids)) return denied(OTHER_DEPARTMENT, "forbidden");
       const current = await tx.select().from(meetings).where(inArray(meetings.id, ids)).orderBy(asc(meetings.id)).for("update");
       await lockRooms(tx, (await tx.select({ roomId: meetingRooms.roomId }).from(meetingRooms).where(inArray(meetingRooms.meetingId, ids))).map((row) => row.roomId));
       const blocked = await undoBlock(classes, current);

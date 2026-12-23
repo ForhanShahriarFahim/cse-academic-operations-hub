@@ -186,8 +186,13 @@ export function copyOf(meeting: Pick<MeetingView, "dayOfWeek" | "startMinutes" |
 }
 /** Does the routine class still match the copy recorded with the change? Version and source may differ; the class must not. */
 export function copyMatches(copy: RoutineCopy | null, meeting: Pick<MeetingView, "dayOfWeek" | "startMinutes" | "endMinutes" | "rooms" | "teachers">): boolean {
-  return !!copy && copy.dayOfWeek === meeting.dayOfWeek && copy.startMinutes === meeting.startMinutes && copy.endMinutes === meeting.endMinutes
-    && sameIds(copy.roomIds, meeting.rooms.map(r => r.id)) && sameIds(copy.teacherIds, meeting.teachers.map(t => t.id));
+  return sameRoutineClass(copy, { ...meeting, roomIds: meeting.rooms.map(r => r.id), teacherIds: meeting.teachers.map(t => t.id) });
+}
+export type RoutineFacts = Pick<RoutineCopy, "dayOfWeek" | "startMinutes" | "endMinutes" | "roomIds" | "teacherIds">;
+/** The one comparison behind D-3, shared with the expected-class report. */
+export function sameRoutineClass(copy: RoutineFacts | null, slot: RoutineFacts): boolean {
+  return !!copy && copy.dayOfWeek === slot.dayOfWeek && copy.startMinutes === slot.startMinutes && copy.endMinutes === slot.endMinutes
+    && sameIds(copy.roomIds, slot.roomIds) && sameIds(copy.teacherIds, slot.teacherIds);
 }
 
 const CLOSED_STATUSES = new Set(["suspended", "outside_teaching"]);
@@ -254,6 +259,18 @@ export function scheduleOn(ctx: ScheduleContext, date: string): DaySchedule {
   entries.sort((a, b) => a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes || a.courseCode.localeCompare(b.courseCode) || a.key.localeCompare(b.key));
   return { date, weekday, calendarWeekday, daySwap: lookup.daySwap, lookup, published, entries, needsReview };
 }
+
+/** Active changes of one group that are in force: a cancel or substitute that needs review is not applied (D-3). */
+export function appliedChanges(ctx: ScheduleContext, groupId: number): ClassChange[] {
+  const active = ctx.changes.filter(c => c.status === "active" && c.teachingGroupId === groupId);
+  const review = new Set([...new Set(active.filter(c => c.kind !== "makeup").map(c => c.classDate))].flatMap(date => scheduleOn(ctx, date).needsReview.map(c => c.id)));
+  return active.filter(c => !review.has(c.id));
+}
+
+/** For pages every portal user may open: a change must not reveal that leave is behind it (LEAVE-01A D-6). */
+export const withoutLeaveLink = <T extends ClassChange | null>(change: T): T => change && { ...change, leaveRequestId: null };
+export const entryWithoutLeaveLinks = (entry: ScheduleEntry): ScheduleEntry => ({ ...entry, cancellation: withoutLeaveLink(entry.cancellation), substitute: withoutLeaveLink(entry.substitute),
+  makeup: withoutLeaveLink(entry.makeup), replaces: withoutLeaveLink(entry.replaces), replacedBy: withoutLeaveLink(entry.replacedBy) });
 
 /** Entries for one teacher: classes they teach that date, and their classes covered by someone else. */
 export function teacherDay(schedule: DaySchedule, teacherId: number) {
@@ -535,6 +552,33 @@ export function withdrawRefusal(change: ClassChange | undefined): string | null 
   return null;
 }
 
+/**
+ * Why a cancel or substitute cannot be withdrawn: its class would return onto a room, teacher or batch that
+ * another dated change has taken meanwhile (owner decision, 23 December 2026). Clashes inside the weekly
+ * routine itself are not this change's doing and do not count.
+ */
+export function withdrawClash(ctx: ScheduleContext, change: ClassChange): string | null {
+  if (change.kind === "makeup" || change.meetingId == null) return null;
+  const mine = (e: ScheduleEntry) => e.basis === "routine" && e.meetingId === change.meetingId;
+  const now = scheduleOn(ctx, change.classDate).entries.find(mine);
+  if (!now || (now.cancellation?.id !== change.id && now.substitute?.id !== change.id)) return null;
+  const after = scheduleOn({ ...ctx, changes: ctx.changes.filter(c => c.id !== change.id) }, change.classDate);
+  const back = after.entries.find(mine);
+  if (!back || back.status !== "scheduled") return null;
+  const cancelled = change.kind === "cancel";
+  const teachers = back.teachers.filter(t => cancelled || !now.teachers.some(x => x.id === t.id));
+  for (const other of after.entries) {
+    if (other === back || other.status !== "scheduled" || !overlapping(other, back)) continue;
+    const makeup = other.basis === "makeup";
+    const teacher = teachers.find(t => other.teachers.some(x => x.id === t.id) && (makeup || other.substitute?.substituteTeacherId === t.id));
+    const room = cancelled && makeup ? back.rooms.find(r => other.rooms.some(x => x.id === r.id)) : undefined;
+    const batch = cancelled && makeup && (other.teachingGroupId === back.teachingGroupId || other.batchIds.some(b => back.batchIds.includes(b)));
+    const taken = [room?.code, teacher?.shortCode, batch ? back.audience : null].filter(Boolean).join(", ");
+    if (taken) return `${describe(other)} now uses ${taken} at this time. Withdraw or move that change first; nothing was changed.`;
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Upcoming and review lists
 // ---------------------------------------------------------------------------
@@ -807,7 +851,9 @@ export type ClaimCheck = { ok: true; change: ClassChange; entry: ScheduleEntry; 
  * today, that is applied on its date (not Needs review) and not already recorded.
  * The extra-load threshold is checked separately, as for any extra class.
  */
-export function claimableChange(ctx: ScheduleContext, changeId: number, teacherId: number, today: string, alreadyRecorded: boolean): ClaimCheck {
+/** `recorded`: whether it is recorded already, or the teacher's extra classes; one recorded by hand at that time counts too. */
+export type RecordedExtra = { classChangeId: number | null; classDate: string; startMinutes: number; endMinutes: number };
+export function claimableChange(ctx: ScheduleContext, changeId: number, teacherId: number, today: string, recorded: boolean | readonly RecordedExtra[]): ClaimCheck {
   const change = ctx.changes.find(c => c.id === changeId);
   if (!change) return { ok: false, reason: "That class change is not part of this term." };
   if (change.status !== "active") return { ok: false, reason: "This class change was withdrawn." };
@@ -817,7 +863,8 @@ export function claimableChange(ctx: ScheduleContext, changeId: number, teacherI
   if (!entry) return { ok: false, reason: "This change needs review, so it cannot be recorded as extra load." };
   const taught = change.kind === "makeup" ? entry.teachers.some(t => t.id === teacherId) : change.substituteTeacherId === teacherId;
   if (!taught) return { ok: false, reason: change.kind === "makeup" ? "This teacher did not teach this make-up." : "This teacher did not cover this class." };
-  if (alreadyRecorded) return { ok: false, reason: "Recorded as extra load." };
+  const done = typeof recorded === "boolean" ? recorded : recorded.some(r => r.classChangeId === changeId || (r.classDate === change.classDate && overlapping(r, entry)));
+  if (done) return { ok: false, reason: "Recorded as extra load." };
   return { ok: true, change, entry, role: change.kind === "makeup" ? "makeup" : "covering" };
 }
 

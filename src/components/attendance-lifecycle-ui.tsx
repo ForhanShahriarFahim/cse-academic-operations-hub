@@ -67,7 +67,7 @@ export function useReasonDialog(): [(request: ReasonRequest) => Promise<string |
     return new Promise<string | null>((resolve) => { resolver.current = resolve; });
   }, []);
 
-  function confirm() {
+  function submitRequest() {
     const text = value.replace(/\s+/g, " ").trim();
     if (request?.requirement === "required" && text.length < REASON_MIN) { setError(`Enter at least ${REASON_MIN} characters.`); field.current?.focus(); return; }
     if (text.length > REASON_MAX) { setError(`Keep it to ${REASON_MAX} characters or fewer.`); field.current?.focus(); return; }
@@ -77,7 +77,7 @@ export function useReasonDialog(): [(request: ReasonRequest) => Promise<string |
   const element = <dialog ref={dialog} aria-labelledby="reason-title" aria-describedby="reason-body"
     onCancel={(event) => { event.preventDefault(); settle(null); }}
     className="m-auto w-[min(480px,calc(100vw-32px))] rounded-xl border border-[var(--color-line)] bg-sheet p-0 text-[var(--color-ink)] shadow-2xl backdrop:bg-[rgba(16,29,22,0.45)]">
-    {request ? <form className="p-5" onSubmit={(event) => { event.preventDefault(); confirm(); }}>
+    {request ? <form className="p-5" onSubmit={(event) => { event.preventDefault(); submitRequest(); }}>
       <h2 id="reason-title" className="font-display text-[18px] font-semibold leading-snug">{request.title}</h2>
       <div id="reason-body" className="mt-2 text-[13.5px] leading-relaxed text-ink-2">{request.body}</div>
       <label htmlFor="reason-text" className="mt-4 block text-[13px] font-semibold">{request.label}{request.requirement === "optional" ? " (optional)" : ""}</label>

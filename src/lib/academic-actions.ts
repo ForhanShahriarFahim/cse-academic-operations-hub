@@ -5,7 +5,7 @@ import { appendTermContext, type TermWriteContext } from "./term-context-value";
 import { addRosterStudent, changeRosterEnrollment, reviewStudentCsv } from "./student-roster-actions";
 import { lockRosterTerm, lockStudents, positiveId, withRoster } from "./student-store";
 
-import { and, asc, desc, eq, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
@@ -29,7 +29,7 @@ import { versionOn } from "./policy-versions";
 import { getActiveTerm, getPortalData } from "./data";
 import { CLAIM_STATUS_LABELS, type ClaimStatus } from "./extra-load-claims";
 import { lockExtraLoad } from "./extra-load-claim-store";
-import { isExtraLoadEligible } from "./extra-load";
+import { isExtraLoadEligible, isOptionalAmount } from "./extra-load";
 import { formatWorkloadUnits } from "./workload";
 import { fmtRange, parseTimeToMinutes } from "./time";
 import { basisLabel, calendarCheck, parseBasis, weekdayOf } from "./attendance-schedule";
@@ -122,6 +122,15 @@ async function createExtraLoadClassActionInTerm(formData: FormData): Promise<Act
     return { ok: false, message: `Extra load on ${classDate} starts above ${threshold} workload credit-hours; this teacher currently has ${formatWorkloadUnits(assignedWorkloadUnits)}.` };
   }
   if (startMinutes == null || endMinutes == null || endMinutes <= startMinutes) return { ok: false, message: "Enter a valid class time." };
+  // Owner decision, 23 December 2026: one extra class is recorded, claimed and paid once.
+  await lockExtraLoad(term.id);
+  const [recorded] = await db.select({ courseCode: extraLoadClasses.courseCodeSnapshot, startMinutes: extraLoadClasses.startMinutes, endMinutes: extraLoadClasses.endMinutes })
+    .from(extraLoadClasses).where(and(eq(extraLoadClasses.termId, term.id), eq(extraLoadClasses.teacherId, teacherId), eq(extraLoadClasses.classDate, classDate),
+      lt(extraLoadClasses.startMinutes, endMinutes), gt(extraLoadClasses.endMinutes, startMinutes))).limit(1);
+  if (recorded) {
+    const message = `This teacher already has an extra class recorded at that time: ${recorded.courseCode} on ${classDate}, ${fmtRange(recorded.startMinutes, recorded.endMinutes)}. Nothing was saved.`;
+    return conflicted(message, [{ severity: "blocker", title: "Already recorded", detail: message }]);
+  }
   await auditedChange("extra_load.create", "extra_load_class", async (tx) => {
     const [row] = await tx.insert(extraLoadClasses).values({
       termId: source.data.term.id, teacherId, teachingGroupId, classDate,
@@ -179,9 +188,7 @@ async function createManualTopSheetRowActionInTerm(formData: FormData): Promise<
   const amountOverride = numberField(formData, "amountOverride");
   const notes = String(formData.get("notes") ?? "").trim() || null;
   if (!teacherName || teacherName.length > 200 || classCount == null || !Number.isInteger(classCount) || classCount < 0 || classCount > 10_000) return { ok: false, message: "Enter a teacher name and whole-number class count." };
-  // Checked as text: binary floating point cannot test "two decimal places" reliably.
-  const moneyText = (name: string, digits: number) => new RegExp(`^(?:\d{1,${digits}}(?:\.\d{1,2})?)?$`).test(String(formData.get(name) ?? "").trim());
-  if (!moneyText("rateOverride", 8) || !moneyText("amountOverride", 10)) {
+  if (!isOptionalAmount(String(formData.get("rateOverride") ?? ""), 8) || !isOptionalAmount(String(formData.get("amountOverride") ?? ""), 10)) {
     return { ok: false, message: "Enter rate and amount as non-negative numbers with at most two decimal places, or leave them blank." };
   }
   await auditedChange("extra_load.manual.create", "extra_load_manual_summary", async (tx) => {
@@ -280,8 +287,11 @@ async function createAttendanceSessionActionInTerm(formData: FormData): Promise<
   }
   // The shared term-context lock is already held by withTermContext. Serialize
   // creators before reading the roster or duplicate key; release at outer commit.
-  await db.execute(sql`select pg_advisory_xact_lock(${ATTENDANCE_CREATE_LOCK}::integer, ${teachingGroupId}::integer)`);
+  // The class-change lock comes first: a cancel or withdraw cannot slip in between the schedule check and the
+  // session, and a class change needs the term row that lockRosterTerm holds.
   const term = await getActiveTerm();
+  await lockClassChanges(term.id);
+  await db.execute(sql`select pg_advisory_xact_lock(${ATTENDANCE_CREATE_LOCK}::integer, ${teachingGroupId}::integer)`);
   await lockRosterTerm(term.id);
   await lockStudents();
   const source = await getAttendanceData(teachingGroupId);
@@ -417,6 +427,7 @@ async function changeAttendanceSessionInTerm(sessionId: number, input: SessionCo
   if (!await isInActiveTerm("attendance_session", sessionId)) return { ...OUTSIDE_ACTIVE_TERM };
   const term = await getActiveTerm();
   if (command === "restore") {
+    await lockClassChanges(term.id);
     // Same per-group serialization as creation, taken before the row lock in the same order as create.
     const [target] = await db.select({ teachingGroupId: attendanceSessions.teachingGroupId }).from(attendanceSessions).where(eq(attendanceSessions.id, sessionId)).limit(1);
     if (target) await db.execute(sql`select pg_advisory_xact_lock(${ATTENDANCE_CREATE_LOCK}::integer, ${target.teachingGroupId}::integer)`);
@@ -455,6 +466,16 @@ async function changeAttendanceSessionInTerm(sessionId: number, input: SessionCo
       const time = session.startMinutes != null && session.endMinutes != null ? fmtRange(session.startMinutes, session.endMinutes) : "time not specified";
       const message = `Another active session already exists on ${session.classDate} (${time}). Void that session first; nothing was restored.`;
       return conflicted(message, [{ severity: "blocker", title: "Attendance session already exists", detail: message }]);
+    }
+    // RUT-05A D-6: a cancelled class or a withdrawn make-up has no roll-call, so a voided one cannot return to it.
+    const { ctx } = await loadClassChangeState(await getPortalData());
+    const cancelled = session.meetingId != null && scheduleOn(ctx, session.classDate).entries.some((entry) => entry.meetingId === session.meetingId && entry.status === "cancelled");
+    const withdrawn = session.classChangeId != null && !ctx.changes.some((change) => change.id === session.classChangeId && change.status === "active");
+    if (cancelled || withdrawn) {
+      const message = cancelled
+        ? `This class is cancelled on ${session.classDate}. Withdraw the cancellation first; nothing was restored.`
+        : "This roll-call belongs to a class change that was withdrawn; nothing was restored.";
+      return conflicted(message, [{ severity: "blocker", title: "No class to restore to", detail: message }]);
     }
   }
   const action = command === "delete" ? "attendance.session.delete" : `attendance.${command}`;

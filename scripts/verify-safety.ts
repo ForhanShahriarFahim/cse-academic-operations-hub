@@ -196,9 +196,12 @@ async function main() {
     ["BUG-27 blocked deletes (PGlite)", () => checkDeletes()],
     ["BUG-27 blocked deletes (PostgreSQL)", () => checkDeletesPostgres(process.env.SAFE01_PG_BIN), true],
   ];
-  // Optional task filter for focused runs, e.g. `npm run test:safety -- T-03`.
-  const only = process.argv[2];
-  for (const [name, check, needsPostgres] of groups.filter(([label]) => !only || label.startsWith(only))) {
+  // Optional filters for focused runs, e.g. `npm run test:safety -- T-03 "GOV-01B extra-load"`.
+  // A name that matches nothing fails: a run that checked nothing must never look like a pass (AUDIT-01 D3).
+  const only = process.argv.slice(2);
+  const unknown = only.filter((name) => !name.trim() || !groups.some(([label]) => label.startsWith(name)));
+  if (unknown.length) throw new Error(`No safety group starts with: ${unknown.map((name) => JSON.stringify(name)).join(", ")}. Nothing was run.`);
+  for (const [name, check, needsPostgres] of groups.filter(([label]) => !only.length || only.some((name) => label.startsWith(name)))) {
     // PostgreSQL needs explicitly configured client tools; without them it is pending, never "passed".
     if (needsPostgres && !process.env.SAFE01_PG_BIN) {
       console.log(`${name}: PENDING — set SAFE01_PG_BIN to a PostgreSQL bin directory (see docs/operations/DATABASE_RECOVERY.md)`);

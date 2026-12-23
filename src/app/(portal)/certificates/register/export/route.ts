@@ -2,7 +2,7 @@ import { getOptionalActor } from "@/lib/auth";
 import { auditedChange } from "@/lib/auth/audit";
 import { dhakaToday } from "@/lib/calendar-records";
 import { certificateRegisterCsv, type CertCategory } from "@/lib/certificates";
-import { canManageAnyCerts, certDepartments, searchIssuedCertificates, type RegisterFilter } from "@/lib/certificate-store";
+import { canManageAnyCerts, certDepartments, allIssuedCertificates, type RegisterFilter } from "@/lib/certificate-store";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
   const toDate = String(form.get("toDate") ?? "").trim() || null;
   const query = String(form.get("query") ?? "").trim().slice(0, 160);
 
-  const { rows } = await searchIssuedCertificates(depts, {
+  const rows = await allIssuedCertificates(depts, {
     query,
     templateId,
     bulkRunId,
@@ -72,8 +72,6 @@ export async function POST(request: Request) {
     status,
     fromDate,
     toDate,
-    page: 1,
-    pageSize: 5000,
   });
 
   await auditedChange("certificate.register_export", "issued_certificate", async () => ({

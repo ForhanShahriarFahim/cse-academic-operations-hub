@@ -138,6 +138,8 @@ async function main() {
   assert.equal(good.headers.get("cache-control"), "private, no-store");
   const body = await good.text();
   assert.match(body, /Substitute/); assert.doesNotMatch(body, /Recorded by mistake|admin@example/, "no withdrawn changes, reasons or recorders");
+  const marked = await csv.GET(new Request("http://safe01.invalid/routine/changes/notice/export?from=2026-06-20&to=2026-06-27"));
+  assert.deepEqual([...new Uint8Array(await marked.arrayBuffer()).slice(0, 3)], [0xef, 0xbb, 0xbf], "the UTF-8 mark is present for Excel (AUDIT-01 A10)");
   assert.equal((await csv.GET(new Request("http://safe01.invalid/routine/changes/notice/export?from=2026-06-20&to=2026-07-20"))).status, 400, "over 14 days");
   assert.equal(kind(await changes.recordClassChangeAction({ kind: "cancel", classDate: "2026-07-04", meetingId: theory.id, reasonCategory: "other", note: "Not allowed" }, token)), "permission", "search access gives no write");
   assert.deepEqual(await fingerprintDatabase(raw), quiet, "search, notice and CSV write nothing");

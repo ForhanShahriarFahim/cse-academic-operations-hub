@@ -22,7 +22,7 @@ import { linkRefusal } from "./leave";
 import { loadLeaveRequests } from "./leave-store";
 import {
   CONFIRMATION_LABELS, NOTE_MAX, NOTE_MIN, blockers, cancelRefusal, changeSummary, checkMakeup, checkSubstitute, makeupRefusal, missingConfirmations,
-  parseChange, parseNote, routineTarget, scheduleOn, substituteRefusal, withdrawRefusal,
+  parseChange, parseNote, routineTarget, scheduleOn, substituteRefusal, withdrawClash, withdrawRefusal,
   type ChangeInput, type CheckItem, type ClassChange, type Confirmation, type DaySchedule, type RoutineCopy, type ScheduleEntry,
 } from "./class-changes";
 
@@ -187,6 +187,8 @@ async function withdrawInTerm(changeId: unknown, reasonRaw: unknown): Promise<Ac
     const message = `This cancellation has a make-up on ${replacement.classDate}. Withdraw the make-up first.`;
     return conflicted(message, [{ severity: "blocker", title: "Make-up linked", detail: message }]);
   }
+  const clash = withdrawClash(state.ctx, change!);
+  if (clash) return conflicted(clash, [{ severity: "blocker", title: "The class cannot return", detail: clash }]);
   await auditedChange("class_change.withdraw", "class_change", async (tx) => {
     const [after] = await tx.update(classChanges).set({ status: "withdrawn", withdrawnAt: new Date(), withdrawnByUserId: actor.id, withdrawReason: reason })
       .where(and(eq(classChanges.id, change!.id), eq(classChanges.status, "active"))).returning();

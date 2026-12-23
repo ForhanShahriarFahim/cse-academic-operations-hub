@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import {
   parseRoutineSelection,
   projectRoutine,
+  routineDays,
+  routineDayTabs,
   type RoutineBatch,
   type RoutineSource,
 } from "../src/lib/routine-projection";
@@ -99,14 +101,14 @@ const parsed = parseRoutineSelection(
   source,
 );
 assert.deepEqual(parsed.errors, []);
-assert.deepEqual(parsed.selection, { stream: "HSC", view: "week", day: 0, batchId: 1 });
+assert.deepEqual(parsed.selection, { stream: "HSC", view: "week", day: 6, batchId: 1 });
 
 const projection = projectRoutine({ source, selection: parsed.selection });
-assert.deepEqual(projection.days.map((day) => day.dayOfWeek), [0, 1, 2, 3]);
+assert.deepEqual(projection.days.map((day) => day.dayOfWeek), [0, 1, 2, 3, 6]);
 assert.deepEqual(projection.days[1].groups[0].slots.map((slot) => [slot.start, slot.end]), [[540, 600], [600, 660], [660, 720], [720, 795]]);
 assert.deepEqual(projection.days[3].groups[0].slots.at(-1), { start: 810, end: 885 });
-assert.ok(projection.days.every((day) => day.groups.length === 1 && !day.exceptionOnly));
-assert.deepEqual(projection.exportMeetings.map((item) => item.meeting.id), [10]);
+assert.ok(projection.days.every((day) => day.groups.length === 1 && day.exceptionOnly === (day.dayOfWeek === 6)));
+assert.deepEqual(projection.exportMeetings.map((item) => item.meeting.id), [10, 11]);
 assert.equal(projection.exportMeetings[0].validationStatus, "warning");
 assert.deepEqual(projection.exportMeetings[0].warningCodes, ["capacity_unverified"]);
 assert.equal(projection.days[0].groups[0].rows.length, 1);
@@ -123,10 +125,31 @@ assert.deepEqual(diplomaProjection.exportMeetings.map((item) => item.meeting.id)
 const csv = serializeRoutineCsv(projection);
 assert.equal(csv.filename, "routine-summer-2026-hsc-week-draft.csv");
 assert.equal(csv.body.charCodeAt(0), 0xfeff);
-assert.equal(csv.body.split("\r\n").filter(Boolean).length, 2);
+assert.equal(csv.body.split("\r\n").filter(Boolean).length, 3);
 assert.match(csv.body, /"Systems, ""Advanced"""/);
 assert.equal((csv.body.match(/CSE-2201/g) ?? []).length, 1);
 assert.match(csv.body, /DRAFT — NOT OFFICIAL/);
+
+// AUDIT-01 R2: the synthetic Friday class (an approved exception; HSC has no Friday periods) is shown everywhere, not dropped.
+{
+  const batchId = custom.audiences[0].batchId;
+  assert.deepEqual([routineDays(source, "HSC"), routineDays({ ...source, meetings: [shared] }, "HSC")], [[0, 1, 2, 3, 6], [0, 1, 2, 3]]);
+  assert.deepEqual(routineDayTabs(source).HSC.exceptionOnly, [6]);
+  // A batch-only extra Friday plus an exception on Wednesday: neither comes before the ordinary week.
+  const plan = source.timeGrid.dayPlans.find((item) => item.stream === "HSC" && item.batchId == null && item.patternId != null)!;
+  const extraFriday = { ...source, timeGrid: { ...source.timeGrid, dayPlans: [...source.timeGrid.dayPlans, { ...plan, id: 9_901, batchId: 1, dayOfWeek: 6 }] }, meetings: [shared, { ...custom, dayOfWeek: 4 }] };
+  assert.deepEqual(routineDays(extraFriday, "HSC"), [0, 1, 2, 3, 6, 4]);
+  assert.equal(parseRoutineSelection({}, extraFriday).selection.day, 0);
+  assert.equal(parseRoutineSelection({}, source).selection.day, 0, "a page still opens on the first ordinary day");
+  const chosen = parseRoutineSelection({ stream: "HSC", view: "day", day: "6" }, source, { strict: true });
+  assert.deepEqual([chosen.errors, chosen.selection.day], [[], 6]);
+  const friday = projectRoutine({ source, selection: chosen.selection });
+  assert.deepEqual(friday.exportMeetings.map((item) => item.meeting.id), [11]);
+  assert.ok(friday.days[0].groups.flatMap((group) => group.rows).some((row) => row.offGrid.some((item) => item.meeting.id === 11)), "drawn on the page");
+  assert.match(serializeRoutineCsv(friday).body, /CSE-4101/);
+  assert.ok(projectRoutine({ source, selection: { ...chosen.selection, view: "week", batchId } }).days.some((day) => day.dayOfWeek === 6));
+  assert.ok(!projectRoutine({ source, selection: { ...chosen.selection, view: "week", batchId: 2 } }).days.some((day) => day.dayOfWeek === 6), "no empty Friday for another batch");
+}
 
 const invalid = parseRoutineSelection(
   { stream: "UNKNOWN", view: "month", day: "99", batch: "3" },

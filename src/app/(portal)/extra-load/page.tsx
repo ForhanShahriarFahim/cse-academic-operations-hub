@@ -24,9 +24,9 @@ async function changeClaim(raw: string | undefined, teacherId: number | null, da
   if (!Number.isInteger(changeId) || changeId <= 0) return { ok: false, changeId: 0, reason: "That class change link is invalid." };
   if (teacherId == null) return { ok: false, changeId, reason: "Only the teacher who taught the class can record it as extra load." };
   const state = await loadClassChangeState(data);
-  const [existing] = await db.select({ id: extraLoadClasses.id }).from(extraLoadClasses)
-    .where(and(eq(extraLoadClasses.classChangeId, changeId), eq(extraLoadClasses.teacherId, teacherId))).limit(1);
-  const check = claimableChange(state.ctx, changeId, teacherId, state.today, !!existing);
+  const recorded = await db.select({ classChangeId: extraLoadClasses.classChangeId, classDate: extraLoadClasses.classDate, startMinutes: extraLoadClasses.startMinutes, endMinutes: extraLoadClasses.endMinutes })
+    .from(extraLoadClasses).where(eq(extraLoadClasses.teacherId, teacherId));
+  const check = claimableChange(state.ctx, changeId, teacherId, state.today, recorded);
   if (!check.ok) return { ok: false, changeId, reason: check.reason };
   const teacher = data.teachers.find((row) => row.id === teacherId);
   return {

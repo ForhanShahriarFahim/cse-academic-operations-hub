@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge, type Tone } from "@/components/ui";
 import { LEAVE_STATUS_LABELS, formatDays, leaveDates, type LeaveStatus } from "@/lib/leave";
 import { HALF_SHORT } from "@/lib/leave-span";
+import { dhakaToday } from "@/lib/calendar-records";
 import type { LeavePageContext, RequestRow } from "@/lib/leave-data";
 
 const STATUS_TONE: Record<LeaveStatus, Tone> = { pending: "gold", approved: "pine", rejected: "clay", withdrawn: "neutral", cancelled: "neutral" };
@@ -37,7 +38,7 @@ export function RequestRowView({ row, showTeacher = true, today }: { row: Reques
         {row.days != null ? `${formatDays(row.days)} · ` : ""}
         {row.recordedFor && row.recordedBy ? `Recorded by ${row.recordedBy} · ` : ""}
         {row.status === "rejected" && row.decisionComment ? `“${row.decisionComment}” — ${row.decidedBy ?? "approver"}` : row.decidedBy ? `${LEAVE_STATUS_LABELS[row.status]} by ${row.decidedBy}` : ""}
-        {row.firstDate < row.createdAt.slice(0, 10) && row.audience === "full" ? " · Recorded after the leave" : ""}
+        {row.firstDate < dhakaToday(new Date(row.createdAt)) && row.audience === "full" ? " · Recorded after the leave" : ""}
       </p>
     </div>
     <Link href={`/leave/${row.id}`} className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--color-line)] bg-white px-3 text-[13px] font-semibold"

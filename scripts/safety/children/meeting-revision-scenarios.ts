@@ -313,6 +313,54 @@ async function main() {
 
   lines.push("AC-02/AC-03/AC-05/AC-08: create starts at rev 1; update/move/Undo increment revision with audit before/after; stale/invalid/missing refuse with zero writes and accurate actor/Dhaka-time attribution; period-change applyMoves increments revision without falsely blaming prior editor; historical-term move keeps not_active_term; MeetingView & publication fingerprint remain revision-free.");
 
+  // AUDIT-01 D2: two editors save the same periods at once; the second is told to reload instead of overwriting the first.
+  {
+    signInAs(adminUser.email);
+    const [open] = await db.select().from(s.periodPatterns).where(eq(s.periodPatterns.id, pattern.id));
+    const save = (name: string) => gridActions.savePatternAction({ patternId: open.id, expectedUpdatedAt: open.updatedAt.toISOString(), name, periods: open.periods, breaks: open.breaks, updateHours: false, moveClasses: false });
+    const both = await Promise.all([save("Synthetic editor A"), save("Synthetic editor B")]);
+    assert.deepEqual(both.map((result) => result.outcome?.kind).sort(), ["stale", "success"]);
+    const winner = both[0].ok ? "Synthetic editor A" : "Synthetic editor B";
+    const [stored] = await db.select().from(s.periodPatterns).where(eq(s.periodPatterns.id, pattern.id));
+    assert.equal(stored.name, winner);
+    const create = () => gridActions.savePatternAction({ patternId: null, expectedUpdatedAt: null, name: "Synthetic twin", periods: open.periods, breaks: open.breaks, updateHours: false, moveClasses: false });
+    assert.deepEqual((await Promise.all([create(), create()])).map((result) => result.outcome?.kind).sort(), ["success", "validation"], "one name is created once");
+    signInAs(coordA.email);
+    lines.push("Two simultaneous saves of one period pattern give one success and one reload message; two simultaneous creations of one name give one pattern.");
+  }
+
+  // AUDIT-01 R5: Undo puts a class back exactly, even one that lacked a teacher or a room.
+  {
+    const [plain] = await db.insert(s.meetings).values({ teachingGroupId: target.teachingGroupId, dayOfWeek: 6, startMinutes: 1080, endMinutes: 1140, isException: true,
+      exceptionNote: "Synthetic imported class", effectiveFrom: activeTerm.endDate, effectiveTo: activeTerm.endDate, customTimeLabel: "Synthetic label" }).returning();
+    await db.insert(s.meetingRooms).values({ meetingId: plain.id, roomId: baseRoomIds[0], roomRole: "alternative" });
+    const restore = (id: number) => actions.createMeetingAction(form({ restoreMeetingId: id }));
+    const removed = await actions.deleteMeetingAction(plain.id, 1);
+    assert.equal(removed.ok, true, removed.message);
+    signInAs(viewer.email);
+    assert.equal((await restore(plain.id)).outcome?.kind, "permission");
+    signInAs(coordA.email);
+    const back = await restore(plain.id);
+    assert.equal(back.ok, true, back.message);
+    const [again] = await db.select().from(s.meetings).orderBy(desc(s.meetings.id)).limit(1);
+    const facts = (row: typeof plain) => [row.teachingGroupId, row.dayOfWeek, row.startMinutes, row.endMinutes, row.isException, row.exceptionNote, row.effectiveFrom, row.effectiveTo, row.customTimeLabel];
+    assert.deepEqual(facts(again), facts(plain));
+    assert.deepEqual((await db.select().from(s.meetingRooms).where(eq(s.meetingRooms.meetingId, again.id))).map((row) => [row.roomId, row.roomRole]), [[baseRoomIds[0], "alternative"]]);
+    assert.equal((await db.select().from(s.meetingTeachers).where(eq(s.meetingTeachers.meetingId, again.id))).length, 0);
+    assert.equal((await restore(plain.id)).outcome?.kind, "stale", "restored once only");
+    // The first teacher is assigned, then the edit is undone.
+    const placement = { dayOfWeek: again.dayOfWeek, startMinutes: again.startMinutes, endMinutes: again.endMinutes, roomIds: [baseRoomIds[0]], isException: true, exceptionNote: again.exceptionNote };
+    assert.equal((await actions.updateMeetingAction(again.id, { ...placement, teacherIds: [] }, 1, undefined, "undo")).ok, false, "an empty list needs a matching earlier edit");
+    const assigned = await actions.updateMeetingAction(again.id, { ...placement, teacherIds: baseTeacherIds }, 1);
+    assert.equal(assigned.ok, true, assigned.message);
+    assert.equal((await actions.updateMeetingAction(again.id, { ...placement, teacherIds: [] }, 2)).ok, false, "a normal save still needs a teacher");
+    const undone = await actions.updateMeetingAction(again.id, { ...placement, teacherIds: [] }, 2, undefined, "undo");
+    assert.equal(undone.ok, true, undone.message);
+    assert.equal((await db.select().from(s.meetingTeachers).where(eq(s.meetingTeachers.meetingId, again.id))).length, 0);
+    assert.equal((await actions.deleteMeetingAction(again.id, 3)).ok, true);
+    lines.push("Undo of a delete restores the day, times, dates, note, time label, room role and an empty teacher list, once and only for a coordinator; Undo of a first assignment empties the list again.");
+  }
+
   if (process.env.SAFE01_PG_TARGET) {
     await runPostgresRaces(lines, target.id, newest.id, baseTeacherIds, baseRoomIds, coordA.email);
   } else {

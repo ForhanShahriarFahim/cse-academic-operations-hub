@@ -40,8 +40,8 @@ function Tag({ tone, children }: { tone: string; children: ReactNode }) {
 
 export interface MakeupPrefill { groupId?: number; replacesChangeId?: number | null; classDate?: string; startMinutes?: number; endMinutes?: number; roomIds?: number[]; teacherIds?: number[] }
 /** LEAVE-01A D-7: "Cancel this class" or "Find a substitute" from a leave application opens the dialog filled in and linked to that leave. */
-export interface LeavePrefill { requestId: number; teacherId: number; kind: "cancel" | "substitute"; meetingId: number }
-type LeaveLink = { requestId: number; teacherId: number };
+export interface LeavePrefill { requestId: number; teacherId: number; kind: "cancel" | "substitute"; meetingId: number; approved: boolean }
+type LeaveLink = { requestId: number; teacherId: number; approved: boolean };
 type DialogMode =
   | { kind: "cancel"; entry: ScheduleEntry; leave?: LeaveLink }
   | { kind: "substitute"; entry: ScheduleEntry; leave?: LeaveLink }
@@ -61,7 +61,7 @@ export function ClassChangesView({ date, today, badDate, term, day, published, p
   const [mode, setMode] = useState<DialogMode | null>(() => {
     if (!canEdit) return null;
     const leaveEntry = openLeave ? entries.find(e => e.basis === "routine" && e.meetingId === openLeave.meetingId && e.status === "scheduled") : undefined;
-    if (openLeave && leaveEntry) return { kind: openLeave.kind, entry: leaveEntry, leave: { requestId: openLeave.requestId, teacherId: openLeave.teacherId } };
+    if (openLeave && leaveEntry) return { kind: openLeave.kind, entry: leaveEntry, leave: { requestId: openLeave.requestId, teacherId: openLeave.teacherId, approved: openLeave.approved } };
     return openMakeup ? { kind: "makeup", prefill: openMakeup } : null;
   });
   const [notice, setNotice] = useState<string | null>(null);
@@ -199,8 +199,9 @@ function ChangeDialog({ mode, date, groups, teachers, rooms, onClose, onDone }: 
   const [pending, setPending] = useState(false);
   const [answer, setAnswer] = useState<{ key: string; response: ActionResult } | null>(null);
   const leave = mode.kind === "cancel" || mode.kind === "substitute" ? mode.leave ?? null : null;
-  // LEAVE-01A: the note "On leave" is editable; the leave type and reason are never copied (D-6).
-  const [note, setNote] = useState(leave ? "On leave" : "");
+  // LEAVE-01A: the note "On leave" is editable; the leave type and reason are never copied (D-6),
+  // and while the application is pending the note does not mention leave, because everyone can read it.
+  const [note, setNote] = useState(leave?.approved ? "On leave" : "");
   const [reason, setReason] = useState<ReasonCategory | "">(leave ? "teacher_unavailable" : "");
   const entry = mode.kind === "cancel" || mode.kind === "substitute" ? mode.entry : null;
   const [substituteId, setSubstituteId] = useState("");
