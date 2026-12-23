@@ -5,9 +5,9 @@ import { useTermActions } from "@/components/term-write-context";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AlertTriangle, CheckSquare, ChevronDown, Copy, Keyboard, MoveRight, Undo2, XCircle } from "lucide-react";
-import type { RoutineSelection } from "@/lib/routine-projection";
+import { routineDayTabs, type RoutineSelection } from "@/lib/routine-projection";
 import { DAY_NAMES, DAY_SHORT, fmtRange } from "@/lib/time";
-import { teachingDays, type Stream } from "@/lib/time-grid";
+import { type Stream } from "@/lib/time-grid";
 import Link from "next/link";
 import type { MeetingView } from "@/lib/serialize";
 import type { PermittedWindow } from "@/lib/conflicts";
@@ -196,7 +196,7 @@ export function RoutineWorkbench({
     () => ({ meetings: source.meetings, externals: source.externals, breaks: source.breaks, windows, grid: source.timeGrid, maintenance }),
     [source, windows, maintenance],
   );
-  const days = useMemo(() => teachingDays(source.timeGrid), [source]);
+  const days = useMemo(() => routineDayTabs(source), [source]);
   const allResourceDays = useMemo(() => resourceDays(source.timeGrid, source.meetings, source.externals), [source]);
   const crossStreamBlockers = useMemo(() => resourceBlockersByDay(source.issues, allResourceDays), [source.issues, allResourceDays]);
 

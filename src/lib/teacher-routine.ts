@@ -2,7 +2,7 @@ import type { AllocationView, GroupCoverage } from "./data";
 import type { RoutineSource } from "./routine-projection";
 import type { ExternalCommitmentView, MeetingView } from "./serialize";
 import { effectivePlan, streamDays, type GridPeriod, type Stream } from "./time-grid";
-import { fmtRange, fmtRangeShort, overlaps } from "./time";
+import { fmtRangeShort, overlaps } from "./time";
 
 /**
  * Individual teacher routine (TCH-02).
@@ -158,10 +158,8 @@ function noteOf(meeting: MeetingView): string | null {
 
 function classOf(meeting: MeetingView, teacherId: number, span: { start: number; end: number } | null): TeacherClass {
   const exact = span != null && meeting.startMinutes === span.start && meeting.endMinutes === span.end;
-  const label = meeting.customTimeLabel;
-  const time = label && (span == null || label !== fmtRange(span.start, span.end))
-    ? label
-    : exact ? null : fmtRangeShort(meeting.startMinutes, meeting.endMinutes);
+  // Always the stored time: an imported time label can be out of date after a move.
+  const time = exact ? null : fmtRangeShort(meeting.startMinutes, meeting.endMinutes);
   return {
     meetingId: meeting.id,
     code: meeting.courseCode,
@@ -392,7 +390,7 @@ export function projectTeacherRoutine({
       dayOfWeek: meeting.dayOfWeek,
       start: meeting.startMinutes,
       end: meeting.endMinutes,
-      time: meeting.customTimeLabel ?? fmtRangeShort(meeting.startMinutes, meeting.endMinutes),
+      time: fmtRangeShort(meeting.startMinutes, meeting.endMinutes),
       code: meeting.courseCode,
       audience: meetingAudience(meeting, batchOrder),
       rooms: meeting.rooms.map((room) => room.code).join("/") || "Room pending",

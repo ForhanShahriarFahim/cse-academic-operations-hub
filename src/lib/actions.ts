@@ -142,7 +142,81 @@ async function buildCandidateView(groupId: number, data: PortalData): Promise<Me
 }
 
 export async function createMeetingAction(formData: FormData, context?: TermWriteContext): Promise<ActionResult> {
-  return withTermContext(() => createMeetingActionInTerm(formData), context ?? formData);
+  const restore = formData.get("restoreMeetingId");
+  return withTermContext(() => restore == null ? createMeetingActionInTerm(formData) : restoreMeetingInTerm(Number(restore)), context ?? formData);
+}
+
+type DeletedClass = Pick<typeof meetings.$inferSelect, "teachingGroupId" | "dayOfWeek" | "startMinutes" | "endMinutes" | "effectiveFrom" | "effectiveTo" | "isException" | "exceptionNote" | "customTimeLabel" | "highlightColor" | "status">
+  & { teachers: Array<{ teacherId: number; role: string }>; rooms: Array<{ roomId: number; roomRole: string }> };
+
+/**
+ * Undo of a delete: puts the class back exactly as its delete event recorded it, dates, roles and an empty
+ * teacher or room list included. Nothing comes from the browser except which class; clashes still refuse it.
+ */
+async function restoreMeetingInTerm(meetingId: number): Promise<ActionResult> {
+  const denied = await guardAction("manage_routine");
+  if (denied) return denied;
+  if (!Number.isSafeInteger(meetingId) || meetingId <= 0) return { ok: false, message: "Invalid class." };
+  await db.execute(sql`select pg_advisory_xact_lock(hashtext('meeting-restore'))`);
+  const [deletion] = await db.select({ id: auditEvents.id, before: auditEvents.before }).from(auditEvents)
+    .where(and(eq(auditEvents.entity, "meeting"), eq(auditEvents.entityId, meetingId), eq(auditEvents.action, "meeting.delete"))).orderBy(desc(auditEvents.id)).limit(1);
+  const was = deletion?.before as DeletedClass | null | undefined;
+  if (!was || !Array.isArray(was.teachers) || !Array.isArray(was.rooms)) return stale("This class can no longer be restored. Add it again instead.", "missing");
+  const scoped = await guardAction("manage_routine", { kind: "teaching_group", teachingGroupId: was.teachingGroupId });
+  if (scoped) return scoped;
+  if (!await isInActiveTerm("teaching_group", was.teachingGroupId)) return { ...OUTSIDE_ACTIVE_TERM };
+  const [restored] = await db.select({ id: auditEvents.id }).from(auditEvents)
+    .where(and(eq(auditEvents.action, "meeting.restore"), sql`${auditEvents.detail}->>'deletionId' = ${String(deletion.id)}`)).limit(1);
+  if (restored) return stale("This class was already restored. Reload the page.");
+
+  const data = await getPortalData();
+  const candidate = await buildCandidateView(was.teachingGroupId, data);
+  if (!candidate) return { ok: false, message: "Teaching group not found." };
+  const { dayOfWeek, startMinutes, endMinutes, effectiveFrom, effectiveTo } = was;
+  const roomIds = was.rooms.map((row) => row.roomId);
+  const staff = was.teachers.map((row) => ({ role: row.role, teacher: data.teachers.find((t) => t.id === row.teacherId) }));
+  if (staff.some((row) => !row.teacher)) return { ok: false, message: "A teacher of this class no longer exists. Add the class again instead." };
+  const inactive = staff.filter((row) => row.teacher!.status === "inactive");
+  if (inactive.length) return { ok: false, message: `${inactive.map((row) => row.teacher!.shortCode).join(", ")} ${inactive.length === 1 ? "is" : "are"} inactive. Reactivate on the teacher page before assigning new classes.` };
+  Object.assign(candidate, {
+    dayOfWeek, startMinutes, endMinutes, isException: was.isException, exceptionNote: was.exceptionNote,
+    teachers: staff.map(({ role, teacher: t }) => ({ id: t!.id, shortCode: t!.shortCode, fullName: t!.fullName, homeDepartmentCode: t!.homeDepartmentCode,
+      designation: t!.designation, isExternalCse: t!.homeDepartmentCode !== "CSE", role })),
+    rooms: data.rooms.filter((r) => roomIds.includes(r.id)).map((r) => ({ id: r.id, code: r.code, building: r.building, roomType: r.roomType, capabilities: r.capabilities, capacity: r.capacity })),
+  } satisfies Partial<MeetingView>);
+  const issues = analyzeSchedule({
+    meetings: [...data.meetings, candidate], externals: data.externals, breaks: data.breaks, grid: data.timeGrid, windows: data.windows,
+    maintenance: data.maintenance && { ...data.maintenance, meetingDates: { ...data.maintenance.meetingDates, [candidate.id]: { effectiveFrom, effectiveTo } } },
+  }).filter((i) => i.meetingIds.includes(candidate.id));
+  const blockers = issues.filter((i) => i.severity === "blocker");
+  if (blockers.length > 0) return { ok: false, message: `${blockers.length} blocking conflict(s) — the class was not restored.`, issues };
+
+  const roomFailure = await roomAssignmentGuard(async () => { await auditedChange("meeting.restore", "meeting", async (tx, actor) => {
+    await lockRooms(tx, roomIds);
+    if (roomIds.length) await validateRoomAssignment(tx, was.teachingGroupId, roomIds);
+    const [m] = await tx.insert(meetings).values({
+      teachingGroupId: was.teachingGroupId, dayOfWeek, startMinutes, endMinutes, effectiveFrom, effectiveTo,
+      isException: was.isException, exceptionNote: was.exceptionNote, customTimeLabel: was.customTimeLabel, highlightColor: was.highlightColor, status: was.status,
+    }).returning();
+    await assertGroupMaintenanceClear(tx, was.teachingGroupId, roomIds, { dayOfWeek, startMinutes, endMinutes }, m.id);
+    if (was.teachers.length) await tx.insert(meetingTeachers).values(was.teachers.map((row) => ({ meetingId: m.id, ...row })));
+    if (was.rooms.length) await tx.insert(meetingRooms).values(was.rooms.map((row) => ({ meetingId: m.id, ...row })));
+    await retainAssignedRooms(tx, actor, roomIds, `class #${m.id}`);
+    return { result: null, entityId: m.id, after: { ...m, teachers: was.teachers, rooms: was.rooms }, detail: { restoredMeetingId: meetingId, deletionId: deletion.id } };
+  }); });
+  if (roomFailure) return roomFailure;
+  revalidatePath("/", "layout");
+  return { ok: true, message: `${candidate.courseCode} restored.`, issues };
+}
+
+/** Whether the edit being undone started from a class with no teacher or no room (imported classes can lack either). */
+async function emptyBefore(meetingId: number, revision: number): Promise<{ teachers: boolean; rooms: boolean }> {
+  const [last] = await db.select({ before: auditEvents.before, after: auditEvents.after }).from(auditEvents)
+    .where(and(eq(auditEvents.entity, "meeting"), eq(auditEvents.entityId, meetingId), eq(auditEvents.action, "meeting.update"))).orderBy(desc(auditEvents.id)).limit(1);
+  const before = last?.before as { teacherIds?: unknown; roomIds?: unknown } | null | undefined;
+  if (!before || extractAuditRevision(last.after) !== revision) return { teachers: false, rooms: false };
+  const empty = (value: unknown) => Array.isArray(value) && value.length === 0;
+  return { teachers: empty(before.teacherIds), rooms: empty(before.roomIds) };
 }
 async function createMeetingActionInTerm(formData: FormData): Promise<ActionResult> {
   const groupId = Number(formData.get("teachingGroupId"));
@@ -348,8 +422,9 @@ async function updateMeetingActionInTerm(
     return { ok: false, message: "Enter valid times, e.g. 9:30 AM and 10:45 AM." };
   }
   if (endMinutes <= startMinutes) return { ok: false, message: "End time must be after start time." };
-  if (teacherIds.length === 0) return { ok: false, message: "Assign at least one teacher." };
-  if (roomIds.length === 0) return { ok: false, message: "Reserve at least one room." };
+  const was = intent === "undo" && (!teacherIds.length || !roomIds.length) ? await emptyBefore(meetingId, expected) : null;
+  if (teacherIds.length === 0 && !was?.teachers) return { ok: false, message: "Assign at least one teacher." };
+  if (roomIds.length === 0 && !was?.rooms) return { ok: false, message: "Reserve at least one room." };
   if (update.isException && !exceptionNote) return { ok: false, message: "Add a note explaining the approved exception." };
 
   const data = await getPortalData();
@@ -403,7 +478,7 @@ async function updateMeetingActionInTerm(
       if (current.revision !== expected) throw new MeetingChanged("changed", current.revision);
       const storedRooms = await tx.select({ roomId: meetingRooms.roomId }).from(meetingRooms).where(eq(meetingRooms.meetingId, meetingId));
       await lockRooms(tx, [...roomIds, ...storedRooms.map((row) => row.roomId)]);
-      await validateRoomAssignment(tx, current.teachingGroupId, roomIds);
+      if (roomIds.length) await validateRoomAssignment(tx, current.teachingGroupId, roomIds);
       await assertGroupMaintenanceClear(tx, current.teachingGroupId, roomIds, { dayOfWeek, startMinutes, endMinutes }, meetingId);
       const [updatedRow] = await tx.update(meetings)
         .set({ dayOfWeek, startMinutes, endMinutes, isException: update.isException, exceptionNote, revision: sql`${meetings.revision} + 1` })
@@ -411,13 +486,13 @@ async function updateMeetingActionInTerm(
         .returning({ revision: meetings.revision });
       if (!updatedRow) throw new MeetingChanged("changed", null);
       await tx.delete(meetingTeachers).where(eq(meetingTeachers.meetingId, meetingId));
-      await tx.insert(meetingTeachers).values(updated.teachers.map((t) => ({ meetingId, teacherId: t.id, role: t.role })));
+      if (updated.teachers.length) await tx.insert(meetingTeachers).values(updated.teachers.map((t) => ({ meetingId, teacherId: t.id, role: t.role })));
       // Rooms kept on the class keep their role (primary / alternative / segment).
       const previousRooms = await tx.select({ roomId: meetingRooms.roomId, roomRole: meetingRooms.roomRole })
         .from(meetingRooms).where(eq(meetingRooms.meetingId, meetingId));
       const roomRoleOf = new Map(previousRooms.map((row) => [row.roomId, row.roomRole]));
       await tx.delete(meetingRooms).where(eq(meetingRooms.meetingId, meetingId));
-      await tx.insert(meetingRooms).values(roomIds.map((roomId) => ({ meetingId, roomId, roomRole: roomRoleOf.get(roomId) ?? "primary" })));
+      if (roomIds.length) await tx.insert(meetingRooms).values(roomIds.map((roomId) => ({ meetingId, roomId, roomRole: roomRoleOf.get(roomId) ?? "primary" })));
       await retainAssignedRooms(tx, actor, roomIds, `class #${meetingId}`);
       return { result: null, entityId: meetingId, before: { ...beforeBase, revision: current.revision },
         after: { dayOfWeek, startMinutes, endMinutes, teacherIds, roomIds, isException: update.isException, exceptionNote, revision: updatedRow.revision } };
@@ -450,7 +525,7 @@ async function deleteMeetingActionInTerm(meetingId: number, expectedRevision: nu
       const [previous] = await tx.select().from(meetings).where(eq(meetings.id, meetingId)).for("update");
       if (!previous) throw new MeetingChanged("missing", null);
       if (previous.revision !== expected) throw new MeetingChanged("changed", previous.revision);
-      const referencedRooms = await tx.select({ roomId: meetingRooms.roomId }).from(meetingRooms).where(eq(meetingRooms.meetingId, meetingId));
+      const referencedRooms = await tx.select({ roomId: meetingRooms.roomId, roomRole: meetingRooms.roomRole }).from(meetingRooms).where(eq(meetingRooms.meetingId, meetingId));
       await lockRooms(tx, referencedRooms.map((row) => row.roomId));
       const sessions = await tx.select({ classDate: attendanceSessions.classDate }).from(attendanceSessions)
         .where(eq(attendanceSessions.meetingId, meetingId)).orderBy(attendanceSessions.classDate);
@@ -463,13 +538,13 @@ async function deleteMeetingActionInTerm(meetingId: number, expectedRevision: nu
           detail: `Attendance was taken in this class on ${listed}. Keep the class, or change its time instead.`,
         }]);
       }
-      await tx.delete(meetingTeachers).where(eq(meetingTeachers.meetingId, meetingId));
+      const staff = await tx.delete(meetingTeachers).where(eq(meetingTeachers.meetingId, meetingId)).returning({ teacherId: meetingTeachers.teacherId, role: meetingTeachers.role });
       await tx.delete(meetingRooms).where(eq(meetingRooms.meetingId, meetingId));
       const deleted = await tx.delete(meetings)
         .where(and(eq(meetings.id, meetingId), eq(meetings.revision, expected)))
         .returning({ id: meetings.id });
       if (deleted.length !== 1) throw new MeetingChanged("changed", null);
-      return { result: null, entityId: meetingId, before: previous };
+      return { result: null, entityId: meetingId, before: { ...previous, teachers: staff, rooms: referencedRooms } };
     });
   } catch (error) {
     if (error instanceof MeetingChanged) return staleMeetingResult(meetingId, error.reason, error.currentRevision, "delete");

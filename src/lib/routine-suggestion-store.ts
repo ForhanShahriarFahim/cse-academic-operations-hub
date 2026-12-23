@@ -24,7 +24,7 @@ export async function getSuggestionPage(actor: Actor) {
     const source = await buildAutoSchedulePlan(actor);
     return {
       writeContext: source.data.writeContext, term: source.data.term, plan: source.plan, fingerprint: fingerprintOf(source),
-      placed: source.data.meetings.length, hasGroups: source.groups.length > 0, last: await latestClassSet(source.data.term.id, SUGGESTED),
+      placed: source.data.meetings.length, hasGroups: source.groups.length > 0, last: await latestClassSet(actor, source.data.term.id, SUGGESTED),
     };
   });
 }

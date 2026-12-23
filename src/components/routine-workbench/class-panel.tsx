@@ -95,10 +95,10 @@ const draftFromPlacement = (p: Placement): DraftFields => ({
   exceptionNote: p.exceptionNote ?? "",
 });
 
-/** Undo for a deleted class: add it again with the same group, time, staff and note. */
+/** Undo for a deleted class: the server puts it back exactly as its delete was recorded. */
 export function recreate(m: MeetingView, createMeetingAction: (form: FormData) => Promise<ActionResult>): () => Promise<ActionResult> {
-  const form = placementForm(m.teachingGroupId, placementOf(m));
-  if (m.customTimeLabel) form.set("customTimeLabel", m.customTimeLabel);
+  const form = new FormData();
+  form.set("restoreMeetingId", String(m.id));
   return () => createMeetingAction(form);
 }
 

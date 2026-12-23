@@ -26,6 +26,8 @@ import { lockMoveRooms } from "./room-lifecycle-transaction";
 import { roomAssignmentGuard } from "./room-transaction";
 import { assertMeetingMaintenanceClear } from "./room-maintenance-transaction";
 
+// Every action here runs with the exclusive term lock: two editors saving at once are handled one after the
+// other, so the second reads the first one's save and is told to reload instead of overwriting it.
 const EDITORS = ["manage_routine", "manage_policy"] as const;
 const CHANGED = "Someone else changed these periods since you opened them. Reload the page to see the latest version.";
 const OTHER_TERM = "This belongs to a term that is not active, so it cannot be changed here. Reload the page.";
@@ -117,7 +119,7 @@ export interface SavePatternInput {
 }
 
 export async function savePatternAction(input: SavePatternInput, context?: TermWriteContext): Promise<ActionResult> {
-  return withTermContext(() => savePatternActionInTerm(input), context);
+  return withTermContext(() => savePatternActionInTerm(input), context, "exclusive");
 }
 async function savePatternActionInTerm(input: SavePatternInput): Promise<ActionResult> {
   let result: ActionResult | undefined;
@@ -184,7 +186,7 @@ async function savePattern(input: SavePatternInput): Promise<ActionResult> {
 }
 
 export async function deletePatternAction(patternId: number, expectedUpdatedAt: string | null, context?: TermWriteContext): Promise<ActionResult> {
-  return withTermContext(() => deletePatternActionInTerm(patternId, expectedUpdatedAt), context);
+  return withTermContext(() => deletePatternActionInTerm(patternId, expectedUpdatedAt), context, "exclusive");
 }
 async function deletePatternActionInTerm(patternId: number, expectedUpdatedAt: string | null): Promise<ActionResult> {
   const denied = await guardAnyAction([...EDITORS]);
@@ -228,7 +230,7 @@ export interface SetDayPlanInput {
 }
 
 export async function setDayPlanAction(input: SetDayPlanInput, context?: TermWriteContext): Promise<ActionResult> {
-  return withTermContext(() => setDayPlanActionInTerm(input), context);
+  return withTermContext(() => setDayPlanActionInTerm(input), context, "exclusive");
 }
 async function setDayPlanActionInTerm(input: SetDayPlanInput): Promise<ActionResult> {
   let result: ActionResult | undefined;
@@ -309,7 +311,7 @@ async function setDayPlan(input: SetDayPlanInput): Promise<ActionResult> {
 }
 
 export async function removeExceptionAction(planId: number, expectedUpdatedAt: string | null, context?: TermWriteContext): Promise<ActionResult> {
-  return withTermContext(() => removeExceptionActionInTerm(planId, expectedUpdatedAt), context);
+  return withTermContext(() => removeExceptionActionInTerm(planId, expectedUpdatedAt), context, "exclusive");
 }
 async function removeExceptionActionInTerm(planId: number, expectedUpdatedAt: string | null): Promise<ActionResult> {
   const denied = await guardAnyAction([...EDITORS]);
@@ -335,7 +337,7 @@ async function removeExceptionActionInTerm(planId: number, expectedUpdatedAt: st
 // ---------------------------------------------------------------------------
 
 export async function copyGridFromTermAction(sourceTermId: number, expectedPatternCount: number, context?: TermWriteContext): Promise<ActionResult> {
-  return withTermContext(() => copyGridFromTermActionInTerm(sourceTermId, expectedPatternCount), context);
+  return withTermContext(() => copyGridFromTermActionInTerm(sourceTermId, expectedPatternCount), context, "exclusive");
 }
 async function copyGridFromTermActionInTerm(sourceTermId: number, expectedPatternCount: number): Promise<ActionResult> {
   const denied = await guardAnyAction([...EDITORS]);

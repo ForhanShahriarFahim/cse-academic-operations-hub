@@ -82,7 +82,7 @@ export async function requireActor(): Promise<Actor> {
   return actor;
 }
 
-async function cseDepartmentId(): Promise<number | null> {
+export async function cseDepartmentId(): Promise<number | null> {
   const [row] = await db.select({ id: departments.id }).from(departments).where(eq(departments.code, "CSE")).limit(1);
   return row?.id ?? null;
 }

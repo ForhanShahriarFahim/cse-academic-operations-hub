@@ -150,7 +150,7 @@ export async function getCarryPage(actor: Actor, requestedSource: number | null)
   return cohortRead(async () => {
     const data = await getPortalData();
     const { sources, source, review } = await buildReview(data, actor, requestedSource);
-    return { writeContext: data.writeContext, term: data.term, sources, source, review, copy: await latestClassSet(data.term.id, CARRIED) };
+    return { writeContext: data.writeContext, term: data.term, sources, source, review, copy: await latestClassSet(actor, data.term.id, CARRIED) };
   });
 }
 

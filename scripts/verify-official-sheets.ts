@@ -65,6 +65,12 @@ assert.equal(r29.cells[0].kind === "classes" && r29.cells[0].classes[0].time, nu
 assert.equal(r29.cells[0].kind === "classes" && r29.cells[0].classes[0].note, "CSE + EEE");
 assert.deepEqual(r28.cells.map((c) => c.span), [1, 1, 1, 1], "merging never crosses a break");
 assert.equal(r28.cells[2].kind === "classes" && r28.cells[2].classes[0].time, "12:00 – 2:30 PM", "a class not matching its cell shows its own time");
+// AUDIT-01 R3: a moved class prints its stored time, whatever its imported label says.
+{
+  const moved = dayTable(day(0, [group("main", main, [row(b28, main, [item("CSE-2203", 720, 780, { customTimeLabel: "9:30 AM – 10:45 AM" })])], [])], []));
+  const times = moved.rows[0].cells.flatMap((c) => c.kind === "classes" ? c.classes.map((entry) => entry.time) : []);
+  assert.deepEqual(times, ["12:00 – 1:00 PM"]);
+}
 assert.deepEqual(r22.cells.map((c) => c.kind === "classes" && c.classes.length), [0, 0, 0, 0]);
 
 assert.deepEqual(r24.cells.map((c) => [c.kind, c.span]), [["own", 3], ["classes", 1]], "own-period rows are split at the break by start time");

@@ -1,9 +1,9 @@
 import { AlertTriangle, Landmark } from "lucide-react";
 import { getPublicRoutineData } from "@/lib/public-routine";
-import { parseRoutineSelection, projectRoutine } from "@/lib/routine-projection";
+import { parseRoutineSelection, projectRoutine, routineDayTabs } from "@/lib/routine-projection";
 import { RoutineViewControls } from "@/components/routine-view-controls";
 import { RoutineDocument } from "@/components/routine-document";
-import { EMPTY_GRID, teachingDays } from "@/lib/time-grid";
+import { EMPTY_GRID } from "@/lib/time-grid";
 import { ActiveTermUnavailable } from "@/lib/term-state";
 import { RoutineUnavailable } from "@/components/routine-unavailable";
 import { loadInstitutionHeader } from "@/lib/institution-store";
@@ -26,7 +26,7 @@ export default async function PublicRoutinePage({
   let liveInstitution = DEFAULT_INSTITUTION_HEADER;
   try { liveInstitution = await loadInstitutionHeader(); } catch { /* fallback */ }
   const snapshotInstitution = data?.institution ?? liveInstitution;
-  const selectionSource = source ?? { batches: [], timeGrid: EMPTY_GRID };
+  const selectionSource = source ?? { batches: [], meetings: [], timeGrid: EMPTY_GRID };
   const { selection } = parseRoutineSelection(await searchParams, selectionSource);
 
   return (
@@ -46,7 +46,7 @@ export default async function PublicRoutinePage({
             </div>
             {source?.versionNumber && <span className="ml-auto rounded-md border border-white/15 px-2.5 py-1 text-[10.5px] text-white/60">v{source.versionNumber}</span>}
           </div>
-          {source && <RoutineViewControls selection={selection} days={teachingDays(selectionSource.timeGrid)} batches={selectionSource.batches.filter((batch) => batch.stream === selection.stream)} exportPath="/public/routine/export" officialPath="/public/routine/official" dark />}
+          {source && <RoutineViewControls selection={selection} days={routineDayTabs(selectionSource)} batches={selectionSource.batches.filter((batch) => batch.stream === selection.stream)} exportPath="/public/routine/export" officialPath="/public/routine/official" dark />}
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6">

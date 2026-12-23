@@ -94,7 +94,12 @@ export function projectRoomOccupancy(data: Basis, room: Pick<RoomRow, "id" | "is
       continue;
     }
     if (!["room_reservation", "combined"].includes(external.kind) || !validWeekday(external.dayOfWeek) || !validInterval(external.startMinutes, external.endMinutes)) { uncertainty.push({ key: `e${external.id}`, day: ["room_reservation", "combined"].includes(external.kind) && validWeekday(external.dayOfWeek) ? external.dayOfWeek : null, label: `${label}: unverified booking data` }); continue; }
-    if (selectedDay == null || external.dayOfWeek === selectedDay) bookings.push({ key: `e${external.id}`, day: external.dayOfWeek, start: external.startMinutes!, end: external.endMinutes!, label, detail: `${external.verificationStatus} · reserves recorded time`, effective: null, alerts: ["OD suitability unverified"] });
+    if (date) {
+      const bounds = dateBounds({ termStart: data.term.startDate, termEnd: data.term.endDate, effectiveFrom: external.effectiveFrom ?? null, effectiveTo: external.effectiveTo ?? null });
+      if (!bounds) { uncertainty.push({ key: `e${external.id}`, day: external.dayOfWeek, label: `${label}: date bounds unverified` }); continue; }
+      if (civilDay(date)! < bounds.start || civilDay(date)! > bounds.end) continue;
+    }
+    if (selectedDay == null || external.dayOfWeek === selectedDay) bookings.push({ key: `e${external.id}`, day: external.dayOfWeek, start: external.startMinutes!, end: external.endMinutes!, label, detail: `${external.verificationStatus} · reserves recorded time`, effective: external.effectiveFrom || external.effectiveTo ? `${external.effectiveFrom ?? "Term start"} – ${external.effectiveTo ?? "Term end"}` : null, alerts: ["OD suitability unverified"] });
   }
   const activeMaintenance = (data.maintenance?.entries ?? []).filter((e) => e.roomId === room.id && !e.cancelled && (date ? maintenanceOnDate(e, date) : e.endDate >= data.term.startDate && e.startDate <= data.term.endDate));
   const days = (selectedDay == null ? Array.from({ length: 7 }, (_, day) => day) : [selectedDay]).map((day) => {
