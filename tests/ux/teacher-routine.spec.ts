@@ -68,7 +68,7 @@ test("a linked teacher sees the published routine as tables, a phone agenda and 
   // AC-10: the agenda lists each class once; a class shown in two program sections of the tables appears once here.
   const agendaClasses = await page.locator("section[aria-label] ol > li").count();
   expect(agendaClasses).toBeGreaterThan(0);
-  expect(agendaClasses).toBeLessThanOrEqual(classesOnScreen + 20);
+  expect(agendaClasses).toBeLessThanOrEqual(classesOnScreen);
 
   // Print: only the A4 sheet, marked with the publication, on one page, nothing clipped.
   await page.setViewportSize({ width: 1366, height: 900 });

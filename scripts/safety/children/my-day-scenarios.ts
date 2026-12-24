@@ -60,6 +60,7 @@ async function main() {
 
   // Teacher B (co-teacher on the sessional): their own missed class only.
   const b = await visit("teacher-b@example.invalid");
+  assert.ok(group(b, "missed").length > 0, "a co-teacher has missed classes too");
   assert.ok(group(b, "missed").every(i => i.title.includes("Sun ")), `SYB sees only the sessional: ${group(b, "missed").map(i => i.title)}`);
   assert.deepEqual(group(b, "drafts"), [], "drafts of groups they are not assigned to are not listed");
   assert.deepEqual(b.info, [], "another teacher's leave is not theirs");

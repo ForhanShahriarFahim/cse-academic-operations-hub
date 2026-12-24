@@ -63,8 +63,9 @@ const EXPECTED_CHECKSUMS = [
   { file_name: "sig.png", n: 24, intact: true },
 ];
 
-async function rejects(h: SafetyHandle, sql: string, message: string) {
-  await assert.rejects(h.client.query(sql), Error, message);
+/** `trigger`: its own words, where another constraint would refuse the statement too (AUDIT-02 E5). */
+async function rejects(h: SafetyHandle, sql: string, message: string, trigger?: RegExp) {
+  await assert.rejects(h.client.query(sql), trigger ?? Error, message);
 }
 
 async function exercise(factory: DatabaseFactory) {
@@ -96,10 +97,10 @@ async function exercise(factory: DatabaseFactory) {
       assert.deepEqual((await h.client.query(CHECKSUMS)).rows, EXPECTED_CHECKSUMS);
 
       // Binary immutability trigger on certificate_files
-      await rejects(h, "update certificate_files set content = decode('00', 'hex') where id = (select min(id) from certificate_files)", "file bytes are immutable");
+      await rejects(h, "update certificate_files set content = decode(repeat('00', byte_size), 'hex') where id = (select min(id) from certificate_files)", "file bytes are immutable", /binary content and metadata are immutable/);
       // Frozen version trigger on certificate_template_versions
       await rejects(h, "update certificate_template_versions set layout = '{\"schemaVersion\":1,\"fields\":[{\"id\":\"x\"}],\"overlays\":[]}'::jsonb where status = 'active'", "active version layout is immutable");
-      await rejects(h, "delete from certificate_template_versions where status = 'active'", "active version cannot be deleted");
+      await rejects(h, "delete from certificate_template_versions where status = 'active'", "active version cannot be deleted", /only draft certificate template versions can be deleted/);
       // Second active version refused by partial unique index
       await rejects(
         h,
@@ -109,7 +110,7 @@ async function exercise(factory: DatabaseFactory) {
       );
       // Issued certificate immutability trigger
       await rejects(h, "update issued_certificates set recipient_name = 'Tampered Name'", "issued certificate cannot be edited");
-      await rejects(h, "delete from issued_certificates", "issued certificate cannot be deleted");
+      await rejects(h, "delete from issued_certificates", "issued certificate cannot be deleted", /never deleted; void instead/);
       await rejects(h, "update issued_certificates set status = 'voided', voided_at = now(), voided_by_user_id = issued_by_user_id", "voiding requires a reason");
       // Append-only reprint trigger
       await rejects(h, "update certificate_reprints set note = 'Altered'", "reprint history is append-only");

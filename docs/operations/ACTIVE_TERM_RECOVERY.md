@@ -4,6 +4,8 @@ The database permits zero or one row whose status is exactly `active`, globally.
 
 ## Read-only diagnostic
 
+**Embedded PGlite: stop the portal first.** The diagnostic changes nothing, but it opens the database folder, and two processes that have the same folder open can corrupt it. The preview below opens nothing and is safe at any time.
+
 First preview the configured target without connecting:
 
 ```powershell

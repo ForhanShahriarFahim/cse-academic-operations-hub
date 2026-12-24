@@ -102,9 +102,17 @@ async function exercise(factory: DatabaseFactory) {
       );
 
       await refused("delete claimed extra_load_class blocked by trigger", `delete from extra_load_classes where id = ${CLASS_ROW}`);
-      await refused("double-claim active class blocked by partial unique index",
-        `insert into extra_load_claim_items(claim_id, extra_load_class_id, is_active, class_date, start_minutes, end_minutes, course_code_snapshot, course_title_snapshot, batch_label_snapshot, rate, policy_version)
-         values (${c1}, ${CLASS_ROW}, true, '2026-07-04', 540, 600, 'SYN-101', 'Synthetic', 'HSC', '200.00', 1)`);
+      // AUDIT-02 E4: the same class in a second claim. Inside one claim another index refuses it, which would prove nothing here.
+      await h.exec("begin");
+      try {
+        const second = Number((await h.client.query<{ id: number }>(
+          `insert into extra_load_claims(term_id, claim_number, source_kind, teacher_id, is_active, teacher_name_snapshot, period_from, period_to, class_count, total_amount, policy_version_summary, workload_units_snapshot, content_fingerprint, status, submitted_by_user_id)
+           values (${TERM}, 99, 'recorded', ${TEACHER}, true, 'T', '2026-07-04', '2026-07-04', 1, '200.00', 'V1', '16.00', ${FP}, 'submitted', ${USER1}) returning id`,
+        )).rows[0].id);
+        await assert.rejects(h.client.query(
+          `insert into extra_load_claim_items(claim_id, extra_load_class_id, is_active, class_date, start_minutes, end_minutes, course_code_snapshot, course_title_snapshot, batch_label_snapshot, rate, policy_version)
+           values (${second}, ${CLASS_ROW}, true, '2026-07-04', 540, 600, 'SYN-101', 'Synthetic', 'HSC', '200.00', 1)`), /extra_load_claim_items_active_class_uq/, "a class in two active claims is refused by its own index");
+      } finally { await h.exec("rollback"); }
       await refused("delete claim blocked by trigger", `delete from extra_load_claims where id = ${c1}`);
       await refused("edit frozen total_amount blocked by trigger", `update extra_load_claims set total_amount = '999.00' where id = ${c1}`);
 

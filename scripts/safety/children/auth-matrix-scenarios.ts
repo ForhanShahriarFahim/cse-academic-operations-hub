@@ -166,6 +166,8 @@ function isDeniedResult(value: unknown, expectUnauth: boolean): boolean {
     if (outcome?.kind === "permission") {
       return expectUnauth ? outcome.reason === "unauthenticated" : outcome.reason === "forbidden";
     }
+    // A stale, invalid or conflicting answer means that the permission check let the person through (AUDIT-02 E6).
+    if (outcome) return false;
     const msg = String(obj.message ?? obj.error ?? "");
     return expectUnauth
       ? /sign in|unauth/i.test(msg)
