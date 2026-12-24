@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows "Left open" in the [audit log](../../reviews/AUDIT_LOG.md) (run 1) and a follow-up of [UX-01](../UX-01/verification.md#findings-recorded-for-follow-up).
-Status: **Waiting for the owner's decision on D-1 to D-5.** No code is changed.
+Status: **D-1 to D-5 approved on 24 December 2026; being built.**
 Updated: 24 December 2026 (Asia/Dhaka)
 Branch / base: `codex/fix-01` from local `main` (`8f3e6ce`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 24 December 2026 the owner asked for a list of the remaining tasks, to finish them first. Asked "Shall I start the specification for items 1 to 3?" (browser pop-ups, the Bangla font in the certificate ZIP, the conflict wording), the owner answered **"Start the specification"**. That covers this document and trials on made-up data. It does not cover code, the real data, a merge or a push.
+
+The same day, asked "Do you approve D-1 to D-5 as written, so I can make these fixes on `codex/fix-01` and test them on made-up data only?", the owner answered **"Approve as written"**. That approves D-1 to D-5 and permits T-03 to T-06 on made-up data. It does not permit use on the real data, a merge or a push.
 
 ## Problem
 
@@ -86,7 +88,7 @@ In the second place of row 2, copying and moving several classes, the title chan
 No sketch: the dialog already exists and is used on the other pages.
 
 - [x] **T-01** Inspect, try the font fault, and specify (this document).
-- [ ] **T-02** Owner decides D-1 to D-5; record and commit.
+- [x] **T-02** Owner decided D-1 to D-5; recorded and committed.
 - [ ] **T-03** Correct the test, then replace the six pop-ups (AC-01 to AC-03).
 - [ ] **T-04** Font loading in the ZIP, with a check that fails first (AC-04, AC-05).
 - [ ] **T-05** Messages (AC-06).
@@ -97,6 +99,6 @@ No sketch: the dialog already exists and is used on the other pages.
 
 ## Handoff
 
-**Next:** the owner decides D-1 to D-5. Nothing may be built before that.
+**Next:** T-03 to T-06, then present for inspection.
 
 The font trial was a throwaway script outside Git; T-04 replaces it with a lasting check. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
