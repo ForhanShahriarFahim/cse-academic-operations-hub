@@ -77,6 +77,7 @@ export default async function RoutinePage({
 
   return <TermWriteProvider value={data.writeContext}>{(
     <div>
+      <div className="no-print">
       <PageHeader
         context="Routine · Working draft"
         title="Routine builder"
@@ -95,6 +96,7 @@ export default async function RoutinePage({
           </>
         }
       />
+      </div>
       <RoutineWorkbench
         projection={projection}
         rowMode={rowMode}

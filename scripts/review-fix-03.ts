@@ -166,6 +166,23 @@ async function seed(adminToken: string): Promise<void> {
       { termId: term.id, stream: "DIPLOMA", batchId: null, dayOfWeek: 0, startMinutes: 540, endMinutes: 1230 },
     ]);
 
+    // Align live draft meetings on Sun-Tue (days 1-3) to the new 90-minute periods so /routine week tests a realistic 9-5 draft
+    const liveMeetings = await db.select().from(schema.meetings);
+    const remap: Record<string, [number, number]> = {
+      "540-600": [540, 630],
+      "600-660": [630, 720],
+      "660-720": [720, 810],
+      "720-795": [840, 930],
+      "810-885": [930, 1020],
+      "570-645": [540, 630],
+      "645-720": [630, 720],
+      "870-945": [930, 1020],
+    };
+    for (const m of liveMeetings) {
+      const next = remap[`${m.startMinutes}-${m.endMinutes}`];
+      if (next) await db.update(schema.meetings).set({ startMinutes: next[0], endMinutes: next[1] }).where(eq(schema.meetings.id, m.id));
+    }
+
     // Publish a synthetic v1 snapshot directly so /public/routine and /public/routine/official render all 8 HSC & 8 Diploma batches
     const batchRows = await db.select({
       id: schema.batches.id,
@@ -236,13 +253,61 @@ async function seed(adminToken: string): Promise<void> {
       ],
     };
 
+    const offGridMeeting = batchRows[0] ? [{
+      id: 19999,
+      teachingGroupId: 5999,
+      dayOfWeek: 0,
+      startMinutes: 420,
+      endMinutes: 510,
+      courseCode: "MATH-1101",
+      courseTitle: "Off-grid Early Course",
+      courseType: "theory",
+      courseCredits: 3,
+      requiredRoomCapability: null,
+      owningDepartmentCode: "CSE",
+      deliveryMode: "fixed",
+      isException: false,
+      exceptionNote: null,
+      customTimeLabel: null,
+      highlightColor: null,
+      pendingReconciliation: false,
+      teachers: [{ id: teacherRows[0].id, shortCode: teacherRows[0].shortCode, fullName: teacherRows[0].fullName, homeDepartmentCode: "CSE", designation: teacherRows[0].designation, isExternalCse: false, role: "lead" }],
+      rooms: [{ id: roomRows[0].id, code: roomRows[0].code, building: roomRows[0].building, roomType: roomRows[0].roomType, capabilities: (roomRows[0].capabilities as string[]) ?? [], capacity: roomRows[0].capacity }],
+      audiences: [{ batchId: batchRows[0].id, batchLabel: batchRows[0].label, stream: batchRows[0].stream as "HSC" | "DIPLOMA", semester: batchRows[0].semester, studentCount: batchRows[0].studentCount, countStatus: "verified" as const }],
+      externalAudienceLabel: null,
+      externalStudentCount: null,
+    }] : [];
+    const sampleExternals = [{
+      id: 9001,
+      kind: "room_reservation" as const,
+      completenessLevel: "C" as const,
+      counterpartDepartment: "BBA",
+      teacherId: null,
+      teacherShortCode: null,
+      teacherName: null,
+      roomId: roomRows[0].id,
+      roomCode: roomRows[0].code,
+      courseLabel: null,
+      audienceLabel: null,
+      dayOfWeek: 0,
+      startMinutes: 420,
+      endMinutes: 510,
+      effectiveFrom: "2027-01-01",
+      effectiveTo: "2027-06-30",
+      credits: null,
+      verificationStatus: "verified" as const,
+      source: "Synthetic",
+      lastVerifiedAt: now.toISOString(),
+      notes: null,
+    }];
+
     const snapshot = buildSnapshot({
-      meetings: sampleMeetings,
+      meetings: [...sampleMeetings, ...offGridMeeting],
       term: { id: term.id, name: "Spring 2027 (Review)", academicYear: 2027, effectiveFrom: "2027-01-01" },
       versionNumber: 1,
       batches: batchRows.map((b) => ({ id: b.id, stream: b.stream as "HSC" | "DIPLOMA", label: b.label, sortOrder: b.sortOrder, semester: b.semester, studentCount: b.studentCount, status: "active", countStatus: "verified" as const })),
       breaks: [],
-      externals: [],
+      externals: sampleExternals,
       issues: [],
       metadata: { courses: [], teachers: [], classRepresentatives: [], queryContacts: [], sourceReconciliations: [] },
       timeGrid,
@@ -323,41 +388,76 @@ async function main() {
     const printTitle = await page.locator('button:has-text("Print / PDF")').getAttribute("title");
     assert.ok(printTitle && printTitle.includes("Save as PDF") && printTitle.includes("Official package"), `Unexpected Print/PDF tooltip: ${printTitle}`);
 
+    await page.setViewportSize({ width: 1047, height: 718 });
     await page.emulateMedia({ media: "print" });
     const hscOverflow = await page.evaluate(() => [...document.querySelectorAll(".routine-print-day .table-region")].map((r) => r.scrollWidth - r.clientWidth));
-    assert.ok(hscOverflow.every((d) => d <= 0), `HSC print table clipped: ${JSON.stringify(hscOverflow)}`);
-    const hscPdf = await page.pdf({ path: path.join(SHOTS, "hsc-week-print.pdf"), format: "A4", landscape: true, printBackground: true });
+    assert.equal(hscOverflow.length, 4, `Expected 4 HSC day tables, got ${hscOverflow.length}`);
+    assert.ok(hscOverflow.every((d) => d <= 0), `HSC print table clipped at A4 width: ${JSON.stringify(hscOverflow)}`);
+    const customClockWidth = await page.evaluate(() => {
+      const svg = document.querySelector(".routine-print-day .routine-meeting-card svg");
+      return svg ? svg.getBoundingClientRect().width : null;
+    });
+    assert.ok(customClockWidth != null && customClockWidth >= 7.5, `Custom time Clock3 icon collapsed in print: ${customClockWidth}`);
+    const hscPdf = await page.pdf({ path: path.join(SHOTS, "hsc-week-print.pdf"), preferCSSPageSize: true, printBackground: true });
     assert.equal(pdfPageCount(hscPdf), 4, `Expected 4 A4 pages for 4 HSC days, got ${pdfPageCount(hscPdf)}`);
 
     await page.emulateMedia({ media: "screen" });
     await checkScreenWidths(page, `${ORIGIN}/public/routine?stream=DIPLOMA&view=week`, "Public Diploma routine");
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1047, height: 718 });
     await page.goto(`${ORIGIN}/public/routine?stream=DIPLOMA&view=week`, { waitUntil: "networkidle" });
     await page.emulateMedia({ media: "print" });
     const dipOverflow = await page.evaluate(() => [...document.querySelectorAll(".routine-print-day .table-region")].map((r) => r.scrollWidth - r.clientWidth));
-    assert.ok(dipOverflow.every((d) => d <= 0), `Diploma wide-day print table clipped: ${JSON.stringify(dipOverflow)}`);
-    const dipPdf = await page.pdf({ path: path.join(SHOTS, "diploma-week-print.pdf"), format: "A4", landscape: true, printBackground: true });
+    assert.equal(dipOverflow.length, 2, `Expected 2 Diploma day tables, got ${dipOverflow.length}`);
+    assert.ok(dipOverflow.every((d) => d <= 0), `Diploma wide-day print table clipped at A4 width: ${JSON.stringify(dipOverflow)}`);
+    const dipPdf = await page.pdf({ path: path.join(SHOTS, "diploma-week-print.pdf"), preferCSSPageSize: true, printBackground: true });
     assert.equal(pdfPageCount(dipPdf), 2, `Expected 2 A4 pages for 2 Diploma days, got ${pdfPageCount(dipPdf)}`);
 
-    // Official package regression check
-    await page.emulateMedia({ media: "screen" });
+    // Official package regression check: MUST emulate print media before measuring & PDF generation!
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${ORIGIN}/public/routine/official`, { waitUntil: "networkidle" });
+    await page.emulateMedia({ media: "print" });
     const sheetOverflows = await page.evaluate(() => [...document.querySelectorAll(".official-sheet")].map((s) => s.scrollHeight - s.clientHeight));
     assert.ok(sheetOverflows.length > 0 && sheetOverflows.every((d) => d <= 0), `Official package sheet overflow: ${JSON.stringify(sheetOverflows)}`);
-    await page.pdf({ path: path.join(SHOTS, "official-package.pdf"), preferCSSPageSize: true, printBackground: true });
+    const officialPdf = await page.pdf({ path: path.join(SHOTS, "official-package.pdf"), preferCSSPageSize: true, printBackground: true });
+    assert.equal(pdfPageCount(officialPdf), sheetOverflows.length, `Official package PDF pages (${pdfPageCount(officialPdf)}) !== sheet count (${sheetOverflows.length})`);
+    await page.emulateMedia({ media: "screen" });
     await axeCheck(page, "Official package (1440px)");
 
-    // Signed-in internal /routine screen check
+    // Signed-in internal /routine screen & print check (printOnly day view + week view; PageHeader hidden in print)
     const authCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await authCtx.addCookies([{ name: "better-auth.session_token", value: signedCookie(adminToken, secret), url: ORIGIN, httpOnly: true, sameSite: "Lax" }]);
+    await authCtx.addCookies([{ name: "better-auth.session_token", value: signedCookie(secret, adminToken), domain: "localhost", path: "/", httpOnly: true, sameSite: "Lax" }]);
     const adminPage = await authCtx.newPage();
     await checkScreenWidths(adminPage, `${ORIGIN}/routine`, "Internal Routine builder");
+    assert.ok(!adminPage.url().includes("/login"), `Admin session redirected to ${adminPage.url()}`);
+    await adminPage.setViewportSize({ width: 1047, height: 718 });
+    await adminPage.goto(`${ORIGIN}/routine?stream=HSC&view=day&day=0`, { waitUntil: "networkidle" });
+    assert.ok(!adminPage.url().includes("/login"), `Admin day view redirected to ${adminPage.url()}`);
+    await adminPage.emulateMedia({ media: "print" });
+    const pageHeaderHiddenInPrint = await adminPage.evaluate(() => {
+      const h1 = [...document.querySelectorAll("h1")].find((el) => el.textContent?.includes("Routine builder"));
+      return !h1 || getComputedStyle(h1.closest(".no-print") ?? h1).display === "none";
+    });
+    assert.equal(pageHeaderHiddenInPrint, true, "Routine builder PageHeader must be hidden in print");
+    const draftDayPdf = await adminPage.pdf({ path: path.join(SHOTS, "draft-day-print.pdf"), preferCSSPageSize: true, printBackground: true });
+    assert.equal(pdfPageCount(draftDayPdf), 1, `Expected 1 A4 page for /routine printOnly day view, got ${pdfPageCount(draftDayPdf)}`);
+    await adminPage.emulateMedia({ media: "screen" });
+    await adminPage.setViewportSize({ width: 1047, height: 718 });
+    await adminPage.goto(`${ORIGIN}/routine?stream=HSC&view=week`, { waitUntil: "networkidle" });
+    assert.ok(!adminPage.url().includes("/login"), `Admin week view redirected to ${adminPage.url()}`);
+    await adminPage.emulateMedia({ media: "print" });
+    const draftWeekPdf = await adminPage.pdf({ path: path.join(SHOTS, "draft-week-print.pdf"), preferCSSPageSize: true, printBackground: true });
+    assert.equal(pdfPageCount(draftWeekPdf), 4, `Expected 4 A4 pages for /routine week view, got ${pdfPageCount(draftWeekPdf)}`);
     await authCtx.close();
     await pubCtx.close();
 
     console.log(JSON.stringify({
       hscWeekPages: pdfPageCount(hscPdf),
       diplomaWeekPages: pdfPageCount(dipPdf),
+      officialPages: pdfPageCount(officialPdf),
+      draftDayPages: pdfPageCount(draftDayPdf),
+      draftWeekPages: pdfPageCount(draftWeekPdf),
+      pageHeaderHiddenInPrint,
+      customClockWidth,
       hscOverflow,
       dipOverflow,
       officialSheets: sheetOverflows.length,

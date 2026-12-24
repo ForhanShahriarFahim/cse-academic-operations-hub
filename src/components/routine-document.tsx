@@ -98,14 +98,16 @@ function GroupTable({ group, day, showLabel, withBookings }: {
 }) {
   const slots = group.slots;
   const breaksAfter = (index: number) => group.breaks.filter((item) => item.afterSlot === index);
+  const headingId = `routine-group-${day.dayOfWeek}-${group.key}`;
   return (
-    <table className="routine-table text-[11px]">
+    <div>
       {showLabel && (
-        <caption className="routine-group-caption px-2 pb-1 pt-3 text-left text-[10.5px] font-semibold text-[var(--color-ink)]">
+        <h3 id={headingId} className="routine-group-caption px-2 pb-1 pt-3 text-left text-[10.5px] font-semibold text-[var(--color-ink)]">
           {group.name}
           <span className="ml-2 font-normal text-muted">{group.rows.map((row) => `${row.batch.stream === "HSC" ? "HSC" : "DIP"}-${row.batch.label}`).join(" · ")}</span>
-        </caption>
+        </h3>
       )}
+      <table className="routine-table text-[11px]" aria-labelledby={showLabel ? headingId : undefined}>
       <thead><tr>
         <th className="routine-col-batch w-[72px] px-2 py-2 text-left"><span className="micro-label">Batch</span></th>
         <th className="routine-col-custom w-[104px] px-2 py-2 text-left"><span className="micro-label">Custom</span></th>
@@ -164,7 +166,8 @@ function GroupTable({ group, day, showLabel, withBookings }: {
           </tr>
         )}
       </tbody>
-    </table>
+      </table>
+    </div>
   );
 }
 
@@ -182,7 +185,7 @@ function RoutineMeeting({ item, slot }: { item: ProjectedMeeting; slot?: Project
     <p className="flex items-center gap-1"><span className="font-mono text-[10.5px] font-bold">{meeting.courseCode}</span>{meeting.isException && <Asterisk size={9} className="text-gold-text" />}{item.validationStatus !== "clear" && <AlertTriangle size={9} className={item.validationStatus === "blocker" ? "text-[var(--color-clay)]" : "text-gold-text"} />}</p>
     <p className="font-mono text-[9px] text-ink-2">{meeting.teachers.map((teacher) => teacher.shortCode).join("+") || "UT"} · {meeting.rooms.map((room) => room.code).join("/") || "—"}</p>
     {shared && <p className="text-[8px] font-semibold text-gold-text">{shared}</p>}
-    {custom && <p className="mt-0.5 inline-flex items-center gap-0.5 rounded bg-[var(--color-pine)]/10 px-1 text-[8px] font-bold text-[var(--color-pine)]"><Clock3 size={8} /> {fmtRange(meeting.startMinutes, meeting.endMinutes)}</p>}
+    {custom && <p className="mt-0.5 inline-flex items-center gap-0.5 rounded bg-[var(--color-pine)]/10 px-1 text-[8px] font-bold text-[var(--color-pine)]"><Clock3 size={8} className="shrink-0" /> {fmtRange(meeting.startMinutes, meeting.endMinutes)}</p>}
   </div>;
 }
 
