@@ -2,6 +2,125 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Run 2 — what run 1 did not cover, 24 December 2026
+
+**In short:** five reviewers read the screens, tools and tests that run 1 had not opened, at `543336c`. They found 50 problems; with the batch form fault already known from FIX-01 that makes 51. 50 are fixed, and one waits for your decision. A sixth reviewer then read the finished fixes and found five gaps in them, which are corrected.
+
+**State:** merged into local `main`. Nothing was pushed, and the real data was not opened.
+
+### Most serious
+
+| # | What was wrong | Now |
+|---|---|---|
+| A1 | Room maintenance chosen for one day could be saved for all seven, because the ticks came back after the impact review. A corrected day could also be dropped with "Nothing changed" | Saved for exactly the chosen days; each review needs its own tick |
+| D1 | A substitute could record a class as extra load, and the change notice said it was taught, although a holiday was added for that day later | Refused with the reason; the notice and My routine say "Not held" |
+| B1 | The routine builder crashed on a day that has classes but no periods | The classes are shown with their own times |
+
+### Before the real next term
+
+| # | What was wrong | Now |
+|---|---|---|
+| A2 | After its review, Prepare next term showed other choices than yours. What it saved was right. Review activation and the commitment link had the same fault | The form keeps showing your choices |
+| A3 | A second press of Save on a class group, or on cancelling or restoring an offering, applied your version over another person's change without showing it | You must reload first |
+| A4 | Teacher pages rounded units: 15.04 looked like 15.0 | Two decimals, as on Workload |
+| A5 | A class group taught by SI, AS, MNI or HUH could not be edited | It can |
+| A6 | A correct entry was refused once after switching the batch or the action | Accepted |
+| — | The batch form's question closed by itself when a save was refused (found in FIX-01) | It stays until you answer |
+
+### Routine
+
+| # | What was wrong | Now |
+|---|---|---|
+| B2 | On a phone, a class on a day without periods for its batch was missing | Listed |
+| B3 | Moving by keyboard: Enter on Cancel saved the move | It cancels |
+| B4 | The dashboard could say 100% while a class was missing | Counted for each class group, rounded down |
+| B5 | Submitting again after a version without contacts showed 0 numbers, although the ticked box would publish them | Shows what the box will publish |
+| B6 | Download CSV failed for a program without teaching days | A file with headings only |
+| B7 | Validation counted groups with too many minutes as gaps | Not counted |
+| B8 | People without a routine role read "Approved, unchanged" for a routine that had changed | Nothing is claimed about changes |
+| B9 | A booking without dates outside the periods was hidden; "in effect since" a future date; stale ticks in bulk print | Corrected |
+
+### Certificates, extra load, settings and accounts
+
+| # | What was wrong | Now |
+|---|---|---|
+| C1 | A bulk run could be recorded for good under another batch or course | Changing the source clears the recipients |
+| C2 | Typing a name on an unreadable Excel row issued it without its Student ID and other cells | The row stays refused until the file is corrected |
+| C3 | A custom "Position" column was printed as the grade | The template's own labels come first |
+| C4, C5 | The designer treated a change made during a save as saved, and lost work when you followed a link | It stays "unsaved", and leaving asks first |
+| C6 | A very large signature, logo or spreadsheet gave an error page or was sent for nothing | A message with the size limit |
+| C7 | Change password could fail without a word | Says why |
+| C8 | Exporting "Returned / Closed" gave every claim | Only those |
+| C9, C10 | The extra-class form could show the wrong teacher's courses, and offered teachers actions that are always refused | Only teachers you may record for |
+| C11 | A teacher's own claim linked to pages the teacher may not open | Plain text, and back to their own claims |
+| C12 | The register's export and pages used filters that were not applied | They match the list |
+| C13 | Duplicate warnings stopped after 5,000 certificates, and only 200 runs were listed without saying so | All are checked; the page says when the list is cut |
+| C14 | A reissue filled in a term or default that the original did not have | What was empty stays empty |
+| C15 | A refused bulk issue asked for a refresh, but had no button | The button appears |
+| C16 | A revoked setup link still looked usable; Google was offered where it is not set up | Corrected |
+
+### Class changes, leave, tasks and attendance
+
+| # | What was wrong | Now |
+|---|---|---|
+| D2 | The make-up form could save a teacher it did not show | Every teacher that is saved has a box |
+| D3 | Editing a monthly task in February moved the series from the 31st to the 28th | Keeps its day |
+| D4 | Leave said "no limit" when the allowance was not set, on paper too | "allowance not set" |
+| D5 | "Show all" on My day did nothing for claims | Works |
+| D6 | Class changes did not say that a date follows another day's routine | Says so |
+| D7 | The duty list missed leave after the end of the term | Marked |
+| D8 | An application lost its teacher's name once that teacher had left | Named |
+| D9 | "To decide" followed the page's filters | The true number |
+| D10 | A tick made while a course's teachers were loading was lost | The list waits |
+| D11 | Attendance history said "Try again" without a way to do so | A button |
+
+### Tools and tests
+
+| # | What was wrong | Now |
+|---|---|---|
+| E1 | The recovery guide had the portal running while a second command opened the same database, which can damage it | Stop the portal first; the order is corrected |
+| E3 to E8 | Six groups of checks would have passed with the feature broken. The drag test accepted a refused move as a success | They fail when it is broken |
+
+The reviewer found no way for the planned backup and rehearsal (TERM-01) to change, skip or wrongly verify your real data. This was read, not run.
+
+### Needs your decision
+
+None of these blocks anything. Until you decide, the portal works as described.
+
+1. **Future payment date.** A payment batch can be marked paid with any future date, and then cannot be changed. Refuse dates after today?
+2. **Contacts when submitting again.** The box "Include approved public contacts" starts ticked, even if you left it out the last time. Remember the last choice?
+3. **Administrator recovery (E2).** `npm run auth:bootstrap` can choose an account whose Google sign-in is off, and then says that Google will work. It does not; `--reset-link` does. May the command switch Google on for that account?
+4. **A class held on a closed day (D1).** If a substitute did teach it and took the roll-call, a coordinator must add a make-up before it counts as extra load. Keep it so, or let the roll-call count?
+5. **Teachers who have left (D8).** Their approved leave is missing from the leave calendar. Show it to everyone, or leave it out as now?
+
+### Fixes without their own test
+
+Read by two agents, but neither tested nor tried in a browser for the fault itself: A4 to A6, B5, B7 to B9, C2, C7, C9 to C16, D4 to D11, the batch form, and the locked menus in C1.
+
+### Left open
+
+- `scripts/review-*`, and parts of some test scenarios, were only searched.
+- The importer marks a class without a room as "Confirm the class time" ([FIX-01](../specs/FIX-01/spec.md)). No class has that mark now.
+
+### Checks and merge
+
+| Check, on the final code | Result |
+|---|---|
+| Typecheck, lint, all 48 domain tests | Passed |
+| 15 safety groups, each on PGlite and PostgreSQL | All 30 passed. AUTH-01A on PostgreSQL ran out of time twice, with no error in the test itself; it passed on the third run in 79 seconds |
+| Production build | Passed; Windows blocked a process stop at the end of one run |
+| Browser reviews on made-up data | [`review-audit-02.ts`](../../scripts/review-audit-02.ts), `review-next-term.ts` and `review-leftovers.ts` passed |
+| Browser tests on sample data | 98 passed, 1 skipped: routine builder, page-wide checks, teacher routines and records, periods, commitments and accounts |
+| Fresh review of the finished changes | 5 gaps found and corrected. The corrections were tested, but not reviewed again |
+
+| Commit | Contents |
+|---|---|
+| `729b531` | Planning forms, class changes, leave, tasks: A1 to A6, D1 to D11 |
+| `7f41c9a` | Routine: B1 to B9 |
+| `50d5241` | Certificates, extra load, settings, accounts: C1 to C16 |
+| `28ad67e` | Tests and recovery guides: E1, E3 to E8 |
+| `f936c06`, `bb4f6fe` | The browser review, and the corrections after the fresh review |
+
 ## Feature review — FIX-01, 24 December 2026
 
 An independent reviewer read the changes on `codex/fix-01` before you were asked to accept them. **One small finding, confirmed and corrected on the branch.**
@@ -10,7 +129,7 @@ An independent reviewer read the changes on `codex/fix-01` before you were asked
 |---|---|
 | On the course and room forms, "Leave without saving?" closed by itself if a save was refused while it was open. Nothing typed was lost | It stays until you answer. A browser check fails without the correction |
 
-The batch form has the same fault. It is older than this work and is not changed; see the [specification](../specs/FIX-01/spec.md).
+The batch form had the same fault. It is older than this work and was corrected in run 2; see the [specification](../specs/FIX-01/spec.md).
 
 ## Feature review — RUT-07, 24 December 2026
 
@@ -120,7 +239,7 @@ A fresh reviewer found no defect in the change. All 14 related safety groups (PG
 - **Future extra classes:** settled on 24 December; see the follow-up above.
 - **Old browser pop-ups** remain on the course and room forms (4 files). They work, but do not look like the rest of the portal, and the browser test does not see them. *Corrected in FIX-01, 24 December 2026.*
 - **Bangla text in the bulk certificate ZIP** may use a fallback font on the first download. Not proven; it needs a check in a browser. *Proven and corrected in FIX-01, 24 December 2026.*
-- **Not reviewed in full:** some screen components, the room pages and parts of the scripts. Finding nothing there does not mean they were checked.
+- **Not reviewed in full:** some screen components, the room pages and parts of the scripts. Finding nothing there does not mean they were checked. *Covered in run 2.*
 
 ### Checks and merge
 

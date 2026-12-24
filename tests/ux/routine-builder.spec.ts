@@ -100,24 +100,17 @@ test("deleting a class can be undone, and 'Where does it fit?' offers places for
 });
 
 test("dragging a class to a free cell in its row moves it, and Undo restores it (RB-11)", async ({ page }) => {
-  await openSaturday(page);
-  const source = card(page, "CSE-4237");
+  // On Monday CSE-2102 has a free period that also suits its teacher and room, so a refusal is a failure (AUDIT-02 E7).
+  await page.goto("/routine?stream=HSC&view=day&day=2&batch=all", { waitUntil: "networkidle" });
+  const source = card(page, "CSE-2102");
   const before = await source.getAttribute("aria-label");
-  const row = page.getByRole("row", { name: /HSC-22B/ });
-  const cells = row.getByRole("button", { name: /Add a class to HSC-22B/ });
-  // The first free cells may be refused for a busy teacher or room; one of them must accept the class.
-  const moved = page.getByRole("status").filter({ hasText: /CSE-4237 moved to/ });
-  for (let index = 0, count = await cells.count(); index < count && !(await moved.count()); index++) {
-    // The answer to the previous attempt goes first, so that the next one is not mistaken for it.
-    const answer = page.locator("[role=status], [role=alert]").filter({ hasText: /CSE-4237 (moved|was not moved)/ });
-    if (await answer.count()) { await answer.getByRole("button", { name: "Dismiss" }).click(); await expect(answer).toHaveCount(0); }
-    await source.dragTo(cells.nth(index));
-    await expect(answer).toBeVisible();
-  }
+  await source.dragTo(page.getByRole("row", { name: /HSC-26B/ }).getByRole("button", { name: /Add a class to HSC-26B/ }).first());
+  const moved = page.getByRole("status").filter({ hasText: /CSE-2102 moved to/ });
   await expect(moved).toBeVisible();
+  await expect(card(page, "CSE-2102")).not.toHaveAttribute("aria-label", before!);
   await moved.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Undone" })).toBeVisible();
-  await expect(card(page, "CSE-4237")).toHaveAttribute("aria-label", before!);
+  await expect(card(page, "CSE-2102")).toHaveAttribute("aria-label", before!);
 });
 
 test("the keyboard alternative lists free times to move to (RB-11)", async ({ page }) => {
