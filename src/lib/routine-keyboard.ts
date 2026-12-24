@@ -493,6 +493,14 @@ export interface WorkbenchShortcutContext {
   hasFitGroup: boolean;
   hasUndo: boolean;
   isPending: boolean;
+  /** The focus is on a button or link outside the grid. */
+  onOtherControl?: boolean;
+}
+
+/** Is the focus on a button or link that is not part of a routine grid? */
+export function isOtherControl(target: EditableTargetLike | null | undefined): boolean {
+  if (!target || typeof target.closest !== "function") return false;
+  return !!target.closest("button, a[href], summary") && !target.closest("[data-grid-region]");
 }
 
 export type WorkbenchCommand =
@@ -546,7 +554,8 @@ export function resolveWorkbenchShortcut(
     if (input.key === "ArrowRight") return { type: "move_step_slot", delta: 1 };
     if (input.key === "[") return { type: "move_step_day", delta: -1 };
     if (input.key === "]") return { type: "move_step_day", delta: 1 };
-    if (input.key === "Enter" || input.key === " ") return { type: "move_commit" };
+    // On a button or link outside the grid, such as Cancel, these keys press that control (AUDIT-02 B3).
+    if (input.key === "Enter" || input.key === " ") return ctx.onOtherControl ? null : { type: "move_commit" };
     return null;
   }
 

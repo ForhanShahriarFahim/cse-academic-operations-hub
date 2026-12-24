@@ -32,7 +32,7 @@ function CreateAccountRound({ teachers, googleConfigured, onAgain }: { teachers:
     const name = result.message.replace(/^Account created for /, "").replace(/\.$/, "");
     return <div className="grid gap-4">
       <ResultNotice result={result} />
-      {result.link ? <IssuedLinkPanel link={result.link} firstName={firstName(name)} /> : <Notice tone="info">This account uses Google only. {name} can sign in with Google now.</Notice>}
+      {result.link ? <IssuedLinkPanel link={result.link} firstName={firstName(name)} /> : <Notice tone="info">This account uses Google only. {googleConfigured ? `${name} can sign in with Google now.` : `${name} can sign in once Google sign-in is set up on this server.`}</Notice>}
       <div className="flex flex-wrap gap-2">
         {userId ? <Link href={`/access/${userId}`} className={buttonClass.primary}>Open the account</Link> : null}
         <button type="button" className={buttonClass.secondary} onClick={onAgain}>Create another account</button>

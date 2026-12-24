@@ -31,7 +31,7 @@ function Feedback({ result, summary }: { result: OfferingResult | null; summary:
   return <div ref={summary} tabIndex={-1} className="outline-none">
     <ResultNotice result={result} />
     {result?.issues?.map(issue => <p key={issue.title} className="mt-2 text-[13px]"><strong>{issue.title}.</strong> {issue.detail}</p>)}
-    {result?.outcome?.kind === "stale" && <p className="mt-2 text-[13px]">Your entries are kept. Nothing was saved. <button type="button" className="font-semibold underline" onClick={() => window.location.reload()}>Show current list</button></p>}
+    {result?.outcome?.kind === "stale" && <p className="mt-2 text-[13px]">Nothing was saved. Your entries stay here until you reload; note them first if you need them. <button type="button" className="font-semibold underline" onClick={() => window.location.reload()}>Show current list</button></p>}
   </div>;
 }
 function ReasonField({ id, value, onChange, result, required, hint }: { id: string; value: string; onChange: (value: string) => void; result: OfferingResult | null; required: boolean; hint?: string }) {
@@ -106,7 +106,7 @@ export function OfferingAddForm({ termId, cohorts, courses, initialCohort, initi
   const sameSemester = cohort ? ordered.filter(item => item.semester === cohort.semester) : [], otherSemesters = cohort ? ordered.filter(item => item.semester !== cohort.semester) : ordered;
   const option = (item: OfferingCourseView) => <option key={item.id} value={item.id}>{item.code} · {item.title}{cohort && item.semester !== cohort.semester ? ` (semester ${item.semester})` : ""}</option>;
   return <form onSubmit={submit} noValidate className="ruled grid min-w-0 gap-4 rounded-lg p-4">
-    <input type="hidden" name="command" value="add" /><input type="hidden" name="termId" value={termId} /><input type="hidden" name="fingerprint" value={result?.fingerprint ?? cohort?.fingerprint ?? ""} />
+    <input type="hidden" name="command" value="add" /><input type="hidden" name="termId" value={termId} /><input type="hidden" name="fingerprint" value={cohort?.fingerprint ?? ""} />
     <Feedback result={result} summary={summary} />
     <div className="grid min-w-0 gap-4 md:grid-cols-2">
       <div className="grid content-start gap-1.5"><label htmlFor="add-cohort" className="text-sm font-semibold">Cohort</label>
@@ -141,7 +141,7 @@ export function OfferingChangeForm({ command, termId, offeringId, courseCode, fi
   const { result, submit, pending, summary } = useOfferingAction(returnHref);
   const copy = CHANGE_COPY[command], id = `change-${command}`;
   return <form onSubmit={submit} noValidate className="ruled grid min-w-0 gap-3 rounded-lg p-4" aria-labelledby={`${id}-title`}>
-    <input type="hidden" name="command" value={command} /><input type="hidden" name="termId" value={termId} /><input type="hidden" name="offeringId" value={offeringId} /><input type="hidden" name="fingerprint" value={result?.fingerprint ?? fingerprint} />
+    <input type="hidden" name="command" value={command} /><input type="hidden" name="termId" value={termId} /><input type="hidden" name="offeringId" value={offeringId} /><input type="hidden" name="fingerprint" value={fingerprint} />
     <h2 id={`${id}-title`} className="font-display text-[17px] font-semibold tracking-tight">{copy.title}</h2>
     <p className="text-sm">{copy.body}</p>
     <Feedback result={result} summary={summary} />

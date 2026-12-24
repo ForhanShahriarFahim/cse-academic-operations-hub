@@ -10,6 +10,7 @@ import { leavePageContext, visibleViews } from "@/lib/leave-data";
 import {
   affectedClasses, balanceFor, balanceWarning, cancelNeedsReason, commandRefusal, countLeaveDays, countText, formatDays, isOwn, leaveDates, leaveYear, shortDay,
   type AffectedClass,
+  noRemainingLabel,
 } from "@/lib/leave";
 import { leaveHistory, loadAttachments, loadLeaveCalendars, loadLeaveRequests, userNames } from "@/lib/leave-store";
 import { attachRefusal, detachRefusal, kept, mayAttach, seesAttachments } from "@/lib/leave-files";
@@ -35,7 +36,7 @@ export default async function LeaveRequestPage({ params, searchParams }: { param
   const [view] = await visibleViews(ctx, [request]);
   if (!view) notFound();
   const full = view.audience === "full";
-  const teacher = ctx.teachers.find(t => t.id === request.teacherId);
+  const teacher = ctx.people.find(t => t.id === request.teacherId);
   const data = await getPortalData();
   const { ctx: schedule } = await loadClassChangeState(data);
   const affected = affectedClasses(schedule, request);
@@ -81,7 +82,7 @@ export default async function LeaveRequestPage({ params, searchParams }: { param
               {recount && recount.days !== request.days ? <span className="block text-[12px] text-gold-text">The calendar changed after this was {request.status === "pending" ? "sent" : "decided"}: {countText(recount, request.half)} now.</span> : null}</dd>
             {full && <><dt className="font-semibold text-muted">Reason <span className="text-[10.5px] font-bold uppercase text-[var(--color-clay)]">Private</span></dt><dd className="whitespace-pre-line">{request.reason}</dd></>}
             {view.arrangements && <><dt className="font-semibold text-muted">Arrangements</dt><dd className="whitespace-pre-line">{view.arrangements}</dd></>}
-            {balance && <><dt className="font-semibold text-muted">Balance</dt><dd>{balance.remaining == null ? `${formatDays(balance.taken)} taken this year; no limit` :
+            {balance && <><dt className="font-semibold text-muted">Balance</dt><dd>{balance.remaining == null ? `${formatDays(balance.taken)} taken this year; ${noRemainingLabel(balance)}` :
               `${formatDays(balance.remaining)} left of ${formatDays(balance.allowance ?? 0)} (${formatDays(balance.taken)} taken, ${formatDays(balance.upcoming)} approved upcoming, ${formatDays(balance.pending)} pending)`}
               {warning && <span className="block font-semibold text-gold-text">{warning}</span>}</dd></>}
             {full && view.recordedFor && view.recordedBy && <><dt className="font-semibold text-muted">Recorded by</dt><dd>{view.recordedBy}, for the teacher</dd></>}

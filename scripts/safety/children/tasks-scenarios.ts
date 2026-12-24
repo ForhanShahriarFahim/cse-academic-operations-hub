@@ -72,12 +72,19 @@ async function main() {
   lines.push("Personal tasks: invalid fields and a time without a date are refused with no write; add, checklist ticks and edits save; an edit from a form opened before another change is refused as stale.");
 
   // --- Links (AC-03): own class and course only.
+  // AUDIT-02 E3: a class group that only SYB teaches. The fixture has none, so this refusal was never tried.
+  const [anyGroup] = await db.select().from(s.teachingGroups).orderBy(asc(s.teachingGroups.id));
+  const [othersGroup] = await db.insert(s.teachingGroups).values({ termId: anyGroup.termId, courseId: anyGroup.courseId }).returning();
+  await db.insert(s.workloadAllocations).values({ teacherId: syb.id, termId: anyGroup.termId, teachingGroupId: othersGroup.id, units: "1.00" });
   const actorA = await auth.requireActor();
   const tc = await store.taskContext(actorA);
   assert.ok(tc.classes.length > 0, "SYA has classes to link");
   assert.ok(tc.classes.every(c => tc.ctx.groups.find(g => g.id === c.groupId)!.teacherIds.includes(sya.id)), "only their own classes");
   const foreign = tc.ctx.groups.find(g => !g.teacherIds.includes(sya.id));
-  if (foreign) assert.equal(kind(await noWrite(() => tasks.saveTaskAction({ title: "Not mine", linkKind: "course", courseId: String(foreign.id) }))), "validation", "another teacher's course is refused");
+  assert.equal(foreign?.id, othersGroup.id);
+  assert.equal(kind(await noWrite(() => tasks.saveTaskAction({ title: "Not mine", linkKind: "course", courseId: String(foreign!.id) }))), "validation", "another teacher's course is refused");
+  await db.delete(s.workloadAllocations).where(eq(s.workloadAllocations.teachingGroupId, othersGroup.id));
+  await db.delete(s.teachingGroups).where(eq(s.teachingGroups.id, othersGroup.id));
   const slot = tc.classes[0];
   ok(await tasks.saveTaskAction({ title: "Bring lab kits", linkKind: "class", classSlot: slot.slotKey }));
   const kits = await latest();
@@ -106,6 +113,13 @@ async function main() {
   const daily = await latest();
   assert.match((await tasks.setTaskDoneAction(daily.id, true)).message, /last in this series/, "Until ends the series");
   assert.equal(await openInSeries(daily.id), 0);
+  // AUDIT-02 D3: a monthly series on the 31st stands on a shorter month's last day; editing its notes does not move it.
+  ok(await tasks.saveTaskAction({ title: "Month end", dueDate: "2027-01-31", repeatKind: "monthly" }));
+  const monthEnd = await latest();
+  await db.update(s.personalTasks).set({ dueDate: "2027-02-28" }).where(eq(s.personalTasks.id, monthEnd.id));
+  ok(await tasks.saveTaskAction({ id: monthEnd.id, expectedUpdatedAt: await stamp(monthEnd.id), title: "Month end", notes: "Changed", dueDate: "2027-02-28", repeatKind: "monthly" }));
+  assert.equal((await store.loadTask(teacherA.id, monthEnd.id))!.repeat!.day, 31);
+  ok(await tasks.deleteTaskAction(monthEnd.id, true));
   ok(await tasks.saveTaskAction({ title: "Weekly sheet", dueDate: today, repeatKind: "weekly", weekdays: ["0", "3"] }));
   const weekly = await latest();
   ok(await tasks.deleteTaskAction(weekly.id, false));

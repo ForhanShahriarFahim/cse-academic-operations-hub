@@ -39,7 +39,7 @@ export default async function ConflictsPage() {
   });
   const blockers = issues.filter((i) => i.severity === "blocker");
   const warnings = issues.filter((i) => i.severity === "warning");
-  const gaps = data.coverage.filter((c) => c.status !== "scheduled" && c.status !== "teacher_managed");
+  const gaps = data.coverage.filter((c) => ["vacancy", "unscheduled", "partial"].includes(c.status));
 
   return (
     <div>

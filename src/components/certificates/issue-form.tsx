@@ -34,6 +34,7 @@ export interface ReissuePrefill {
   certificateId: number;
   serialNumber: string;
   templateId: number;
+  templateVersionId: number;
   recipientName: string;
   recipientCode: string | null;
   studentId: number | null;
@@ -78,15 +79,17 @@ export function IssueCertificateForm({
   const [recipientName, setRecipientName] = useState(reissue?.recipientName ?? "");
   const [recipientCode, setRecipientCode] = useState(reissue?.recipientCode ?? "");
   const [linkedStudentId, setLinkedStudentId] = useState<number | null>(canPickStudents ? (reissue?.studentId ?? null) : null);
-  const [termId, setTermId] = useState<string>(String(reissue?.termId ?? defaultTermId ?? ""));
+  const [termId, setTermId] = useState<string>(String((reissue ? reissue.termId : defaultTermId) ?? ""));
   const [issueDate, setIssueDate] = useState(reissue?.issueDate ?? defaultToday);
 
   const [values, setValues] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = selected ? {} : { ...reissue?.fieldValues };
     if (selected) {
-      for (const f of issueFormFields(selected.version.layout)) init[f.key] = reissue?.fieldValues[f.key] ?? issueFieldDefault(f, defaultInstitution);
-      if (!init.term && defaultTermId) {
-        const t = terms.find((x) => x.id === (reissue?.termId ?? defaultTermId));
+      for (const f of issueFormFields(selected.version.layout)) init[f.key] = reissue?.fieldValues[f.key] ?? (reissue?.templateVersionId === selected.version.id ? "" : issueFieldDefault(f, defaultInstitution));
+      // A reissue on the same version repeats the voided certificate: what was empty there stays empty.
+      const sameVersion = reissue?.templateVersionId === selected.version.id, startTermId = reissue ? reissue.termId : defaultTermId;
+      if (!sameVersion && !init.term && startTermId) {
+        const t = terms.find((x) => x.id === startTermId);
         if (t) init.term = t.name;
       }
     }

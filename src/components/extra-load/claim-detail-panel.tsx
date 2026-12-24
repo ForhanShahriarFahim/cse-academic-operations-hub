@@ -29,6 +29,7 @@ export function ClaimDetailPanel({
   actorId,
   actorTeacherId,
   canReview,
+  canOpenBatch,
   canRecordPayments,
   isActiveTerm,
 }: {
@@ -36,6 +37,8 @@ export function ClaimDetailPanel({
   actorId: number;
   actorTeacherId: number | null;
   canReview: boolean;
+  /** Reviewers, payment recorders and report readers; a plain teacher only sees the batch number. */
+  canOpenBatch: boolean;
   canRecordPayments: boolean;
   isActiveTerm: boolean;
 }) {
@@ -196,9 +199,9 @@ export function ClaimDetailPanel({
             {claim.paymentBatchId != null && (
               <li className="border-t border-[var(--color-line-soft)] pt-2">
                 <strong className="text-ink">Payment batch:</strong>{" "}
-                <Link href={`/extra-load/batches/${claim.paymentBatchId}`} className="font-semibold text-[var(--color-pine)] underline">
+                {canOpenBatch ? <Link href={`/extra-load/batches/${claim.paymentBatchId}`} className="font-semibold text-[var(--color-pine)] underline">
                   Batch #{claim.paymentBatchNumber} ({claim.paymentBatchTitle})
-                </Link>
+                </Link> : <span>Batch #{claim.paymentBatchNumber}</span>}
                 {claim.paidDate && claim.paymentReference && (
                   <p className="mt-0.5 font-mono text-[11.5px] text-[var(--color-pine)]">
                     Paid {claim.paidDate} · {claim.paymentMethod ? PAYMENT_METHOD_LABELS[claim.paymentMethod] : ""} · Ref {claim.paymentReference}

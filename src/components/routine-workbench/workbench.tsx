@@ -46,6 +46,7 @@ import { ShortcutsDialog } from "./shortcuts-dialog";
 import type { CoverageSnapshot } from "@/lib/routine-bulk";
 import {
   isEditableTarget,
+  isOtherControl,
   isKeyboardMoveUnchanged,
   resolveWorkbenchShortcut,
   SINGLE_KEY_SHORTCUTS_STORAGE_KEY,
@@ -645,6 +646,7 @@ export function RoutineWorkbench({
           hasFitGroup: fitGroupId != null,
           hasUndo: Boolean(notice?.undo),
           isPending: pending,
+          onOtherControl: isOtherControl(target),
         },
       );
       if (!cmd) return;

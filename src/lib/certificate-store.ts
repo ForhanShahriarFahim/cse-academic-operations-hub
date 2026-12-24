@@ -830,6 +830,8 @@ export interface BulkRunDetailView extends BulkRunListItem {
   history: AuditEntryView[];
 }
 
+/** The Bulk runs page and the register's run filter list at most this many, newest first, and say so. */
+export const BULK_RUN_LIST_LIMIT = 200;
 export async function loadBulkRuns(depts: CertDepartments): Promise<BulkRunListItem[]> {
   if (!canManageAnyCerts(depts)) return [];
   const rows = await db.select({
@@ -848,7 +850,7 @@ export async function loadBulkRuns(depts: CertDepartments): Promise<BulkRunListI
     .leftJoin(academicTerms, eq(academicTerms.id, certificateBulkRuns.termId))
     .where(deptFilter(certificateBulkRuns, depts))
     .orderBy(desc(certificateBulkRuns.createdAt), desc(certificateBulkRuns.id))
-    .limit(200);
+    .limit(BULK_RUN_LIST_LIMIT);
 
   if (!rows.length) return [];
   const runIds = rows.map((r) => r.run.id);
@@ -1030,8 +1032,7 @@ export async function loadExistingTemplateCertRefs(
       eq(issuedCertificates.templateId, templateId),
       eq(issuedCertificates.status, "issued"),
     ))
-    .orderBy(desc(issuedCertificates.id))
-    .limit(5000);
+    .orderBy(desc(issuedCertificates.id));
   return rows;
 }
 

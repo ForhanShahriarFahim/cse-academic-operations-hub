@@ -35,6 +35,11 @@ export const TITLE_MIN = 2;
 export const TITLE_MAX = 160;
 export const REF_MAX = 120;
 
+/** The claims behind the "Returned / Closed" filter, on screen and in the CSV. */
+export const CLOSED_CLAIM_STATUSES: readonly ClaimStatus[] = ["rejected", "withdrawn", "revoked", "closed"];
+/** The claims of one filter of the claims list. */
+export const claimMatchesFilter = (status: ClaimStatus, filter: string): boolean => filter === "all" || (filter === "closed_group" ? CLOSED_CLAIM_STATUSES.includes(status) : status === filter);
+
 export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = {
   submitted: "Awaiting review",
   approved: "Approved",

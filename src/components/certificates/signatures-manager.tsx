@@ -6,7 +6,7 @@ import { Archive, RotateCcw, Trash2, Upload } from "lucide-react";
 import { Badge, EmptyNote } from "@/components/ui";
 import { useConfirm } from "@/components/confirm-dialog";
 import { deleteSignatureAction, importInstitutionLogoToCertificatesAction, setSignatureStatusAction, uploadSignatureAction } from "@/lib/certificate-actions";
-import { CERT_IMAGE_ACCEPT, formatCertBytes } from "@/lib/certificates";
+import { CERT_IMAGE_ACCEPT, certImageSizeRefusal, formatCertBytes } from "@/lib/certificates";
 import type { DeptOption, FileMeta } from "@/lib/certificate-store";
 
 export function SignaturesManager({
@@ -29,6 +29,10 @@ export function SignaturesManager({
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
+    // Checked here too: a host can cut off an oversized request before the server could explain it.
+    const file = fd.get("file");
+    const tooLarge = file instanceof File ? certImageSizeRefusal(file, "signature") : null;
+    if (tooLarge) { setFeedback({ ok: false, message: tooLarge }); return; }
     setFeedback(null);
     startTransition(async () => {
       const res = await uploadSignatureAction(fd);

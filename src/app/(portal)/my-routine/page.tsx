@@ -27,7 +27,7 @@ function UpcomingChanges({ changes, from }: { changes: TeacherChange[]; from: st
     {changes.length ? <ul className="mt-2 text-[13px]">{changes.map(({ date, kind, entry }) => <li key={`${date}-${entry.key}`} className="border-t border-dotted border-[var(--color-line)] py-2 first:border-t-0 [overflow-wrap:anywhere]">
       <span className={`mr-1.5 inline-block rounded border border-current px-1.5 text-[10.5px] font-bold uppercase tracking-[0.05em] ${KIND[kind].tone}`}>{KIND[kind].label}</span>
       <strong>{shortDay(date)}</strong> · {fmtRange(entry.startMinutes, entry.endMinutes)} · {entry.courseCode} · {entry.audience}
-      <span className="block text-[12.5px] text-muted">{kind === "cancelled" ? `${entry.cancellation?.reasonCategory ? REASON_LABELS[entry.cancellation.reasonCategory] : "Cancelled"}${entry.cancellation?.note ? `: ${entry.cancellation.note}` : ""}`
+      <span className="block text-[12.5px] text-muted">{entry.status === "closed" ? `Not held: ${entry.closed}` : kind === "cancelled" ? `${entry.cancellation?.reasonCategory ? REASON_LABELS[entry.cancellation.reasonCategory] : "Cancelled"}${entry.cancellation?.note ? `: ${entry.cancellation.note}` : ""}`
         : kind === "covering" ? `Substitute for ${who(entry.routineTeachers.filter(t => !entry.teachers.some(x => x.id === t.id)))} · ${entry.rooms.map(r => r.code).join(" / ")}`
         : kind === "covered" ? `Covered by ${who(entry.teachers.filter(t => !entry.routineTeachers.some(x => x.id === t.id)))}`
         : `${entry.rooms.map(r => r.code).join(" / ")}${entry.replaces ? ` · replaces ${shortDay(entry.replaces.classDate)}` : ""}`}</span>

@@ -2,7 +2,7 @@ import { can, getOptionalActor } from "@/lib/auth";
 import { auditedChange } from "@/lib/auth/audit";
 import { dhakaToday } from "@/lib/calendar-records";
 import { getActiveTerm } from "@/lib/data";
-import { claimsLedgerCsv, type ClaimStatus } from "@/lib/extra-load-claims";
+import { claimMatchesFilter, claimsLedgerCsv } from "@/lib/extra-load-claims";
 import { loadTermClaims } from "@/lib/extra-load-claim-store";
 
 export const dynamic = "force-dynamic";
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
 
   const url = new URL(request.url);
   const rawTermId = url.searchParams.get("termId");
-  const statusFilter = url.searchParams.get("status") as ClaimStatus | "all" | null;
+  const statusFilter = url.searchParams.get("status");
   let termId: number;
   if (rawTermId) {
     if (!/^[1-9]\d{0,9}$/.test(rawTermId)) return refuse(400, "Invalid term.");
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
   }
 
   const all = await loadTermClaims(termId);
-  const rows = statusFilter && statusFilter !== "all" ? all.filter((c) => c.status === statusFilter) : all;
+  const rows = all.filter((c) => claimMatchesFilter(c.status, statusFilter ?? "all"));
 
   await auditedChange("extra_load_claim.export", "extra_load_claim", async () => ({
     result: rows.length,

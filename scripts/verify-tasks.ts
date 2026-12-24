@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { type ClassChange, type GroupInfo, type ScheduleContext } from "../src/lib/class-changes";
 import {
-  assigneeState, byLink, classLinkState, classOptions, compareItems, dueSoon, dueWords, dutyProgress, firstClassDue, isOverdue, nextOccurrence, nextRepeatDate,
+  assigneeState, byLink, classLinkState, classOptions, compareItems, dueSoon, dueWords, dutyProgress, firstClassDue, isOverdue, monthlyDay, nextOccurrence, nextRepeatDate,
   parseAssignees, parseDuty, parseNote, parseTask, parseTime, pastDue, repeatWords, sectionOf, upcomingSections, weekdayIndex, type LinkOptions, type Priority,
 } from "../src/lib/tasks";
 import type { MeetingView } from "../src/lib/serialize";
@@ -105,6 +105,14 @@ assert.equal(nextRepeatDate({ kind: "weekly", weekdays: 0b1000, day: null }, TUE
 assert.equal(nextRepeatDate({ kind: "monthly", weekdays: null, day: 31 }, "2027-01-31"), "2027-02-28", "the last day of a shorter month");
 assert.equal(nextRepeatDate({ kind: "monthly", weekdays: null, day: 31 }, "2027-02-28"), "2027-03-31", "the anchor day returns after a short month");
 assert.equal(nextRepeatDate({ kind: "monthly", weekdays: null, day: 15 }, "2027-12-20"), "2028-01-15", "across a year end");
+{
+  const monthly = (day: number) => ({ kind: "monthly" as const, weekdays: null, day, until: null });
+  const february = { repeat: monthly(31), dueDate: "2027-02-28" };
+  assert.equal(monthlyDay({ repeat: monthly(28), dueDate: "2027-02-28" }, february), 31, "editing only the notes in February keeps the 31st");
+  assert.equal(monthlyDay({ repeat: monthly(20), dueDate: "2027-02-20" }, february), 20, "a new due date moves the series");
+  assert.equal(monthlyDay({ repeat: monthly(28), dueDate: "2027-02-28" }, null), 28);
+  assert.equal(monthlyDay({ repeat: null, dueDate: "2027-02-28" }, february), null);
+}
 
 const occ = (dueDate: string, dueMinutes: number | null, repeat: Parameters<typeof nextOccurrence>[0]["repeat"], groupId: number | null = null) => ({ dueDate, dueMinutes, repeat, groupId });
 const daily = { kind: "daily" as const, weekdays: null, day: null, until: null };

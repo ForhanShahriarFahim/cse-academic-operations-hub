@@ -50,7 +50,7 @@ export default async function TeacherRoutinesPage({ searchParams }: {
           </nav>
         }
       />
-      <BulkRoutinePicker teachers={teachers} source={chosen.kind} sourceLabel={sourceLabel} />
+      <BulkRoutinePicker key={chosen.kind} teachers={teachers} source={chosen.kind} sourceLabel={sourceLabel} />
     </div>
   );
 }

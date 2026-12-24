@@ -97,7 +97,7 @@ async function check(cookie: string) {
     step("refused without the extra tick");
     // The refusal keeps what was typed.
     if (!await page.getByLabel("Reason for activation").inputValue()) throw new Error("the reason was lost");
-    if (!await page.getByLabel(/^I understand that/).isChecked()) await page.getByLabel(/^I understand that/).press("Space");
+    assert.equal(await page.getByLabel(/^I understand that/).isChecked(), true, "the tick stays on screen after a refusal (AUDIT-02 A2)");
     await page.getByLabel(/^Activate without moving batches up/).press("Space"); assert.equal(await button.isDisabled(), false);
     await button.press("Enter"); await page.waitForURL(`**/terms/${next}?activated=1`); await page.getByText("Activation saved.").waitFor();
     step("activated by keyboard with both ticks");

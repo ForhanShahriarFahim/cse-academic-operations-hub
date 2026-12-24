@@ -50,8 +50,9 @@ export default async function ExtraLoadPage({ searchParams }: { searchParams: Pr
     can(actor, "view_payment_reports"),
     can(actor, "record_extra_load_payments"),
   ]);
+  const submitAny = actor.assignments.some((assignment) => assignment.role === "system_administrator");
   const canSubmit = (actor.teacherId != null && await can(actor, "submit_extra_load", { kind: "teacher", teacherId: actor.teacherId }))
-    || actor.assignments.some((assignment) => assignment.role === "system_administrator");
+    || submitAny;
   const isBroadViewer = canReview || canViewReports || canRecordPayments;
 
   const [allClaims, batches, claim] = await Promise.all([
@@ -147,6 +148,7 @@ export default async function ExtraLoadPage({ searchParams }: { searchParams: Pr
           actorId={actor.id}
           actorTeacherId={actor.teacherId}
           canSubmit={canSubmit}
+          submitAny={submitAny}
           canReview={canReview}
           canViewReports={canViewReports}
           canRecordPayments={canRecordPayments}

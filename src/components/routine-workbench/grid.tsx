@@ -62,6 +62,9 @@ function clock(start: number, end: number): string {
 const visibleStatus = (status: ClassStatus | undefined, showWarnings: boolean): ClassStatus =>
   status === "blocker" || (status === "warning" && showWarnings) ? status : "clear";
 
+/** The only column of a day that has classes but no periods; its cards show their exact times (AUDIT-02 B1). */
+const OWN_TIMES: SlotDef[] = [{ start: 0, end: 24 * 60 }];
+
 const classNavKey = (batchId: number, meetingId: number) => `c:${batchId}:${meetingId}`;
 const addNavKey = (batchId: number, slotStart: number) => `a:${batchId}:${slotStart}`;
 
@@ -80,7 +83,8 @@ export function RoutineGrid(props: GridProps) {
     focusGridKey,
     registerFocusActive,
   } = props;
-  const slots = group.slots;
+  const ownTimes = group.slots.length === 0;
+  const slots = ownTimes ? OWN_TIMES : group.slots;
   const breakAfter = (index: number) => group.breaks.filter((b) => b.afterSlot === index);
   const breaksInside = (cell: GridCell) => group.breaks.filter((b) => b.afterSlot >= cell.first && b.afterSlot < cell.last).length;
   const batchList = group.rows.map(({ batch }) => batchName(batch.stream, batch.label)).join(", ");
@@ -112,7 +116,7 @@ export function RoutineGrid(props: GridProps) {
             meetingId: m.id,
           });
         });
-        if (canManage && !selectionMode && cell.meetings.length === 0 && !unplanned && slot) {
+        if (canManage && !selectionMode && cell.meetings.length === 0 && !unplanned && !ownTimes) {
           list.push({
             key: addNavKey(batch.id, slot.start),
             rowIndex,
@@ -127,7 +131,7 @@ export function RoutineGrid(props: GridProps) {
       }
     }
     return list;
-  }, [rowLayouts, slots, canManage, selectionMode]);
+  }, [rowLayouts, slots, ownTimes, canManage, selectionMode]);
 
   const [requestedKey, setRequestedKey] = useState<string | null>(null);
   const [lastCoords, setLastCoords] = useState<{ rowIndex: number; slotFirst: number } | null>(null);
@@ -229,7 +233,7 @@ export function RoutineGrid(props: GridProps) {
               {slots.map((slot, index) => (
                 <Fragment key={slot.start}>
                   <th scope="col" className="sticky top-0 z-[2] min-w-[150px] border-b border-r border-[var(--color-line-soft)] border-b-[var(--color-line)] bg-wash px-3 py-2 text-left font-semibold">
-                    <span className="font-mono text-[12.5px]">{clock(slot.start, slot.end)}</span>
+                    {ownTimes ? <span className="text-[12.5px]">Classes at their own times</span> : <span className="font-mono text-[12.5px]">{clock(slot.start, slot.end)}</span>}
                   </th>
                   {breakAfter(index).map((b) => (
                     <th key={b.id} scope="col" className="break-column sticky top-0 z-[2] w-[26px] border-b border-r border-[var(--color-line)] px-0 py-2">
@@ -258,8 +262,8 @@ export function RoutineGrid(props: GridProps) {
                     <Fragment key={cell.first}>
                       <td
                         colSpan={cell.last - cell.first + 1 + breaksInside(cell)}
-                        onDragOver={canManage ? (event) => { if (props.onDragOverCell(batch.id, slot)) event.preventDefault(); } : undefined}
-                        onDrop={canManage ? (event) => { event.preventDefault(); props.onDrop(batch.id, slot); } : undefined}
+                        onDragOver={canManage && !ownTimes ? (event) => { if (props.onDragOverCell(batch.id, slot)) event.preventDefault(); } : undefined}
+                        onDrop={canManage && !ownTimes ? (event) => { event.preventDefault(); props.onDrop(batch.id, slot); } : undefined}
                         className={`relative border-b border-r border-[var(--color-line-soft)] p-1.5 align-top ${isTarget ? (activePreview?.ok ? "bg-pine-tint outline outline-2 -outline-offset-2 outline-[var(--color-pine)]" : "bg-clay-tint outline outline-2 -outline-offset-2 outline-[var(--color-clay)]") : ""}`}
                       >
                         {cell.meetings.map((m) => {
@@ -289,7 +293,7 @@ export function RoutineGrid(props: GridProps) {
                             />
                           );
                         })}
-                        {canManage && !selectionMode && cell.meetings.length === 0 && !unplanned ? (() => {
+                        {canManage && !selectionMode && cell.meetings.length === 0 && !unplanned && !ownTimes ? (() => {
                           const itemKey = addNavKey(batch.id, slot.start);
                           return (
                             <AddButton
@@ -321,7 +325,7 @@ export function RoutineGrid(props: GridProps) {
                 <th scope="row" className="sticky left-0 z-[1] border-r border-[var(--color-line-soft)] bg-wash px-3 py-2 text-left align-top font-normal">
                   <span className="block text-[13px] font-semibold text-[var(--color-clay)]">Other departments</span>
                   <span className="text-[12px] text-muted">Bookings</span>
-                  {props.externals.filter((e) => e.effectiveFrom && e.startMinutes != null && e.endMinutes != null
+                  {props.externals.filter((e) => e.startMinutes != null && e.endMinutes != null
                     && !slots.some((slot) => e.startMinutes! < slot.end && e.endMinutes! > slot.start))
                     .map((e) => <Booking key={e.id} booking={e} related={props.related.externalIds.has(e.id)} />)}
                 </th>

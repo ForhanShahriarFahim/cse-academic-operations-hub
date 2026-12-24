@@ -28,7 +28,8 @@ test("clashes are marked on the grid and match the day tab count (RB-01)", async
   await openSaturday(page);
   const clashCards = page.getByRole("button", { name: /has a blocking clash/ });
   // Needs the source data's room clashes; the `--publishable` review copy has them cleared (TCH-02).
-  test.skip(await clashCards.count() === 0, "No clashes in this review copy: run RB-01 on a plain copy (npm run ux:review -- --fresh).");
+  // The day tab decides, not the marks under test (AUDIT-02 E7).
+  test.skip(await page.getByRole("button", { name: /^Saturday, \d+ clash/ }).count() === 0, "No clashes in this review copy: run RB-01 on a plain copy (npm run ux:review -- --fresh).");
   expect(await clashCards.count()).toBeGreaterThan(0);
   await expect(card(page, "CSE-3200")).toHaveAccessibleName(/has a blocking clash/);
   await expect(page.getByRole("button", { name: /^Saturday, \d+ clash/ })).toBeVisible();
@@ -90,10 +91,8 @@ test("deleting a class can be undone, and 'Where does it fit?' offers places for
 
   const side = panel(page);
   const fitButton = side.getByRole("listitem").filter({ hasText: "CSE-4103" }).getByRole("button", { name: /Where does it fit/ });
-  if (await fitButton.count()) {
-    await fitButton.click();
-    await expect(side.getByRole("button", { name: /Showing \d+ place/ })).toBeVisible();
-  }
+  await fitButton.click();
+  await expect(side.getByRole("button", { name: /Showing \d+ place/ })).toBeVisible();
 
   await notice.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Undone" })).toBeVisible();
@@ -101,19 +100,17 @@ test("deleting a class can be undone, and 'Where does it fit?' offers places for
 });
 
 test("dragging a class to a free cell in its row moves it, and Undo restores it (RB-11)", async ({ page }) => {
-  await openSaturday(page);
-  const source = card(page, "CSE-4237");
+  // On Monday CSE-2102 has a free period that also suits its teacher and room, so a refusal is a failure (AUDIT-02 E7).
+  await page.goto("/routine?stream=HSC&view=day&day=2&batch=all", { waitUntil: "networkidle" });
+  const source = card(page, "CSE-2102");
   const before = await source.getAttribute("aria-label");
-  const row = page.getByRole("row", { name: /HSC-22B/ });
-  const target = row.getByRole("button", { name: /Add a class to HSC-22B/ }).first();
-  await source.dragTo(target);
-  const notice = page.locator("[role=status], [role=alert]").filter({ hasText: /CSE-4237 (moved|was not moved)/ });
-  await expect(notice).toBeVisible();
-  if (/moved to/.test(await notice.innerText())) {
-    await notice.getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Undone" })).toBeVisible();
-  }
-  await expect(card(page, "CSE-4237")).toHaveAttribute("aria-label", before!);
+  await source.dragTo(page.getByRole("row", { name: /HSC-26B/ }).getByRole("button", { name: /Add a class to HSC-26B/ }).first());
+  const moved = page.getByRole("status").filter({ hasText: /CSE-2102 moved to/ });
+  await expect(moved).toBeVisible();
+  await expect(card(page, "CSE-2102")).not.toHaveAttribute("aria-label", before!);
+  await moved.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Undone" })).toBeVisible();
+  await expect(card(page, "CSE-2102")).toHaveAttribute("aria-label", before!);
 });
 
 test("the keyboard alternative lists free times to move to (RB-11)", async ({ page }) => {

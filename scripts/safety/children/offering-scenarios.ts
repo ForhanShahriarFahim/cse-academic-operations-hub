@@ -141,7 +141,7 @@ async function main() {
 
   const target = await row(hsc23x.id, theory.id);
   assert.equal(kind(await noWrite(() => change("cancel", target.id, hsc23x.id, { reason: "" }))), "validation");
-  assert.equal(kind(await noWrite(() => change("cancel", target.id, hsc23x.id, { fingerprint: "stale" }))), "stale");
+  const outdated = await noWrite(() => change("cancel", target.id, hsc23x.id, { fingerprint: "stale" })); assert.equal(kind(outdated), "stale"); assert.equal(outdated.fingerprint, undefined, "a refused change gets no token to repeat it with (AUDIT-02 A3)");
   ok(await change("cancel", target.id, hsc23x.id)); assert.equal((await row(hsc23x.id, theory.id)).status, "cancelled");
   const afterCancel = await events(); assert.equal((await noWrite(() => change("cancel", target.id, hsc23x.id))).message, "Nothing changed."); assert.equal(await events(), afterCancel);
   const cancelled = await cohort(hsc23x.id); assert.equal(cancelled.offerings.find(item => item.id === target.id)!.comparison, "changed"); assert.deepEqual(cancelled.counts, { offered: 3, cancelled: 1, ungrouped: 3, carried: 2, added: 1, dropped: 1, changed: 1 });

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui";
 import { LeaveTabs, RequestList } from "@/components/leave/leave-ui";
-import { leavePageContext, visibleViews } from "@/lib/leave-data";
+import { leavePageContext, pendingDecisions, visibleViews } from "@/lib/leave-data";
 import { allowanceLabel, balanceFor, formatDays, leaveYear } from "@/lib/leave";
 import { loadLeaveRequests } from "@/lib/leave-store";
 
@@ -22,7 +22,7 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
   const rows = await visibleViews(ctx, requests);
   const types = ctx.types.filter(t => t.departmentId === me?.departmentId && (t.status === "active" || requests.some(r => r.typeId === t.id && leaveYear(r.firstDate) === year)));
   const balances = types.map(type => balanceFor(type, year, requests, teacherId, ctx.today));
-  const pending = ctx.tabs.decide ? (await visibleViews(ctx, await loadLeaveRequests({ statuses: ["pending"] }))).filter(r => r.canDecide).length : 0;
+  const pending = await pendingDecisions(ctx);
 
   return <div className="min-w-0">
     <PageHeader context="People · Leave" title="My leave"

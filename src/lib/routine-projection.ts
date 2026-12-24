@@ -152,7 +152,7 @@ export function parseRoutineSelection(
   const rawDay = one(params.day);
   const parsedDay = rawDay == null || rawDay === "" ? validDays[0] : Number(rawDay);
   const day = Number.isInteger(parsedDay) && validDays.includes(parsedDay) ? parsedDay : validDays[0] ?? 0;
-  if (options.strict && rawDay != null && (!Number.isInteger(parsedDay) || !validDays.includes(parsedDay))) {
+  if (options.strict && rawDay != null && (!Number.isInteger(parsedDay) || !(validDays.length ? validDays.includes(parsedDay) : parsedDay === 0))) {
     errors.push("day is not valid for the selected stream");
   }
 

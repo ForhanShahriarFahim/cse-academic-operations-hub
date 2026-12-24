@@ -14,7 +14,7 @@ import { actionActor } from "./auth/action-guard";
 import type { Actor } from "./auth/policy";
 import { invalid, stale, succeeded, type ActionResult } from "./action-result";
 import { lockOwner, linkColumns, loadTask, nextOpenInSeries, openTaskCount, repeatColumns, taskContext, type TaskRow } from "./task-store";
-import { OPEN_LIMIT, firstClassDue, nextOccurrence, parseTask, dueWords, type Due, type TaskFields } from "./tasks";
+import { OPEN_LIMIT, firstClassDue, monthlyDay, nextOccurrence, parseTask, dueWords, type Due, type TaskFields } from "./tasks";
 import { shortDate } from "./class-changes";
 
 const refresh = () => revalidatePath("/", "layout");
@@ -58,6 +58,7 @@ export async function saveTaskAction(raw: Record<string, unknown>): Promise<Acti
   const parsed = parseTask(raw ?? {}, tc.options);
   if (!parsed.ok) return invalid("Check the highlighted fields; nothing was saved.", fieldErrors(parsed.errors));
   const v = parsed.value;
+  if (v.repeat) v.repeat.day = monthlyDay(v, current);
   // "Before each class" takes the next class as its due date (D-5).
   if (v.repeat?.kind === "before_class" && v.link?.kind === "course") {
     const keep = current?.repeat?.kind === "before_class" && current.link?.kind === "course" && current.link.groupId === v.link.groupId && current.dueDate;

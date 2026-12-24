@@ -20,6 +20,7 @@ import {
   COMMENT_HINT, affectedClasses, audienceFor, balanceFor, balanceWarning, canApproveFor, canHaveLeave, canManageFor, cancelNeedsReason, commandRefusal,
   countLeaveDays, countText, formatDays, isParty, leaveDates, leaveYear, overlapMessage, overlapping, parseApplication, parseComment, parseType, uncoveredText,
   type LeaveCommand, type LeaveRequest,
+  noRemainingLabel,
 } from "./leave";
 import { attachRefusal, checkFile, detachRefusal, kept, seesAttachments, submissionRefusal, type CheckedFile } from "./leave-files";
 import {
@@ -136,7 +137,7 @@ export async function previewLeaveAction(raw: Record<string, unknown>): Promise<
   return {
     ok: !clash, message: clash ? overlapMessage(clash) : "Preview ready.",
     count: countText(count, v.half), uncovered: uncoveredText(count), days: count.days, overlap: clash ? overlapMessage(clash) : null,
-    balance: { label: balance.remaining == null ? `${type.name}: ${formatDays(balance.taken)} taken, no limit` : `${type.name} ${balance.year}: ${formatDays(balance.remaining)} left of ${formatDays(balance.allowance ?? 0)} (${formatDays(balance.pending)} pending)`,
+    balance: { label: balance.remaining == null ? `${type.name}: ${formatDays(balance.taken)} taken, ${noRemainingLabel(balance)}` : `${type.name} ${balance.year}: ${formatDays(balance.remaining)} left of ${formatDays(balance.allowance ?? 0)} (${formatDays(balance.pending)} pending)`,
       warning: balanceWarning(balance, count.days) },
     affected: affected?.rows.map(r => ({ date: r.date, time: `${String(Math.floor(r.entry.startMinutes / 60)).padStart(2, "0")}:${String(r.entry.startMinutes % 60).padStart(2, "0")}–${String(Math.floor(r.entry.endMinutes / 60)).padStart(2, "0")}:${String(r.entry.endMinutes % 60).padStart(2, "0")}`,
       course: `${r.entry.courseCode} · ${r.entry.audience}${r.entry.rooms.length ? ` · ${r.entry.rooms.map(x => x.code).join(", ")}` : ""}`, arrangement: r.label })) ?? null,

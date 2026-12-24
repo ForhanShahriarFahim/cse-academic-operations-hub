@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowLeftRight, CalendarDays, Clock3, GraduationCap, Pencil 
 import { getPortalData } from "@/lib/data";
 import { can, getOptionalActor } from "@/lib/auth";
 import { fmtInstant } from "@/lib/auth/display";
-import { computeWorkloads } from "@/lib/workload";
+import { computeWorkloads, formatWorkloadUnits } from "@/lib/workload";
 import { fmtRange, DAY_NAMES } from "@/lib/time";
 import { sharingLabel, knownAudienceSize } from "@/lib/serialize";
 import { WORKLOAD_ADVISORY_UNITS } from "@/lib/constants";
@@ -96,8 +96,8 @@ export default async function TeacherDetailPage({ params, searchParams }: { para
       {leave.length ? <Notice tone="info" className="mb-4"><b>Leave:</b> {leave.map((l, i) => <span key={l.id}>{i ? "; " : ""}<Link href={`/leave/${l.id}`} className="underline">{l.text}</Link></span>)}</Notice> : null}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Workload units" value={w ? w.workloadUnits.toFixed(1) : "0.0"}
-          sub={over ? `Above ${t.advisoryLoadUnits != null ? "their own" : "the"} ${t.loadLimit.toFixed(1)}-unit limit` : w ? `local ${w.localUnits.toFixed(1)} + external ${w.externalUnits.toFixed(1)}` : "no allocations"} />
+        <StatCard label="Workload units" value={w ? formatWorkloadUnits(w.workloadUnits) : "0.0"}
+          sub={over ? `Above ${t.advisoryLoadUnits != null ? "their own" : "the"} ${formatWorkloadUnits(t.loadLimit)}-unit limit` : w ? `local ${formatWorkloadUnits(w.localUnits)} + external ${formatWorkloadUnits(w.externalUnits)}` : "no allocations"} />
         <StatCard label="Catalog credits" value={w ? w.catalogCredits.toFixed(1) : "0.0"} sub="distinct assigned courses — not a workload total" />
         <StatCard label="Weekly contact" value={w ? `${Math.floor(w.weeklyContactMinutes / 60)}h ${String(w.weeklyContactMinutes % 60).padStart(2, "0")}m` : "0h"}
           sub={w ? `${w.weeklyMeetings} scheduled meetings` : ""} />
@@ -120,7 +120,7 @@ export default async function TeacherDetailPage({ params, searchParams }: { para
             <Fact label="Designation">{record.designation ?? <Empty />}</Fact>
             <Fact label="Employment">{employmentLabel(record.employmentType) ?? <Empty>none (placeholder)</Empty>}</Fact>
             <Fact label="Home department">{record.departmentName ?? <Empty />}</Fact>
-            <Fact label="Workload limit">{t.advisoryLoadUnits != null ? <>{t.loadLimit.toFixed(1)} units <span className="italic text-muted">(department default {WORKLOAD_ADVISORY_UNITS})</span></> : <>Department default, {WORKLOAD_ADVISORY_UNITS} units</>}</Fact>
+            <Fact label="Workload limit">{t.advisoryLoadUnits != null ? <>{formatWorkloadUnits(t.loadLimit)} units <span className="italic text-muted">(department default {WORKLOAD_ADVISORY_UNITS})</span></> : <>Department default, {WORKLOAD_ADVISORY_UNITS} units</>}</Fact>
             {privateContacts ? <>
               <Fact label="Email">{record.email ?? <Empty />}</Fact>
               <Fact label="Private phone">{record.phonePrivate ? <>{record.phonePrivate} <Badge tone="gold">Private</Badge></> : <Empty />}</Fact>
@@ -187,16 +187,16 @@ export default async function TeacherDetailPage({ params, searchParams }: { para
                     {a.policyNote && <p className="mt-0.5 text-[10.5px] leading-snug text-muted">{a.policyNote}</p>}
                   </td>
                   <td className="py-1.5 pr-2"><Badge tone={a.allocationMethod === "sole" ? "neutral" : a.allocationMethod === "external" ? "gold" : "sage"}>{a.allocationMethod.replace("_", " ")}</Badge></td>
-                  <td className="py-1.5 text-right font-mono font-semibold">{a.units.toFixed(1)}</td>
+                  <td className="py-1.5 text-right font-mono font-semibold">{formatWorkloadUnits(a.units)}</td>
                 </tr>
               ))}
               <tr>
                 <td className="py-2 font-semibold" colSpan={2}>Total known units</td>
-                <td className="py-2 text-right font-mono font-bold text-[var(--color-pine)]">{w ? w.workloadUnits.toFixed(1) : "0.0"}</td>
+                <td className="py-2 text-right font-mono font-bold text-[var(--color-pine)]">{w ? formatWorkloadUnits(w.workloadUnits) : "0.0"}</td>
               </tr>
             </tbody>
           </table></div>
-          {over ? <p className="mt-2"><StatusText tone="warn">{((w?.workloadUnits ?? 0) - t.loadLimit).toFixed(1)} over the {t.loadLimit.toFixed(1)}-unit limit</StatusText></p> : null}
+          {over ? <p className="mt-2"><StatusText tone="warn">{formatWorkloadUnits((w?.workloadUnits ?? 0) - t.loadLimit)} over the {formatWorkloadUnits(t.loadLimit)}-unit limit</StatusText></p> : null}
           {myExternals.length > 0 && (
             <div className="mt-3 border-t border-[var(--color-line-soft)] pt-2.5">
               <p className="micro-label mb-1.5">External commitments (OD)</p>

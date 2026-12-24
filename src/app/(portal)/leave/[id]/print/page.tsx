@@ -7,7 +7,7 @@ import { PrintedAt } from "@/components/calendar/printed-at";
 import { PrintRoutineButton } from "@/components/teacher-routine/print-button";
 import { loadClassChangeState } from "@/lib/class-change-store";
 import { getPortalData } from "@/lib/data";
-import { affectedClasses, balanceFor, countLeaveDays, countText, formatDays, leaveDates, leaveYear, shortDay, type LeaveStatus } from "@/lib/leave";
+import { affectedClasses, balanceFor, countLeaveDays, countText, formatDays, leaveDates, leaveYear, noRemainingLabel, shortDay, type LeaveStatus } from "@/lib/leave";
 import { leavePageContext, visibleViews } from "@/lib/leave-data";
 import { kept } from "@/lib/leave-files";
 import { loadAttachments, loadLeaveCalendars, loadLeaveRequests } from "@/lib/leave-store";
@@ -71,7 +71,7 @@ export default async function LeavePrintPage({ params }: { params: Promise<{ id:
           {recount.days === request.days ? ` (${countText(recount, request.half)})` : ` (counted when ${request.status === "pending" ? "sent" : "decided"}; the calendar now gives ${countText(recount, request.half)})`}</dd>
         <dt>Reason</dt><dd>{request.reason}</dd>
         <dt>Arrangements</dt><dd>{request.arrangements ?? "None noted"}</dd>
-        {balance && <><dt>Balance, {year}</dt><dd>{balance.remaining == null ? `${formatDays(balance.taken)} taken; no limit`
+        {balance && <><dt>Balance, {year}</dt><dd>{balance.remaining == null ? `${formatDays(balance.taken)} taken; ${noRemainingLabel(balance)}`
           : `Allowance ${formatDays(balance.allowance ?? 0)} · taken ${formatDays(balance.taken)} · approved upcoming ${formatDays(balance.upcoming)} · pending ${formatDays(balance.pending)} · remaining ${formatDays(balance.remaining)}`} (on the printed date)</dd></>}
         <dt>Attachments</dt><dd>{files.length ? `${files.map(f => f.fileName).join("; ")} (held in the portal)` : "None"}</dd>
         {view.recordedFor && <><dt>Recorded by</dt><dd>{view.recordedBy ?? "An administrator"} for {teacher?.fullName}, {stamp(request.createdAt)}</dd></>}

@@ -23,14 +23,14 @@ export function RoutineAgenda({ day, meetings, statusById, showWarnings, matches
 }) {
   return (
     <div className="space-y-2">
-      {day.groups.flatMap((group) => group.rows).filter((row) => !row.unplanned).map(({ batch }) => {
+      {day.groups.flatMap((group) => group.rows).map(({ batch, unplanned }) => {
         const list = meetings.filter((m) => m.audiences.some((a) => a.batchId === batch.id)).sort((a, b) => a.startMinutes - b.startMinutes);
         const clashes = list.filter((m) => statusById.get(m.id) === "blocker").length;
         return (
           <details key={batch.id} open={clashes > 0} className="rounded-lg border border-[var(--color-line)] bg-sheet">
             <summary className="flex cursor-pointer items-baseline gap-2 px-3.5 py-3 text-[14px]">
               <span className="font-mono font-semibold">{batchName(batch.stream, batch.label)}</span>
-              {batch.semester ? <span className="text-ink-2">Semester {batch.semester}</span> : null}
+              {unplanned ? <span className="font-semibold text-[var(--color-clay)]">No classes planned</span> : batch.semester ? <span className="text-ink-2">Semester {batch.semester}</span> : null}
               {clashes ? <span className="text-[12.5px] font-semibold text-[var(--color-clay)]">{clashes} clash{clashes === 1 ? "" : "es"}</span> : null}
               <span className="ml-auto text-[12.5px] text-muted">{list.length} class{list.length === 1 ? "" : "es"}</span>
             </summary>
@@ -75,7 +75,7 @@ export function RoutineAgenda({ day, meetings, statusById, showWarnings, matches
                   </li>
                 );
               })}
-              {canManage && !selectionMode ? (
+              {canManage && !selectionMode && !unplanned ? (
                 <li>
                   <button type="button" onClick={(event) => onAdd(batch.id, event.currentTarget)} className="mt-1.5 w-full rounded-md border border-dashed border-[var(--color-line)] py-2 text-[13px] font-medium text-[var(--color-pine)]">
                     + Add a class to {batchName(batch.stream, batch.label)}

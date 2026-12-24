@@ -8,6 +8,7 @@ import { CERT_BULK_SOURCE_LABELS } from "@/lib/certificates-bulk";
 import {
   canManageAnyCerts,
   certDepartments,
+  BULK_RUN_LIST_LIMIT,
   loadBulkRuns,
   loadSignatures,
   loadTemplates,
@@ -65,6 +66,7 @@ export default async function CertificateBulkRunsPage() {
         </EmptyNote>
       ) : (
         <div className="overflow-hidden rounded-lg border border-[var(--color-line)] bg-white">
+          {runs.length === BULK_RUN_LIST_LIMIT ? <p className="border-b border-[var(--color-line-soft)] px-4 py-2.5 text-[12.5px] text-ink-2">Only the latest {BULK_RUN_LIST_LIMIT} runs are listed. To open an older run, find one of its certificates in the issue register and choose its run number.</p> : null}
           <div className="table-region overflow-x-auto" tabIndex={0} role="region" aria-label="Bulk certificate runs">
             <table className="ledger stack">
               <thead>

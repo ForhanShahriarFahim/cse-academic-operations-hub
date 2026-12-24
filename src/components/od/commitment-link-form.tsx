@@ -6,6 +6,7 @@ import { setExternalLinkAction } from "@/lib/commitment-actions";
 import type { ActionResult } from "@/lib/action-result";
 import type { TermWriteContext } from "@/lib/term-context-value";
 import { buttonClass, inputClass } from "@/components/account/styles";
+import { useKeptSubmit } from "@/components/use-kept-submit";
 
 export function CommitmentLinkForm({ id, revision, context, linked, candidates, returnTo }: {
   id: number; revision: number; context: TermWriteContext; linked: boolean;
@@ -19,8 +20,9 @@ export function CommitmentLinkForm({ id, revision, context, linked, candidates, 
     if (next.ok) router.push(returnTo);
     return next;
   }, null);
+  const submit = useKeptSubmit(action);
   if (!linked && !candidates.length) return <p>No scheduled teaching group covers all of this commitment’s occurrences.</p>;
-  return <form action={action} className="max-w-xl space-y-4">
+  return <form onSubmit={submit} className="max-w-xl space-y-4">
     <input type="hidden" name="revision" value={revision} />
     {linked ? <input type="hidden" name="groupId" value="" /> : <fieldset className="space-y-2">
       <legend className="mb-2 font-semibold">Matching scheduled groups</legend>

@@ -65,7 +65,7 @@ function TasksCard({ tasks, today }: { tasks: MyDayTasks; today: string }) {
 
 export default async function MyDayPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = (await searchParams).all;
-  const all = new Set((typeof raw === "string" ? raw : "").split(",").filter(id => /^[a-z]{1,10}$/.test(id)));
+  const all = new Set((typeof raw === "string" ? raw : "").split(",").filter(id => /^[a-z-]{1,20}$/.test(id)));
   const view = await loadMyDay(all);
   const day = view.day;
   return <div className="min-w-0">

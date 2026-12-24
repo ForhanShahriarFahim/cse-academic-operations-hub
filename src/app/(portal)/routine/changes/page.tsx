@@ -62,6 +62,7 @@ export default async function ClassChangesPage({ searchParams }: { searchParams:
     <ClassChangesView key={`${data.writeContext.generation}:${date}`} date={date} today={today} badDate={typeof query.date === "string" && !asked}
       term={{ name: data.term.name, startDate: data.term.startDate, endDate: data.term.endDate }}
       day={{ weekday: schedule.weekday, label: schedule.lookup?.label ?? null, status: schedule.lookup?.status ?? null,
+        swap: schedule.daySwap && schedule.lookup?.status === "teaching" ? `${followsRoutineLabel(schedule.daySwap.followsWeekday)} (${schedule.daySwap.title}).` : null,
         entries: (schedule.lookup?.closures.length ? schedule.lookup.closures : schedule.lookup?.entries ?? []).map(e => ({
           id: e.id,
           title: e.kind === "day_swap" ? `${e.title} · Day swap (${followsRoutineLabel(e.followsWeekday)})` : e.title,

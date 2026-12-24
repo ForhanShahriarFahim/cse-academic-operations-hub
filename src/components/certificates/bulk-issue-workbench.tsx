@@ -29,6 +29,7 @@ import {
 import { issueFieldDefault, pageGeometry } from "@/lib/certificates";
 import {
   bulkMappableFields,
+  bulkUploadSizeRefusal,
   CERT_BULK_MAX_ROWS,
   type BulkEvaluationSummary,
   type BulkRecipientDraft,
@@ -189,6 +190,16 @@ export function BulkIssueWorkbench({
     clearPreviewState();
   }
 
+  /**
+   * The recipients on screen belong to the batch or course they were loaded from; another choice starts again.
+   * The source controls are off while an answer is on its way, so it cannot land under another choice.
+   */
+  function onRecipientSourceChange(select: (value: string) => void, value: string) {
+    select(value);
+    setDrafts([]);
+    clearPreviewState();
+  }
+
   function runServerPreview(
     nextDrafts: BulkRecipientDraft[],
     overrideKind?: CertBulkSourceKind,
@@ -308,8 +319,10 @@ export function BulkIssueWorkbench({
 
   function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] ?? null;
-    setUploadedFile(file);
-    if (!file) {
+    const tooLarge = file ? bulkUploadSizeRefusal(file) : null;
+    setUploadedFile(tooLarge ? null : file);
+    if (tooLarge) setFeedback({ ok: false, message: tooLarge });
+    if (!file || tooLarge) {
       setHeadings([]);
       setMapping([]);
       setSheetChoices([]);
@@ -409,6 +422,9 @@ export function BulkIssueWorkbench({
       });
       if (!res.ok || !res.runId) {
         setFeedback({ ok: false, message: res.message });
+        // The review is used up or out of date: offer the refresh that the message asks for.
+        setReviewToken(null);
+        setPreviewDirty(true);
         return;
       }
       router.push(`/certificates/bulk/${res.runId}?justIssued=1`);
@@ -464,6 +480,7 @@ export function BulkIssueWorkbench({
             Certificate template *
             <select
               value={selected.id}
+              disabled={pending}
               onChange={(e) => onTemplateChange(Number(e.target.value))}
               className="mt-1 block min-h-10 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[13px] font-normal"
             >
@@ -509,6 +526,7 @@ export function BulkIssueWorkbench({
                 <button
                   type="button"
                   aria-pressed={sourceMode === "batch"}
+                  disabled={pending}
                   onClick={() => onSourceModeChange("batch")}
                   className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3.5 text-[13px] font-semibold ${
                     sourceMode === "batch"
@@ -522,6 +540,7 @@ export function BulkIssueWorkbench({
                 <button
                   type="button"
                   aria-pressed={sourceMode === "course"}
+                  disabled={pending}
                   onClick={() => onSourceModeChange("course")}
                   className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3.5 text-[13px] font-semibold ${
                     sourceMode === "course"
@@ -537,6 +556,7 @@ export function BulkIssueWorkbench({
             <button
               type="button"
               aria-pressed={sourceMode === "spreadsheet"}
+              disabled={pending}
               onClick={() => onSourceModeChange("spreadsheet")}
               className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3.5 text-[13px] font-semibold ${
                 sourceMode === "spreadsheet"
@@ -562,7 +582,8 @@ export function BulkIssueWorkbench({
                 Batch (active or graduated)
                 <select
                   value={selectedBatchId}
-                  onChange={(e) => setSelectedBatchId(e.target.value)}
+                  disabled={pending}
+                  onChange={(e) => onRecipientSourceChange(setSelectedBatchId, e.target.value)}
                   className="mt-1 block min-h-10 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[13px] font-normal"
                 >
                   {portalBatches.length === 0 ? <option value="">No active or graduated batches</option> : null}
@@ -577,6 +598,7 @@ export function BulkIssueWorkbench({
                 Academic term (optional)
                 <select
                   value={termId}
+                  disabled={pending}
                   onChange={(e) => {
                     setTermId(e.target.value);
                     const t = terms.find((x) => String(x.id) === e.target.value);
@@ -608,6 +630,7 @@ export function BulkIssueWorkbench({
                 Academic term
                 <select
                   value={courseTermId}
+                  disabled={pending}
                   onChange={(e) => onCourseTermChange(e.target.value)}
                   className="mt-1 block min-h-10 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[13px] font-normal"
                 >
@@ -618,7 +641,8 @@ export function BulkIssueWorkbench({
                 Course teaching group
                 <select
                   value={selectedGroupId}
-                  onChange={(e) => setSelectedGroupId(e.target.value)}
+                  disabled={pending}
+                  onChange={(e) => onRecipientSourceChange(setSelectedGroupId, e.target.value)}
                   className="mt-1 block min-h-10 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[13px] font-normal"
                 >
                   {groupsForTerm.length === 0 ? <option value="">No teaching groups in this term</option> : null}
@@ -681,6 +705,7 @@ export function BulkIssueWorkbench({
                   Academic term (optional)
                   <select
                     value={termId}
+                    disabled={pending}
                     onChange={(e) => {
                       setTermId(e.target.value);
                       const t = terms.find((x) => String(x.id) === e.target.value);
@@ -935,13 +960,14 @@ export function BulkIssueWorkbench({
 
                             {isEditing && draft ? (
                               <div className="mt-2 space-y-2 rounded-md border border-[var(--color-line)] bg-white p-2.5">
+                                {draft.parseError ? <p className="text-[12px] text-ink-2">This row of the file could not be read, so its other cells are missing here. Correct the file and upload it again, or exclude the row.</p> : null}
                                 <label className="block text-[11.5px] font-semibold text-ink-2">
                                   Recipient name *
                                   <input
                                     type="text"
                                     maxLength={160}
                                     value={draft.recipientName}
-                                    onChange={(e) => updateDraft(row.key, { recipientName: e.target.value, parseError: null })}
+                                    onChange={(e) => updateDraft(row.key, { recipientName: e.target.value })}
                                     className="mt-0.5 block min-h-8 w-full rounded border border-[var(--color-line)] px-2 text-[12.5px] font-normal"
                                   />
                                 </label>

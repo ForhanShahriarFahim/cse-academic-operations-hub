@@ -5,10 +5,10 @@ import { portalUsers, roleAssignments } from "@/db/schema";
 import { can, getOptionalActor } from "./auth";
 import { ROLE_CAPABILITIES, type Role } from "./auth/policy";
 import { getPortalData, getPublicationData, type PortalData } from "./data";
-import { candidateFrom } from "./routine-publication";
+import { candidateFrom, publicContactsInputFrom } from "./routine-publication";
 import { loadRequests, type RequestView } from "./publication-review-store";
 import type { RoutineComparison, RequestDigest } from "./publication-review";
-import type { PublicContactsSummary } from "./public-contacts";
+import { summarizePublicContacts, type PublicContactsSummary } from "./public-contacts";
 
 export interface PublicationReview {
   data: PortalData;
@@ -22,6 +22,8 @@ export interface PublicationReview {
     digest: RequestDigest;
     comparison: RoutineComparison;
     publicContactsSummary: PublicContactsSummary;
+    /** What the ticked box of a new submission would publish, whatever the open request chose. */
+    includedContactsSummary: PublicContactsSummary;
   } | null;
   open: (RequestView & { changed: boolean }) | null;
   /** Latest final request when no request is open (for example a rejection to read). */
@@ -61,6 +63,7 @@ export async function getPublicationReview(): Promise<PublicationReview> {
           digest: candidate.digest,
           comparison: candidate.comparison,
           publicContactsSummary: candidate.publicContactsSummary,
+          includedContactsSummary: summarizePublicContacts(publicContactsInputFrom(data, true)),
         }
       : null,
     open, last: open ? null : history[0] ?? null, history,

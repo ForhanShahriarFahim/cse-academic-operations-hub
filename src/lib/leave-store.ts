@@ -103,13 +103,16 @@ export async function leaveHistory(requestId: number): Promise<LeaveHistoryEvent
   return rows.map(r => ({ at: r.at.toISOString(), action: r.action, actor: r.actor ?? "Unknown user", detail: (r.detail ?? null) as Record<string, unknown> | null }));
 }
 
-/** Teachers who may have leave, with their departments, for pickers and balances. */
-export async function leaveTeachers() {
+/** Every teacher, with department, to name the person of an application, also after they have left. */
+export async function leavePeople() {
   const cse = await cseDepartment();
   const rows = await db.select({ id: teachers.id, shortCode: teachers.shortCode, fullName: teachers.fullName, status: teachers.status, departmentId: teachers.homeDepartmentId })
-    .from(teachers).where(or(eq(teachers.status, "active"), eq(teachers.status, "on_leave"))).orderBy(asc(teachers.shortCode));
+    .from(teachers).orderBy(asc(teachers.shortCode));
   return rows.map(r => ({ ...r, departmentId: r.departmentId ?? cse?.id ?? null }));
 }
+/** Teachers who may have leave, for pickers and balances. */
+export const mayHaveLeave = (teacher: { status: string }) => teacher.status === "active" || teacher.status === "on_leave";
+export const leaveTeachers = async () => (await leavePeople()).filter(mayHaveLeave);
 
 /** Teachers an actor may record leave for (manage_leave), for the record-for picker. */
 export async function recordableTeachers(actor: Actor) {

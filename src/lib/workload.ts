@@ -42,6 +42,15 @@ export function allocationTotals(allocations: Pick<AllocationView, "teacherId" |
   return totals;
 }
 
+/** Weekly minutes placed, group by group: too many in one group never hide too few in another (AUDIT-02 B4). */
+export function weeklyMinutesPlaced(groups: readonly { deliveryMode: string; expectedWeeklyMinutes: number | null; scheduledMinutes: number }[]) {
+  const fixed = groups.filter((group) => group.deliveryMode !== "teacher_managed");
+  const expected = fixed.reduce((sum, group) => sum + (group.expectedWeeklyMinutes ?? 0), 0);
+  const placed = fixed.reduce((sum, group) => sum + Math.min(group.scheduledMinutes, group.expectedWeeklyMinutes ?? 0), 0);
+  // Rounded down, so that 100% means that nothing is missing.
+  return { expected, placed, percent: expected > 0 ? Math.floor((placed / expected) * 100) : 100 };
+}
+
 export function formatWorkloadUnits(units: number): string {
   return Number(units.toFixed(2)).toString();
 }

@@ -73,8 +73,8 @@ Since [BUG-AUTO-MIGRATE](../specs/BUG-AUTO-MIGRATE/spec.md), `npm run dev`, `npm
 2. Recompute the backup's hashes and compare them with its manifest. Stop if any file is missing, extra or different.
 3. Rename the current directory, for example to `.data\pglite-summer-2026-replaced-<stamp>`. Keep it until the restore has been accepted.
 4. Copy the backup to `.data\pglite-summer-2026`. The destination must not already exist.
-5. Start the application. Check `/api/health`, then check the active term, routine, attendance, extra-load and access pages against what is expected.
-6. If access control was lost (for example after a reset), run `npm run auth:bootstrap` with the first administrator's email. The bootstrap writes the invitation, the role and a system-attributed audit event in one transaction.
+5. If access control was lost (for example after a reset), run `npm run auth:bootstrap` with the first administrator's email **now, before the application is started**. It is a writer (rule 1), and embedded PGlite has no lock. The bootstrap writes the invitation, the role and a system-attributed audit event in one transaction.
+6. Start the application. Check `/api/health`, then check the active term, routine, attendance, extra-load and access pages against what is expected. If it only now turns out that access was lost, stop the application before running the bootstrap.
 
 ## Disposable-data tooling (`scripts/safety/`)
 

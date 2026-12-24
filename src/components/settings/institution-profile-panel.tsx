@@ -17,6 +17,7 @@ import {
   acronymDisplay,
   universityWithLocation,
   type InstitutionProfileRecord,
+  institutionLogoSizeRefusal,
 } from "@/lib/institution-profile";
 import { formatCertBytes } from "@/lib/certificates";
 import type { SettingsAuditEntry } from "@/lib/institution-store";
@@ -137,6 +138,9 @@ export function InstitutionProfilePanel({
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
+    const logo = fd.get("logo");
+    const tooLarge = logo instanceof File ? institutionLogoSizeRefusal(logo) : null;
+    if (tooLarge) { setLogoFeedback({ ok: false, message: tooLarge }); return; }
     fd.set("expectedRevision", String(profile.revision));
     fd.set("reason", logoReason);
     setLogoFeedback(null);

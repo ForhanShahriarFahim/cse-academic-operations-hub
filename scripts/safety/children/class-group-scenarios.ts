@@ -141,7 +141,7 @@ async function main() {
   const sharedEvents = await events();
   assert.equal((await noWrite(() => edit(shared, fall.id))).message, "Nothing changed."); assert.equal(await events(), sharedEvents, "a save that changes nothing writes no event");
   assert.equal(kind(await noWrite(() => edit(shared, fall.id, { values: { reason: "" }, teachers: [[sya.id, "3.00"]] }))), "validation", "every change needs a reason");
-  assert.equal(kind(await noWrite(() => edit(shared, fall.id, { values: { fingerprint: "stale" } }))), "stale");
+  const outdated = await noWrite(() => edit(shared, fall.id, { values: { fingerprint: "stale" } })); assert.equal(kind(outdated), "stale"); assert.equal(outdated.fingerprint, undefined, "a refused edit gets no token to overwrite with (AUDIT-02 A3)");
   ok(await edit(shared, fall.id, { values: { method: "split", courseId: sessional.id }, teachers: [[syb.id, "1.50"], [sya.id, "1.50"]] }));
   assert.deepEqual((await rowsOf(shared)).allocations, [[sya.id, "1.50", "split", fall.id], [syb.id, "1.50", "split", fall.id]].sort()); assert.equal((await rowsOf(shared)).group.courseId, theory.id, "the course never changes");
   ok(await edit(shared, fall.id, { teachers: [[syb.id, "3.00"]] })); assert.deepEqual((await rowsOf(shared)).allocations, [[syb.id, "3.00", "sole", fall.id]]);

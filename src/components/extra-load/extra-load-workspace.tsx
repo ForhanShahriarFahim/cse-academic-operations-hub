@@ -11,6 +11,7 @@ import { createPaymentBatchAction } from "@/lib/extra-load-claim-actions";
 import {
   canReviewClaim,
   CLAIM_STATUS_LABELS,
+  claimMatchesFilter,
   type ClaimStatus,
 } from "@/lib/extra-load-claims";
 import type { ClaimSummaryView, PaymentBatchSummaryView } from "@/lib/extra-load-claim-store";
@@ -79,6 +80,7 @@ export function ExtraLoadWorkspace({
   actorId,
   actorTeacherId,
   canSubmit,
+  submitAny,
   canReview,
   canViewReports,
   canRecordPayments,
@@ -104,6 +106,8 @@ export function ExtraLoadWorkspace({
   actorId: number;
   actorTeacherId: number | null;
   canSubmit: boolean;
+  /** A system administrator records and claims for any teacher; a teacher only for themselves (GOV-01B D-2). */
+  submitAny: boolean;
   canReview: boolean;
   canViewReports: boolean;
   canRecordPayments: boolean;
@@ -133,11 +137,13 @@ export function ExtraLoadWorkspace({
   const [pending, startTransition] = useTransition();
 
   const eligibleNow = (units: number) => threshold != null && isExtraLoadEligible(units, threshold);
-  const eligible = summaries.filter((row) => eligibleNow(row.assignedWorkloadUnits));
+  const maySubmitFor = (id: number) => submitAny || id === actorTeacherId;
+  const eligible = summaries.filter((row) => eligibleNow(row.assignedWorkloadUnits) && maySubmitFor(row.teacher.id));
   const printable = summaries.filter((row) => eligibleNow(row.assignedWorkloadUnits) || row.classCount > 0);
   const defaultTeacherId = (actorTeacherId != null && summaries.some((s) => s.teacher.id === actorTeacherId) ? actorTeacherId : eligible[0]?.teacher.id ?? summaries[0]?.teacher.id) ?? 0;
 
-  const [teacherId, setTeacherId] = useState(defaultTeacherId);
+  // The form starts with a teacher that its menu really offers.
+  const [teacherId, setTeacherId] = useState(() => (eligible.find((row) => row.teacher.id === actorTeacherId) ?? eligible[0])?.teacher.id ?? 0);
   const [claimTeacherId, setClaimTeacherId] = useState(defaultTeacherId);
   const [selectedClassIds, setSelectedClassIds] = useState<number[]>(() =>
     entries.filter((e) => e.claim == null && e.teacherId === defaultTeacherId).map((e) => e.id),
@@ -161,13 +167,13 @@ export function ExtraLoadWorkspace({
   const unclaimedTeachers = useMemo(() => {
     const map = new Map<number, { id: number; label: string; count: number }>();
     for (const e of entries) {
-      if (e.claim != null) continue;
+      if (e.claim != null || !(submitAny || e.teacherId === actorTeacherId)) continue;
       const cur = map.get(e.teacherId) ?? { id: e.teacherId, label: `${e.teacherShortCode} · ${e.teacherName}`, count: 0 };
       cur.count += 1;
       map.set(e.teacherId, cur);
     }
     return [...map.values()].sort((a, b) => a.label.localeCompare(b.label));
-  }, [entries]);
+  }, [entries, submitAny, actorTeacherId]);
 
   const effectiveClaimTeacherId = unclaimedTeachers.some((t) => t.id === claimTeacherId)
     ? claimTeacherId
@@ -199,8 +205,7 @@ export function ExtraLoadWorkspace({
   );
 
   const filteredClaims = useMemo(() => {
-    if (claimFilter === "all") return claims;
-    if (claimFilter === "closed_group") return claims.filter((c) => ["rejected", "withdrawn", "revoked", "closed"].includes(c.status));
+    if (claimFilter === "all" || claimFilter === "closed_group") return claims.filter((c) => claimMatchesFilter(c.status, claimFilter));
     return claims.filter((c) => c.status === claimFilter);
   }, [claims, claimFilter]);
 
@@ -480,7 +485,7 @@ export function ExtraLoadWorkspace({
                   <label>
                     <span className="micro-label mb-1 block">Teacher</span>
                     <select name="teacherId" value={teacherId} onChange={(event) => setTeacherId(Number(event.target.value))} className={control} required>
-                      {eligible.length === 0 && <option value="">No teacher is currently above the threshold</option>}
+                      {eligible.length === 0 && <option value="">{submitAny ? "No teacher is currently above the threshold" : "You are not above the threshold"}</option>}
                       {eligible.map((row) => (
                         <option key={row.teacher.id} value={row.teacher.id}>
                           {row.teacher.shortCode} · {row.teacher.fullName} ({formatWorkloadUnits(row.assignedWorkloadUnits)} h){row.hasUnverifiedExternal ? " · external pending" : ""}
@@ -573,7 +578,7 @@ export function ExtraLoadWorkspace({
                             )}
                           </td>
                           <td className="px-2 py-2 text-right">
-                            {canSubmit && entry.claim == null && (
+                            {canSubmit && maySubmitFor(entry.teacherId) && entry.claim == null && (
                               <button
                                 type="button"
                                 aria-label={`Remove extra class ${entry.courseCodeSnapshot} on ${entry.classDate}`}
@@ -641,7 +646,7 @@ export function ExtraLoadWorkspace({
                         ) : (
                           <span className="rounded-[10px] border border-[var(--color-line)] bg-wash px-2 py-0.5 text-[11px] font-medium text-ink-2">Unclaimed</span>
                         )}
-                        {canSubmit && entry.claim == null && (
+                        {canSubmit && maySubmitFor(entry.teacherId) && entry.claim == null && (
                           <button
                             type="button"
                             disabled={pending}
@@ -716,7 +721,7 @@ export function ExtraLoadWorkspace({
                 <p className="mt-0.5 text-[11.5px] text-muted">Every claim preserves its frozen class records, policy versions and audit history.</p>
               </div>
               {(canViewReports || canReview) && (
-                <form action={`/extra-load/export?termId=${termId}${claimFilter !== "all" && claimFilter !== "closed_group" ? `&status=${claimFilter}` : ""}`} method="POST">
+                <form action={`/extra-load/export?termId=${termId}${claimFilter !== "all" ? `&status=${claimFilter}` : ""}`} method="POST">
                   <button type="submit" className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-[var(--color-line)] bg-white px-3 text-[12px] font-semibold text-ink hover:bg-wash">
                     <Download size={13} aria-hidden="true" /> Export CSV
                   </button>
@@ -731,7 +736,7 @@ export function ExtraLoadWorkspace({
                 ["approved", `Approved (${claims.filter((c) => c.status === "approved").length})`],
                 ["in_payment", `In payment (${claims.filter((c) => c.status === "in_payment").length})`],
                 ["paid", `Paid (${claims.filter((c) => c.status === "paid").length})`],
-                ["closed_group", `Returned / Closed (${claims.filter((c) => ["rejected", "withdrawn", "revoked", "closed"].includes(c.status)).length})`],
+                ["closed_group", `Returned / Closed (${claims.filter((c) => claimMatchesFilter(c.status, "closed_group")).length})`],
               ].map(([id, label]) => (
                 <button
                   key={id}

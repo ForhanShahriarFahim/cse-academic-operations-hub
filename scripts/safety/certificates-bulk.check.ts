@@ -71,8 +71,9 @@ const SAMPLE_BULK_RUN = `
     values (${cse}, (select max(id) from certificate_templates), (select max(id) from certificate_template_versions), 'CSE-LEG-2026-0002', 'নুসরাত জাহান', '00221014004', '2026-12-11', '{"recipient_name":"নুসরাত জাহান","serial_number":"CSE-LEG-2026-0002"}'::jsonb, 'issued', ${adminUser}, (select max(id) from certificate_bulk_runs))
 `;
 
-async function rejects(h: SafetyHandle, sql: string, message: string) {
-  await assert.rejects(h.client.query(sql), Error, message);
+/** `trigger`: its own words, where another constraint would refuse the statement too (AUDIT-02 E5). */
+async function rejects(h: SafetyHandle, sql: string, message: string, trigger?: RegExp) {
+  await assert.rejects(h.client.query(sql), trigger ?? Error, message);
 }
 
 async function exercise(factory: DatabaseFactory) {
@@ -111,7 +112,7 @@ async function exercise(factory: DatabaseFactory) {
 
       // Immutability trigger on certificate_bulk_runs
       await rejects(h, "update certificate_bulk_runs set title = 'Tampered'", "bulk run is immutable");
-      await rejects(h, "delete from certificate_bulk_runs", "bulk run cannot be deleted");
+      await rejects(h, "delete from certificate_bulk_runs", "bulk run cannot be deleted", /bulk run records are immutable/);
 
       // Extended issued_certificates_guard refuses changing bulk_run_id even while voiding!
       await rejects(
