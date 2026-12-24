@@ -153,7 +153,7 @@ async function main() {
   ]);
 
   const fingerprint = async () => (await fingerprintDatabase(raw)).tables;
-  const noWrite = async (work: () => Promise<ActionResult>) => {
+  const noWrite = async <T extends ActionResult>(work: () => Promise<T>): Promise<T> => {
     const prior = await fingerprint();
     const res = await work();
     assert.deepEqual(await fingerprint(), prior, `wrote despite refusal: ${res.message}`);
@@ -376,6 +376,7 @@ async function main() {
     );
     assert.ok(eRes.status === 403 || eRes.status === 404, `${email} run export refused`);
     assert.equal(kind(await noWrite(() => bulkActions.recordBulkReprintAction({ runId: batchRun.runId! }))), "permission");
+    assert.equal(kind(await noWrite(() => bulkActions.prepareBulkZipDownloadAction({ runId: batchRun.runId! }))), "permission");
     assert.equal(kind(await noWrite(() => bulkActions.recordBulkZipDownloadAction({ runId: batchRun.runId! }))), "permission");
     assert.equal(kind(await noWrite(() => bulkActions.voidBulkRunRemainingAction({ runId: batchRun.runId!, reason: "Unauthorized void", confirmed: true }))), "permission");
   }
@@ -417,7 +418,15 @@ async function main() {
   const reprinted = ok(await bulkActions.recordBulkReprintAction({ runId: xlsxRun.runId!, note: "Printer jam" }));
   assert.equal(reprinted.reprintedCount, 1, "bulk reprint skips the individually voided certificate");
 
-  const zipRes = ok(await bulkActions.recordBulkZipDownloadAction({ runId: xlsxRun.runId! }));
+  // FIX-02 D-7: prepareBulkZipDownloadAction returns render payload with 0 DB/audit writes; recordBulkZipDownloadAction rejects stale active certificate sets with 0 writes and logs exactly 1 download on match.
+  const prepRes = ok(await noWrite(() => bulkActions.prepareBulkZipDownloadAction({ runId: xlsxRun.runId! })));
+  assert.equal(prepRes.payload?.certificates.length, 1, "ZIP prepare payload includes only active certificate and writes nothing");
+  assert.equal(
+    kind(await noWrite(() => bulkActions.recordBulkZipDownloadAction({ runId: xlsxRun.runId!, expectedActiveIds: [firstCert.id, prepRes.payload!.certificates[0].id] }))),
+    "stale",
+    "mismatched active certificate list during ZIP render is refused with zero audit writes",
+  );
+  const zipRes = ok(await bulkActions.recordBulkZipDownloadAction({ runId: xlsxRun.runId!, expectedActiveIds: prepRes.payload!.certificates.map((c) => c.id) }));
   assert.equal(zipRes.payload?.certificates.length, 1, "ZIP payload includes only active certificate");
   assert.ok(zipRes.payload!.registerCsv.startsWith("\uFEFF"), "ZIP register.csv has UTF-8 BOM");
   assert.match(zipRes.payload!.registerCsv, /'=HYPERLINK/, "formula cell neutralized in ZIP register.csv");
@@ -450,6 +459,7 @@ async function main() {
   assert.equal(runDetailAfter?.certificates[0].voidReason, "Individual typo", "already-voided cert keeps original reason");
   assert.equal(runDetailAfter?.certificates[1].voidReason, "Event rescheduled");
   assert.equal(kind(await noWrite(() => bulkActions.recordBulkReprintAction({ runId: xlsxRun.runId! }))), "conflict");
+  assert.equal(kind(await noWrite(() => bulkActions.prepareBulkZipDownloadAction({ runId: xlsxRun.runId! }))), "conflict");
   assert.equal(kind(await noWrite(() => bulkActions.recordBulkZipDownloadAction({ runId: xlsxRun.runId! }))), "conflict");
 
   // AC-05: Stale template version refusal after v2 activation

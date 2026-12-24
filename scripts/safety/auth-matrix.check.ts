@@ -106,6 +106,7 @@ const SERVER_ACTION_MANIFEST: Record<string, "guarded_mutation" | "authenticated
   "src/lib/certificate-bulk-actions.ts#previewBulkCertificatesAction": "guarded_mutation",
   "src/lib/certificate-bulk-actions.ts#commitBulkCertificatesAction": "guarded_mutation",
   "src/lib/certificate-bulk-actions.ts#recordBulkReprintAction": "guarded_mutation",
+  "src/lib/certificate-bulk-actions.ts#prepareBulkZipDownloadAction": "authenticated_read",
   "src/lib/certificate-bulk-actions.ts#recordBulkZipDownloadAction": "guarded_mutation",
   "src/lib/certificate-bulk-actions.ts#voidBulkRunRemainingAction": "guarded_mutation",
   // class-change-actions.ts & class-change-search.ts

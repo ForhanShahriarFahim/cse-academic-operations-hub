@@ -17,6 +17,7 @@ import { auditedChange } from "./auth/audit";
 import { guardAnyAction } from "./auth/action-guard";
 import { invalid, stale, succeeded, type ActionResult } from "./action-result";
 import { getActiveTerm, getPortalData, timeGridFromRows } from "./data";
+import { batchesOfTerm } from "./routine-projection";
 import {
   GRID_DAY_END, GRID_DAY_START, analyzeGridChange, normalizePattern, patternSpan, validatePattern, withDayPlan, withPattern,
   type DayPlan, type GridBreak, type GridImpact, type GridPeriod, type ImpactMeeting, type Stream, type TimeGrid, type WindowLike,
@@ -266,9 +267,25 @@ async function setDayPlan(input: SetDayPlanInput): Promise<ActionResult> {
     input.batchId == null ? isNull(dayPlans.batchId) : eq(dayPlans.batchId, input.batchId),
   )).limit(1);
   if ((current?.updatedAt.toISOString() ?? null) !== input.expectedUpdatedAt) return stale(CHANGED, "changed");
-  if(!current&&input.batchId!=null){const [batch]=await db.select().from(batches).where(eq(batches.id,input.batchId));if(batch?.status!=="active")return invalid("Reactivate or restore this cohort before adding a new planning exception.",{batchId:["Only active cohorts may be selected for a new exception."]});}
+  const dataNow = await getPortalData();
+  if (!current && input.batchId != null) {
+    const [batch] = await db.select().from(batches).where(eq(batches.id, input.batchId));
+    if (batch?.status !== "active") {
+      return invalid("Reactivate or restore this cohort before adding a new planning exception.", {
+        batchId: ["Only active cohorts may be selected for a new exception."],
+      });
+    }
+    if (!batchesOfTerm(dataNow).some((b) => b.id === input.batchId)) {
+      return invalid("This batch is not in the active term. Add it to this term on Batches before setting a day exception.", {
+        batchId: ["Choose a batch that is in this term."],
+      });
+    }
+  }
 
-  const meetingsNow = await impactMeetings();
+  const meetingsNow: ImpactMeeting[] = dataNow.meetings.map((m) => ({
+    id: m.id, courseCode: m.courseCode, dayOfWeek: m.dayOfWeek, startMinutes: m.startMinutes, endMinutes: m.endMinutes,
+    audiences: m.audiences.map((a) => ({ batchId: a.batchId, stream: a.stream, batchLabel: a.batchLabel })),
+  }));
   const result = await auditedChange("time_grid.day_plan.set", "day_plan", async (tx) => {
     const before = await termGrid(term.id, tx);
     const windowsBefore = await termWindows(term.id, tx);

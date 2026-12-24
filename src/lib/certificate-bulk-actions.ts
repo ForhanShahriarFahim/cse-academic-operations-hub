@@ -813,34 +813,10 @@ export interface BulkZipRenderPayload {
   registerCsv: string;
 }
 
-export async function recordBulkZipDownloadAction(raw: {
-  runId: number;
-}): Promise<ActionResult & { payload?: BulkZipRenderPayload }> {
-  const actor = await signedIn();
-  if (isResult(actor)) return actor;
-  if (!validId(raw?.runId)) return stale("That bulk run does not exist.", "missing");
-
-  const run = await loadBulkRunDetail(raw.runId, certDepartments(actor));
-  if (!run) return forbidden();
-
-  const activeCerts = run.certificates.filter((c) => c.status === "issued");
-  if (!activeCerts.length) {
-    return conflict("No active certificates", "All certificates in this bulk run are voided. ZIP download is disabled.");
-  }
-
-  await auditedChange("certificate.bulk_zip_download", "certificate_bulk_run", async () => ({
-    result: activeCerts.length,
-    entityId: run.id,
-    detail: {
-      runId: run.id,
-      departmentId: run.departmentId,
-      templateId: run.templateId,
-      templateVersionId: run.templateVersionId,
-      activeCount: activeCerts.length,
-      voidedSkipped: run.voidedCount,
-    },
-  }));
-
+function buildBulkZipPayload(
+  run: NonNullable<Awaited<ReturnType<typeof loadBulkRunDetail>>>,
+  activeCerts: NonNullable<Awaited<ReturnType<typeof loadBulkRunDetail>>>["certificates"],
+): BulkZipRenderPayload {
   const registerCsv = certificateRegisterCsv(
     activeCerts.map((c) => ({
       serialNumber: c.serialNumber,
@@ -858,25 +834,85 @@ export async function recordBulkZipDownloadAction(raw: {
       replacesSerial: c.replacesSerial,
     })),
   );
+  return {
+    runId: run.id,
+    title: run.title,
+    serialPrefix: run.serialPrefix,
+    pageSize: run.version.pageSize,
+    orientation: run.version.orientation,
+    backgroundFileId: run.version.backgroundFileId,
+    layout: run.version.layout,
+    certificates: activeCerts.map((c) => ({
+      id: c.id,
+      serialNumber: c.serialNumber,
+      recipientName: c.recipientName,
+      fieldValues: c.fieldValues,
+    })),
+    registerCsv,
+  };
+}
+
+/** Read-only preparation before rendering the ZIP in the browser; writes no audit row so a failed render is not logged as downloaded (FIX-02 D-7). */
+export async function prepareBulkZipDownloadAction(raw: {
+  runId: number;
+}): Promise<ActionResult & { payload?: BulkZipRenderPayload }> {
+  const actor = await signedIn();
+  if (isResult(actor)) return actor;
+  if (!validId(raw?.runId)) return stale("That bulk run does not exist.", "missing");
+
+  const run = await loadBulkRunDetail(raw.runId, certDepartments(actor));
+  if (!run) return forbidden();
+
+  const activeCerts = run.certificates.filter((c) => c.status === "issued");
+  if (!activeCerts.length) {
+    return conflict("No active certificates", "All certificates in this bulk run are voided. ZIP download is disabled.");
+  }
+
+  return {
+    ...succeeded(`Prepared ${activeCerts.length} active ${activeCerts.length === 1 ? "certificate" : "certificates"} for ZIP rendering.`),
+    payload: buildBulkZipPayload(run, activeCerts),
+  };
+}
+
+export async function recordBulkZipDownloadAction(raw: {
+  runId: number;
+  expectedActiveIds?: number[];
+}): Promise<ActionResult & { payload?: BulkZipRenderPayload }> {
+  const actor = await signedIn();
+  if (isResult(actor)) return actor;
+  if (!validId(raw?.runId)) return stale("That bulk run does not exist.", "missing");
+
+  const run = await loadBulkRunDetail(raw.runId, certDepartments(actor));
+  if (!run) return forbidden();
+
+  const activeCerts = run.certificates.filter((c) => c.status === "issued");
+  if (!activeCerts.length) {
+    return conflict("No active certificates", "All certificates in this bulk run are voided. ZIP download is disabled.");
+  }
+  if (Array.isArray(raw.expectedActiveIds)) {
+    const expected = [...raw.expectedActiveIds].sort((a, b) => a - b);
+    const current = activeCerts.map((c) => c.id).sort((a, b) => a - b);
+    if (expected.length !== current.length || expected.some((id, index) => id !== current[index])) {
+      return stale("The active certificates in this run changed while the ZIP was being prepared. Refresh and try again.", "changed");
+    }
+  }
+
+  await auditedChange("certificate.bulk_zip_download", "certificate_bulk_run", async () => ({
+    result: activeCerts.length,
+    entityId: run.id,
+    detail: {
+      runId: run.id,
+      departmentId: run.departmentId,
+      templateId: run.templateId,
+      templateVersionId: run.templateVersionId,
+      activeCount: activeCerts.length,
+      voidedSkipped: run.voidedCount,
+    },
+  }));
 
   return {
     ...succeeded(`Prepared ${activeCerts.length} active ${activeCerts.length === 1 ? "certificate" : "certificates"} for ZIP download.`),
-    payload: {
-      runId: run.id,
-      title: run.title,
-      serialPrefix: run.serialPrefix,
-      pageSize: run.version.pageSize,
-      orientation: run.version.orientation,
-      backgroundFileId: run.version.backgroundFileId,
-      layout: run.version.layout,
-      certificates: activeCerts.map((c) => ({
-        id: c.id,
-        serialNumber: c.serialNumber,
-        recipientName: c.recipientName,
-        fieldValues: c.fieldValues,
-      })),
-      registerCsv,
-    },
+    payload: buildBulkZipPayload(run, activeCerts),
   };
 }
 

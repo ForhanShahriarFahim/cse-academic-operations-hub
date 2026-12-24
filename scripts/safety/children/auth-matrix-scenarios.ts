@@ -718,6 +718,8 @@ async function runAll() {
   await assertDeniedAction("createPaymentBatch[coord]", coordSess.cookie, false, () => elClaimAct.createPaymentBatchAction({ claimIds: [1], title: "Coord cannot batch" }));
   await assertDeniedAction("saveAttendance[teacher-b-wrong-group]", teacherBSess.cookie, false, () => academic.saveAttendanceAction(w.attSession.id, [], 1, ctx));
   await assertDeniedAction("deleteExtraLoad[teacher-b-wrong-teacher]", teacherBSess.cookie, false, () => academic.deleteExtraLoadClassAction(w.extraClass.id, ctx));
+  await assertDeniedAction("prepareBulkZipDownload[anon]", null, true, () => certBulk.prepareBulkZipDownloadAction({ runId: 1 }));
+  await assertDeniedAction("prepareBulkZipDownload[viewer]", viewerSess.cookie, false, () => certBulk.prepareBulkZipDownloadAction({ runId: 1 }));
   await assertDeniedAction("applyLeave[teacher-b-for-teacher-a]", teacherBSess.cookie, false, () => leaveAct.applyLeaveAction({ teacherId: w.teacherA.id, leaveTypeId: w.leaveType.id, startDate: "2026-08-18", endDate: "2026-08-18", reason: "not mine" }));
 
   lines.push(`Server Action denial matrix: ${guardedMutations.length} guarded mutations × (anon, expired, revoked, suspended, wrong-role/owner) + 6 wrong-dept/teacher/cross-role probes all denied with 0 DB row writes`);
@@ -882,6 +884,13 @@ async function runAll() {
   assert.equal(pubV2AfterOptOut?.metadata.teachers[0].phone, "01700-111111", "v2 must remain immutable after opt-out");
   assert.equal(pubV2AfterOptOut?.metadata.classRepresentatives[0].phone, "01800-111111");
 
+  // FIX-02 D-5: Draft publicationMetadata hides opted-out teacher phone/email to match the published routine, while v2 archive stays intact.
+  const draftAfterOptOut = await as(coordSess.cookie, () => pubReviewData.getPublicationReview());
+  const draftFsf = draftAfterOptOut.data.publicationMetadata.teachers.find((t) => t.shortCode === "FSF");
+  assert.equal(draftFsf?.phone, null, "draft official routine hides opted-out teacher mobile");
+  assert.equal(draftFsf?.email, null, "draft official routine hides opted-out teacher email");
+  assert.equal(draftAfterOptOut.defaultIncludePublicContacts, true, "open opted-in request keeps checkbox default true");
+
   // Open request before opt-out is now invalidated (`changed === true`)
   const revInvalidated = await as(approverSess.cookie, () => pubReviewData.getPublicationReview());
   assert.equal(revInvalidated.open?.changed, true, "opt-out must invalidate open approval request fingerprint");
@@ -921,7 +930,12 @@ async function runAll() {
   assert.equal(pubV4?.source.versionNumber, 4);
   assert.equal(pubV4?.metadata.contactsRedacted, true);
 
-  lines.push("D-02 public contacts end-to-end: legacy v5 stayed redacted, v6 GOV-01A projected exact allowlist (UT/unscheduled/students/query email excluded), opt-outs invalidated open request without altering v2, v3 applied opt-outs, v4 respected includePublicContacts=false");
+  // FIX-02 D-2 (AUDIT-02 Q2): after publishing a redacted version, the next submission defaults the public-contacts checkbox to unchecked.
+  const revAfterV4 = await as(coordSess.cookie, () => pubReviewData.getPublicationReview());
+  assert.equal(revAfterV4.open, null);
+  assert.equal(revAfterV4.defaultIncludePublicContacts, false, "remembered false after redacted publication");
+
+  lines.push("D-02 public contacts end-to-end: legacy v5 stayed redacted, v6 GOV-01A projected exact allowlist (UT/unscheduled/students/query email excluded), opt-outs invalidated open request without altering v2 and hid opted-out teacher contacts on the draft sheet, v3 applied opt-outs, v4 respected includePublicContacts=false and defaulted the next submission unchecked");
   console.log(JSON.stringify({ lines }));
 }
 
