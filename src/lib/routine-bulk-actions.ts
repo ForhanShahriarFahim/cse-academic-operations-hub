@@ -317,7 +317,7 @@ async function assertNoTargetDayOverlapsUnderLock(
     if (a.teachingGroupId === b.teachingGroupId) {
       issues.push({
         severity: "blocker",
-        title: "Duplicate physical event for one teaching group",
+        title: "Same class placed twice",
         detail: `${a.courseCode} already has an overlapping class on ${dayName}. Reload the Routine builder to see the latest schedule.`,
       });
       return;

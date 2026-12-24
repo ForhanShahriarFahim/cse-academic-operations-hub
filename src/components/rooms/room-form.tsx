@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { FieldError, ResultNotice, fieldErrors } from "@/components/account/form-bits";
 import { buttonClass, inputClass } from "@/components/account/styles";
+import { useConfirm } from "@/components/confirm-dialog";
 import { saveRoomAction } from "@/lib/room-actions";
 import type { RoomResult } from "@/lib/room-transaction";
 import { assessRoomEdit, legacyCapabilities, normalizeRoom, protectedRoom, ROOM_CAPABILITIES, ROOM_FIELDS, ROOM_LABELS, type RoomField, type RoomRecord, type RoomReferences } from "@/lib/room-records";
@@ -23,6 +24,9 @@ export function RoomForm({ record, departments, references }: { record: RoomReco
   const [submission, setSubmission] = useState(0);
   const summary = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const [ask, confirmDialog] = useConfirm();
+  // The person has already confirmed, so the browser's own warning must not ask again.
+  const leaving = useRef(false);
   const [result, action, pending] = useActionState<RoomResult | null, FormData>(async (previous, data) => {
     setSubmission((value) => value + 1);
     const next = await saveRoomAction(previous, data);
@@ -36,7 +40,7 @@ export function RoomForm({ record, departments, references }: { record: RoomReco
   useEffect(() => { if (result && !result.ok) summary.current?.focus(); }, [result]);
   useEffect(() => {
     if (!dirty) return;
-    const listener = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    const listener = (event: BeforeUnloadEvent) => { if (!leaving.current) event.preventDefault(); };
     window.addEventListener("beforeunload", listener);
     return () => window.removeEventListener("beforeunload", listener);
   }, [dirty]);
@@ -49,13 +53,22 @@ export function RoomForm({ record, departments, references }: { record: RoomReco
     const props = { id, name, value: draft[name], onChange: (event: { target: { value: string } }) => change(name, event.target.value), className: inputClass, "aria-invalid": errors(name).length > 0, "aria-describedby": `${id}-hint ${id}-error` };
     return <div className={`grid min-w-0 gap-1.5 ${name === "notes" ? "md:col-span-2" : ""}`}><label className="text-sm font-semibold" htmlFor={id}>{ROOM_LABELS[name]}</label>{render ? render(props) : <input {...props} autoComplete="off" />}<p id={`${id}-hint`} className="text-xs text-muted">{hint}</p><FieldError id={`${id}-error`} messages={errors(name)} /></div>;
   };
+  const leave = async (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+    // Opening the link in another tab or window loses nothing here.
+    if (!dirty || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    if (await ask({ title: "Leave without saving?", body: "Your changes to this room will be lost.", confirmLabel: "Leave without saving" })) { leaving.current = true; router.push(href); }
+  };
+  const reload = async () => {
+    if (await ask({ title: "Reload the latest room?", body: "What you entered will be lost, and the saved version will be shown.", confirmLabel: "Reload" })) { leaving.current = true; window.location.reload(); }
+  };
   const extra = legacyCapabilities(record?.capabilities ?? []);
   const cancelHref = record ? `/rooms/${record.id}` : "/rooms";
   return <form key={submission} action={action} noValidate className="grid min-w-0 gap-4">
     <input type="hidden" name="roomId" value={record?.id ?? ""} /><input type="hidden" name="revision" value={record?.revision ?? ""} />
     <input type="hidden" name="warningFingerprint" value={result?.warningFingerprint ?? ""} />
     <div ref={summary} tabIndex={-1} className="outline-none">{result && !result.ok && <><ResultNotice result={result} />{ROOM_FIELDS.some((name) => errors(name).length) && <ul className="mt-2 list-disc pl-5 text-sm">{ROOM_FIELDS.filter((name) => errors(name).length).map((name) => <li key={name}><a className="underline" href={`#rf-${name}`}>{ROOM_LABELS[name]}: {errors(name)[0]}</a></li>)}</ul>}
-      {result.outcome?.kind === "stale" && <button type="button" className={`${buttonClass.secondary} mt-3`} onClick={() => { if (window.confirm("Discard entered values and reload the latest room?")) window.location.reload(); }}>Reload latest</button>}</>}
+      {result.outcome?.kind === "stale" && <button type="button" className={`${buttonClass.secondary} mt-3`} onClick={reload}>Reload latest</button>}</>}
     </div>
     <section className="ruled min-w-0 rounded-lg p-4">
       <h2 className="font-display text-lg font-semibold">{record ? "Room details" : "New room"}</h2><p className="mb-4 mt-1 text-sm text-muted">Status: {record?.isActive === false ? "Inactive" : "Active"}. {record ? "Directory corrections keep its status and references." : "New rooms start Active."}</p>
@@ -72,6 +85,7 @@ export function RoomForm({ record, departments, references }: { record: RoomReco
     </section>
     {record && <><p className="rounded border border-[var(--color-line)] bg-gold-tint p-3 text-sm">Live directory and working records use corrections immediately, including older terms. Code/building corrections can change live labels and travel warnings. Published routines keep their recorded values.</p><RoomImpact references={references} impact={result?.impact ?? preview} /></>}
     {result?.warningFingerprint && <label key={result.warningFingerprint} className="flex items-start gap-2 rounded border border-[var(--color-gold)] bg-gold-tint p-4 text-sm"><input type="checkbox" name="acknowledge" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /><span>I reviewed these warnings. Room fit remains unverified; this acknowledgement does not approve publication.</span></label>}
-    <div className="flex flex-wrap items-center justify-end gap-3"><Link href={cancelHref} className={buttonClass.secondary} onClick={(event) => { if (dirty && !window.confirm("Discard unsaved room changes?")) event.preventDefault(); }}>Cancel</Link><button type="submit" disabled={pending} className={buttonClass.primary}>{pending ? "Saving…" : result?.warningFingerprint ? "Save with these warnings" : record ? "Save changes" : "Add room"}</button><span className="sr-only" role="status">{pending ? "Saving…" : ""}</span></div>
+    {confirmDialog}
+    <div className="flex flex-wrap items-center justify-end gap-3"><Link href={cancelHref} className={buttonClass.secondary} onClick={(event) => leave(event, cancelHref)}>Cancel</Link><button type="submit" disabled={pending} className={buttonClass.primary}>{pending ? "Saving…" : result?.warningFingerprint ? "Save with these warnings" : record ? "Save changes" : "Add room"}</button><span className="sr-only" role="status">{pending ? "Saving…" : ""}</span></div>
   </form>;
 }

@@ -92,13 +92,13 @@ test("navigation drawer is keyboard operable below 1024px", async ({ page }) => 
   await expect(drawer).toBeHidden();
 });
 
-test("no native confirm() remains in application code", () => {
+test("no browser pop-up (confirm, alert, prompt) remains in application code", () => {
   const offenders: string[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
       const file = path.join(dir, name);
       if (statSync(file).isDirectory()) walk(file);
-      else if (/\.(tsx?|jsx?)$/.test(name) && /(^|[^.\w])confirm\(/.test(readFileSync(file, "utf8"))) offenders.push(path.relative(root, file));
+      else if (/\.(tsx?|jsx?)$/.test(name) && /(^|[^.\w]|\b(?:window|globalThis|self)\s*\.\s*)(?:confirm|alert|prompt)\s*\(/.test(readFileSync(file, "utf8"))) offenders.push(path.relative(root, file));
     }
   };
   walk(path.join(root, "src"));
