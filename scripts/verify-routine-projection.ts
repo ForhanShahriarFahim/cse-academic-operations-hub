@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { RoutineAgenda } from "../src/components/routine-workbench/agenda";
+import { RoutineGrid } from "../src/components/routine-workbench/grid";
 import {
   batchesOfTerm,
   gridOfTerm,
@@ -149,8 +153,23 @@ assert.match(csv.body, /DRAFT — NOT OFFICIAL/);
   assert.deepEqual(friday.exportMeetings.map((item) => item.meeting.id), [11]);
   assert.ok(friday.days[0].groups.flatMap((group) => group.rows).some((row) => row.offGrid.some((item) => item.meeting.id === 11)), "drawn on the page");
   assert.match(serializeRoutineCsv(friday).body, /CSE-4101/);
+  // AUDIT-02 B1, B2: the builder's grid and phone list show it too, on a day without periods.
+  const day = friday.days[0], shown = { meetings: friday.source.meetings.filter((item) => item.dayOfWeek === 6), statusById: new Map(), showWarnings: true, matches: () => true, onSelect: () => {} };
+  assert.deepEqual(day.groups.map((group) => group.slots.length), [0]);
+  const grid = renderToStaticMarkup(createElement(RoutineGrid, { ...shown, group: day.groups[0], showLabel: false, externals: [], selectedId: null, related: { meetingIds: new Set<number>(), externalIds: new Set<number>() }, fits: new Map(), dropTarget: null, dropPreview: null, onAdd: () => {}, onDragStart: () => {}, onDragEnd: () => {}, onDragOverCell: () => false, onDrop: () => {} } as never));
+  assert.match(grid, /Classes at their own times/); assert.match(grid, /CSE-4101/); assert.doesNotMatch(grid, /12:00 AM/, "the stand-in column is no real period");
+  const list = renderToStaticMarkup(createElement(RoutineAgenda, { ...shown, day, onAdd: () => {} }));
+  assert.match(list, /CSE-4101/); assert.doesNotMatch(list, /Add a class/, "nothing can be added where no period exists");
   assert.ok(projectRoutine({ source, selection: { ...chosen.selection, view: "week", batchId } }).days.some((day) => day.dayOfWeek === 6));
   assert.ok(!projectRoutine({ source, selection: { ...chosen.selection, view: "week", batchId: 2 } }).days.some((day) => day.dayOfWeek === 6), "no empty Friday for another batch");
+}
+
+// AUDIT-02 B6: a stream without teaching days exports its headings, with the day that its own page links to.
+{
+  const bare = { ...source, meetings: [], timeGrid: { ...source.timeGrid, dayPlans: [] } };
+  const page = parseRoutineSelection({ stream: "DIPLOMA" }, bare).selection;
+  assert.deepEqual(parseRoutineSelection({ stream: "DIPLOMA", view: "day", day: String(page.day) }, bare, { strict: true }).errors, []);
+  assert.equal(parseRoutineSelection({ stream: "DIPLOMA", day: "3" }, bare, { strict: true }).errors.length, 1);
 }
 
 const invalid = parseRoutineSelection(

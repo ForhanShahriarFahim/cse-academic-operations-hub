@@ -5,6 +5,8 @@ import { analyzeSchedule } from "@/lib/conflicts";
 import { batchesOfTerm } from "@/lib/routine-projection";
 import { fmtDate, fmtRange, DAY_NAMES } from "@/lib/time";
 import { todayIndex } from "@/lib/teacher-routine-data";
+import { dhakaToday } from "@/lib/calendar-records";
+import { weeklyMinutesPlaced } from "@/lib/workload";
 import { sharingLabel, type MeetingView } from "@/lib/serialize";
 import { dashboardLeave } from "@/lib/leave-data";
 import { loadExtraLoadCues } from "@/lib/extra-load-claim-store";
@@ -39,11 +41,7 @@ export default async function DashboardPage() {
   const streamCount = (stream: "HSC" | "DIPLOMA") => termBatches.filter((batch) => batch.stream === stream).length;
   const vacancies = data.coverage.filter((c) => c.status === "vacancy");
   const partial = data.coverage.filter((c) => c.status === "partial" || c.status === "unscheduled");
-  const expectedMinutes = data.coverage.reduce((s, c) => s + (c.expectedWeeklyMinutes ?? 0), 0);
-  const scheduledMinutes = data.coverage
-    .filter((c) => c.deliveryMode !== "teacher_managed")
-    .reduce((s, c) => s + c.scheduledMinutes, 0);
-  const coveragePct = expectedMinutes > 0 ? Math.round((Math.min(scheduledMinutes, expectedMinutes) / expectedMinutes) * 100) : 100;
+  const { expected: expectedMinutes, placed: placedMinutes, percent: coveragePct } = weeklyMinutesPlaced(data.coverage);
   const pendingExternal = data.externals.filter((e) => e.verificationStatus === "pending");
 
   // Only a version in the published state counts; a draft never implies publication (#30).
@@ -64,13 +62,13 @@ export default async function DashboardPage() {
     ? `${blockers.length} blocking ${blockers.length === 1 ? "conflict" : "conflicts"} in the working draft must be resolved before ${publishedVersion ? "a new version" : "the routine"} can be published.`
     : `The working draft has no blocking conflicts and can be reviewed for publication.`;
   const publicSentence = publishedVersion
-    ? `It has been in effect since ${fmtDate(publishedVersion.effectiveFrom)}, and it is what students and teachers see on the public page.`
+    ? `${!publishedVersion.effectiveFrom ? "" : publishedVersion.effectiveFrom > dhakaToday() ? `It takes effect on ${fmtDate(publishedVersion.effectiveFrom)}. ` : `It has been in effect since ${fmtDate(publishedVersion.effectiveFrom)}. `}It is what students and teachers see on the public page.`
     : "Until then, students and teachers see no routine on the public page.";
 
   const figures = [
     { label: "Active batches", value: termBatches.length, sub: `${streamCount("HSC")} HSC · ${streamCount("DIPLOMA")} Diploma` },
     { label: "Teaching groups", value: data.coverage.length, sub: `${data.coverage.filter((c) => c.audience.includes("+")).length} merged or shared` },
-    { label: "Weekly minutes placed", value: `${coveragePct}%`, sub: `${scheduledMinutes.toLocaleString("en-US")} of ${expectedMinutes.toLocaleString("en-US")}` },
+    { label: "Weekly minutes placed", value: `${coveragePct}%`, sub: `${placedMinutes.toLocaleString("en-US")} of ${expectedMinutes.toLocaleString("en-US")}` },
     { label: "Unassigned teaching groups", value: vacancies.length, sub: vacancies.map((v) => v.courseCode).join(", ") || "Every group has a teacher" },
     { label: "External bookings to confirm", value: pendingExternal.length, sub: `${data.externals.length} on record` },
   ];

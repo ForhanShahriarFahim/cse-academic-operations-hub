@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import "./verify-room-records";
 import { attendanceContribution, attendanceMark, attendanceResult, parseStudentCsv, summarizeAttendance } from "../src/lib/attendance";
 import { csvCell } from "../src/lib/routine-csv";
-import { allocationTotals, computeWorkloads, formatWorkloadUnits } from "../src/lib/workload";
+import { allocationTotals, computeWorkloads, formatWorkloadUnits, weeklyMinutesPlaced } from "../src/lib/workload";
 import { amountInWords, isExtraLoadEligible, isOptionalAmount, paymentForClasses, sheetAmount } from "../src/lib/extra-load";
 
 const roster = parseStudentCsv(`STUDENT'S ID,STUDENT'S NAME,PHONE NUMBER,Department,Audience Type
@@ -125,5 +125,12 @@ assert.equal(allocationTotals(shared).get(7)!.workloadUnits, 0.75);
 const sharedPolicy = [{ ...sessional, allocationMethod: "shared_policy" }];
 assert.equal(allocationTotals(sharedPolicy).get(7)!.workloadUnits, 2);
 assert.equal(allocationTotals([]).size, 0);
+
+// AUDIT-02 B4: weekly minutes, group by group.
+const minutes = (expectedWeeklyMinutes: number | null, scheduledMinutes: number, deliveryMode = "fixed") => ({ expectedWeeklyMinutes, scheduledMinutes, deliveryMode });
+assert.deepEqual(weeklyMinutesPlaced([minutes(150, 225), minutes(75, 0)]), { expected: 225, placed: 150, percent: 66 }, "too many minutes in one group do not hide a missing class");
+assert.equal(weeklyMinutesPlaced([minutes(11_250, 11_200)]).percent, 99, "100% means that nothing is missing");
+assert.deepEqual(weeklyMinutesPlaced([minutes(150, 150), minutes(null, 60, "teacher_managed"), minutes(null, 60)]), { expected: 150, placed: 150, percent: 100 });
+assert.equal(weeklyMinutesPlaced([]).percent, 100);
 
 console.log("Domain verification passed: workload credits, CSV cells, CSV import, attendance, eligibility, payment, and amount wording.");

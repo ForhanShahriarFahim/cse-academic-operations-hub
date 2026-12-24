@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import {
   isEditableTarget,
+  isOtherControl,
   isKeyboardMoveUnchanged,
   navigateBatchGrid,
   navigateResourceGrid,
@@ -288,6 +289,13 @@ import { legacyTimeGrid } from "../src/lib/time-grid-legacy";
 
   // Active Keyboard Move intercepts arrows, [, ], Enter, Space
   const moveCtx = { ...baseCtx, hasKeyboardMove: true };
+  // AUDIT-02 B3: Enter and Space on Cancel, or any control outside the grid, press that control.
+  for (const pressed of ["Enter", " "]) {
+    assert.equal(resolveWorkbenchShortcut(key(pressed), { ...moveCtx, onOtherControl: true }), null, "the focused button keeps its own key");
+    assert.deepEqual(resolveWorkbenchShortcut(key(pressed), { ...moveCtx, onOtherControl: false }), { type: "move_commit" });
+  }
+  const inside = (...selectors: string[]) => ({ closest: (query: string) => query.split(", ").some((part) => selectors.includes(part)) ? {} : null }) as never;
+  assert.deepEqual([isOtherControl(inside("button")), isOtherControl(inside("button", "[data-grid-region]")), isOtherControl(inside()), isOtherControl(null)], [true, false, false, false]);
   assert.deepEqual(resolveWorkbenchShortcut(key("ArrowLeft"), moveCtx), { type: "move_step_slot", delta: -1 });
   assert.deepEqual(resolveWorkbenchShortcut(key("ArrowRight"), moveCtx), { type: "move_step_slot", delta: 1 });
   assert.deepEqual(resolveWorkbenchShortcut(key("["), moveCtx), { type: "move_step_day", delta: -1 });

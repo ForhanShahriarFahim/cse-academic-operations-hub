@@ -26,12 +26,14 @@ export interface RequestPanelProps {
   actorId: number | null;
   open: (RequestView & { changed: boolean }) | null;
   last: RequestView | null;
+  /** null for people who cannot submit, approve or publish; nothing is then said about later changes. */
   draft: {
     fingerprint: string;
     blockers: number;
     digest: RequestDigest;
     comparison: RoutineComparison;
     publicContactsSummary: PublicContactsSummary;
+    includedContactsSummary: PublicContactsSummary;
   } | null;
   otherApprovers: number;
   latestVersionId: number | null;
@@ -154,7 +156,7 @@ export function RoutineRequestPanel(props: RequestPanelProps) {
         placeholder="For example: Move CSE-2203 26B to NB-304; add a makeup lab for 28B on Sunday." className={field} />
       {fieldError("changeSummary") && <p id={summaryError} className="mt-1 text-[12px] text-[var(--color-clay)]">{fieldError("changeSummary")}</p>}
       {draft && <p className="mt-1.5 text-[12px] text-muted">{draft.digest.baseline == null ? `${draft.digest.classes} classes, first publication for this term` : `${changeCount(draft.comparison)} class change(s) from v${draft.digest.baseline}`}, {draft.digest.warnings} warning(s).</p>}
-      {draft && contactsSummaryBox(draft.publicContactsSummary, includePublicContacts)}
+      {draft && contactsSummaryBox(draft.includedContactsSummary, includePublicContacts)}
       <label htmlFor={contactsId} className="mt-2.5 flex items-start gap-2 rounded-md border border-[var(--color-line-soft)] bg-white px-3 py-2 text-[12.5px]">
         <input id={contactsId} type="checkbox" checked={includePublicContacts} onChange={(e) => setIncludePublicContacts(e.target.checked)}
           className="mt-0.5 h-4 w-4 accent-[var(--color-pine)]" />
@@ -229,14 +231,14 @@ export function RoutineRequestPanel(props: RequestPanelProps) {
       </>}
     </>;
   } else {
-    tone = "pine"; state = "Approved"; title = `Approved — ready to publish as v${props.nextVersion}`;
+    tone = "pine"; state = "Approved"; title = draft ? `Approved — ready to publish as v${props.nextVersion}` : "Approved for publication";
     const canPublish = props.canManage || props.canApprove;
     body = <>
       <Trail request={open} />
       <Quote label="Change summary">{open.changeSummary}</Quote>
       {open.decisionNote && <Quote label="Approval note">{open.decisionNote}</Quote>}
       {draft && contactsSummaryBox(draft.publicContactsSummary, open.includePublicContacts)}
-      <p className="mt-2 text-[12.5px]">The draft is unchanged since submission.</p>
+      {draft && <p className="mt-2 text-[12.5px]">The draft is unchanged since submission.</p>}
       <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--color-line-soft)] pt-3">
         {canPublish && <button type="button" className={primary} disabled={pending} onClick={async () => {
           if (!await ask({ title: `Publish v${props.nextVersion}?`, body: "Students and teachers will see this version on the public routine. The current version is kept in the archive, not deleted, and a published version cannot be edited.", confirmLabel: `Publish v${props.nextVersion}`, tone: "primary" })) return;
