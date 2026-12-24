@@ -2,6 +2,14 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — FIX-02, 24 December 2026
+
+An independent read-only `code-auditor` read the full `main..HEAD` diff (`426802d`, `570e25a`, `62de360`) on `codex/fix-02` before delivery. **One Medium finding, confirmed and corrected on the branch (`815df3c`).** All other seven parts (D-1 through D-7) were checked and found sound.
+
+| What was wrong | Now |
+|---|---|
+| Clicking a date or `+ N more` on `/leave/calendar` opened `/leave/away`, where `awayOn` dropped departed teachers with historical approved leave (and `RangeGrid` only built its teacher list from `days[0]`), making Leave calendar and Who is away disagree | `awayOn` keeps any departed teacher who has approved leave on that date (while still excluding them from Teaching/Free and rendering blank instead of "Free" in `awayCell`), and `RangeGrid` unions teachers across all days in the range. Verified by domain test (`verify-leave.ts`) and browser review (`review-fix-02.ts`) |
+
 ## Run 2 — what run 1 did not cover, 24 December 2026
 
 **In short:** five reviewers read the screens, tools and tests that run 1 had not opened, at `543336c`. They found 50 problems; with the batch form fault already known from FIX-01 that makes 51. 50 are fixed, and one waits for your decision. A sixth reviewer then read the finished fixes and found five gaps in them, which are corrected.
@@ -85,7 +93,7 @@ The reviewer found no way for the planned backup and rehearsal (TERM-01) to chan
 
 ### Needs your decision
 
-None of these blocks anything. Until you decide, the portal works as described.
+None of these blocks anything. Until you decide, the portal works as described. *(Items 1, 2, 3 and 5 are implemented on `codex/fix-02` awaiting acceptance; item 4 stays as-is — see [FIX-02](../specs/FIX-02/spec.md).)*
 
 1. **Future payment date.** A payment batch can be marked paid with any future date, and then cannot be changed. Refuse dates after today?
 2. **Contacts when submitting again.** The box "Include approved public contacts" starts ticked, even if you left it out the last time. Remember the last choice?

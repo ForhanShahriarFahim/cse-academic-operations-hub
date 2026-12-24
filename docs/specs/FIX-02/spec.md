@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [AUDIT-02](../../reviews/AUDIT_LOG.md#needs-your-decision) ("Needs your decision", items 1, 2, 3 and 5), [CON-01](../CON-01/spec.md), [RUT-07](../RUT-07/spec.md) and [FIX-01](../FIX-01/spec.md) ("Found while checking").
-Status: **In progress on `codex/fix-02` (plan committed; implementing immediately per owner authorization of 24 December 2026).** Real database `.data/` untouched.
+Status: **Implemented, verified and audited on `codex/fix-02`; awaiting owner inspection and acceptance (T-07).** Real database `.data/` untouched; nothing merged or pushed from `codex/fix-02`.
 Updated: 24 December 2026 (Asia/Dhaka)
 Branch / base: `codex/fix-02` from local `main` (`09e4ceb`); one checkout/writer, no additional worktrees.
 
@@ -83,11 +83,39 @@ From direct code inspection at `main` (`09e4ceb`):
 No migration, no new dependency.
 
 - [x] **T-01** Inspect all open Audit Run 2 follow-ups and remaining leftovers, and write the specification (this document).
-- [x] **T-02** Commit the specification/plan on `codex/fix-02` before feature code (owner authorized immediate implementation on 24 December 2026).
-- [ ] **T-03** Implement Audit Run 2 follow-ups: D-1 (future payment date), D-2 (remember public-contacts toggle), D-3 (`auth:bootstrap` Google recovery), D-4 (departed teachers on leave calendar) and their domain/safety tests (AC-01 to AC-04).
-- [ ] **T-04** Implement remaining leftovers: D-5 (draft sheet teacher opt-outs), D-6 (Days & periods active-term batch guard), D-7 (prepare-then-record bulk ZIP + `AUTH-01A` manifest) and their domain/safety tests (AC-05 to AC-07).
-- [ ] **T-05** Write and run compiled Edge browser, A4 print & axe review (`scripts/review-fix-02.ts` and `scripts/review-leftovers.ts --check`) (AC-08).
-- [ ] **T-06** Run `npm run audit:checks`, affected safety groups on both PGlite & PostgreSQL, `CIRCLE_NODE_TOTAL=4 npm run build`, and a read-only `code-auditor` review; fix any real findings and record results in `docs/reviews/AUDIT_LOG.md` and this document (AC-09).
+- [x] **T-02** Commit the specification/plan on `codex/fix-02` before feature code (owner authorized immediate implementation on 24 December 2026; `426802d`).
+- [x] **T-03** Implement Audit Run 2 follow-ups: D-1 (future payment date), D-2 (remember public-contacts toggle), D-3 (`auth:bootstrap` Google recovery), D-4 (departed teachers on leave calendar) and their domain/safety tests (`62de360`).
+- [x] **T-04** Implement remaining leftovers: D-5 (draft sheet teacher opt-outs), D-6 (Days & periods active-term batch guard), D-7 (prepare-then-record bulk ZIP + `AUTH-01A` manifest) and their domain/safety tests (`570e25a`).
+- [x] **T-05** Write and run compiled Edge browser, A4 print & axe review (`scripts/review-fix-02.ts` and `scripts/review-leftovers.ts --check`) (AC-08).
+- [x] **T-06** Run `npm run audit:checks`, 22 affected safety groups on both PGlite & PostgreSQL 17.11, `CIRCLE_NODE_TOTAL=4 npm run build`, and a read-only `code-auditor` review; fix finding #1 (`815df3c`) and record results in `docs/reviews/AUDIT_LOG.md` and this document (AC-09).
 - [ ] **T-07** Owner inspection and acceptance, then `--no-ff` merge into local `main`.
 
 **Recovery:** zero schema or stored-data migrations; any commit can be reverted cleanly with `git revert`.
+
+## Verification (24 December 2026)
+
+Everything ran on synthetic/disposable databases under `.tmp/`. The institutional database `.data/` was never opened; both safety sweeps confirmed its directory metadata was unchanged before and after.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | `verify-extra-load-claims.ts` (`validatePaidDate` maxDate checks); `GOV-01B extra-load claims & payments` on PGlite & PostgreSQL 17.11 (future `paidDate` refused with 0 DB writes); compiled Edge review (`review-fix-02.ts`: `max` attribute, inline `role="alert"` without dialog on future date, keyboard Mark Paid on today) |
+| AC-02 | Pass | `AUTH-01A` on PGlite & PostgreSQL 17.11 (`defaultIncludePublicContacts` true after v2, false after redacted v4); compiled Edge review (`review-fix-02.ts`: checkbox starts unchecked with redacted summary after prior redacted request) |
+| AC-03 | Pass | `AUTH-02 accounts` on PGlite & PostgreSQL 17.11 (`auth:bootstrap` Google mode warns when unchanged admin has `googleEnabled: false`, enables `googleEnabled: true` with `before`/`after` audit when recovering with no active admin left) |
+| AC-04 | Pass | `verify-leave.ts` (`leaveCalendar` and `awayOn`/`awayCell` parity for departed teacher); `LEAVE-01A` & `LEAVE-01B` on PGlite & PostgreSQL 17.11; compiled Edge review (`review-fix-02.ts`: viewer sees `DEP9` on `/leave/calendar`, search, A4 landscape PDF `leave-calendar-departed.pdf`, and linked `/leave/away`, with leave type & reason hidden) |
+| AC-05 | Pass | `AUTH-01A` & `CON-01` on PGlite & PostgreSQL 17.11 (`publicationMetadata.teachers` hides opted-out phone/email, published v2 archive stays immutable); compiled Edge review (`review-fix-02.ts`: `/routine/official` hides opted-out phone and email while listing the teacher code) |
+| AC-06 | Pass | `CON-01` & `BAT-01A` on PGlite & PostgreSQL 17.11 (`setDayPlanAction` refuses new exception for out-of-term active batch with 0 writes, keeps `BAT-01A` inactive wording, keeps copied exceptions editable/removable); compiled Edge review (`review-fix-02.ts`: out-of-term `HSC 99B` absent from New batch exception picker) |
+| AC-07 | Pass | `AUTH-01A` & `CERT-01B` on PGlite & PostgreSQL 17.11 (162 Server Actions / 21 routes 100% classified; `prepareBulkZipDownloadAction` writes 0 rows and denies unauthorized roles; `recordBulkZipDownloadAction` refuses mismatched `expectedActiveIds` as stale with 0 writes); compiled Edge review (`review-fix-02.ts`: 1 refused + 1 successful ZIP wrote exactly 1 `certificate.bulk_zip_download` audit row; `review-leftovers.ts --check` also passed) |
+| AC-08 | Pass | Compiled Edge at 1440, 390 and 320 px (`review-fix-02.ts`): `0 px` horizontal overflow, `0` WCAG 2.1 A/AA axe violations, keyboard controls verified, 12 PNG screenshots and A4 landscape PDF visually inspected |
+| AC-09 | Pass | `npm run audit:checks` (50/50 steps: typecheck, lint, 48 domain tests); 22 affected safety groups across PGlite & PostgreSQL 17.11 (`GOV-01B`, `CON-01`, `CERT-01B`, `LEAVE-01B`, `AUTH-02`, `AUTH-01A`, `GOV-01A`, `BAT-01A`, `BUG-25`, `LEAVE-01A`, `T-03`, `T-04`; remaining untouched older groups not rerun); `CIRCLE_NODE_TOTAL=4 npm run build` (`check-build-files`: 157 lists, 2697 files, 63.9 MB, no private files); read-only `code-auditor` review logged in `docs/reviews/AUDIT_LOG.md` |
+
+**Independent review:** read-only `code-auditor` reviewed `main..HEAD` and found one Medium gap (`awayOn` and `RangeGrid` on `/leave/away` dropped departed teachers with approved leave when following day links from `/leave/calendar`). Fixed in `815df3c`, verified in `verify-leave.ts`, `LEAVE-01A` (PGlite & PG), `audit:checks`, `build` and `review-fix-02.ts`, and logged in [AUDIT_LOG.md](../../reviews/AUDIT_LOG.md#feature-review--fix-02-24-december-2026). The single follow-up commit `815df3c` was tested directly and not sent to a second auditor pass.
+
+**Inspect it:** run `npx tsx scripts/review-fix-02.ts --serve` and open `http://localhost:3305` (disposable synthetic copy; `.data/` untouched).
+
+## Handoff
+
+Ready for owner inspection and acceptance on branch `codex/fix-02` (base `main` `09e4ceb`). Commits: `426802d` (spec/plan), `570e25a` (T-04), `62de360` (T-03), `815df3c` (`code-auditor` Who is away fix), plus this verification/handoff commit.
+
+**Next:** owner inspection and acceptance ("Accept and merge") to merge `codex/fix-02` into local `main` (`--no-ff`). After that, the remaining open items require owner input or external credentials: `TERM-01` (parts 1–4 of the [fact sheet](../TERM-01/fact-sheet.html) and separate `.data/` go-aheads), `DEP-01B` (#19 staging/production host & D-07 owners), and `AUTH-01B` (#1 live Google OAuth credentials).
+
+Leave `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.

@@ -332,7 +332,8 @@ async function check(browser: Browser, adminCookie: string, viewerCookie: string
   // 4. D-6: Days & periods excludes active out-of-term batch from New batch exception picker
   await adminPage.goto(`${ORIGIN}/routine/periods`, { waitUntil: "networkidle" });
   await adminPage.getByRole("button", { name: /Add batch exception|Add exception/i }).first().click();
-  const batchSelect = adminPage.getByLabel("Batch", { exact: true });
+  await adminPage.getByRole("heading", { name: "New batch exception" }).waitFor();
+  const batchSelect = adminPage.getByRole("combobox", { name: "Batch" });
   await batchSelect.waitFor();
   const options = await batchSelect.locator("option").allInnerTexts();
   assert.ok(options.length > 0, "in-term HSC batches are selectable");
