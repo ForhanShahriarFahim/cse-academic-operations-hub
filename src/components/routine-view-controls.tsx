@@ -95,7 +95,7 @@ export function RoutineViewControls({
         {officialPath && <a href={officialPath} className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-[11.5px] font-semibold ${base} ${inactive}`}>
           <FileText size={13} /> Official package
         </a>}
-        <button type="button" onClick={() => window.print()} className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-[11.5px] font-semibold ${base} ${inactive}`}>
+        <button type="button" onClick={() => window.print()} title="Opens your browser's print dialog (choose Save as PDF). Use Official package for formal A4 black-and-white sheets." className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-[11.5px] font-semibold ${base} ${inactive}`}>
           <Printer size={13} /> Print / PDF
         </button>
         <a href={`${exportPath}?${query.toString()}`} className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-[11.5px] font-semibold ${base} ${inactive}`}>

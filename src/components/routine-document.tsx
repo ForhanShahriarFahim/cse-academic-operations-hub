@@ -17,7 +17,7 @@ export function RoutineDocument({
 }) {
   const { source, selection } = projection;
   return (
-    <div className={`${printOnly ? "print-only" : ""} space-y-5`}>
+    <div className={`${printOnly ? "print-only" : ""} space-y-5 print:space-y-0`}>
       {projection.days.map((day, dayIndex) => (
         <section key={day.dayOfWeek} className="routine-print-day print-surface rounded-lg border border-[var(--color-line)] bg-sheet shadow-sm"
           aria-labelledby={`routine-day-${day.dayOfWeek}`}>
@@ -48,7 +48,7 @@ export function RoutineDocument({
             )}
           </header>
 
-          <div role="region" aria-label="Routine table" tabIndex={0} className="table-region hidden overflow-x-auto md:block print:block">
+          <div role="region" aria-label="Routine table" tabIndex={0} className="table-region hidden overflow-x-auto md:block print:block print:overflow-visible">
             {day.groups.length === 0 && (
               <p className="p-8 text-center text-[11px] text-muted">{projection.availableBatches.length === 0 ? "No batch of this stream is in this term." : "No periods are set for this day."}</p>
             )}
@@ -79,7 +79,7 @@ export function RoutineDocument({
               <p>Validation: {projection.issueCount.blockers} blockers · {projection.issueCount.warnings} advisories.</p>
               <p>Generated {new Date(source.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: INSTITUTION.timeZone })}.</p>
             </div>
-            <div className="mt-7 grid grid-cols-3 gap-6 text-center text-[10px] text-ink-2">
+            <div className="routine-print-signatures mt-7 grid grid-cols-3 gap-6 text-center text-[10px] text-ink-2">
               {["Course Coordinator, CSE", "Head, Dept. of CSE", "Registrar"].map((role) => <div key={role} className="min-w-0"><div className="mx-auto mb-1 h-px w-full max-w-36 bg-[#9a947e]" /><p className="font-semibold">{role}</p></div>)}
             </div>
           </footer>
@@ -107,11 +107,11 @@ function GroupTable({ group, day, showLabel, withBookings }: {
         </caption>
       )}
       <thead><tr>
-        <th className="w-[72px] px-2 py-2 text-left"><span className="micro-label">Batch</span></th>
-        <th className="w-[104px] px-2 py-2 text-left"><span className="micro-label">Custom</span></th>
+        <th className="routine-col-batch w-[72px] px-2 py-2 text-left"><span className="micro-label">Batch</span></th>
+        <th className="routine-col-custom w-[104px] px-2 py-2 text-left"><span className="micro-label">Custom</span></th>
         {slots.map((slot, index) => (
           <Fragment key={slot.start}>
-            <th className="min-w-[116px] px-2 py-2 text-center">
+            <th className="routine-col-slot min-w-[116px] px-2 py-2 text-center">
               <span className="font-mono text-[11px] font-semibold text-[var(--color-pine)]">{fmtRange24(slot.start, slot.end)}</span>
               <span className="block text-[9px] font-normal text-muted">{fmtRange(slot.start, slot.end)}</span>
             </th>
@@ -178,7 +178,7 @@ function RoutineMeeting({ item, slot }: { item: ProjectedMeeting; slot?: Project
   const meeting = item.meeting;
   const shared = sharingLabel(meeting);
   const custom = !slot || meeting.startMinutes !== slot.start || meeting.endMinutes !== slot.end;
-  return <div className={`mb-1 rounded border px-1.5 py-1 last:mb-0 ${item.validationStatus === "blocker" ? "border-[var(--color-clay)] bg-[var(--color-clay)]/[0.06]" : shared ? "border-[var(--color-gold)]/40 bg-[var(--color-gold)]/[0.06]" : "border-[var(--color-line)] bg-white"}`}>
+  return <div className={`routine-meeting-card mb-1 rounded border px-1.5 py-1 last:mb-0 ${item.validationStatus === "blocker" ? "border-[var(--color-clay)] bg-[var(--color-clay)]/[0.06]" : shared ? "border-[var(--color-gold)]/40 bg-[var(--color-gold)]/[0.06]" : "border-[var(--color-line)] bg-white"}`}>
     <p className="flex items-center gap-1"><span className="font-mono text-[10.5px] font-bold">{meeting.courseCode}</span>{meeting.isException && <Asterisk size={9} className="text-gold-text" />}{item.validationStatus !== "clear" && <AlertTriangle size={9} className={item.validationStatus === "blocker" ? "text-[var(--color-clay)]" : "text-gold-text"} />}</p>
     <p className="font-mono text-[9px] text-ink-2">{meeting.teachers.map((teacher) => teacher.shortCode).join("+") || "UT"} · {meeting.rooms.map((room) => room.code).join("/") || "—"}</p>
     {shared && <p className="text-[8px] font-semibold text-gold-text">{shared}</p>}
@@ -187,7 +187,7 @@ function RoutineMeeting({ item, slot }: { item: ProjectedMeeting; slot?: Project
 }
 
 function ExternalChip({ item }: { item: RoutineProjection["days"][number]["externals"][number] }) {
-  return <div className="mb-1 rounded border border-[var(--color-clay)]/25 bg-white/70 px-1.5 py-1 text-[9px] last:mb-0">
+  return <div className="routine-external-chip mb-1 rounded border border-[var(--color-clay)]/25 bg-white/70 px-1.5 py-1 text-[9px] last:mb-0">
     <b className="font-mono text-[var(--color-clay)]">{item.counterpartDepartment}</b> — {item.kind === "room_reservation" ? `room ${item.roomCode ?? "?"}` : item.teacherShortCode ?? item.roomCode ?? "details pending"}
     {item.effectiveFrom && <span className="block">{item.effectiveFrom} through {item.effectiveTo}</span>}
     <span className="block font-mono text-[8px] text-muted">{fmtRange(item.startMinutes!, item.endMinutes!)}</span>

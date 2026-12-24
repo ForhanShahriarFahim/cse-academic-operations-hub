@@ -1,5 +1,5 @@
 import { analyzeSchedule, type BreakRule, type PermittedWindow, type EngineInput } from "./conflicts";
-import { daysFor, periodsFor, type TimeGrid } from "./time-grid";
+import { GRID_DAY_END, GRID_DAY_START, daysFor, periodsFor, type TimeGrid } from "./time-grid";
 import { knownAudienceSubtotal, type MeetingView, type RoomRef, type TeacherRef } from "./serialize";
 import { overlaps } from "./time";
 
@@ -101,7 +101,7 @@ export function classesClash(a: MeetingView, b: MeetingView): boolean {
 
 /** A period, or periods in a row, may differ from the time a class needs by this much (D-2). */
 export const PERIOD_TOLERANCE = 15;
-const DAY_START = 480, DAY_END = 1080, STEP = 15;
+const STEP = 15;
 
 interface Slot { day: number; start: number; end: number; offPeriod: boolean }
 
@@ -139,7 +139,7 @@ function slotsFor(group: AutoScheduleGroup, minutes: number, placed: MeetingView
   printed.sort((a, b) => repeated(a) - repeated(b) || miss(a) - miss(b) || byDay(a, b));
 
   const length = Math.max(STEP, Math.ceil(minutes / STEP) * STEP), other: Slot[] = [];
-  for (const day of days) for (let start = DAY_START; start + length <= DAY_END; start += STEP) other.push({ day, start, end: start + length, offPeriod: true });
+  for (const day of days) for (let start = GRID_DAY_START; start + length <= GRID_DAY_END; start += STEP) other.push({ day, start, end: start + length, offPeriod: true });
   other.sort((a, b) => repeated(a) - repeated(b) || byDay(a, b));
   return [...printed, ...other].filter((slot) => allowedByAudience(windows, group, slot.day, slot.start, slot.end));
 }

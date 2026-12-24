@@ -72,6 +72,25 @@ assert.ok(full.skipped.length > 0 && full.skipped.every((item) => item.reason ==
 const bare = suggestSchedule(base([group(1)], { grid: null }));
 assert.deepEqual([bare.suggestions.length, bare.suggestions[0].offPeriod], [1, true]);
 
+// FIX-03: off-period search covers the full time-grid day (7:00 AM to 9:00 PM), not just 8:00 AM to 6:00 PM.
+// Evening 2-hour lab (120m) on a 90-minute evening period grid (17:30-19:00, 19:00-20:30) with daytime full.
+const eveningGrid: TimeGrid = {
+  patterns: [{ id: 10, name: "Dip Sat", periods: [{ start: 1050, end: 1140 }, { start: 1140, end: 1230 }], breaks: [], updatedAt: null }],
+  dayPlans: [{ id: 10, stream: "DIPLOMA", batchId: null, dayOfWeek: 0, patternId: 10, reason: null, updatedAt: null }],
+};
+const eveningWindows = [{ id: 10, termId: 1, batchId: null, stream: "DIPLOMA", dayOfWeek: 0, startMinutes: 1050, endMinutes: 1230, note: null }];
+const eveningLab = group(90, { courseType: "sessional", requiredRoomCapability: "computer", audiences: [batch(10, "DIPLOMA")], expectedWeeklyMinutes: 120, requiredMeetings: 1 });
+const eveningPlan = suggestSchedule(base([eveningLab], { grid: eveningGrid, windows: eveningWindows, rooms: [room(10, true)] }));
+assert.deepEqual(slots(eveningPlan), [[0, 1050, 1170, true]], "2-hour lab in 17:30-20:30 window is suggested off-period");
+assert.deepEqual(blockers(base([eveningLab], { grid: eveningGrid, windows: eveningWindows, rooms: [room(10, true)] }), eveningPlan), []);
+
+// Early-morning class in a 7:00-8:30 AM permitted window with no periods.
+const earlyWindows = [{ id: 11, termId: 1, batchId: null, stream: "HSC", dayOfWeek: 1, startMinutes: 420, endMinutes: 510, note: null }];
+const earlyClass = group(91, { expectedWeeklyMinutes: 90, requiredMeetings: 1 });
+const earlyPlan = suggestSchedule(base([earlyClass], { grid: null, windows: earlyWindows, rooms: [room(11)] }));
+assert.deepEqual(slots(earlyPlan), [[1, 420, 510, true]], "early-morning 7:00-8:30 AM window is suggested");
+assert.deepEqual(blockers(base([earlyClass], { grid: null, windows: earlyWindows, rooms: [room(11)] }), earlyPlan), []);
+
 // Random terms: the whole conflict checker finds no blocker, any subset is safe, and the quick pair test equals the checker.
 let seed = 11; const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
 let count = 0;

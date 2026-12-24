@@ -138,11 +138,34 @@ body {
   .no-print { display: none !important; }
   .print-only { display: block !important; }
   main { margin-left: 0 !important; padding: 0 !important; }
+  main:has(.routine-print-day) { max-width: none !important; }
   .print-surface { box-shadow: none !important; border: none !important; }
   .routine-print-day:not(:last-child) { break-after: page; page-break-after: always; }
-  .routine-print-day { break-inside: avoid; }
+  .routine-print-day > header { padding: 3px 10px 5px !important; }
+  .routine-print-day > header img,
+  .routine-print-day > header > div:first-child { width: 22px !important; height: 22px !important; margin-bottom: 3px !important; }
+  .routine-print-day > header h1 { font-size: 14px !important; line-height: 1.15 !important; }
+  .routine-print-day > header h2 { font-size: 11px !important; margin-top: 2px !important; }
+  .routine-print-day > header p { font-size: 9px !important; margin-top: 1px !important; }
+  .routine-print-day .routine-table { table-layout: fixed; width: 100%; border-collapse: collapse; font-size: 9px !important; }
+  .routine-print-day .routine-table th,
+  .routine-print-day .routine-table td { padding: 2px 3px !important; }
+  .routine-print-day .routine-col-batch { width: 58px !important; }
+  .routine-print-day .routine-col-custom { width: 56px !important; }
+  .routine-print-day .routine-col-slot { min-width: 0 !important; }
+  .routine-print-day .routine-table .break-column { width: 18px !important; padding: 2px 0 !important; }
+  .routine-print-day .routine-table thead th span { font-size: 8.5px !important; line-height: 1.1 !important; }
+  .routine-print-day .routine-table thead th.break-column span { font-size: 6.5px !important; letter-spacing: 0.04em !important; line-height: 1 !important; }
+  .routine-print-day .routine-meeting-card,
+  .routine-print-day .routine-external-chip { padding: 1.5px 3px !important; margin-bottom: 1.5px !important; line-height: 1.15 !important; overflow-wrap: anywhere; }
+  .routine-print-day .routine-meeting-card p { font-size: 8px !important; line-height: 1.15 !important; }
+  .routine-print-day .routine-meeting-card p:first-child span { font-size: 9px !important; }
+  .routine-print-day .routine-external-chip { font-size: 7.5px !important; }
+  .routine-print-day > footer { padding: 5px 10px 3px !important; }
+  .routine-print-day > footer > div:first-child { gap: 1px 10px !important; font-size: 8px !important; line-height: 1.2 !important; }
+  .routine-print-day .routine-print-signatures { margin-top: 16px !important; font-size: 8.5px !important; }
   thead { display: table-header-group; }
-  tr { page-break-inside: avoid; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
   @page { size: A4 landscape; margin: 10mm; }
 }
 
