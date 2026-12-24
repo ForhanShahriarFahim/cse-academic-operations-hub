@@ -2,6 +2,20 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — FIX-03, 24 December 2026
+
+An independent read-only `code-auditor` read the full `main..HEAD` diff (`9a88657`, `5c024d6`) on `codex/fix-03` before delivery. **5 findings (3 Medium, 2 Low) in the print CSS and review script, all confirmed and corrected on the branch.** `src/lib/auto-schedule.ts`, `scripts/verify-auto-schedule.ts`, `src/components/routine-view-controls.tsx`, and all other print pages (`OfficialRoutinePackage`, `TeacherRoutine`, `TermCalendar`, `ExpectedClasses`, `RoomOccupancy`, `ResourcePrintDocument`, `ExtraLoad`, `Certificates`) had **0 findings**.
+
+| What was wrong | Now |
+|---|---|
+| `scripts/review-fix-03.ts` rendered `official-package.pdf` under `media: "screen"` (producing a broken 7-page clipped PDF without checking page count), measured print overflow at `1440 px` instead of A4 width (`1047 px`), and skipped `/routine` print | Emulates `media: "print"` before measuring and printing Official package (`pdfPageCount === sheetCount`), measures print overflow at `1047×718` with exact day-count assertions, seeds off-grid + OD entries, and tests `/routine` `printOnly` day (`1` page) and week (`4` pages) views |
+| `.routine-print-day > footer` lacked `break-inside: avoid` (splitting signature lines from labels on tall days), and multi-pattern `<caption>` could orphan on a page break | Added `break-inside: avoid` on `.routine-print-day > footer`, moved multi-pattern group headings to `<h3 class="routine-group-caption">` with `aria-labelledby` and `break-after: avoid`, and added scoped `@page routine-day { size: A4 landscape; margin: 7mm 9mm; }` |
+| `.routine-col-custom` (`56px`) crushed off-grid cards and collapsed `<Clock3>` to `3.1 px` | Widened `.routine-col-custom` to `90px` in print and added `shrink-0` on `<Clock3>` (`8 px` verified in print) |
+| `/routine` rendered `<PageHeader>` (`Routine builder`) above `RoutineDocument`'s own header in print | Wrapped `<PageHeader>` in `no-print` on `src/app/(portal)/routine/page.tsx` |
+| Fallback `<Landmark size={23} />` icon overflowed the shrunk `22px` print emblem circle | Sized `.routine-print-day > header > div:first-child svg` to `13×13 px` in print |
+
+The follow-up fixes were verified directly with `npm run audit:checks` (50/50), a clean `CIRCLE_NODE_TOTAL=4 npm run build`, and `npx tsx scripts/review-fix-03.ts --check` (with visual PDF inspection); they were not sent to a second auditor pass.
+
 ## Feature review — FIX-02, 24 December 2026
 
 An independent read-only `code-auditor` read the full `main..HEAD` diff (`426802d`, `570e25a`, `62de360`) on `codex/fix-02` before delivery. **One Medium finding, confirmed and corrected on the branch (`815df3c`).** All other seven parts (D-1 through D-7) were checked and found sound.

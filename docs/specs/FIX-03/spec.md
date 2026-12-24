@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Found during Spring 2027 sandbox testing on 24 December 2026.
-Status: **In implementation on `codex/fix-03`.** Real database `.data/` untouched.
+Status: **Verified and audited on `codex/fix-03`; ready for owner inspection and acceptance.** Real database `.data/` untouched.
 Updated: 24 December 2026 (Asia/Dhaka)
 Branch / base: `codex/fix-03` from local `main` (`68b3ec7`); one checkout/writer, no additional worktrees.
 
@@ -50,18 +50,39 @@ On 24 December 2026, after inspecting both defects (with live Edge PDF evidence 
 - `src/lib/auto-schedule.ts`
 - `src/components/routine-document.tsx`
 - `src/components/routine-view-controls.tsx`
+- `src/app/(portal)/routine/page.tsx`
 - `src/app/globals.css`
 - `scripts/verify-auto-schedule.ts`
 - `scripts/review-fix-03.ts`
-- `docs/specs/FIX-03/spec.md`, `docs/reviews/AUDIT_LOG.md`, `docs/PROJECT_BRIEF.md`
+- `docs/specs/FIX-03/spec.md`, `docs/reviews/AUDIT_LOG.md`
 
 No migration, no new dependency.
 
 - [x] **T-01** Inspect both defects with reproducible evidence and write this specification on `codex/fix-03`.
-- [ ] **T-02** Commit the specification on `codex/fix-03` before code edits.
-- [ ] **T-03** Add failing evening/early-morning domain test in `scripts/verify-auto-schedule.ts`, confirm it fails, then apply the `GRID_DAY_START`/`GRID_DAY_END` fix in `src/lib/auto-schedule.ts` (AC-01).
-- [ ] **T-04** Apply compact `@media print` sizing & `overflow-visible` to `RoutineDocument` (`src/components/routine-document.tsx`, `src/app/globals.css`) and button tooltip (`src/components/routine-view-controls.tsx`) (AC-02, AC-03).
-- [ ] **T-05** Run `npm run audit:checks`, affected both-adapter safety groups, `CIRCLE_NODE_TOTAL=4 npm run build`, compiled Edge PDF/axe review (`scripts/review-fix-03.ts`), and independent read-only `code-auditor` review; log results in `docs/reviews/AUDIT_LOG.md` and this spec (AC-02–AC-04).
+- [x] **T-02** Commit the specification on `codex/fix-03` before code edits (`9a88657`).
+- [x] **T-03** Add failing evening/early-morning domain test in `scripts/verify-auto-schedule.ts`, confirm it fails, then apply the `GRID_DAY_START`/`GRID_DAY_END` fix in `src/lib/auto-schedule.ts` (`5c024d6`) (AC-01).
+- [x] **T-04** Apply compact `@media print` sizing & `overflow-visible` to `RoutineDocument` (`src/components/routine-document.tsx`, `src/app/globals.css`), `no-print` `<PageHeader>` on `/routine`, and button tooltip (`src/components/routine-view-controls.tsx`) (`5c024d6` + review fixes) (AC-02, AC-03).
+- [x] **T-05** Run `npm run audit:checks`, affected both-adapter safety groups, clean `CIRCLE_NODE_TOTAL=4 npm run build`, compiled Edge PDF/axe review (`scripts/review-fix-03.ts --check`), and independent read-only `code-auditor` review; fix all 5 findings and log results in `docs/reviews/AUDIT_LOG.md` and this spec (AC-02–AC-04).
 - [ ] **T-06** Owner inspection and acceptance, then `--no-ff` merge into local `main`.
 
 **Recovery:** zero schema or stored-data changes; any commit reverts cleanly with `git revert`.
+
+## Verification (24 December 2026)
+
+Everything ran on disposable synthetic databases under `.tmp/`. The real institutional database `.data/` was never opened; both safety runs verified its directory metadata was unchanged before and after.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | `scripts/verify-auto-schedule.ts`: new evening 2-hour lab (`17:30–20:30` Diploma Sat) and early-morning (`07:00–08:30`) assertions failed before the fix (`[] !== [[0, 1050, 1170, true]]`) and pass after with `0` blockers (`1,161` random placements + all existing assertions unchanged) |
+| AC-02 | Pass | Compiled Edge A4 PDF review (`scripts/review-fix-03.ts --check`, `preferCSSPageSize: true`): HSC Week (4 days × 8 batches + off-grid `MATH-1101` + off-grid `BBA` OD) = **4 pages** (`[0, 0, 0, 0]` px overflow at A4 `1047×718`, `Clock3 = 8 px`); Diploma Week (2 wide days, 6–7 periods + 2 breaks up to 8:30 PM) = **2 pages** (`[0, 0]` px overflow); `/routine` draft `printOnly` day = **1 page** (`PageHeader` hidden) and `/routine` HSC week = **4 pages**; PDFs visually inspected |
+| AC-03 | Pass | Official package (`/public/routine/official`) measured & printed under `media: "print"`: **5 sheets = 5 PDF pages** (`[0, 0, 0, 0, 0]` overflow, visually inspected); screen views of `/public/routine` (HSC & Diploma), `/public/routine/official`, and `/routine` have `0 px` horizontal overflow at `1440`, `390`, `320` px and `0` WCAG 2.1 A/AA axe violations; `Print / PDF` tooltip verified |
+| AC-04 | Pass | `npm run audit:checks` (50/50: typecheck, lint, 48 domain tests); 8 affected safety groups across PGlite and PostgreSQL 17.11 (`RUT-06A`, `RUT-06B`, `GOV-01A`, `CON-01`, `.data/` metadata unchanged; untouched older safety groups not rerun); clean `CIRCLE_NODE_TOTAL=4 npm run build` (`check-build-files`: 157 lists, 2697 files, 63.9 MB, no private files); independent read-only `code-auditor` review logged in `docs/reviews/AUDIT_LOG.md` |
+
+**Independent review:** read-only `code-auditor` reviewed `main..HEAD` (`9a88657`, `5c024d6`) and reported 5 findings (3 Medium, 2 Low) in print CSS and `scripts/review-fix-03.ts` (`0` findings in `auto-schedule.ts` or cross-page print regressions). All 5 were confirmed and fixed on `codex/fix-03`, then re-verified with `npm run audit:checks`, clean `build`, and `scripts/review-fix-03.ts --check` with visual PDF inspection. See [AUDIT_LOG.md](../../reviews/AUDIT_LOG.md#feature-review--fix-03-24-december-2026).
+
+## Handoff
+
+Ready for owner inspection and acceptance on `codex/fix-03` (base `main` `68b3ec7`). Nothing has been merged into `main`, pushed to GitHub, or written to `.data/`.
+
+- **Inspect the fix live:** open **http://localhost:3000/public/routine** (or **http://localhost:3000/public/routine/official**) in **Microsoft Edge / Chrome** on the running Spring 2027 disposable sandbox (`v6`, 186/186 classes, 0 blockers) and press **Print / PDF** (`Ctrl+P` → Save as PDF).
+- Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
