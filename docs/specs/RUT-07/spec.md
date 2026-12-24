@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows a finding of [CON-01](../CON-01/spec.md) ("Found while checking").
-Status: **Built and verified (`457f0e1`); waiting for the owner's acceptance.** Not merged or pushed.
+Status: **Accepted on 24 December 2026 and merged into local `main`.** Not pushed or used on the real data.
 Updated: 24 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-07` from local `main` (`67b000b`); one checkout/writer, no additional worktrees.
 
@@ -77,7 +77,7 @@ No sketch: rows are left out, and the approved layout does not change.
 - [x] **T-03** The rule and its use in the routine and publications, with tests that fail first (AC-01 to AC-06, AC-08).
 - [x] **T-04** Dashboard and Days & periods preview (AC-07).
 - [x] **T-05** Browser and print review, `code-auditor` on the diff, and all checks (AC-09); present for inspection.
-- [ ] **T-06** Owner acceptance, then merge into local `main`.
+- [x] **T-06** Owner acceptance, then merge into local `main`.
 
 **Recovery:** no stored data changes, so the change can be reverted.
 
@@ -111,6 +111,8 @@ On commit `457f0e1`, with made-up data only. The real database was not opened; t
 
 ## Handoff
 
-**Next:** T-06, the owner's acceptance; then merge `codex/rut-07` into local `main` with `--no-ff`. Nothing is pushed.
+On 24 December 2026, asked "Do you accept this work, so I can merge `codex/rut-07` into local `main`?", the owner replied **"Accept and merge"**. The branch is merged `--no-ff` and kept. Nothing is pushed.
+
+**Next:** the real next term (TERM-01) still waits for parts 1 to 4 of the [fact sheet](../TERM-01/fact-sheet.html). Otherwise the owner chooses the next item, inspection and specification only.
 
 The trial script is `.tmp/rut-07/trial.ts`, which is not in Git. It runs on a copy of `.tmp/con-01/prepared`, never on that folder itself. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
