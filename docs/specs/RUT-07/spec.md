@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows a finding of [CON-01](../CON-01/spec.md) ("Found while checking").
-Status: **Specified; waiting for the owner's decision on D-1 to D-5.** No code is changed.
+Status: **D-1 to D-5 approved on 24 December 2026; implementation in progress.**
 Updated: 24 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-07` from local `main` (`67b000b`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 24 December 2026 the owner said "Go for the next task." The real next term still waits for the owner's [fact sheet](../TERM-01/fact-sheet.html), so this is the next item that can proceed. It covers this document and a trial on throwaway data. It does not cover code or any use of the real data.
+
+The same day, asked "Do you approve D-1 to D-5 as written, so I can make this correction on `codex/rut-07` and test it on made-up data only?", the owner answered **"Approve as written"**. That approves D-1 to D-5 and permits T-03 to T-05 on made-up data. It does not permit use on the real data, a merge or a push.
 
 ## Problem
 
@@ -68,7 +70,7 @@ From the code, and a trial on a throwaway copy of a made-up next term (16 batche
 No sketch: rows are left out, and the approved layout does not change.
 
 - [x] **T-01** Inspect, measure on throwaway data, and specify (this document).
-- [ ] **T-02** Owner decides D-1 to D-5; record and commit.
+- [x] **T-02** Owner decided D-1 to D-5; recorded and committed.
 - [ ] **T-03** The rule and its use in the routine and publications, with tests that fail first (AC-01 to AC-06, AC-08).
 - [ ] **T-04** Dashboard and Days & periods preview (AC-07).
 - [ ] **T-05** Browser and print review, `code-auditor` on the diff, and all checks (AC-09); present for inspection.
@@ -78,6 +80,6 @@ No sketch: rows are left out, and the approved layout does not change.
 
 ## Handoff
 
-**Next:** T-02, the owner's decision. After approval, start with T-03.
+**Next:** T-03.
 
 The trial script is `.tmp/rut-07/trial.ts`, which is not in Git. It runs on a copy of `.tmp/con-01/prepared`, never on that folder itself. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
