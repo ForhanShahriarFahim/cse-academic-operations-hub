@@ -43,7 +43,8 @@ export function CourseForm({ record, departments, evidence, returnQuery }: { rec
     if (await ask({ title: "Reload the latest course?", body: "What you entered will be lost, and the saved version will be shown.", confirmLabel: "Reload" })) { leaving.current = true; window.location.reload(); }
   };
   const cancel = record ? `/courses/${record.id}?${returnQuery}` : `/courses?${returnQuery}`;
-  return <form key={submission} action={action} noValidate className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
+  // The dialog stays outside the form: a refused save replaces the form, and must not close an open question.
+  return <><form key={submission} action={action} noValidate className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
     <input type="hidden" name="command" value="save" /><input type="hidden" name="courseId" value={record?.id ?? ""} /><input type="hidden" name="revision" value={record?.revision ?? ""} /><input type="hidden" name="fingerprint" value={result?.fingerprint ?? ""} />
     <div ref={summary} tabIndex={-1} className="outline-none"><ResultNotice result={result} />{result && !result.ok && <ul className="mt-2 text-sm">{[...COURSE_FIELDS, "reason"].filter(name => fieldErrors(result, name).length).map(name => <li key={name}><a href={`#cf-${name}`} className="underline">{name === "reason" ? "Reason" : COURSE_LABELS[name as CourseField]}: {fieldErrors(result, name)[0]}</a></li>)}</ul>}{result?.outcome?.kind === "stale" && <button className={`${buttonClass.secondary} mt-3`} type="button" onClick={reload}>Reload latest</button>}</div>
     {frozen && <p className="rounded bg-gold-tint p-3 text-sm">Code and academic fields are frozen by recorded use or unsupported snapshot evidence. A historical academic correction requires a separate workflow. You can correct its title after reviewing the live-record impact below.</p>}
@@ -61,7 +62,6 @@ export function CourseForm({ record, departments, evidence, returnQuery }: { rec
     {currentEvidence && <CourseEvidence evidence={currentEvidence} />}
     {result?.fingerprint && result.candidate === draft.title.trim() && <label className="flex items-start gap-2 rounded bg-gold-tint p-4 text-sm"><input type="checkbox" name="acknowledge" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} /><span>Apply this title correction to live records. I reviewed the affected terms and retained snapshots.</span></label>}
     <div><label htmlFor="cf-reason" className="text-sm font-semibold">Administrative reason{record ? " (required)" : " (optional)"}</label><textarea id="cf-reason" name="reason" value={reason} onChange={event => { setReason(event.target.value); setDirty(true); }} rows={3} maxLength={300} className={`${inputClass} mt-2`} aria-invalid={fieldErrors(result, "reason").length > 0} aria-describedby="cf-reason-hint cf-reason-error" /><p id="cf-reason-hint" className="mt-1 text-xs text-muted">Up to 300 plain-text characters. Keep personal/student details out.</p><FieldError id="cf-reason-error" messages={fieldErrors(result, "reason")} /></div>
-    {confirmDialog}
     <div className="flex flex-wrap justify-end gap-3"><Link className={buttonClass.secondary} href={cancel} onClick={event => leave(event, cancel)}>Cancel</Link><button disabled={pending} className={buttonClass.primary} type="submit">{pending ? "Saving…" : record ? "Save changes" : "Add course"}</button><span className="sr-only" role="status">{pending ? "Saving…" : ""}</span></div>
-  </form>;
+  </form>{confirmDialog}</>;
 }

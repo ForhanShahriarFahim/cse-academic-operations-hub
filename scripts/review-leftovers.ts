@@ -68,9 +68,9 @@ async function seed(token: string, artwork: Buffer): Promise<Ids> {
 
 async function check(browser: Browser, cookie: string, ids: Ids) {
   rmSync(SHOTS, { recursive: true, force: true }); mkdirSync(SHOTS, { recursive: true });
-  const begun = Date.now(), popups: string[] = [], problems: string[] = [];
+  const begun = Date.now(), problems: string[] = [];
   const step = (name: string) => console.log(`${((Date.now() - begun) / 1000).toFixed(1)} s  ${name}`);
-  const open = async (block?: RegExp) => {
+  const open = async (popups: string[], block?: RegExp) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     context.setDefaultTimeout(20_000);
     await context.addCookies([{ name: "better-auth.session_token", value: cookie, domain: "localhost", path: "/", httpOnly: true, sameSite: "Lax" }]);
@@ -109,6 +109,7 @@ async function check(browser: Browser, cookie: string, ids: Ids) {
   const answer = (page: Page, name: string) => dialog(page).getByRole("button", { name, exact: true }).press("Enter");
 
   const form = async (kind: "course" | "room") => {
+    const popups: string[] = [];
     const id = kind === "course" ? ids.course : ids.room, home = `/${kind}s/${id}`, code = kind === "course" ? COURSE : ROOM;
     const edit = `${ORIGIN}${home}/edit`, field = (page: Page) => page.getByLabel(kind === "course" ? "Title" : "Notes", { exact: true });
     const at = (page: Page, where: string) => page.waitForURL((url) => url.pathname === where);
@@ -117,7 +118,7 @@ async function check(browser: Browser, cookie: string, ids: Ids) {
       if (kind === "course") await page.getByLabel("Administrative reason (required)", { exact: true }).fill("Synthetic change");
       await page.getByRole("button", { name: "Save changes", exact: true }).click();
     };
-    const page = await open(), other = await open(), cancel = page.getByRole("link", { name: "Cancel", exact: true }), again = page.getByRole("button", { name: "Reload latest", exact: true });
+    const page = await open(popups), other = await open(popups), cancel = page.getByRole("link", { name: "Cancel", exact: true }), again = page.getByRole("button", { name: "Reload latest", exact: true });
 
     await page.goto(edit, { waitUntil: "networkidle" }); await cancel.click(); await at(page, home);
     await page.goto(edit, { waitUntil: "networkidle" }); await field(page).fill("Typed and kept"); await cancel.press("Enter");
@@ -128,7 +129,13 @@ async function check(browser: Browser, cookie: string, ids: Ids) {
 
     await page.goto(edit, { waitUntil: "networkidle" }); await other.goto(edit, { waitUntil: "networkidle" });
     await save(other, `Saved by someone else, ${kind}`); await at(other, home);
-    await save(page, "Typed too late"); await again.press("Enter");
+    // The save is held on its way and then refused: a question opened meanwhile stays until it is answered.
+    let release = () => {}; const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/edit*", async (route) => { if (route.request().method() === "POST") await held; await route.continue(); });
+    await save(page, "Typed too late"); await cancel.click(); await dialog(page).getByRole("heading", { name: "Leave without saving?", exact: true }).waitFor();
+    release(); await page.locator("button", { hasText: "Reload latest" }).waitFor({ state: "attached" });
+    assert.ok(await dialog(page).isVisible(), "a refused save does not close the question"); await page.keyboard.press("Escape"); await dialog(page).waitFor({ state: "hidden" }); await page.unroute("**/edit*");
+    await again.press("Enter");
     await asks(page, `Reload the latest ${kind}?`, "What you entered will be lost, and the saved version will be shown.", `${kind}-reload`);
     assert.equal(await field(page).inputValue(), "Typed too late");
     await again.press("Enter"); await answer(page, "Reload");
@@ -152,7 +159,6 @@ async function check(browser: Browser, cookie: string, ids: Ids) {
     await other.context().close();
     step(`${kind}: three questions in the portal's dialog, kept or left by keyboard, each asked once`);
   };
-  await form("course"); await form("room");
 
   const zip = async (page: Page, runId: number, label?: string) => {
     if (!page.url().endsWith(`/${runId}`)) await page.goto(`${ORIGIN}/certificates/bulk/${runId}`, { waitUntil: "networkidle" });
@@ -169,20 +175,25 @@ async function check(browser: Browser, cookie: string, ids: Ids) {
     await page.getByText("A certificate font could not be loaded, so no ZIP was made. Check the internet connection, reload this page and try again.", { exact: true }).waitFor();
     assert.equal(downloads, 0, `${label}: no ZIP`); await page.screenshot({ path: path.join(SHOTS, `${label}.png`) });
   };
-  for (const [name, runId] of [["serif", ids.runs.serif], ["sans", ids.runs.sans]] as const) {
-    const page = await open(), fonts: string[] = []; page.on("requestfinished", (request) => { if (request.url().includes("fonts.gstatic.com")) fonts.push(request.url()); });
+  const popups: string[] = [];
+  const fontsOf = async (name: "serif" | "sans", runId: number) => {
+    const page = await open(popups), fonts: string[] = []; page.on("requestfinished", (request) => { if (request.url().includes("fonts.gstatic.com")) fonts.push(request.url()); });
     await page.goto(`${ORIGIN}/certificates/bulk/${runId}`, { waitUntil: "networkidle" });
     assert.equal(fonts.some((url) => url.includes(`noto${name}bengali`)), false, "the Bangla font is not there before the download");
     const first = await zip(page, runId, `zip-${name}-first`), second = await zip(page, runId, `zip-${name}-second`);
     assert.ok(fonts.some((url) => url.includes(`noto${name}bengali`)), "the chosen Bangla font was fetched");
     assert.equal(first.length, 2); assert.ok(first.every((pdf, index) => pdf.equals(second[index])), `${name}: the first ZIP equals the second`);
     await page.context().close();
-  }
-  step("the first ZIP with an empty font cache equals the second, in both Bangla fonts");
-  const noBangla = await open(/fonts\.gstatic\.com.*bengali/), noStyles = await open(/fonts\.googleapis\.com/);
-  await refused(noBangla, ids.runs.serif, "blocked-bangla"); assert.equal((await zip(noBangla, ids.runs.latin)).length, 1, "a Latin-only template does not need the Bangla files");
-  await refused(noStyles, ids.runs.latin, "blocked-stylesheet");
-  step("without the font no ZIP is made, and the page says why; a Latin-only template still works");
+    step(`Bangla ${name}: the first ZIP with an empty font cache equals the second`);
+  };
+  const blocked = async () => {
+    const noBangla = await open(popups, /fonts\.gstatic\.com.*bengali/), noStyles = await open(popups, /fonts\.googleapis\.com/);
+    await refused(noBangla, ids.runs.serif, "blocked-bangla"); assert.equal((await zip(noBangla, ids.runs.latin)).length, 1, "a Latin-only template does not need the Bangla files");
+    await refused(noStyles, ids.runs.latin, "blocked-stylesheet");
+    step("without the font no ZIP is made, and the page says why; a Latin-only template still works");
+  };
+  // Separate records and browser contexts, so the parts can run side by side.
+  await Promise.all([form("course"), form("room"), (async () => { await fontsOf("serif", ids.runs.serif); await fontsOf("sans", ids.runs.sans); await blocked(); })()]);
   assert.deepEqual(popups, []); assert.deepEqual(problems, [], "browser console");
   console.log("FIX-01 review passed.");
 }

@@ -64,7 +64,8 @@ export function RoomForm({ record, departments, references }: { record: RoomReco
   };
   const extra = legacyCapabilities(record?.capabilities ?? []);
   const cancelHref = record ? `/rooms/${record.id}` : "/rooms";
-  return <form key={submission} action={action} noValidate className="grid min-w-0 gap-4">
+  // The dialog stays outside the form: a refused save replaces the form, and must not close an open question.
+  return <><form key={submission} action={action} noValidate className="grid min-w-0 gap-4">
     <input type="hidden" name="roomId" value={record?.id ?? ""} /><input type="hidden" name="revision" value={record?.revision ?? ""} />
     <input type="hidden" name="warningFingerprint" value={result?.warningFingerprint ?? ""} />
     <div ref={summary} tabIndex={-1} className="outline-none">{result && !result.ok && <><ResultNotice result={result} />{ROOM_FIELDS.some((name) => errors(name).length) && <ul className="mt-2 list-disc pl-5 text-sm">{ROOM_FIELDS.filter((name) => errors(name).length).map((name) => <li key={name}><a className="underline" href={`#rf-${name}`}>{ROOM_LABELS[name]}: {errors(name)[0]}</a></li>)}</ul>}
@@ -85,7 +86,6 @@ export function RoomForm({ record, departments, references }: { record: RoomReco
     </section>
     {record && <><p className="rounded border border-[var(--color-line)] bg-gold-tint p-3 text-sm">Live directory and working records use corrections immediately, including older terms. Code/building corrections can change live labels and travel warnings. Published routines keep their recorded values.</p><RoomImpact references={references} impact={result?.impact ?? preview} /></>}
     {result?.warningFingerprint && <label key={result.warningFingerprint} className="flex items-start gap-2 rounded border border-[var(--color-gold)] bg-gold-tint p-4 text-sm"><input type="checkbox" name="acknowledge" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /><span>I reviewed these warnings. Room fit remains unverified; this acknowledgement does not approve publication.</span></label>}
-    {confirmDialog}
     <div className="flex flex-wrap items-center justify-end gap-3"><Link href={cancelHref} className={buttonClass.secondary} onClick={(event) => leave(event, cancelHref)}>Cancel</Link><button type="submit" disabled={pending} className={buttonClass.primary}>{pending ? "Saving…" : result?.warningFingerprint ? "Save with these warnings" : record ? "Save changes" : "Add room"}</button><span className="sr-only" role="status">{pending ? "Saving…" : ""}</span></div>
-  </form>;
+  </form>{confirmDialog}</>;
 }

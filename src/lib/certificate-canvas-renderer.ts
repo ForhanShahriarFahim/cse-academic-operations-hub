@@ -103,9 +103,10 @@ async function loadRunFonts(payload: BulkZipRenderPayload): Promise<void> {
   }
   const known = new Set([...document.fonts].map((face) => face.family.replaceAll('"', "")));
   try {
+    // The space is always asked for: the browser takes the line height from the file that holds it.
     await Promise.all([...needed].filter(([, { characters }]) => characters.size > 0).map(([spec, { family, characters }]) => {
       if (!known.has(family)) throw new Error(`No stylesheet for ${family}.`);
-      return document.fonts.load(spec, [...characters].join(""));
+      return document.fonts.load(spec, ` ${[...characters].join("")}`);
     }));
   } catch (error) {
     throw new Error(FONT_ERROR, { cause: error });
