@@ -349,13 +349,14 @@ export function linkRefusal(r: Pick<LeaveRequest, "teacherId" | "firstDate" | "l
 export interface AwayPerson { teacher: TeacherBrief; leave: LeaveSpan | null; classes: { entry: ScheduleEntry; covering: boolean }[] }
 export interface AwayDay { date: string; outsideTerm: boolean; closure: string | null; onLeave: AwayPerson[]; teaching: AwayPerson[]; free: AwayPerson[] }
 
-/** One date: each teacher who may have leave, as On leave, Teaching (with classes) or Free. */
+/** One date: each teacher who may have leave (plus any departed teacher with approved leave on that date, matching Leave calendar), as On leave, Teaching (with classes) or Free. */
 export function awayOn(ctx: ScheduleContext, spans: readonly LeaveSpan[], date: string): AwayDay {
   const outsideTerm = date < ctx.term.startDate || date > ctx.term.endDate;
   const schedule = outsideTerm ? null : scheduleOn(ctx, date);
   const day: AwayDay = { date, outsideTerm, closure: schedule?.entries.find(e => e.status === "closed")?.closed ?? null, onLeave: [], teaching: [], free: [] };
-  for (const teacher of [...ctx.teachers].filter(t => canHaveLeave(t.status)).sort((a, b) => a.shortCode.localeCompare(b.shortCode))) {
+  for (const teacher of [...ctx.teachers].sort((a, b) => a.shortCode.localeCompare(b.shortCode))) {
     const leave = spans.find(s => s.teacherId === teacher.id && spanWindow(s, date)) ?? null;
+    if (!canHaveLeave(teacher.status) && !leave) continue;
     const classes = schedule ? teacherDay(schedule, teacher.id).filter(x => x.role !== "covered" && x.entry.status === "scheduled").map(x => ({ entry: x.entry, covering: x.role === "covering" })) : [];
     const person = { teacher, leave, classes };
     if (leave) day.onLeave.push(person); else if (classes.length) day.teaching.push(person); else day.free.push(person);
@@ -366,7 +367,7 @@ export function awayOn(ctx: ScheduleContext, spans: readonly LeaveSpan[], date: 
 export interface AwayCell { kind: "leave" | "half" | "classes" | "free" | "closed" | "outside"; classes: number; label: string }
 export function awayCell(day: AwayDay, teacherId: number): AwayCell {
   const p = [...day.onLeave, ...day.teaching, ...day.free].find(x => x.teacher.id === teacherId);
-  if (!p) return { kind: "free", classes: 0, label: "" };
+  if (!p) return { kind: "outside", classes: 0, label: "" };
   if (p.leave) return p.leave.half ? { kind: "half", classes: p.classes.length, label: `½ Leave${p.classes.length ? ` · ${p.classes.length}` : ""}` } : { kind: "leave", classes: 0, label: "Leave" };
   if (day.outsideTerm) return { kind: "outside", classes: 0, label: "" };
   if (day.closure && !p.classes.length) return { kind: "closed", classes: 0, label: "Closed" };

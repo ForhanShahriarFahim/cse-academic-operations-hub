@@ -355,8 +355,15 @@ async function check(browser: Browser, adminCookie: string, viewerCookie: string
   await viewerPage.getByRole("button", { name: "Show", exact: true }).click();
   await viewerPage.waitForLoadState("networkidle");
   assert.ok((await viewerPage.locator("body").innerText()).includes(ids.departedCode), "search finds departed teacher");
+  // Follow the calendar day link to Who is away and verify parity + D-6 privacy for the departed teacher
+  await viewerPage.locator('a[href="/leave/away?date=2026-07-08"]').first().click();
+  await viewerPage.waitForURL((url) => url.pathname === "/leave/away");
+  const awayText = await viewerPage.locator("body").innerText();
+  assert.ok(awayText.includes(ids.departedCode), "Who is away lists departed teacher on historical approved leave");
+  assert.equal(awayText.includes("Confidential Medical"), false, "Who is away hides leave type from viewer");
+  assert.equal(awayText.includes("Private departed teacher reason"), false, "Who is away hides leave reason from viewer");
   await viewerPage.context().close();
-  step("D-4: departed teacher's approved leave shown on Leave calendar, search, and A4 print with D-6 privacy");
+  step("D-4: departed teacher's approved leave shown on Leave calendar, search, A4 print, and linked Who is away with D-6 privacy");
 
   // 6. D-7: Refused ZIP (blocked Bangla font) downloads nothing and writes 0 audit rows; unblocked ZIP downloads and writes 1
   const blockedPage = await open(adminCookie, /fonts\.gstatic\.com.*bengali/);
