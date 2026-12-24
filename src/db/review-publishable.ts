@@ -17,6 +17,7 @@ import { db } from "./index";
 import { auditEvents, meetingRooms, scheduleVersions } from "./schema";
 import { analyzeSchedule, type Issue } from "../lib/conflicts";
 import { getPortalDataForSeed, type PortalData } from "../lib/data";
+import { batchesOfTerm, gridOfTerm } from "../lib/routine-projection";
 import { buildSnapshot, type MeetingView, type RoomRef } from "../lib/serialize";
 
 const REVIEW_ROOT = path.resolve(process.cwd(), ".tmp", "ux-review");
@@ -105,12 +106,12 @@ async function publishIfNone(): Promise<string> {
     meetings: data.meetings,
     term: { id: data.term.id, name: data.term.name, academicYear: data.term.academicYear, effectiveFrom: data.term.effectiveFrom },
     versionNumber,
-    batches: data.batches,
+    batches: batchesOfTerm(data),
     breaks: data.breaks,
     externals: data.externals,
     issues,
     metadata: data.publicationMetadata,
-    timeGrid: data.timeGrid,
+    timeGrid: gridOfTerm(data),
   });
   await db.transaction(async (tx) => {
     const [version] = await tx.insert(scheduleVersions).values({

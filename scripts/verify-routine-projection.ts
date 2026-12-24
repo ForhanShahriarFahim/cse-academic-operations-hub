@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import {
+  batchesOfTerm,
+  gridOfTerm,
   parseRoutineSelection,
   projectRoutine,
   routineDays,
@@ -245,5 +247,23 @@ const officialPackage = buildOfficialRoutinePackage({ source, metadata });
 assert.equal(officialPackage.routinePages.length, 2);
 assert.deepEqual(officialPackage.routinePages.map((page) => page.stream), ["HSC", "DIPLOMA"]);
 assert.equal(officialPackage.appendixPages.map((page) => page.kind).join(","), "courses,directory");
+
+// RUT-07: the routine lists the batches of the term, and never loses a class.
+const graduated: RoutineBatch = { id: 4, stream: "HSC", label: "22B", semester: null, studentCount: null, sortOrder: 1 };
+const recorded = [...batches, graduated];
+assert.deepEqual(batchesOfTerm({ batches: recorded, meetings: source.meetings }), batches, "a batch without a semester in the term and without a class is not listed");
+const lateClass = meeting({ id: 12, dayOfWeek: 1, startMinutes: 570, endMinutes: 645, audiences: [{ batchId: 4, batchLabel: "22B", stream: "HSC", semester: null, studentCount: null }] });
+const withClass = { batches: recorded, meetings: [...source.meetings, lateClass] };
+assert.deepEqual(batchesOfTerm(withClass), recorded, "a batch with a class stays listed, in the same order");
+const monday = projectRoutine({ source: { ...source, ...withClass, batches: batchesOfTerm(withClass) }, selection: { stream: "HSC", view: "day", day: 1 } });
+const mondayRows = monday.days[0].groups.flatMap((group) => group.rows);
+assert.ok(mondayRows.find((row) => row.batch.id === 4)!.slots.some((slot) => slot.meetings.some((item) => item.meeting.id === 12)), "its class is drawn");
+assert.ok(mondayRows.some((row) => row.batch.id === 2 && row.slots.every((slot) => slot.meetings.length === 0)), "a batch of the term without a class keeps its empty row");
+assert.deepEqual(batchesOfTerm({ batches: [], meetings: [] }), []);
+const plan = { stream: "HSC" as const, dayOfWeek: 6, patternId: null, reason: null, updatedAt: "2026-09-23T00:00:00.000Z" };
+const timeGrid = { ...source.timeGrid, dayPlans: [...source.timeGrid.dayPlans, { ...plan, id: 9001, batchId: 1 }, { ...plan, id: 9004, batchId: 4 }] };
+const without = (id: number) => ({ ...timeGrid, dayPlans: timeGrid.dayPlans.filter((item) => item.id !== id) });
+assert.deepEqual(gridOfTerm({ batches: recorded, meetings: source.meetings, timeGrid }), without(9004), "only the exception of a batch that is not listed is left out");
+assert.deepEqual(gridOfTerm({ ...withClass, timeGrid }), timeGrid, "a listed batch keeps its exception");
 
 console.log("Routine projection verification passed.");

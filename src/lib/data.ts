@@ -178,6 +178,7 @@ export interface PortalData {
   teachers: TeacherRow[];
   rooms: RoomRow[];
   courses: CourseRow[];
+  /** Every recorded batch, to find names. A routine lists `batchesOfTerm` (RUT-07). */
   batches: BatchView[];
   meetings: MeetingView[];
   /** RB-02B: optimistic concurrency revision per meeting ID, kept out of MeetingView and publication snapshots. */

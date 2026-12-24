@@ -93,6 +93,18 @@ export interface RoutineProjection {
   issueCount: { blockers: number; warnings: number };
 }
 
+/** The batches a term's routine lists (RUT-07 D-1): those with a semester in the term. One without a semester stays when it has a class, so a class is never lost. */
+export function batchesOfTerm<B extends Pick<RoutineBatch, "id" | "semester">>(data: { batches: readonly B[]; meetings: readonly Pick<MeetingView, "audiences">[] }): B[] {
+  const taught = new Set(data.meetings.flatMap((meeting) => meeting.audiences.map((audience) => audience.batchId)));
+  return data.batches.filter((batch) => batch.semester != null || taught.has(batch.id));
+}
+
+/** The term's periods without the exceptions of batches the routine does not list, so none of them adds a teaching day. */
+export function gridOfTerm(data: Parameters<typeof batchesOfTerm>[0] & { timeGrid: TimeGrid }): TimeGrid {
+  const listed = new Set(batchesOfTerm(data).map((batch) => batch.id));
+  return { ...data.timeGrid, dayPlans: data.timeGrid.dayPlans.filter((plan) => plan.batchId == null || listed.has(plan.batchId)) };
+}
+
 /** Days to show for a stream: its teaching days, and any other day on which one of its classes is placed by an approved exception (with `batchId`: one of that batch's classes). */
 export function routineDays(source: Pick<RoutineSource, "timeGrid" | "meetings">, stream: Stream, batchId?: number): number[] {
   const planned = streamDays(source.timeGrid, stream);

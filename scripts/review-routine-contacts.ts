@@ -1,6 +1,6 @@
 /**
  * CON-01 compiled review of the routine's contacts: filling in, saving, refusals, the printed page and the warning on
- * Publications. Uses a made-up next term, prepared from the Summer 2026 source with the portal's own actions, on a
+ * Publications; and that the routine lists only the batches of the term (RUT-07). Uses a made-up next term, prepared from the Summer 2026 source with the portal's own actions, on a
  * disposable PGlite folder under .tmp, never the institutional database. Build first (npm run build).
  *
  *   npx tsx scripts/review-routine-contacts.ts --check   pages, refusals, print, sizes, keyboard, accessibility
@@ -14,6 +14,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { chromium, type Page } from "playwright";
 import * as schema from "../src/db/schema";
@@ -130,6 +131,32 @@ async function check(cookie: string) {
     await page.goto(`${ORIGIN}/publications`); await page.getByText("2 batches have no class representative:").waitFor(); assert.equal(await page.getByText("There is no contact for any query.").count(), 0);
     step("the printed page lists the 16 batches in order; Publications names the two that lack someone");
 
+    // RUT-07: HSC-22B and Diploma-16B have graduated. HSC-22B still has an extra Friday, as a copied timetable would bring along.
+    const gone = /^(HSC|DIP)-(22B|16B)$/, hscTerm = ["23B", "24B", "25B", "26B", "27B", "28B", "29B", "30B"], diplomaTerm = ["17B", "18B", "19B", "20B", "21B", "22B", "23B", "24B"];
+    await page.goto(`${ORIGIN}/routine/official`); await page.locator("table.official-routine").first().waitFor();
+    const sheets = await page.evaluate(() => [...document.querySelectorAll(".official-sheet")].filter((sheet) => sheet.querySelector("table.official-routine")).map((sheet) => ({
+      program: sheet.querySelector(".official-tag-left strong")!.textContent!, fits: sheet.scrollHeight <= sheet.clientHeight + 1,
+      tables: [...sheet.querySelectorAll("table.official-routine")].map((table) => [...table.querySelectorAll("tbody th.official-batch")].map((cell) => cell.textContent!.replace(" ", ""))),
+    })));
+    assert.deepEqual(sheets.map((sheet) => [sheet.program.includes("HSC"), sheet.tables.length, sheet.fits]), [[true, 2, true], [true, 2, true], [false, 2, true]], "3 weekly sheets with two days each");
+    for (const sheet of sheets) for (const rows of sheet.tables) assert.deepEqual([...rows].sort(), sheet.program.includes("HSC") ? hscTerm : diplomaTerm);
+    await page.locator(".official-sheet").first().screenshot({ path: path.join(SHOTS, "06-weekly-sheet.png") });
+    for (const [stream, own] of [["HSC", hscTerm], ["DIPLOMA", diplomaTerm]] as const) {
+      await page.goto(`${ORIGIN}/routine?stream=${stream}&view=day`);
+      const menu = page.locator("select").filter({ has: page.locator("option", { hasText: "All batches" }) }).first(); await menu.waitFor();
+      assert.deepEqual((await menu.locator("option").allTextContents()).slice(1).map((text) => text.split("-")[1]).sort(), own, `${stream}: batch menu`);
+    }
+    await inspect(page, "07-builder-1440");
+    await page.goto(ORIGIN); const figure = page.locator("dl > div").filter({ hasText: "Active batches" }); await figure.waitFor();
+    assert.equal(await figure.locator("dd").innerText().then((text) => text.replace(/\s+/g, " ")), "16 8 HSC · 8 Diploma");
+    await page.goto(`${ORIGIN}/routine/periods`); const preview = page.getByRole("region", { name: "Sunday preview" }), days = page.locator("label").filter({ hasText: /^Day/ }).locator("select");
+    assert.deepEqual(await days.locator("option").allTextContents(), ["Saturday", "Sunday", "Monday", "Tuesday"], "its extra Friday is no teaching day");
+    await days.selectOption("1"); await preview.waitFor();
+    const drawn = await preview.locator("tbody th").allTextContents();
+    assert.equal(drawn.length, 8); assert.equal(drawn.some((name) => gone.test(name)), false);
+    assert.ok(await page.getByText("HSC-22B").count(), "the exception keeps its batch name"); await inspect(page, "08-periods-1440");
+    step("3 weekly sheets instead of 6; menus, dashboard and preview hold the 16 batches of the term; an old exception keeps its name");
+
     for (const width of [1440, 390, 320]) {
       const small = await open(width); await small.goto(url); await save(small).waitFor(); await inspect(small, `04-contacts-${width}`);
       await small.goto(`${ORIGIN}/publications`); await small.getByText("2 batches have no class representative:").waitFor(); await inspect(small, `05-publications-${width}`);
@@ -157,6 +184,10 @@ async function main() {
     await db.insert(schema.authSession).values({ id: "con01-review", token, userId: "con01-review", expiresAt: new Date(Date.now() + 86_400_000 * 7) });
     const [user] = await db.insert(schema.portalUsers).values({ email, displayName: "Review Coordinator", status: "active" }).returning();
     await db.insert(schema.roleAssignments).values({ userId: user.id, role: "routine_coordinator", departmentId: null, activeFrom: new Date("2026-01-01T00:00:00Z") });
+    const [term] = await db.select().from(schema.academicTerms).where(eq(schema.academicTerms.status, "active"));
+    const [left] = await db.select().from(schema.batches).where(and(eq(schema.batches.stream, "HSC"), eq(schema.batches.label, "22B")));
+    const [pattern] = await db.select().from(schema.periodPatterns).where(eq(schema.periodPatterns.termId, term.id));
+    await db.insert(schema.dayPlans).values({ termId: term.id, stream: "HSC", batchId: left.id, dayOfWeek: 6, patternId: pattern.id, reason: "Synthetic extra day" });
     await client.close();
     app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT), "-H", "127.0.0.1"], { env: environment(RUN, { NODE_ENV: "production", BETTER_AUTH_SECRET: secret, BETTER_AUTH_URL: ORIGIN }), stdio: ["ignore", "ignore", "inherit"] });
     for (const deadline = Date.now() + 60_000; ;) {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Globe, ShieldAlert, FileCheck2 } from "lucide-react";
 import { getPublicationReview, overviewNotice } from "@/lib/publication-review-data";
 import { analyzeSchedule } from "@/lib/conflicts";
+import { batchesOfTerm } from "@/lib/routine-projection";
 import { fmtDate, fmtRange, DAY_NAMES } from "@/lib/time";
 import { todayIndex } from "@/lib/teacher-routine-data";
 import { sharingLabel, type MeetingView } from "@/lib/serialize";
@@ -34,7 +35,8 @@ export default async function DashboardPage() {
   const blockers = issues.filter((i) => i.severity === "blocker");
   const warnings = issues.filter((i) => i.severity === "warning");
 
-  const streamCount = (stream: "HSC" | "DIPLOMA") => data.batches.filter((batch) => batch.stream === stream).length;
+  const termBatches = batchesOfTerm(data);
+  const streamCount = (stream: "HSC" | "DIPLOMA") => termBatches.filter((batch) => batch.stream === stream).length;
   const vacancies = data.coverage.filter((c) => c.status === "vacancy");
   const partial = data.coverage.filter((c) => c.status === "partial" || c.status === "unscheduled");
   const expectedMinutes = data.coverage.reduce((s, c) => s + (c.expectedWeeklyMinutes ?? 0), 0);
@@ -66,7 +68,7 @@ export default async function DashboardPage() {
     : "Until then, students and teachers see no routine on the public page.";
 
   const figures = [
-    { label: "Active batches", value: data.batches.length, sub: `${streamCount("HSC")} HSC · ${streamCount("DIPLOMA")} Diploma` },
+    { label: "Active batches", value: termBatches.length, sub: `${streamCount("HSC")} HSC · ${streamCount("DIPLOMA")} Diploma` },
     { label: "Teaching groups", value: data.coverage.length, sub: `${data.coverage.filter((c) => c.audience.includes("+")).length} merged or shared` },
     { label: "Weekly minutes placed", value: `${coveragePct}%`, sub: `${scheduledMinutes.toLocaleString("en-US")} of ${expectedMinutes.toLocaleString("en-US")}` },
     { label: "Unassigned teaching groups", value: vacancies.length, sub: vacancies.map((v) => v.courseCode).join(", ") || "Every group has a teacher" },
