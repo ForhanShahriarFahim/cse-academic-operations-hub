@@ -2,6 +2,16 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — FIX-01, 24 December 2026
+
+An independent reviewer read the changes on `codex/fix-01` before you were asked to accept them. **One small finding, confirmed and corrected on the branch.**
+
+| What was wrong | Now |
+|---|---|
+| On the course and room forms, "Leave without saving?" closed by itself if a save was refused while it was open. Nothing typed was lost | It stays until you answer. A browser check fails without the correction |
+
+The batch form has the same fault. It is older than this work and is not changed; see the [specification](../specs/FIX-01/spec.md).
+
 ## Feature review — RUT-07, 24 December 2026
 
 An independent reviewer read the changes on `codex/rut-07` before you were asked to accept them. **No error in how the routine chooses its batches.** Five small findings, all confirmed and corrected on the branch:
@@ -108,8 +118,8 @@ A fresh reviewer found no defect in the change. All 14 related safety groups (PG
 ### Left open
 
 - **Future extra classes:** settled on 24 December; see the follow-up above.
-- **Old browser pop-ups** remain on the course and room forms (4 files). They work, but do not look like the rest of the portal, and the browser test does not see them.
-- **Bangla text in the bulk certificate ZIP** may use a fallback font on the first download. Not proven; it needs a check in a browser.
+- **Old browser pop-ups** remain on the course and room forms (4 files). They work, but do not look like the rest of the portal, and the browser test does not see them. *Corrected in FIX-01, 24 December 2026.*
+- **Bangla text in the bulk certificate ZIP** may use a fallback font on the first download. Not proven; it needs a check in a browser. *Proven and corrected in FIX-01, 24 December 2026.*
 - **Not reviewed in full:** some screen components, the room pages and parts of the scripts. Finding nothing there does not mean they were checked.
 
 ### Checks and merge

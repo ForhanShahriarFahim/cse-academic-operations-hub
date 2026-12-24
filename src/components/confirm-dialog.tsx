@@ -13,7 +13,7 @@ export interface ConfirmRequest {
 }
 
 /**
- * Accessible replacement for window.confirm(). Returns `ask`, which resolves
+ * Accessible replacement for the browser's own confirm pop-up. Returns `ask`, which resolves
  * true only when the person confirms, and the dialog element to render.
  * Cancel has initial focus; Esc and Cancel resolve false.
  */

@@ -78,6 +78,41 @@ function wrapParagraph(ctx: CanvasRenderingContext2D, text: string, maxWidth: nu
   return lines.length ? lines : [""];
 }
 
+/** The text a field prints, exactly as it is drawn. */
+function printedText(field: CertificateField, values: Readonly<Record<string, string | undefined>>): string {
+  const text = resolveFieldDisplayText(field, values);
+  return text && field.uppercase ? text.toUpperCase() : text;
+}
+
+const FONT_ERROR = "A certificate font could not be loaded, so no ZIP was made. Check the internet connection, reload this page and try again.";
+
+/**
+ * Loads every font file the run needs. A web font is split into files by script, and the browser
+ * fetches only those that cover the given text, so each font is requested with the text it prints
+ * (FIX-01). Without a font the ZIP would differ from the preview, so a failure stops it.
+ */
+async function loadRunFonts(payload: BulkZipRenderPayload): Promise<void> {
+  await document.fonts.ready;
+  const needed = new Map<string, { family: string; characters: Set<string> }>();
+  for (const field of payload.layout.fields) {
+    const { cssFamily } = CERT_FONTS[field.fontFamily] ?? CERT_FONTS["source-serif"];
+    const spec = `${field.italic ? "italic " : ""}${field.fontWeight} 24px ${cssFamily}`;
+    const entry = needed.get(spec) ?? { family: cssFamily.split(",")[0].replaceAll('"', "").trim(), characters: new Set<string>() };
+    for (const cert of payload.certificates) for (const ch of printedText(field, cert.fieldValues)) entry.characters.add(ch);
+    needed.set(spec, entry);
+  }
+  const known = new Set([...document.fonts].map((face) => face.family.replaceAll('"', "")));
+  try {
+    // The space is always asked for: the browser takes the line height from the file that holds it.
+    await Promise.all([...needed].filter(([, { characters }]) => characters.size > 0).map(([spec, { family, characters }]) => {
+      if (!known.has(family)) throw new Error(`No stylesheet for ${family}.`);
+      return document.fonts.load(spec, ` ${[...characters].join("")}`);
+    }));
+  } catch (error) {
+    throw new Error(FONT_ERROR, { cause: error });
+  }
+}
+
 function drawTextField(
   ctx: CanvasRenderingContext2D,
   field: CertificateField,
@@ -86,9 +121,8 @@ function drawTextField(
   canvasH: number,
   pageWidthPt: number,
 ) {
-  let text = resolveFieldDisplayText(field, values);
+  const text = printedText(field, values);
   if (!text) return;
-  if (field.uppercase) text = text.toUpperCase();
 
   const font = CERT_FONTS[field.fontFamily] ?? CERT_FONTS["source-serif"];
   const fontSizePx = (field.fontSizePt * canvasW) / pageWidthPt;
@@ -134,20 +168,7 @@ export async function buildBulkCertificatesZip(
   payload: BulkZipRenderPayload,
   onProgress?: (completed: number, total: number) => void,
 ): Promise<{ blob: Blob; fileName: string; fileCount: number }> {
-  if (typeof document !== "undefined" && "fonts" in document) {
-    await document.fonts.ready;
-    const loads: Promise<unknown>[] = [];
-    const seenFonts = new Set<string>();
-    for (const f of payload.layout.fields) {
-      const font = CERT_FONTS[f.fontFamily] ?? CERT_FONTS["source-serif"];
-      const spec = `${f.italic ? "italic " : ""}${f.fontWeight} 24px ${font.cssFamily}`;
-      if (!seenFonts.has(spec)) {
-        seenFonts.add(spec);
-        loads.push(document.fonts.load(spec).catch(() => undefined));
-      }
-    }
-    await Promise.all(loads);
-  }
+  await loadRunFonts(payload);
 
   const geom = pageGeometry(payload.pageSize, payload.orientation);
   const canvasW = Math.round((geom.widthPt / 72) * RENDER_DPI);

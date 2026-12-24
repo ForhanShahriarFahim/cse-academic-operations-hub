@@ -138,8 +138,8 @@ export function analyzeSchedule(input: EngineInput): Issue[] {
             id: `dup-${a.id}-${b.id}`,
             severity: "blocker",
             type: "audience_overlap",
-            title: "Duplicate physical event for one teaching group",
-            detail: `${a.courseCode} has two overlapping meeting rows — shared classes must be stored once.`,
+            title: "Same class placed twice",
+            detail: `${a.courseCode} has two classes at overlapping times for the same class group. Move or remove one; a shared class is entered only once.`,
             dayOfWeek: day,
             meetingIds: [a.id, b.id],
           });
@@ -220,7 +220,7 @@ export function analyzeSchedule(input: EngineInput): Issue[] {
             severity: "blocker",
             type: "external_room_conflict",
             title: `External reservation clash: ${r.code}`,
-            detail: `${r.code} is reserved by ${e.counterpartDepartment} on ${DAY_NAMES[m.dayOfWeek]} ${fmtRange(e.startMinutes!, e.endMinutes!)} — overlaps ${m.courseCode}. Room-only OD entries block the room, not an invented teacher.`,
+            detail: `${r.code} is reserved by ${e.counterpartDepartment} on ${DAY_NAMES[m.dayOfWeek]} ${fmtRange(e.startMinutes!, e.endMinutes!)} — overlaps ${m.courseCode}. Choose another room or time.`,
             dayOfWeek: m.dayOfWeek,
             meetingIds: [m.id],
           });
@@ -295,7 +295,7 @@ export function analyzeSchedule(input: EngineInput): Issue[] {
             severity: "warning",
             type: "window_exception_in_use",
             title: `Approved ${s}-${audience.batchLabel} ${dayName} exception in use`,
-            detail: `${m.courseCode} runs outside the regular ${s} teaching days with an approved exception (${m.exceptionNote ?? "no note"}). Policy remains provisional pending institutional decision.`,
+            detail: `${m.courseCode} runs outside the regular ${s} teaching days with an approved exception (${m.exceptionNote ?? "no note"}).`,
             dayOfWeek: m.dayOfWeek,
             meetingIds: [m.id],
           });
@@ -367,7 +367,7 @@ export function analyzeSchedule(input: EngineInput): Issue[] {
           severity: "warning",
           type: "capacity_unverified",
           title: `Unverified audience size in ${r.code}`,
-          detail: `Audience size for ${m.courseCode} is ${size==null?"unknown":`${size}, an unverified estimate`} (${r.code} seats ${r.capacity ?? "?"}). Verify before unconditional approval; unknown is never zero.`,
+          detail: `Audience size for ${m.courseCode} is ${size==null?"unknown":`${size}, an unverified estimate`} (${r.code} seats ${r.capacity ?? "?"}). Check the number of students before publishing.`,
           dayOfWeek: m.dayOfWeek,
           meetingIds: [m.id],
         });
@@ -390,8 +390,8 @@ export function analyzeSchedule(input: EngineInput): Issue[] {
         id: `prc-${m.id}`,
         severity: "warning",
         type: "pending_reconciliation",
-        title: `Timing reconciliation pending: ${m.courseCode}`,
-        detail: `Cross-stream views disagreed on this class's timing. It is stored as one canonical event; confirm the authoritative time before official publication.`,
+        title: `Confirm the class time: ${m.courseCode}`,
+        detail: "The HSC and Diploma routines gave different times for this class. Confirm the right one before publishing.",
         dayOfWeek: m.dayOfWeek,
         meetingIds: [m.id],
       });
