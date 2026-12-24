@@ -38,7 +38,7 @@ export function TeacherPicker({ teachers, selected, onChange, dueDate, leave, co
     <legend className="text-[13px] font-semibold">Assign to</legend>
     <p id={`${id}-count`} className="text-[12px] text-muted">{selected.length} chosen</p>
     <div className="mt-2 flex flex-wrap items-end gap-2">
-      <button type="button" onClick={() => { onChange([...new Set([...selected, ...pickable.map(t => t.id)])]); setNote(`Added all ${pickable.length} teachers of the department.`); }}
+      <button type="button" disabled={busy} onClick={() => { onChange([...new Set([...selected, ...pickable.map(t => t.id)])]); setNote(`Added all ${pickable.length} teachers of the department.`); }}
         className="inline-flex min-h-11 items-center rounded-md border border-[var(--color-pine)] bg-white px-3 text-[13px] font-semibold text-[var(--color-pine)]">All teachers of the department</button>
       {courses.length > 0 && <div className="flex min-w-0 flex-wrap items-end gap-1.5">
         <label className="min-w-0 text-[12.5px] font-semibold">Teachers of a course
@@ -46,7 +46,7 @@ export function TeacherPicker({ teachers, selected, onChange, dueDate, leave, co
             <option value="">Choose a course</option>{courses.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
         <button type="button" disabled={!course || busy} onClick={() => void fromCourse()} className="inline-flex min-h-11 items-center rounded-md border border-[var(--color-line)] bg-white px-3 text-[13px] font-semibold disabled:opacity-50">{busy ? "Adding…" : "Add"}</button>
       </div>}
-      {selected.length > 0 && <button type="button" onClick={() => { onChange([]); setNote("Cleared."); }} className="inline-flex min-h-11 items-center px-2 text-[13px] font-semibold text-[var(--color-clay)] underline underline-offset-4">Clear</button>}
+      {selected.length > 0 && <button type="button" disabled={busy} onClick={() => { onChange([]); setNote("Cleared."); }} className="inline-flex min-h-11 items-center px-2 text-[13px] font-semibold text-[var(--color-clay)] underline underline-offset-4">Clear</button>}
     </div>
     <p role="status" className={note ? "mt-1.5 text-[12.5px] text-[var(--color-pine)]" : "sr-only"}>{note}</p>
     <label className="mt-3 block text-[12.5px] font-semibold">Find a teacher
@@ -54,7 +54,7 @@ export function TeacherPicker({ teachers, selected, onChange, dueDate, leave, co
     <ul className="mt-2 max-h-80 overflow-y-auto rounded-md border border-[var(--color-line)] bg-white">
       {shown.map(t => <li key={t.id} className="border-t border-dotted border-[var(--color-line)] first:border-t-0">
         <label className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2.5 px-3 py-1.5 text-[13.5px]">
-          <input type="checkbox" checked={selected.includes(t.id)} onChange={e => toggle(t.id, e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--color-pine)]" />
+          <input type="checkbox" disabled={busy} checked={selected.includes(t.id)} onChange={e => toggle(t.id, e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--color-pine)]" />
           <span className="min-w-0">{t.fullName} <span className="text-muted">({t.shortCode})</span></span>
           {!t.hasAccount && <span className="rounded border border-[var(--color-line)] px-1.5 text-[10.5px] font-bold uppercase tracking-[0.05em] text-muted">No portal account</span>}
           {away(t.id) && <span className="rounded border border-[var(--color-gold)] px-1.5 text-[10.5px] font-bold uppercase tracking-[0.05em] text-gold-text">On leave on the due date</span>}

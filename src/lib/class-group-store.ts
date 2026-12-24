@@ -119,7 +119,8 @@ export async function termClassGroups(reader: ClassGroupReader, termId: number):
 
   const totals = new Map<number, number>();
   for (const row of termAllocations) totals.set(row.teacherId, (totals.get(row.teacherId) ?? 0) + (storedUnits(row.units) ?? 0));
-  const teacherOptions: TeacherOption[] = teacherRows.filter(teacher => !["vacancy", "unresolved"].includes(teacher.status)).map(teacher => ({ id: teacher.id, code: teacher.shortCode, name: teacher.fullName, status: teacher.status, total: totals.get(teacher.id) ?? 0, limit: storedUnits(teacher.advisoryLoadUnits ?? WORKLOAD_ADVISORY_UNITS) ?? WORKLOAD_ADVISORY_UNITS * 100 }));
+  // A placeholder code is listed only while it teaches in this term, so that its own class groups can still be edited.
+  const teacherOptions: TeacherOption[] = teacherRows.filter(teacher => !["vacancy", "unresolved"].includes(teacher.status) || totals.has(teacher.id)).map(teacher => ({ id: teacher.id, code: teacher.shortCode, name: teacher.fullName, status: teacher.status, total: totals.get(teacher.id) ?? 0, limit: storedUnits(teacher.advisoryLoadUnits ?? WORKLOAD_ADVISORY_UNITS) ?? WORKLOAD_ADVISORY_UNITS * 100 }));
 
   // Suggestions come from the most recent class group of the same course in any term (latest start date, then newest).
   const wanted = [...new Set(ungrouped.map(row => row.course.id))];
@@ -189,7 +190,8 @@ export async function changeClassGroupInTransaction(tx: ClassGroupTx, actor: Act
     if (!groupId) return invalid("Invalid class group. Reload before saving.");
     current = view.groups.find(group => group.id === groupId) ?? null;
     if (!current) return stale("This class group no longer exists in this term.", "missing");
-    if (raw.fingerprint !== current.fingerprint) return { ...stale(STALE), fingerprint: current.fingerprint };
+    // No new token here: only a reload, which shows the other person's change, may bring one (CRS-01C AC-07).
+    if (raw.fingerprint !== current.fingerprint) return stale(STALE);
     if (current.problems.length) return conflicted("This class group needs reconciliation and cannot be changed here.", current.problems.map(detail => ({ severity: "blocker" as const, title: "Stored record needs correction", detail })));
   }
   const names = (group: ClassGroupView) => audienceLabel(group.audiences.map(audience => audience.name), group.externalLabel);

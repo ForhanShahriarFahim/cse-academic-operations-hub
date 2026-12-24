@@ -97,7 +97,9 @@ export function OfferingAddForm({ termId, cohorts, courses, initialCohort, initi
   const [batchId, setBatchId] = useState(initialCohort && cohorts.some(cohort => cohort.batchId === initialCohort) ? String(initialCohort) : cohorts.length === 1 ? String(cohorts[0].batchId) : "");
   const [courseId, setCourseId] = useState(initialCourse && courses.some(course => course.id === initialCourse) ? String(initialCourse) : "");
   const [reason, setReason] = useState(""), [acknowledged, setAcknowledged] = useState(false);
-  const { result, submit, pending, summary } = useOfferingAction(returnHref, () => setAcknowledged(false));
+  // The answer for one cohort must not be sent with another.
+  const [answeredBatch, setAnsweredBatch] = useState("");
+  const { result, submit, pending, summary } = useOfferingAction(returnHref, () => { setAcknowledged(false); setAnsweredBatch(batchId); });
   const cohort = cohorts.find(item => String(item.batchId) === batchId), course = courses.find(item => String(item.id) === courseId);
   const existing = cohort && course ? cohort.offerings.find(row => row.course.id === course.id) : undefined;
   const outOfSemester = !!cohort && !!course && course.semester !== cohort.semester;
@@ -106,7 +108,7 @@ export function OfferingAddForm({ termId, cohorts, courses, initialCohort, initi
   const sameSemester = cohort ? ordered.filter(item => item.semester === cohort.semester) : [], otherSemesters = cohort ? ordered.filter(item => item.semester !== cohort.semester) : ordered;
   const option = (item: OfferingCourseView) => <option key={item.id} value={item.id}>{item.code} · {item.title}{cohort && item.semester !== cohort.semester ? ` (semester ${item.semester})` : ""}</option>;
   return <form onSubmit={submit} noValidate className="ruled grid min-w-0 gap-4 rounded-lg p-4">
-    <input type="hidden" name="command" value="add" /><input type="hidden" name="termId" value={termId} /><input type="hidden" name="fingerprint" value={result?.fingerprint ?? cohort?.fingerprint ?? ""} />
+    <input type="hidden" name="command" value="add" /><input type="hidden" name="termId" value={termId} /><input type="hidden" name="fingerprint" value={(answeredBatch === batchId ? result?.fingerprint : undefined) ?? cohort?.fingerprint ?? ""} />
     <Feedback result={result} summary={summary} />
     <div className="grid min-w-0 gap-4 md:grid-cols-2">
       <div className="grid content-start gap-1.5"><label htmlFor="add-cohort" className="text-sm font-semibold">Cohort</label>

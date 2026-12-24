@@ -6,6 +6,7 @@ import { eligibleCohort, type CarryCandidate, type CarryChoice, type Disposition
 import { countLabel } from "@/lib/batch-records";
 import { buttonClass, inputClass } from "@/components/account/styles";
 import { Panel } from "@/components/ui";
+import { useKeptSubmit } from "@/components/use-kept-submit";
 
 export function RolloverForm({sourceId,targetId,sourceName,targetName,targetYear,targetStart,targetEnd,cohorts,commitments}:{sourceId:number;targetId:number;sourceName:string;targetName:string;targetYear:number;targetStart:string;targetEnd:string;cohorts:RolloverCohort[];commitments:CarryCandidate[]}) {
   const [choices,setChoices] = useState<RolloverChoice[]>(cohorts.filter(eligibleCohort).map(b => ({batchId:b.id,disposition:b.semester === 8 ? "hold" : "progress",carryCount:true,reason:"",graduateConfirmed:false})));
@@ -21,12 +22,13 @@ export function RolloverForm({sourceId,targetId,sourceName,targetName,targetYear
     setChangedRows(next.review && previous?.review ? next.review.decisions.filter(d => JSON.stringify(previous.review!.decisions.find(old => old.id === d.id)) !== JSON.stringify(d)).map(d => d.id) : []);
     setReviewSignature(signature); setAck(false); return next;
   },null);
+  const submit = useKeptSubmit(action);
   useEffect(() => { if (result) feedback.current?.focus(); },[result]);
   const change = (id:number,patch:Partial<RolloverChoice>) => { setChoices(rows => rows.map(c => c.batchId === id ? {...c,...patch} : c)); setAck(false); };
   const reviewed = !!result?.review && reviewSignature === signature;
   const targetIdentity = result?.review?.targetIdentity ?? `${targetName} · ${targetYear}`;
   const fieldErrors = result?.outcome?.kind === "validation" ? result.outcome.fieldErrors : {};
-  return <form action={action} className="min-w-0 break-words space-y-5">
+  return <form onSubmit={submit} className="min-w-0 break-words space-y-5">
     <input type="hidden" name="sourceId" value={sourceId}/><input type="hidden" name="targetId" value={targetId}/><input type="hidden" name="choices" value={JSON.stringify(choices)}/><input type="hidden" name="cloneGrid" value={clone ? "on" : "off"}/>
     <input type="hidden" name="fingerprint" value={reviewed ? result.review!.fingerprint : ""}/>
     <input type="hidden" name="commitments" value={JSON.stringify(carry)}/>

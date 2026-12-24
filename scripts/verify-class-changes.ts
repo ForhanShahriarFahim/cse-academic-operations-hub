@@ -380,6 +380,13 @@ console.log("RUT-05B search rules: free teachers and rooms with reasons and orde
   assert.equal(reason(mk.id, 2, after, true), "Recorded as extra load.");
   const movedLab = { ...m3, startMinutes: 720, endMinutes: 795 };
   assert.match(reason(sub.id, 2, after, false, ctxWith([c1, sub, mk], [m1, m2, movedLab])) ?? "", /needs review/, "a substitute left behind by a routine change cannot be claimed");
+  // AUDIT-02 D1: a holiday added after the substitute was recorded. Nobody taught the class, so it is neither offered nor payable.
+  const closedLater: ScheduleContext = { ...claimCtx, calendarEntries: [{ ...holiday, startDate: TUE, endDate: TUE }] };
+  assert.match(reason(sub.id, 2, after, false, closedLater) ?? "", /no classes on this date \(Synthetic Day\)/, "a covered class on a closed day cannot be claimed");
+  assert.ok(claimableChange(closedLater, mk.id, 2, after, false).ok, "a make-up is held on purpose, also on a closed day");
+  assert.deepEqual(pastTeacherChanges(closedLater, 2, after).map(c => c.kind), ["makeup"]);
+  const closedNotice = noticeRows(closedLater, q({}));
+  assert.equal(closedNotice.rows.find(r => r.kind === "substitute")?.now, "Not held · Synthetic Day");
   // Past 14 days for My routine: newest first, only make-ups taught and classes covered.
   const lateMk = change({ kind: "makeup", classDate: NEXT_TUE, teachingGroupId: 22, startMinutes: 840, endMinutes: 915, roomIds: [11], teacherIds: [2], replacesChangeId: null, note: "Extra revision" });
   const pastCtx = ctxWith([c1, sub, mk, lateMk]);

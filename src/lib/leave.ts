@@ -208,6 +208,9 @@ export function balanceFor(type: Pick<LeaveType, "id" | "name" | "allowances">, 
     remaining: allowance == null || allowance.days == null ? null : allowance.days - taken - upcoming };
 }
 
+/** Why a balance has no remaining days: the type has no limit, or nobody has set its allowance for that year. */
+export const noRemainingLabel = (balance: Pick<Balance, "allowance">): string => balance.allowance === undefined ? "allowance not set" : "no limit";
+
 /** D-3: exceeding the balance warns, it never refuses. Null when within the allowance or unlimited. */
 export function balanceWarning(balance: Balance, extraDays: number): string | null {
   if (balance.remaining == null) return null;

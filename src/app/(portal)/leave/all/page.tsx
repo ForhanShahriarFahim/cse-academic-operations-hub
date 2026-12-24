@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui";
 import { LeaveTabs, RequestList } from "@/components/leave/leave-ui";
-import { leavePageContext, visibleViews } from "@/lib/leave-data";
+import { leavePageContext, pendingDecisions, visibleViews } from "@/lib/leave-data";
 import { LEAVE_STATUSES, LEAVE_STATUS_LABELS, canManageFor, leaveYear, type LeaveStatus } from "@/lib/leave";
 import { loadLeaveRequests } from "@/lib/leave-store";
 
@@ -21,7 +21,7 @@ export default async function AllLeavePage({ searchParams }: { searchParams: Pro
   const requests = await loadLeaveRequests({ from: `${year}-01-01`, to: `${year}-12-31`,
     ...(teacher ? { teacherIds: [Number(teacher)] } : {}), ...((LEAVE_STATUSES as readonly string[]).includes(status) ? { statuses: [status as LeaveStatus] } : {}) });
   const rows = (await visibleViews(ctx, requests.filter(r => !type || String(r.typeId) === type))).filter(r => r.audience === "full");
-  const pending = rows.filter(r => r.canDecide).length;
+  const pending = await pendingDecisions(ctx);
   const canRecord = ctx.teachers.some(t => canManageFor(ctx.la, t.departmentId));
   return <div className="min-w-0">
     <PageHeader context="People · Leave" title="All leave" description="Applications in your departments, with reasons. Others see only “On leave” for approved dates."

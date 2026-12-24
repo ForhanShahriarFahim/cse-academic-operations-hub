@@ -606,6 +606,8 @@ export function teacherChanges(ctx: ScheduleContext, teacherId: number, from: st
     const date = addDays(from, i);
     if (!dates.has(date)) continue;
     for (const { entry, role } of teacherDay(scheduleOn(ctx, date), teacherId)) {
+      // The calendar closed the day after the substitute was recorded: nobody teaches it.
+      if (entry.status === "closed") continue;
       const kind: TeacherChangeKind | null = entry.status === "cancelled" ? "cancelled" : role === "covered" ? "covered" : role === "covering" ? "covering" : entry.basis === "makeup" ? "makeup" : null;
       if (kind) result.push({ date, kind, entry });
     }
@@ -823,7 +825,7 @@ export function noticeRows(ctx: ScheduleContext, q: NoticeQuery): Notice {
         now: e.replacedBy ? `Not held · make-up ${shortDate(e.replacedBy.classDate)} ${fmtRange(e.replacedBy.startMinutes, e.replacedBy.endMinutes)}` : "Not held",
         reason: e.cancellation.reasonCategory ? REASON_LABELS[e.cancellation.reasonCategory] : "—" });
       else if (e.substitute) rows.push({ ...base, changeId: e.substitute.id, kind: "substitute", routine: routineText,
-        now: `Taught by ${codeList(e.teachers.filter(t => t.id === e.substitute!.substituteTeacherId))}`, reason: "—" });
+        now: e.status === "closed" ? `Not held · ${e.closed}` : `Taught by ${codeList(e.teachers.filter(t => t.id === e.substitute!.substituteTeacherId))}`, reason: "—" });
       else if (e.makeup) rows.push({ ...base, changeId: e.makeup.id, kind: "makeup",
         routine: e.replaces ? `Replaces ${shortDate(e.replaces.classDate)} ${fmtRange(e.replaces.startMinutes, e.replaces.endMinutes)}` : "Stand-alone",
         now: `${fmtRange(e.startMinutes, e.endMinutes)} · ${roomList(e.rooms)} · ${codeList(e.teachers)}`, reason: "—" });
@@ -861,6 +863,8 @@ export function claimableChange(ctx: ScheduleContext, changeId: number, teacherI
   if (change.classDate > today) return { ok: false, reason: "Available after the class date." };
   const entry = scheduleOn(ctx, change.classDate).entries.find(e => (change.kind === "makeup" ? e.makeup : e.substitute)?.id === change.id);
   if (!entry) return { ok: false, reason: "This change needs review, so it cannot be recorded as extra load." };
+  if (entry.status === "cancelled") return { ok: false, reason: "A cancelled class cannot be recorded as extra load." };
+  if (entry.status === "closed") return { ok: false, reason: `The calendar has no classes on this date (${entry.closed}), so it cannot be recorded as extra load.` };
   const taught = change.kind === "makeup" ? entry.teachers.some(t => t.id === teacherId) : change.substituteTeacherId === teacherId;
   if (!taught) return { ok: false, reason: change.kind === "makeup" ? "This teacher did not teach this make-up." : "This teacher did not cover this class." };
   const done = typeof recorded === "boolean" ? recorded : recorded.some(r => r.classChangeId === changeId || (r.classDate === change.classDate && overlapping(r, entry)));

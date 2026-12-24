@@ -6,13 +6,15 @@ import { requireActor } from "./auth";
 import type { Actor } from "./auth/policy";
 import { dhakaToday } from "./calendar-records";
 import { addDays, isCivilDate, audienceFor, balanceFor, canApproveFor, canManageFor, leaveDates, typeLabel, viewFor, type Balance, type LeaveActor, type LeaveRequest, type LeaveType, type LeaveView } from "./leave";
-import { canArrangeClasses, leaveActorFor, leaveTeachers, loadLeaveCalendars, loadLeaveRequests, loadLeaveTypes, userNames } from "./leave-store";
+import { canArrangeClasses, leaveActorFor, leavePeople, loadLeaveCalendars, loadLeaveRequests, loadLeaveTypes, mayHaveLeave, userNames } from "./leave-store";
 import { teacherWeek, weekStartOf, type VisibleLeave, type WeekDay } from "./leave-calendar";
 
 export interface LeaveTeacher { id: number; shortCode: string; fullName: string; status: string; departmentId: number | null }
 export interface LeavePageContext {
   actor: Actor; la: LeaveActor; today: string; canArrange: boolean;
-  teachers: LeaveTeacher[]; types: LeaveType[];
+  /** Teachers who may have leave now. */ teachers: LeaveTeacher[];
+  /** Every teacher, only to name the person of an application. */ people: LeaveTeacher[];
+  types: LeaveType[];
   /** Tabs this actor may open. */
   tabs: { mine: boolean; decide: boolean; all: boolean; balances: boolean; types: boolean };
 }
@@ -22,10 +24,10 @@ const anyDept = (set: "all" | number[]) => set === "all" || set.length > 0;
 export async function leavePageContext(): Promise<LeavePageContext> {
   const actor = await requireActor();
   const la = leaveActorFor(actor);
-  const [teachers, types] = await Promise.all([leaveTeachers(), loadLeaveTypes()]);
+  const [people, types] = await Promise.all([leavePeople(), loadLeaveTypes()]);
   const approver = anyDept(la.approveDepartments), manager = anyDept(la.manageDepartments);
   return {
-    actor, la, today: dhakaToday(), canArrange: canArrangeClasses(actor), teachers, types,
+    actor, la, today: dhakaToday(), canArrange: canArrangeClasses(actor), teachers: people.filter(mayHaveLeave), people, types,
     tabs: { mine: la.teacherId != null && la.canApply, decide: approver, all: approver || manager, balances: approver || manager, types: manager },
   };
 }
@@ -44,7 +46,7 @@ export async function visibleViews(ctx: LeavePageContext, requests: readonly Lea
     const audience = audienceFor(ctx.la, r, ctx.canArrange);
     const view = viewFor(r, audience, ctx.types.find(t => t.id === r.typeId)?.name ?? "Leave");
     if (!view) continue;
-    const teacher = ctx.teachers.find(t => t.id === r.teacherId);
+    const teacher = ctx.people.find(t => t.id === r.teacherId);
     const full = audience === "full";
     rows.push({
       ...view, teacherCode: teacher?.shortCode ?? `#${r.teacherId}`, teacherName: teacher?.fullName ?? "Teacher",
@@ -56,6 +58,10 @@ export async function visibleViews(ctx: LeavePageContext, requests: readonly Lea
   }
   return rows;
 }
+
+/** How many applications wait for this actor's decision, whatever a page is filtered by. */
+export const pendingDecisions = async (ctx: LeavePageContext) => ctx.tabs.decide
+  ? (await visibleViews(ctx, await loadLeaveRequests({ statuses: ["pending"] }))).filter(r => r.canDecide).length : 0;
 
 export const canSeeBalancesFor = (ctx: LeavePageContext, departmentId: number | null) => canApproveFor(ctx.la, departmentId) || canManageFor(ctx.la, departmentId);
 export { typeLabel };

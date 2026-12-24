@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { getPortalData, type TeacherRow } from "@/lib/data";
 import { can, getOptionalActor } from "@/lib/auth";
-import { computeWorkloads } from "@/lib/workload";
+import { computeWorkloads, formatWorkloadUnits } from "@/lib/workload";
 import { WORKLOAD_ADVISORY_UNITS } from "@/lib/constants";
 import { employmentLabel, isPlaceholder } from "@/lib/teacher-records";
 import { PageHeader, Badge, Panel, StatusText, TableRegion, EmptyNote, Notice } from "@/components/ui";
@@ -134,15 +134,15 @@ export default async function TeachersPage({ searchParams }: { searchParams: Pro
                             {t.designation ?? "—"}
                             <span className="block text-[12px] text-muted">{employmentLabel(t.employmentType) ?? ""}</span>
                           </td>
-                          <td data-label="Workload units" className="num font-semibold">{units.toFixed(1)}</td>
+                          <td data-label="Workload units" className="num font-semibold">{formatWorkloadUnits(units)}</td>
                           <td data-label="Limit" className="num">
-                            {t.loadLimit.toFixed(1)} <span className="text-[12px] text-muted">{t.advisoryLoadUnits != null ? "own limit" : "default"}</span>
+                            {formatWorkloadUnits(t.loadLimit)} <span className="text-[12px] text-muted">{t.advisoryLoadUnits != null ? "own limit" : "default"}</span>
                           </td>
                           <td data-label="Contact / week" className="num hide-sm">{w ? fmtContact(w.weeklyContactMinutes) : "—"}</td>
                           <td data-label="Courses" className="num hide-sm">{w?.distinctCourses ?? 0}</td>
                           <td data-label="Notes" className={`wrap ${quiet ? "empty-sm" : ""}`}>
                             <span className="flex flex-col gap-0.5">
-                              {over ? <StatusText tone="warn">{(units - t.loadLimit).toFixed(1)} over limit</StatusText> : null}
+                              {over ? <StatusText tone="warn">{formatWorkloadUnits(units - t.loadLimit)} over limit</StatusText> : null}
                               {pendingExternal ? <StatusText tone="pending">External teaching not yet confirmed</StatusText> : null}
                               {teachesElsewhere && !pendingExternal ? <span className="text-[12.5px] text-ink-2">Also teaches for other departments</span> : null}
                               {quiet ? <span className="text-muted">—</span> : null}

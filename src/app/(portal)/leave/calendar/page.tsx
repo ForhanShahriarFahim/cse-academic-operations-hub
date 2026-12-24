@@ -30,8 +30,8 @@ export default async function LeaveCalendarPage({ searchParams }: { searchParams
   const leave: VisibleLeave[] = (await visibleViews(ctx, requests)).map(v => ({ id: v.id, teacherId: v.teacherId, firstDate: v.firstDate, lastDate: v.lastDate, half: v.half, status: v.status, typeName: v.typeName }));
   const search = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
   const match = search ? (t: { shortCode: string; fullName: string }) => t.shortCode.toLowerCase().includes(search) || t.fullName.toLowerCase().includes(search) : undefined;
-  const grid = leaveCalendar(month, leave, ctx.teachers, calendars, { match });
-  const printGrid = leaveCalendar(month, leave, ctx.teachers, calendars, { approvedOnly: true, limit: 99 });
+  const grid = leaveCalendar(month, leave, ctx.people, calendars, { match });
+  const printGrid = leaveCalendar(month, leave, ctx.people, calendars, { approvedOnly: true, limit: 99 });
   const seesPending = leave.some(l => l.status === "pending") || ctx.canArrange || ctx.tabs.decide || ctx.tabs.all;
   const agenda = agendaDays(grid);
   const uncovered = uncoveredRange(grid);

@@ -29,7 +29,7 @@ function Feedback({ result, summary }: { result: ClassGroupResult | null; summar
   return <div ref={summary} tabIndex={-1} className="outline-none">
     <ResultNotice result={result} />
     {result?.issues?.map(issue => <p key={`${issue.title}-${issue.detail}`} className="mt-2 text-[13px]"><strong>{issue.title}.</strong> {issue.detail}</p>)}
-    {result?.outcome?.kind === "stale" && <p className="mt-2 text-[13px]">Your entries are kept. Nothing was saved. <button type="button" className="font-semibold underline" onClick={() => window.location.reload()}>Show current details</button></p>}
+    {result?.outcome?.kind === "stale" && <p className="mt-2 text-[13px]">Nothing was saved. Your entries stay here until you reload; note them first if you need them. <button type="button" className="font-semibold underline" onClick={() => window.location.reload()}>Show current details</button></p>}
   </div>;
 }
 function ReasonField({ id, value, onChange, result, required }: { id: string; value: string; onChange: (value: string) => void; result: ClassGroupResult | null; required: boolean }) {
@@ -96,7 +96,7 @@ export function ClassGroupForm({ termId, termName, termStatus, returnHref, teach
 
   return <form onSubmit={submit} noValidate className="grid min-w-0 gap-5">
     <input type="hidden" name="command" value={editing ? "update" : "create"} /><input type="hidden" name="termId" value={termId} />
-    {editing && <><input type="hidden" name="groupId" value={group!.id} /><input type="hidden" name="fingerprint" value={result?.fingerprint ?? group!.fingerprint} /></>}
+    {editing && <><input type="hidden" name="groupId" value={group!.id} /><input type="hidden" name="fingerprint" value={group!.fingerprint} /></>}
     <Feedback result={result} summary={summary} />
 
     <section className={sectionClass} aria-labelledby="cg-audience">
@@ -174,7 +174,7 @@ export function ClassGroupRemoveForm({ termId, groupId, courseCode, fingerprint,
   const [reason, setReason] = useState(""), [confirmation, setConfirmation] = useState("");
   const { result, submit, pending, summary } = useClassGroupAction(returnHref);
   return <form onSubmit={submit} noValidate className={sectionClass} aria-labelledby="cg-remove-title">
-    <input type="hidden" name="command" value="remove" /><input type="hidden" name="termId" value={termId} /><input type="hidden" name="groupId" value={groupId} /><input type="hidden" name="fingerprint" value={result?.fingerprint ?? fingerprint} />
+    <input type="hidden" name="command" value="remove" /><input type="hidden" name="termId" value={termId} /><input type="hidden" name="groupId" value={groupId} /><input type="hidden" name="fingerprint" value={fingerprint} />
     <h2 id="cg-remove-title" className={headingClass}>Remove this class group</h2>
     <p className="text-sm">It has not been used yet, so it can be removed. Its teachers, units and weekly requirement are deleted; its offerings stay. The change history keeps who removed it and why.</p>
     <Feedback result={result} summary={summary} />

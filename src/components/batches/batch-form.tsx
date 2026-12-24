@@ -17,9 +17,9 @@ export function BatchForm({mode,record,current,context,generation,termName,evide
   const router=useRouter(),summary=useRef<HTMLDivElement>(null),[ask,dialog]=useConfirm();
   const initialCommand=mode==="identity"?"identity":mode==="placement"?"placement":mode==="count"?"estimate":record?.status==="inactive"?"reactivate":record?.status==="graduated"?"restore":"deactivate";
   const [draft,setDraft]=useState({stream:record?.stream??"HSC",label:record?.label??"",intake:record?.intake??"",sortOrder:String(record?.sortOrder??0),reason:"",semester:String(current?.semester??1),studentCount:current?.studentCount==null?"":String(current.studentCount),countSource:current?.countSource??"",confirmation:"",command:initialCommand});
-  const [ack,setAck]=useState(false),[submission,setSubmission]=useState(0),[reviewSignature,setReviewSignature]=useState("");
+  const [ack,setAck]=useState(false),[submission,setSubmission]=useState(0),[reviewSignature,setReviewSignature]=useState(""),[answeredCommand,setAnsweredCommand]=useState("");
   const [result,action,pending]=useActionState<BatchResult|null,FormData>(async(prev,form)=>{
-    setSubmission(v=>v+1);const next=await saveBatchAction(prev,form);setReviewSignature(JSON.stringify(draft));
+    setSubmission(v=>v+1);const next=await saveBatchAction(prev,form);setReviewSignature(JSON.stringify(draft));setAnsweredCommand(draft.command);
     if(next.ok){const id=next.outcome?.kind==="success"?next.outcome.entityId:record?.id;router.push(draft.command==="delete"?`/batches?done=${encodeURIComponent(next.message)}`:`/batches/${id}?done=${encodeURIComponent(next.message)}`);router.refresh();}else setAck(false);
     return next;
   },null);
@@ -31,9 +31,12 @@ export function BatchForm({mode,record,current,context,generation,termName,evide
   const reviewed=mode==="lifecycle"||reviewSignature===JSON.stringify(draft)&&!!result?.fingerprint;
   const available=record?.status==="active"?["deactivate","graduate",...(record.isDraft?["delete"]:[])]:record?.status==="inactive"?["reactivate","graduate",...(record.isDraft?["delete"]:[])]:["restore"];
   const reviewEvidence=result?.evidence??evidence;
-  return <form key={submission} action={action} noValidate className="ruled grid min-w-0 gap-5 rounded-lg bg-sheet p-4 sm:p-5">
+  // The answer to one action must not be sent with another.
+  const answered=(mode==="lifecycle"?answeredCommand===draft.command:reviewed)?result?.fingerprint:undefined;
+  // The dialog stays outside the form: a refused save replaces the form, and must not close an open question.
+  return <><form key={submission} action={action} noValidate className="ruled grid min-w-0 gap-5 rounded-lg bg-sheet p-4 sm:p-5">
     <input type="hidden" name="batchId" value={record?.id??""}/><input type="hidden" name="revision" value={record?.revision??""}/><input type="hidden" name="placementRevision" value={current?.revision??""}/>
-    <input type="hidden" name="generation" value={generation??""}/><input type="hidden" name="fingerprint" value={(reviewed?result?.fingerprint:undefined)??(mode==="lifecycle"?fingerprints?.[draft.command]:"")??""}/>
+    <input type="hidden" name="generation" value={generation??""}/><input type="hidden" name="fingerprint" value={answered??(mode==="lifecycle"?fingerprints?.[draft.command]:"")??""}/>
     {context&&<><input type="hidden" name="_activeTermId" value={context.activeTermId}/><input type="hidden" name="_termGeneration" value={context.generation}/></>}
     <div ref={summary} tabIndex={-1} className="min-w-0 outline-none" aria-live="polite"><ResultNotice result={result}/>{result?.issues&&<ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{result.issues.map((i,n)=><li key={n}>{i.detail}</li>)}</ul>}{result?.outcome?.kind==="stale"&&<p className="mt-3"><button type="button" className={buttonClass.secondary} onClick={async()=>{if(await ask({title:"Reload the latest record?",body:"The values you entered here are discarded.",confirmLabel:"Discard and reload"}))location.reload();}}>Reload latest</button></p>}</div>
     <fieldset disabled={pending} className="grid min-w-0 gap-5"><legend className="mb-4 font-display text-lg font-semibold">{mode==="identity"?"Cohort identity":mode==="placement"?`Placement in ${termName}`:mode==="count"?`Count for ${termName}`:"Cohort lifecycle"}</legend>
@@ -45,6 +48,6 @@ export function BatchForm({mode,record,current,context,generation,termName,evide
       {mode==="count"&&reviewed&&result?.impact&&<div className="rounded border border-[var(--color-line)] bg-wash p-3"><h2 className="font-semibold">Draft room-fit impact</h2>{!result.impact.length?<p className="text-sm">No linked teaching groups in this term.</p>:<ul className="mt-2 space-y-3 text-sm">{result.impact.map(g=><li key={g.groupId}>Group #{g.groupId}: {g.total==null?`unknown total; known subtotal ${g.knownSubtotal}`:g.total} · {g.verified?"Count evidence verified":"Fit remains unverified"}{g.rooms.map((r,i)=><p key={`${r.roomId}-${r.meetingId}-${i}`}>{r.code} · {r.capacity??"unknown"} seats · {r.overCapacity?"Capacity exceeded — publication blocked":"Bookings retained; validation rechecked"}</p>)}</li>)}</ul>}<p className="mt-2 text-xs">No meeting is moved and no publication is changed.</p></div>}
       {isReview&&reviewed&&<label className="flex items-start gap-3 text-sm"><input className="mt-1 h-4 w-4 shrink-0" type="checkbox" name="acknowledge" checked={ack} onChange={e=>setAck(e.target.checked)}/><span>I reviewed this impact and confirm the selected {mode==="count"?"term-specific count":"cohort status"} change.</span></label>}
       <div className="flex flex-wrap items-center justify-end gap-3"><Link className={buttonClass.secondary} href={record?`/batches/${record.id}`:"/batches"}>Cancel</Link><button className={buttonClass.primary} type="submit" disabled={pending||(isReview&&reviewed&&!ack)}>{pending?"Saving…":mode==="count"&&!reviewed?"Review count impact":mode==="identity"?(record?"Save identity":"Add batch"):mode==="placement"?"Save placement":mode==="count"?labels[draft.command]:`Confirm ${labels[draft.command]?.toLowerCase()??"change"}`}</button></div>
-    </fieldset><span className="sr-only" role="status">{pending?"Saving cohort change…":""}</span>{dialog}
-  </form>;
+    </fieldset><span className="sr-only" role="status">{pending?"Saving cohort change…":""}</span>
+  </form>{dialog}</>;
 }

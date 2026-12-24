@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createTermAction, editTermAction, saveStartingPolicyAction, activateTermAction } from "@/lib/term-actions";
+import { useKeptSubmit } from "@/components/use-kept-submit";
 import type { ActionResult } from "@/lib/action-result";
 import { POLICY_FIELDS, POLICY_LABELS, type TermFields } from "@/lib/term-records";
 
@@ -51,9 +52,10 @@ export function StartingPolicyForm({termId,revision,policy,prepareFrom}:{termId:
   </form>;
 }
 export function ActivationForm({termId,name,revision,generation,previousActiveId,fingerprint,acknowledgement,unprepared}:{termId:number;name:string;revision:number;generation:number;previousActiveId:number|null;fingerprint:string;acknowledgement:string;unprepared:string|null}) {
-  const [result,submit,pending]=useTermSubmit(activateTermAction,id=>`/terms/${id}?activated=1`);
+  const [result,action,pending]=useTermSubmit(activateTermAction,id=>`/terms/${id}?activated=1`);
+  const submit=useKeptSubmit(action);
   const [reason,setReason]=useState("");const [ack,setAck]=useState(false);const [without,setWithout]=useState(false);
-  return <form action={submit} className="rounded-lg border border-[var(--color-line)] bg-sheet p-5"><Feedback result={result}/>
+  return <form onSubmit={submit} className="rounded-lg border border-[var(--color-line)] bg-sheet p-5"><Feedback result={result}/>
     {Object.entries({termId,revision,generation,previousActiveId:previousActiveId??"",fingerprint}).map(([key,value])=><input key={key} type="hidden" name={key} value={value}/>)}
     <fieldset disabled={pending} className="grid min-w-0 gap-4"><legend className="mb-4 font-display text-xl font-semibold">Confirm activation of {name}</legend>
       <label className="grid gap-2 text-sm">Reason for activation<textarea name="reason" className={control} rows={3} required maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} aria-describedby="reason-error"/><Errors result={result} name="reason"/></label>

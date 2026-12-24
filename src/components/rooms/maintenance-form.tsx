@@ -7,6 +7,7 @@ import type { MaintenanceEntry } from "@/lib/room-maintenance";
 import type { MaintenanceImpact } from "@/lib/room-maintenance-transaction";
 import { DAY_NAMES, fmtRange } from "@/lib/time";
 import { buttonClass, inputClass } from "@/components/account/styles";
+import { useKeptSubmit } from "@/components/use-kept-submit";
 
 export function ImpactReview({ impact }: { impact: MaintenanceImpact }) {
   const [page, setPage] = useState(0);
@@ -22,6 +23,7 @@ const timeValue = (minutes: number) => `${String(Math.floor(minutes / 60)).padSt
 const minuteValue = (time: string) => /^\d{2}:\d{2}$/.test(time) ? String(Number(time.slice(0, 2)) * 60 + Number(time.slice(3))) : "";
 export function MaintenanceForm({ room, entry, cancel = false }: { room: { id: number; code: string; revision: number; isActive: boolean }; entry?: MaintenanceEntry; cancel?: boolean }) {
   const [result, submit, pending] = useActionState(saveMaintenanceAction, null);
+  const send = useKeptSubmit(submit);
   const router = useRouter(), message = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (cancel && dialog.current && !dialog.current.open) dialog.current.showModal(); }, [cancel]);
@@ -41,7 +43,7 @@ export function MaintenanceForm({ room, entry, cancel = false }: { room: { id: n
   const errors = result?.outcome?.kind === "validation" ? result.outcome.fieldErrors : {};
   const error = (field: string) => <p id={`maintenance-${field}-error`} className="mt-1 text-sm text-[var(--color-clay)]">{errors[field]?.join(" ")}</p>;
   const fieldProps = (field: string) => ({ id: `maintenance-${field}`, "aria-invalid": !!errors[field], "aria-describedby": `maintenance-${field}-error` });
-  const content = <form action={submit} className="room-maintenance-form ruled mt-5 min-w-0 rounded-lg p-4" onSubmit={() => setReviewInput(inputKey)} noValidate>
+  const content = <form className="room-maintenance-form ruled mt-5 min-w-0 rounded-lg p-4" onSubmit={(event) => { setReviewInput(inputKey); send(event); }} noValidate>
     <h2 id="maintenance-form-title" className="font-display text-xl font-semibold">{cancel ? "Cancel maintenance" : entry ? "Correct maintenance" : "Add maintenance"}</h2><p className="mt-2 text-sm">{room.code} is independently {room.isActive ? "active" : "inactive"}. Dates are inclusive, in Asia/Dhaka. Even one outage occurrence blocks a whole recurring placement.</p>
     <input type="hidden" name="roomId" value={room.id} /><input type="hidden" name="revision" value={revision} /><input type="hidden" name="action" value={cancel ? "cancel" : entry ? "edit" : "create"} /><input type="hidden" name="entryId" value={entry?.id ?? ""} /><input type="hidden" name="entryRevision" value={entryRevision ?? ""} />
     {entry?.cancelled && <p className="mt-3 text-sm">This record is already cancelled. Its history is retained; add a new outage for further work.</p>}
@@ -55,7 +57,7 @@ export function MaintenanceForm({ room, entry, cancel = false }: { room: { id: n
       {entry && <div className="mt-3"><label htmlFor="maintenance-correctionReason" className="block text-sm font-semibold">Correction reason</label><textarea {...fieldProps("correctionReason")} name="correctionReason" value={correction} onChange={(e) => setCorrection(e.target.value)} maxLength={300} className={inputClass} rows={2} />{error("correctionReason")}</div>}
       {cancel && <label className="my-3 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="confirmCancellation" />Confirm cancellation and retain history</label>}
       {result?.impact && <ImpactReview key={result.fingerprint} impact={result.impact} />}
-      {result?.fingerprint && reviewValid && <><input type="hidden" name="fingerprint" value={result.fingerprint} /><label className="my-3 flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" name="acknowledge" required />Save maintenance despite these bookings</label></>}
+      {result?.fingerprint && reviewValid && <><input type="hidden" name="fingerprint" value={result.fingerprint} /><label key={result.fingerprint} className="my-3 flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" name="acknowledge" required />Save maintenance despite these bookings</label></>}
       {result?.fingerprint && !reviewValid && <p className="my-3 text-sm">Input changed. Review impact again before confirming.</p>}
       <div className="mt-4 flex flex-wrap gap-2"><button type="submit" className={buttonClass.primary}>{pending ? "Checking and saving…" : cancel ? "Cancel maintenance" : result?.fingerprint && reviewValid ? "Save maintenance despite these bookings" : "Review impact and save"}</button><Link href={`/rooms/${room.id}/maintenance`} className={buttonClass.secondary}>Back to maintenance</Link></div>
     </fieldset>

@@ -21,7 +21,7 @@ import { fmtDate, fmtRange } from "@/lib/time";
 export type ChangeRow = ClassChange & { summary: string; substitute: string | null };
 export interface GroupChoice { id: number; label: string; title: string; teacherIds: number[]; cancellations: Array<{ id: number; classDate: string; startMinutes: number; endMinutes: number }> }
 interface RoomChoice { id: number; code: string; isActive: boolean }
-interface DayInfo { weekday: number | null; label: string | null; status: string | null; entries: Array<{ id: number; title: string; source: string | null }> }
+interface DayInfo { weekday: number | null; label: string | null; status: string | null; /** What a day swap follows, on a teaching day. */ swap: string | null; entries: Array<{ id: number; title: string; source: string | null }> }
 
 const control = "mt-1 block w-full min-h-11 rounded-md border border-[#818f83] bg-white px-2.5 py-2 text-[13px] font-normal";
 const button = "inline-flex min-h-11 items-center justify-center gap-1 rounded-md border px-3 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50";
@@ -118,6 +118,7 @@ export function ClassChangesView({ date, today, badDate, term, day, published, p
           <p><strong>{day.label}.</strong> Routine classes stay listed as closed. No roll-call or cancellation is needed; add a make-up if a class must be held.</p>
           {day.entries.length > 0 && <ul>{day.entries.map(e => <li key={e.id}>{e.title}{e.source ? ` · source: ${e.source}` : ""}</li>)}</ul>}
         </div>}
+        {day.swap && <p className="mt-2 border-l-4 border-[var(--color-gold)] bg-[var(--color-gold-tint)] px-3 py-2 text-[12.5px]"><strong>Day swap.</strong> {day.swap}</p>}
         {dayReview.length > 0 && <div className="mt-2 border-l-4 border-[var(--color-clay)] bg-[var(--color-clay-tint)] px-3 py-2 text-[12.5px]">
           <p><strong>{dayReview.length} change(s) on this date need review.</strong> The routine changed after they were recorded, so they are not applied. Withdraw them, then record them again if still needed.</p>
           <ul className="mt-1 space-y-1">{dayReview.map(c => <li key={c.id} className="flex flex-wrap items-center justify-between gap-2"><span><Tag tone="text-[var(--color-clay)]">Needs review</Tag>{KIND_TAG[c.kind].label} · {c.summary}</span>
@@ -219,6 +220,8 @@ function ChangeDialog({ mode, date, groups, teachers, rooms, onClose, onDone }: 
   const [confirmed, setConfirmed] = useState<Confirmation[]>([]);
   const [checked, setChecked] = useState<{ key: string; result: CheckResult } | null>(null);
   const group = groups.find(g => String(g.id) === groupId);
+  // Every teacher that is saved has a box here, also one of the closed or cancelled class who is not assigned any more.
+  const offeredTeachers = group ? [...new Set([...group.teacherIds, ...(pre.groupId === group.id ? pre.teacherIds ?? [] : []), ...teacherIds])] : [];
   // RUT-05B: verdicts for the make-up's time, so busy rooms and teachers cannot be chosen.
   const free = useAvailability(mode.kind === "makeup" && groupId && classDate && start && end && end > start ? { classDate, startTime: start, endTime: end, teachingGroupId: groupId } : null);
   const roomVerdict = (roomId: number) => free?.ok ? free.found.rooms.find(r => r.room.id === roomId) : undefined;
@@ -320,7 +323,7 @@ function ChangeDialog({ mode, date, groups, teachers, rooms, onClose, onDone }: 
 
       {mode.kind === "makeup" && <>
         <label className="mt-3 block text-[13px] font-semibold">Class group
-          <select name="teachingGroupId" value={groupId} onChange={e => { setGroupId(e.target.value); setReplaces(""); setTeacherIds([]); }} className={control} aria-invalid={error("teachingGroupId") ? true : undefined}>
+          <select name="teachingGroupId" value={groupId} onChange={e => { setGroupId(e.target.value); setReplaces(""); setTeacherIds([]); setExtraTeacher(""); }} className={control} aria-invalid={error("teachingGroupId") ? true : undefined}>
             <option value="">Choose a class group</option>{groups.map(g => <option key={g.id} value={g.id}>{g.label} · {g.title}</option>)}</select></label>
         {group && <label className="mt-3 block text-[13px] font-semibold">Replaces
           <select name="replacesChangeId" value={replaces} onChange={e => setReplaces(e.target.value)} className={control} aria-invalid={error("replacesChangeId") ? true : undefined}>
@@ -340,11 +343,11 @@ function ChangeDialog({ mode, date, groups, teachers, rooms, onClose, onDone }: 
               <option value="">{i === 0 ? "Choose a room" : "None"}</option>{roomChoices.map(r => <option key={r.id} value={r.id} disabled={roomVerdict(r.id)?.status === "unavailable" && !roomIds.includes(String(r.id))}>{r.code}{roomLabel(r.id)}</option>)}</select></label>)}
         </div>
         {group && <fieldset className="mt-3"><legend className="text-[13px] font-semibold">Teachers</legend>
-          <div className="mt-1 flex flex-wrap gap-x-4">{group.teacherIds.map(tid => teachers.find(t => t.id === tid)).filter((t): t is TeacherBrief => !!t).map(t => <label key={t.id} className="inline-flex min-h-11 items-center gap-2 text-[13px]">
-            <input type="checkbox" checked={teacherIds.includes(t.id)} onChange={e => setTeacherIds(cur => e.target.checked ? [...cur, t.id] : cur.filter(x => x !== t.id))} className="h-5 w-5 accent-[var(--color-pine)]" />{t.shortCode} (assigned){teacherVerdict(t.id) ? teacherVerdict(t.id)!.status === "free" ? " · free" : " · busy" : ""}</label>)}</div>
+          <div className="mt-1 flex flex-wrap gap-x-4">{offeredTeachers.map(tid => teachers.find(t => t.id === tid)).filter((t): t is TeacherBrief => !!t).map(t => <label key={t.id} className="inline-flex min-h-11 items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={teacherIds.includes(t.id)} onChange={e => setTeacherIds(cur => e.target.checked ? [...cur, t.id] : cur.filter(x => x !== t.id))} className="h-5 w-5 accent-[var(--color-pine)]" />{t.shortCode}{group.teacherIds.includes(t.id) ? " (assigned)" : " (not assigned now)"}{teacherVerdict(t.id) ? teacherVerdict(t.id)!.status === "free" ? " · free" : " · busy" : ""}</label>)}</div>
           <label className="mt-1 block text-[12.5px] font-semibold">Or another teacher
             <select value={extraTeacher} onChange={e => setExtraTeacher(e.target.value)} className={control}><option value="">None</option>
-              {teachers.filter(t => t.status === "active" && !group.teacherIds.includes(t.id) && (!free?.ok || teacherVerdict(t.id)?.status === "free" || String(t.id) === extraTeacher)).map(t => <option key={t.id} value={t.id}>{t.shortCode} · {t.fullName}{free?.ok ? " · free" : ""}</option>)}</select></label>
+              {teachers.filter(t => t.status === "active" && !offeredTeachers.includes(t.id) && (!free?.ok || teacherVerdict(t.id)?.status === "free" || String(t.id) === extraTeacher)).map(t => <option key={t.id} value={t.id}>{t.shortCode} · {t.fullName}{free?.ok ? " · free" : ""}</option>)}</select></label>
           {free?.ok && <p className="mt-1 text-[11.5px] text-muted">Only teachers free at this time are listed.</p>}
           {error("teacherIds") && <p className="mt-1 text-[12px] text-[var(--color-clay)]">{error("teacherIds")}</p>}
         </fieldset>}

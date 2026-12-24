@@ -262,6 +262,12 @@ export function nextClassOf(ctx: ScheduleContext, teacherId: number, groupId: nu
 
 const lastDayOfMonth = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 
+/** The day a monthly series falls on: an edit that leaves the due date alone keeps it, so a short month does not move the series (AUDIT-02 D3). */
+export function monthlyDay(next: { repeat: Repeat | null; dueDate: string | null }, current: { repeat: Repeat | null; dueDate: string | null } | null): number | null {
+  if (next.repeat?.kind !== "monthly") return null;
+  return current?.repeat?.kind === "monthly" && current.repeat.day && current.dueDate === next.dueDate ? current.repeat.day : next.repeat.day;
+}
+
 /** The first date strictly after `base` that the calendar repeat falls on. */
 export function nextRepeatDate(repeat: Pick<Repeat, "kind" | "weekdays" | "day">, base: string): string | null {
   if (repeat.kind === "daily") return addDays(base, 1);

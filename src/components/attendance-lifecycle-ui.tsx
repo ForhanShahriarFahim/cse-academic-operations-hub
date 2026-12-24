@@ -109,7 +109,7 @@ export function SessionHistory({ sessionId, revision }: { sessionId: number; rev
     attendanceSessionHistoryAction(sessionId).then((result) => {
       if (cancelled) return;
       setState(result.ok ? { key, events: result.events, next: result.next } : { key, events: [], next: null, error: result.message });
-    }).catch(() => { if (!cancelled) setState({ key, events: [], next: null, error: "History could not be loaded. Try again." }); });
+    }).catch(() => { if (!cancelled) setState({ key, events: [], next: null, error: "History could not be loaded." }); });
     return () => { cancelled = true; };
   }, [open, key, sessionId, state?.key]);
 
@@ -126,7 +126,7 @@ export function SessionHistory({ sessionId, revision }: { sessionId: number; rev
     <summary className="flex min-h-11 cursor-pointer items-center text-[12.5px] font-semibold text-[var(--color-pine)]">Session history</summary>
     <div role="status" aria-live="polite" className="pb-2">
       {!current ? <p className="text-[12px] text-muted">{open ? "Loading history…" : ""}</p>
-        : current.error ? <p className="text-[12px] text-[var(--color-clay)]">{current.error}</p>
+        : current.error ? <p className="text-[12px] text-[var(--color-clay)]">{current.error} <button type="button" className="min-h-11 font-semibold underline" onClick={() => setState(null)}>Try again</button></p>
         : !current.events.length ? <p className="text-[12px] text-muted">No recorded events for this session.</p>
         : <ol className="ml-1 border-l-2 border-[var(--color-line)]">
           {current.events.map((event) => <li key={event.id} className="relative ml-4 pb-3 text-[12.5px]">
