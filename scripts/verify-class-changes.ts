@@ -384,7 +384,7 @@ console.log("RUT-05B search rules: free teachers and rooms with reasons and orde
   const closedLater: ScheduleContext = { ...claimCtx, calendarEntries: [{ ...holiday, startDate: TUE, endDate: TUE }] };
   assert.match(reason(sub.id, 2, after, false, closedLater) ?? "", /no classes on this date \(Synthetic Day\)/, "a covered class on a closed day cannot be claimed");
   assert.ok(claimableChange(closedLater, mk.id, 2, after, false).ok, "a make-up is held on purpose, also on a closed day");
-  assert.deepEqual(pastTeacherChanges(closedLater, 2, after).map(c => c.kind), ["makeup"]);
+  assert.deepEqual(pastTeacherChanges(closedLater, 2, after).map(c => [c.kind, c.entry.closed]).sort(), [["covering", "Synthetic Day"], ["makeup", null]], "the row stays, so that it can say why");
   const closedNotice = noticeRows(closedLater, q({}));
   assert.equal(closedNotice.rows.find(r => r.kind === "substitute")?.now, "Not held · Synthetic Day");
   // Past 14 days for My routine: newest first, only make-ups taught and classes covered.

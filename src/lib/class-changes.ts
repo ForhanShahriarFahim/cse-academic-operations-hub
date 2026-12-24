@@ -606,8 +606,6 @@ export function teacherChanges(ctx: ScheduleContext, teacherId: number, from: st
     const date = addDays(from, i);
     if (!dates.has(date)) continue;
     for (const { entry, role } of teacherDay(scheduleOn(ctx, date), teacherId)) {
-      // The calendar closed the day after the substitute was recorded: nobody teaches it.
-      if (entry.status === "closed") continue;
       const kind: TeacherChangeKind | null = entry.status === "cancelled" ? "cancelled" : role === "covered" ? "covered" : role === "covering" ? "covering" : entry.basis === "makeup" ? "makeup" : null;
       if (kind) result.push({ date, kind, entry });
     }

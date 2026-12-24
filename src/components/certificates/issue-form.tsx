@@ -86,9 +86,10 @@ export function IssueCertificateForm({
     const init: Record<string, string> = selected ? {} : { ...reissue?.fieldValues };
     if (selected) {
       for (const f of issueFormFields(selected.version.layout)) init[f.key] = reissue?.fieldValues[f.key] ?? (reissue?.templateVersionId === selected.version.id ? "" : issueFieldDefault(f, defaultInstitution));
-      // A reissue repeats the voided certificate: what was empty there stays empty.
-      if (!reissue && !init.term && defaultTermId) {
-        const t = terms.find((x) => x.id === defaultTermId);
+      // A reissue on the same version repeats the voided certificate: what was empty there stays empty.
+      const sameVersion = reissue?.templateVersionId === selected.version.id, startTermId = reissue ? reissue.termId : defaultTermId;
+      if (!sameVersion && !init.term && startTermId) {
+        const t = terms.find((x) => x.id === startTermId);
         if (t) init.term = t.name;
       }
     }

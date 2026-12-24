@@ -190,7 +190,10 @@ export function BulkIssueWorkbench({
     clearPreviewState();
   }
 
-  /** The recipients on screen belong to the batch or course they were loaded from; another choice starts again. */
+  /**
+   * The recipients on screen belong to the batch or course they were loaded from; another choice starts again.
+   * The source controls are off while an answer is on its way, so it cannot land under another choice.
+   */
   function onRecipientSourceChange(select: (value: string) => void, value: string) {
     select(value);
     setDrafts([]);
@@ -477,6 +480,7 @@ export function BulkIssueWorkbench({
             Certificate template *
             <select
               value={selected.id}
+              disabled={pending}
               onChange={(e) => onTemplateChange(Number(e.target.value))}
               className="mt-1 block min-h-10 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[13px] font-normal"
             >
@@ -522,6 +526,7 @@ export function BulkIssueWorkbench({
                 <button
                   type="button"
                   aria-pressed={sourceMode === "batch"}
+                  disabled={pending}
                   onClick={() => onSourceModeChange("batch")}
                   className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3.5 text-[13px] font-semibold ${
                     sourceMode === "batch"
@@ -535,6 +540,7 @@ export function BulkIssueWorkbench({
                 <button
                   type="button"
                   aria-pressed={sourceMode === "course"}
+                  disabled={pending}
                   onClick={() => onSourceModeChange("course")}
                   className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3.5 text-[13px] font-semibold ${
                     sourceMode === "course"
@@ -550,6 +556,7 @@ export function BulkIssueWorkbench({
             <button
               type="button"
               aria-pressed={sourceMode === "spreadsheet"}
+              disabled={pending}
               onClick={() => onSourceModeChange("spreadsheet")}
               className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3.5 text-[13px] font-semibold ${
                 sourceMode === "spreadsheet"
@@ -575,6 +582,7 @@ export function BulkIssueWorkbench({
                 Batch (active or graduated)
                 <select
                   value={selectedBatchId}
+                  disabled={pending}
                   onChange={(e) => onRecipientSourceChange(setSelectedBatchId, e.target.value)}
                   className="mt-1 block min-h-10 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[13px] font-normal"
                 >
@@ -590,6 +598,7 @@ export function BulkIssueWorkbench({
                 Academic term (optional)
                 <select
                   value={termId}
+                  disabled={pending}
                   onChange={(e) => {
                     setTermId(e.target.value);
                     const t = terms.find((x) => String(x.id) === e.target.value);
@@ -621,6 +630,7 @@ export function BulkIssueWorkbench({
                 Academic term
                 <select
                   value={courseTermId}
+                  disabled={pending}
                   onChange={(e) => onCourseTermChange(e.target.value)}
                   className="mt-1 block min-h-10 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[13px] font-normal"
                 >
@@ -631,6 +641,7 @@ export function BulkIssueWorkbench({
                 Course teaching group
                 <select
                   value={selectedGroupId}
+                  disabled={pending}
                   onChange={(e) => onRecipientSourceChange(setSelectedGroupId, e.target.value)}
                   className="mt-1 block min-h-10 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 text-[13px] font-normal"
                 >
@@ -694,6 +705,7 @@ export function BulkIssueWorkbench({
                   Academic term (optional)
                   <select
                     value={termId}
+                    disabled={pending}
                     onChange={(e) => {
                       setTermId(e.target.value);
                       const t = terms.find((x) => String(x.id) === e.target.value);

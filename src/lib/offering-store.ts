@@ -154,7 +154,8 @@ export async function changeOfferingsInTransaction(tx: OfferingTx, actor: Actor,
     const course = view.courses.find(candidate => candidate.id === courseId);
     if (!course) return invalid("This course no longer exists.", { courseId: ["Choose a catalog course."] });
     if (!course.isActive) return invalid("This course is inactive and cannot be offered.", { courseId: ["Reactivate it in the catalog first, or choose another course."] });
-    if (raw.fingerprint !== cohort.fingerprint) return { ...stale(STALE), fingerprint: cohort.fingerprint };
+    // No new token: only a reload, which shows the other person's change, may bring one (CRS-01B AC-07).
+    if (raw.fingerprint !== cohort.fingerprint) return stale(STALE);
     const existing = cohort.offerings.find(row => row.course.id === courseId);
     if (existing && existing.status !== "cancelled") return invalid(`${course.code} is already offered to ${cohort.name} this term.`, { courseId: ["Already offered."] });
     const outOfSemester = course.semester !== cohort.semester;
@@ -177,7 +178,7 @@ export async function changeOfferingsInTransaction(tx: OfferingTx, actor: Actor,
   const cohort = view.cohorts.find(candidate => candidate.offerings.some(row => row.id === offeringId));
   const row = cohort?.offerings.find(candidate => candidate.id === offeringId);
   if (!cohort || !row) return stale("This offering no longer exists in this term.", "missing");
-  if (raw.fingerprint !== cohort.fingerprint) return { ...stale(STALE), fingerprint: cohort.fingerprint };
+  if (raw.fingerprint !== cohort.fingerprint) return stale(STALE);
   const detail = { reason, cohort: cohort.name, course: row.course.code, courseId: row.course.id, batchId: cohort.batchId, offeringId: row.id };
   const linked = () => conflicted("This offering is part of a class group and cannot be changed here.", [{ severity: "blocker", title: "Used by a class group", detail: `${row.course.code} for ${cohort.name} belongs to ${row.groups} class group${row.groups === 1 ? "" : "s"}. Changing who attends a class belongs to the class-group step.` }]);
 

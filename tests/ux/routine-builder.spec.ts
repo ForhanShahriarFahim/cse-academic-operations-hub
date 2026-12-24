@@ -108,8 +108,11 @@ test("dragging a class to a free cell in its row moves it, and Undo restores it 
   // The first free cells may be refused for a busy teacher or room; one of them must accept the class.
   const moved = page.getByRole("status").filter({ hasText: /CSE-4237 moved to/ });
   for (let index = 0, count = await cells.count(); index < count && !(await moved.count()); index++) {
+    // The answer to the previous attempt goes first, so that the next one is not mistaken for it.
+    const answer = page.locator("[role=status], [role=alert]").filter({ hasText: /CSE-4237 (moved|was not moved)/ });
+    if (await answer.count()) { await answer.getByRole("button", { name: "Dismiss" }).click(); await expect(answer).toHaveCount(0); }
     await source.dragTo(cells.nth(index));
-    await expect(page.locator("[role=status], [role=alert]").filter({ hasText: /CSE-4237 (moved|was not moved)/ })).toBeVisible();
+    await expect(answer).toBeVisible();
   }
   await expect(moved).toBeVisible();
   await moved.getByRole("button", { name: "Undo" }).click();
