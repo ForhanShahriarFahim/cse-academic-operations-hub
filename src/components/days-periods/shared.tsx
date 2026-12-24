@@ -7,7 +7,8 @@ import { fmtTime } from "@/lib/time";
 export interface GridContext {
   meetings: ImpactMeeting[];
   windows: WindowLike[];
-  batches: Array<{ id: number; stream: "HSC" | "DIPLOMA"; label: string; status?:string }>;
+  /** Every recorded batch, so an exception keeps its batch name; the preview draws those `inTerm`. */
+  batches: Array<{ id: number; stream: "HSC" | "DIPLOMA"; label: string; status?: string; inTerm: boolean }>;
   canEdit: boolean;
 }
 

@@ -55,8 +55,12 @@ export async function batchBoundaryRaces(lines:string[]){
   }
   try{
     let current=(await context.captureActiveContext()).writeContext;
-    const a=await create("BOUND-PUB-FIRST"),deleteA=await lifecycle(a,"delete");
-    let results=await race("schedule_versions","insert",async()=>reviewedPublish("Synthetic publication first",current,await latest()),()=>call(deleteA));ok(results[0]);assert.equal(results[1].ok,false);assert.match(results[1].message,/retained/);
+    const a=await create("BOUND-PUB-FIRST");ok(await call(await placement(a)));const deleteA=await lifecycle(a,"delete");
+    let results=await race("schedule_versions","insert",async()=>reviewedPublish("Synthetic publication first",current,await latest()),()=>call(deleteA));ok(results[0]);assert.equal(results[1].ok,false);assert.match(results[1].message,/retained/);assert.equal(results[1].evidence!.snapshots,1,"the deletion sees the version that was just published");
+    // RUT-07: a version holds only the batches of its term, so it does not keep an unused batch without a semester.
+    const unplaced=await create("BOUND-PUB-UNPLACED"),deleteUnplaced=await lifecycle(unplaced,"delete");
+    results=await race("schedule_versions","insert",async()=>reviewedPublish("Synthetic publication without an unplaced batch",current,await latest()),()=>call(deleteUnplaced));ok(results[0]);ok(results[1]);
+    assert.ok((await db.select().from(s.scheduleVersions).where(eq(s.scheduleVersions.termId,target))).every(v=>!(v.snapshot as {batches:Array<{id:number}>}).batches.some(row=>row.id===unplaced)),"no version names the deleted batch");
     const b=await create("BOUND-DELETE-FIRST"),deleteB=await lifecycle(b,"delete");
     results=await race("batches","delete",()=>call(deleteB),async()=>reviewedPublish("Synthetic deletion first",current,await latest()));ok(results[0]);ok(results[1]);
     let published=(await db.select().from(s.scheduleVersions).where(eq(s.scheduleVersions.termId,target))).find(v=>v.state==="published")!;

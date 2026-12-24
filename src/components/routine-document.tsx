@@ -50,7 +50,7 @@ export function RoutineDocument({
 
           <div role="region" aria-label="Routine table" tabIndex={0} className="table-region hidden overflow-x-auto md:block print:block">
             {day.groups.length === 0 && (
-              <p className="p-8 text-center text-[11px] text-muted">No periods are set for this day.</p>
+              <p className="p-8 text-center text-[11px] text-muted">{projection.availableBatches.length === 0 ? "No batch of this stream is in this term." : "No periods are set for this day."}</p>
             )}
             {day.groups.map((group, groupIndex) => (
               <GroupTable key={group.key} group={group} day={day} showLabel={day.groups.length > 1} withBookings={groupIndex === 0} />

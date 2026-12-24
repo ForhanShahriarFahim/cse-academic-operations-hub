@@ -2,6 +2,7 @@ import { TermWriteProvider } from "@/components/term-write-context";
 import { db } from "@/db";
 import { academicTerms, periodPatterns } from "@/db/schema";
 import { getPortalData } from "@/lib/data";
+import { batchesOfTerm } from "@/lib/routine-projection";
 import { can, getOptionalActor } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { DaysAndPeriods } from "@/components/days-periods/days-periods";
@@ -24,6 +25,7 @@ export default async function DaysAndPeriodsPage({
   const otherTerms = terms.filter((t) => t.id !== data.term.id)
     .map((t) => ({ ...t, patternCount: patternRows.filter((row) => row.termId === t.id).length }));
   const params = await searchParams;
+  const termBatchIds = new Set(batchesOfTerm(data).map((batch) => batch.id));
   const initialStream = params.stream === "DIPLOMA" ? "DIPLOMA" : "HSC";
 
   return <TermWriteProvider value={data.writeContext}>{(
@@ -40,7 +42,7 @@ export default async function DaysAndPeriodsPage({
         initialStream={initialStream}
         context={{
           canEdit,
-          batches: data.batches.map((b) => ({ id: b.id, stream: b.stream, label: b.label,status:b.status })),
+          batches: data.batches.map((b) => ({ id: b.id, stream: b.stream, label: b.label, status: b.status, inTerm: termBatchIds.has(b.id) })),
           windows: data.windows.map((w) => ({ batchId: w.batchId, stream: w.stream, dayOfWeek: w.dayOfWeek, startMinutes: w.startMinutes, endMinutes: w.endMinutes })),
           meetings: data.meetings.map((m) => ({
             id: m.id, courseCode: m.courseCode, dayOfWeek: m.dayOfWeek, startMinutes: m.startMinutes, endMinutes: m.endMinutes,

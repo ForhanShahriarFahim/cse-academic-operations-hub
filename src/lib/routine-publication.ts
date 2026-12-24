@@ -15,6 +15,7 @@ import { roomAssignmentGuard } from "./room-transaction";
 import { checkPublicationMaintenance } from "./room-publication-maintenance";
 import { contentFingerprint } from "./publication-fingerprint";
 import { compareRoutines, digestOf, type RequestDigest, type RoutineComparison } from "./publication-review";
+import { batchesOfTerm, gridOfTerm } from "./routine-projection";
 import { projectPublicContacts, summarizePublicContacts, type ProjectPublicContactsInput, type PublicContactsSummary } from "./public-contacts";
 import { toPublishedInstitutionHeader } from "./institution-profile";
 import type { Actor } from "./auth/policy";
@@ -50,7 +51,7 @@ export function publicContactsInputFrom(data: PortalData, includePublicContacts:
     enabled: includePublicContacts,
     sourceLabel: data.term.name,
     scheduledTeacherCodes: data.meetings.flatMap((m) => m.teachers.map((t) => t.shortCode)),
-    publishedBatches: data.batches,
+    publishedBatches: batchesOfTerm(data),
     teachers: data.teachers.map((t) => ({
       shortCode: t.shortCode,
       fullName: t.fullName,
@@ -94,12 +95,12 @@ export function candidateFrom(data: PortalData, versionNumber = 0, includePublic
     meetings: data.meetings,
     term: { id: data.term.id, name: data.term.name, academicYear: data.term.academicYear, effectiveFrom: data.term.effectiveFrom },
     versionNumber,
-    batches: data.batches,
+    batches: batchesOfTerm(data),
     breaks: data.breaks,
     externals: data.externals,
     issues,
     metadata: data.publicationMetadata,
-    timeGrid: data.timeGrid,
+    timeGrid: gridOfTerm(data),
     publicContacts,
     institutionHeader: toPublishedInstitutionHeader(data.institution),
   });

@@ -2,6 +2,20 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — RUT-07, 24 December 2026
+
+An independent reviewer read the changes on `codex/rut-07` before you were asked to accept them. **No error in how the routine chooses its batches.** Five small findings, all confirmed and corrected on the branch:
+
+| What was wrong | Now |
+|---|---|
+| The new browser check looked at the wrong day and could not pass | Checks Sunday |
+| The same check would also have passed without the correction | Fails without it |
+| No test showed that a current batch keeps its own day exceptions | A domain test does |
+| With no batch in the term, the builder said that no periods were set | Says that no batch is in the term, with a link to Batches |
+| Days & periods still counted the extra day of a batch that has left | No longer counted; the exception stays in the list |
+
+The older safety tests then showed one side effect, described in the [specification](../specs/RUT-07/spec.md): an unused batch without a semester can be deleted after a publication.
+
 ## Follow-up — future extra classes, 24 December 2026
 
 **Approved ("Yes, refuse them", 24 December 2026) and merged into local `main`.** An extra class entered by hand can no longer have a date after today. It is recorded on its date or later, as was already the rule for classes linked to a make-up or a substitute. The date field stops at today, and the server refuses a later date. Records that already exist are not changed.

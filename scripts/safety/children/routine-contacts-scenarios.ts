@@ -15,6 +15,9 @@ const { getPublicationData } = loadApp<typeof import("../../../src/lib/data")>("
 const { candidateFrom } = loadApp<typeof import("../../../src/lib/routine-publication")>("src/lib/routine-publication.ts");
 const { getPublicationReview } = loadApp<typeof import("../../../src/lib/publication-review-data")>("src/lib/publication-review-data.ts");
 const { submitRoutineRequestAction } = loadApp<typeof import("../../../src/lib/publication-review-actions")>("src/lib/publication-review-actions.ts");
+const { draftRoutineSource, publishedRoutineSource } = loadApp<typeof import("../../../src/lib/routine-sources")>("src/lib/routine-sources.ts");
+const { routineDays } = loadApp<typeof import("../../../src/lib/routine-projection")>("src/lib/routine-projection.ts");
+const { getPublicRoutineData } = loadApp<typeof import("../../../src/lib/public-routine")>("src/lib/public-routine.ts");
 const page = loadApp<typeof import("../../../src/app/(portal)/routine/contacts/page")>("src/app/(portal)/routine/contacts/page.tsx");
 const client = (db as unknown as { $client: import("../database").Queryable }).$client;
 const lines: string[] = [];
@@ -156,6 +159,31 @@ async function main() {
   assert.equal(/\d{4}-\d{4}/.test(JSON.stringify(contactEvents.map(({ before, after, detail }) => [before, after, detail]))), false, "no number in the history");
   assert.ok(contactEvents.some((event) => (event.detail as { phoneChanged?: boolean }).phoneChanged === true));
   lines.push(`AC-08: ${contactEvents.length} history entries with names and who changed them, and no number.`);
+
+  // RUT-07: the routine and a new version list only the batches of the term; what is published stays as it was.
+  const ids = (rows: readonly { id: number }[]) => rows.map((row) => row.id).sort((a, b) => a - b), ofTerm = ids([hsc, diploma]);
+  const listed = async (state: string) => {
+    const data = await getPublicationData(), snapshot = candidateFrom(data).snapshot;
+    assert.deepEqual(ids(draftRoutineSource(data).batches), ofTerm, `${state}: the draft lists the batches of the term`);
+    assert.deepEqual(ids(snapshot.batches), ofTerm, `${state}: a new version holds the batches of the term`);
+    assert.deepEqual([routineDays(draftRoutineSource(data), "HSC"), routineDays({ timeGrid: snapshot.timeGrid!, meetings: snapshot.meetings }, "HSC")], [[0, 1, 2, 3], [0, 1, 2, 3]], `${state}: no extra day that only a batch outside the term would use`);
+    assert.ok(data.timeGrid.dayPlans.some((plan) => plan.id === extraDay.id), `${state}: Days & periods still shows the exception`);
+    assert.ok(data.batches.some((batch) => batch.id === left.id), `${state}: other pages still find the name of a batch that has left`);
+    return { data, snapshot };
+  };
+  assert.equal(left.status, "active");
+  // Copying another term's periods brings such exceptions along: an extra Thursday that only the batch that has left would use.
+  const [pattern] = await db.select().from(s.periodPatterns).where(eq(s.periodPatterns.termId, spring.id));
+  const [extraDay] = await db.insert(s.dayPlans).values({ termId: spring.id, stream: "HSC", batchId: left.id, dayOfWeek: 5, patternId: pattern.id, reason: "Synthetic extra day" }).returning();
+  const { data: heldBack, snapshot } = await listed("held back");
+  const older = heldBack.batches.map(({ id, stream, label, semester, studentCount, sortOrder, countStatus }) => ({ id, stream, label, semester, studentCount, sortOrder, countStatus }));
+  assert.equal(older.length, 3);
+  await db.insert(s.scheduleVersions).values({ termId: spring.id, versionNumber: 1, state: "published", effectiveFrom: spring.effectiveFrom, publishedAt: new Date(), publishedBy: "Synthetic", changeSummary: "Synthetic version from before RUT-07", snapshot: { ...snapshot, versionNumber: 1, batches: older } });
+  await db.update(s.batches).set({ status: "graduated" }).where(eq(s.batches.id, left.id));
+  const { data: graduated } = await listed("graduated");
+  assert.deepEqual(publishedRoutineSource(graduated)!.batches, older, "a published version keeps the batches it was published with");
+  assert.deepEqual((await getPublicRoutineData())!.source!.batches, older, "also on the public page");
+  lines.push("RUT-07: a held-back and a graduated batch are neither in the draft nor in a new version, and their own extra day is not shown; a version published before keeps its batches, also on the public page.");
   report({ lines });
 }
 main().then(() => process.exit(0), (error) => { console.error(error); process.exit(1); });

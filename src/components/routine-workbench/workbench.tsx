@@ -1264,7 +1264,12 @@ export function RoutineWorkbench({
                           setDragging(null); setDropTarget(null); setDropPreview(null);
                         }}
                       />
-                    )) : (
+                    )) : projection.availableBatches.length === 0 ? (
+                      <p className="rounded-lg border border-dashed border-[var(--color-line)] p-6 text-[13px] text-ink-2">
+                        No {stream === "HSC" ? "HSC" : "Diploma"} batch is in this term yet.{" "}
+                        <Link href="/batches" className="font-semibold text-[var(--color-pine)] underline underline-offset-2">Open batches</Link>
+                      </p>
+                    ) : (
                       <p className="rounded-lg border border-dashed border-[var(--color-line)] p-6 text-[13px] text-ink-2">
                         No periods are set for this term yet.{" "}
                         {canManageRoutine ? <Link href="/routine/periods" className="font-semibold text-[var(--color-pine)] underline underline-offset-2">Set up days and periods</Link> : null}

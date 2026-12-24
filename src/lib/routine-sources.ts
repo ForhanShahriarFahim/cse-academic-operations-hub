@@ -1,6 +1,6 @@
 import { analyzeSchedule } from "./conflicts";
 import type { PortalData } from "./data";
-import type { RoutineSource } from "./routine-projection";
+import { batchesOfTerm, gridOfTerm, type RoutineSource } from "./routine-projection";
 import { legacyTimeGrid } from "./time-grid-legacy";
 
 export function draftRoutineSource(data: PortalData): RoutineSource {
@@ -20,9 +20,9 @@ export function draftRoutineSource(data: PortalData): RoutineSource {
     versionNumber: null,
     legacyContext: false,
     meetings: data.meetings,
-    batches: data.batches,
+    batches: batchesOfTerm(data),
     breaks: data.breaks,
-    timeGrid: data.timeGrid,
+    timeGrid: gridOfTerm(data),
     externals: data.externals,
     issues,
   };

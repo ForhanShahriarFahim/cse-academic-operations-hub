@@ -50,7 +50,9 @@ export function DaysAndPeriods({ grid, context, termName, otherTerms, initialStr
   /** The trigger's accessible name, to find it again when the list it sat in was re-created. */
   const returnTo = useRef<string | null>(null);
 
-  const days = streamDays(grid, stream);
+  // An exception of a batch outside the term stays in the list below, but adds no teaching day, as in the routine (RUT-07).
+  const inTerm = new Set(context.batches.filter((batch) => batch.inTerm).map((batch) => batch.id));
+  const days = streamDays({ ...grid, dayPlans: grid.dayPlans.filter((plan) => plan.batchId == null || inTerm.has(plan.batchId)) }, stream);
   const day = previewDay != null && days.includes(previewDay) ? previewDay : days[0] ?? null;
   const exceptions = grid.dayPlans
     .filter((p) => p.batchId != null && p.stream === stream)
@@ -304,7 +306,7 @@ export function DaysAndPeriods({ grid, context, termName, otherTerms, initialStr
 
 /** The chosen day's grid by period group, with classes at their periods (a light version of the builder grid). */
 function Preview({ grid, stream, day, context }: { grid: TimeGrid; stream: Stream; day: number; context: GridContext }) {
-  const groups = dayGroups(grid, stream, day, context.batches);
+  const groups = dayGroups(grid, stream, day, context.batches.filter((batch) => batch.inTerm));
   const classesOf = (batchId: number) => context.meetings.filter((m) => m.dayOfWeek === day && m.audiences.some((a) => a.batchId === batchId));
   if (groups.length === 0) return <p className="mx-4 mb-4 text-[13px] text-muted">No batches teach this day.</p>;
   return (
