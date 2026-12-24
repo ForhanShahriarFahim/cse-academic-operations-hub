@@ -118,8 +118,8 @@ A fresh reviewer found no defect in the change. All 14 related safety groups (PG
 ### Left open
 
 - **Future extra classes:** settled on 24 December; see the follow-up above.
-- **Old browser pop-ups** remain on the course and room forms (4 files). They work, but do not look like the rest of the portal, and the browser test does not see them. *Corrected in FIX-01, waiting for acceptance.*
-- **Bangla text in the bulk certificate ZIP** may use a fallback font on the first download. Not proven; it needs a check in a browser. *Proven and corrected in FIX-01, waiting for acceptance.*
+- **Old browser pop-ups** remain on the course and room forms (4 files). They work, but do not look like the rest of the portal, and the browser test does not see them. *Corrected in FIX-01, 24 December 2026.*
+- **Bangla text in the bulk certificate ZIP** may use a fallback font on the first download. Not proven; it needs a check in a browser. *Proven and corrected in FIX-01, 24 December 2026.*
 - **Not reviewed in full:** some screen components, the room pages and parts of the scripts. Finding nothing there does not mean they were checked.
 
 ### Checks and merge

@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows "Left open" in the [audit log](../../reviews/AUDIT_LOG.md) (run 1) and a follow-up of [UX-01](../UX-01/verification.md#findings-recorded-for-follow-up).
-Status: **Built and checked on 24 December 2026; waiting for the owner's acceptance.** Not merged, pushed or used on the real data.
+Status: **Accepted on 24 December 2026 and merged into local `main`.** Not pushed or used on the real data.
 Updated: 24 December 2026 (Asia/Dhaka)
 Branch / base: `codex/fix-01` from local `main` (`8f3e6ce`); one checkout/writer, no additional worktrees.
 
@@ -93,7 +93,7 @@ No sketch: the dialog already exists and is used on the other pages.
 - [x] **T-04** Font loading in the ZIP, with a check that fails first (AC-04, AC-05).
 - [x] **T-05** Messages (AC-06).
 - [x] **T-06** All checks and `code-auditor` on the diff (AC-07); present for inspection.
-- [ ] **T-07** Owner acceptance, then merge into local `main`.
+- [x] **T-07** Owner acceptance, then merge into local `main`.
 
 **Recovery:** no stored data changes, so each part can be reverted on its own.
 
@@ -125,6 +125,8 @@ On commit `5da0594`, with made-up data only. The real database was not opened; t
 
 ## Handoff
 
-**Next:** the owner inspects and accepts, then merge into local `main` (T-07).
+On 24 December 2026, asked "Do you accept this work, so I can merge `codex/fix-01` into local `main`?", the owner replied **"Accept and merge"**. The branch is merged `--no-ff` and kept. Nothing is pushed.
+
+**Next:** the real next term (TERM-01) still waits for parts 1 to 4 of the [fact sheet](../TERM-01/fact-sheet.html). Otherwise the owner chooses the next item, inspection and specification only. Suggested: audit what run 1 did not fully cover (some screen components, the room pages and parts of the scripts); it can include the batch form fault above.
 
 Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
