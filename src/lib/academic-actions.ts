@@ -115,7 +115,7 @@ async function createExtraLoadClassActionInTerm(formData: FormData): Promise<Act
   if (!/^\d{4}-\d{2}-\d{2}$/.test(classDate) || classDate < source.data.term.startDate || classDate > source.data.term.endDate) {
     return { ok: false, message: `Choose a date within ${source.data.term.name}.` };
   }
-  // AUDIT-02, as RUT-05B D-6 rules for linked changes: a class is recorded on its date or later, never before it is taught.
+  // Owner decision, 24 December 2026, as RUT-05B D-6 rules for linked changes: a class is recorded on its date or later, never before it is taught.
   if (classDate > dhakaToday()) return invalid("An extra class can be recorded on its date or later. Choose today or an earlier date.", { classDate: ["Choose today or an earlier date."] });
   // SET-01B D-2: eligibility uses the threshold in force on the class date; no recorded policy, no claim.
   const { timeline } = await getTermPolicyView(source.data.term);
