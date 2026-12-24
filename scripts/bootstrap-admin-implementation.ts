@@ -44,7 +44,9 @@ async function bootstrap(email: string, withPassword: boolean) {
     if (existingAdmins.length > 0 && !existingAdmins.some((row) => row.userId === existingUser?.id)) {
       throw new Error("An administrator already exists. Manage additional administrators from the Access page, or use --reset-link for recovery.");
     }
-    if (existingUser && existingAdmins.some((row) => row.userId === existingUser.id)) return { result: "unchanged" as const };
+    if (existingUser && existingAdmins.some((row) => row.userId === existingUser.id)) {
+      return { result: "unchanged" as const, googleEnabled: existingUser.googleEnabled, passwordEnabled: existingUser.passwordEnabled };
+    }
     if (existingUser?.status === "suspended") throw new Error("This account is suspended. Use another email address for the new administrator.");
     const [user] = existingUser ? [existingUser] : await tx.insert(portalUsers).values({
       email,
@@ -56,6 +58,9 @@ async function bootstrap(email: string, withPassword: boolean) {
     if (existingUser && withPassword && !existingUser.passwordEnabled) {
       await tx.update(portalUsers).set({ passwordEnabled: true, updatedAt: now }).where(eq(portalUsers.id, existingUser.id));
     }
+    if (existingUser && !withPassword && !existingUser.googleEnabled) {
+      await tx.update(portalUsers).set({ googleEnabled: true, updatedAt: now }).where(eq(portalUsers.id, existingUser.id));
+    }
     // Start the role on the app clock that sign-in checks it against, not the database's (#59).
     await tx.insert(roleAssignments).values({ userId: user.id, role: "system_administrator", activeFrom: now, grantedAt: now });
     await tx.insert(auditEvents).values({
@@ -65,7 +70,15 @@ async function bootstrap(email: string, withPassword: boolean) {
       action: "user.bootstrap_admin",
       entity: "portal_user",
       entityId: user.id,
-      after: { email, role: "system_administrator", invitationCreated: !existingUser, method: withPassword ? "password" : "google" },
+      before: existingUser ? { passwordEnabled: existingUser.passwordEnabled, googleEnabled: existingUser.googleEnabled } : null,
+      after: {
+        email,
+        role: "system_administrator",
+        invitationCreated: !existingUser,
+        method: withPassword ? "password" : "google",
+        passwordEnabled: withPassword ? true : user.passwordEnabled,
+        googleEnabled: !withPassword ? true : user.googleEnabled,
+      },
     });
     const link = withPassword ? await issueLink(tx, { userId: user.id, purpose: "setup", issuedByUserId: null, now }) : null;
     if (link) {
@@ -77,12 +90,18 @@ async function bootstrap(email: string, withPassword: boolean) {
     return { result: existingUser ? "role_added" as const : "created" as const, link };
   });
   if (outcome.result === "unchanged") {
-    console.log(`First administrator already configured: ${email}. Nothing changed.${withPassword ? " For a new link, use --reset-link." : ""}`);
+    if (!withPassword && !outcome.googleEnabled) {
+      console.log(`First administrator already configured: ${email}. Nothing changed. Google sign-in is disabled for this account; enable it on People & access or use --reset-link.`);
+    } else {
+      console.log(`First administrator already configured: ${email}. Nothing changed.${withPassword ? " For a new link, use --reset-link." : ""}`);
+    }
     return;
   }
   if (outcome.link) {
     console.log(`First administrator ready: ${email}. Password sign-in starts once the setup link is used.`);
     printLink(email, "setup", outcome.link.token, outcome.link.expiresAt);
+  } else if (outcome.result === "role_added") {
+    console.log(`First administrator ready: ${email}. Google sign-in is enabled for this account.`);
   } else {
     console.log(`First administrator invitation ready: ${email}. Google sign-in activates the account.`);
   }

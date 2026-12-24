@@ -816,12 +816,12 @@ export async function markPaymentBatchPaidAction(input: {
       return stale("The claims or total in this batch changed while the page was open. Refresh to confirm before marking paid.");
     }
 
+    const now = new Date();
     const approvedDates = claims.map((c) => (c.approvedAt ? dhakaToday(c.approvedAt) : "")).filter(Boolean).sort();
     const minApprovedDate = approvedDates.at(-1) ?? "";
-    const dateError = validatePaidDate(input.paidDate, minApprovedDate);
+    const dateError = validatePaidDate(input.paidDate, minApprovedDate, dhakaToday(now));
     if (dateError) return invalid(dateError, { paidDate: [dateError] });
 
-    const now = new Date();
     await auditedChange("extra_load_payment_batch.mark_paid", "extra_load_payment_batch", async (tx) => {
       const [after] = await tx
         .update(extraLoadPaymentBatches)

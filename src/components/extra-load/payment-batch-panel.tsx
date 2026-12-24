@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
 import { CheckCircle2, Download, Printer, Save, ShieldAlert, XCircle } from "lucide-react";
 import { useConfirm } from "@/components/confirm-dialog";
 import type { ActionResult } from "@/lib/actions";
@@ -15,6 +15,7 @@ import {
   canSettleClaims,
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
+  validatePaidDate,
   type PaymentMethod,
 } from "@/lib/extra-load-claims";
 import type { PaymentBatchDetailView } from "@/lib/extra-load-claim-store";
@@ -44,9 +45,11 @@ export function PaymentBatchPanel({
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const paidDateErrorId = useId();
   const [title, setTitle] = useState(batch.title);
   const [selectedIds, setSelectedIds] = useState<number[]>(() => batch.claims.map((c) => c.id));
-  const [paidDate, setPaidDate] = useState(defaultPaidDate >= batch.minApprovedDate ? defaultPaidDate : batch.minApprovedDate);
+  const [paidDate, setPaidDate] = useState(defaultPaidDate);
+  const paidDateError = result?.outcome?.kind === "validation" ? result.outcome.fieldErrors.paidDate?.[0] : undefined;
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("bank_transfer");
   const [paymentReference, setPaymentReference] = useState("");
   const [paymentNote, setPaymentNote] = useState("");
@@ -86,6 +89,11 @@ export function PaymentBatchPanel({
   };
 
   const handleMarkPaid = async () => {
+    const dateError = validatePaidDate(paidDate, batch.minApprovedDate, defaultPaidDate);
+    if (dateError) {
+      setResult({ ok: false, message: dateError, outcome: { kind: "validation", fieldErrors: { paidDate: [dateError] } } });
+      return;
+    }
     if (!await ask({
       title: `Mark Payment Batch #${batch.batchNumber} as Paid?`,
       body: `${batch.claimCount} ${batch.claimCount === 1 ? "claim" : "claims"} totalling ৳${formatTaka(batch.totalAmount)} will be marked Paid under reference "${paymentReference.trim()}" on ${paidDate}. Paid batches and claims are permanently immutable.`,
@@ -258,7 +266,22 @@ export function PaymentBatchPanel({
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   <label>
                     <span className="micro-label mb-1 block">Paid date</span>
-                    <input type="date" value={paidDate} min={batch.minApprovedDate || undefined} onChange={(e) => setPaidDate(e.target.value)} className={control} required />
+                    <input
+                      type="date"
+                      value={paidDate}
+                      min={batch.minApprovedDate || undefined}
+                      max={defaultPaidDate}
+                      aria-invalid={!!paidDateError}
+                      aria-describedby={paidDateError ? paidDateErrorId : undefined}
+                      onChange={(e) => setPaidDate(e.target.value)}
+                      className={control}
+                      required
+                    />
+                    {paidDateError && (
+                      <span id={paidDateErrorId} role="alert" className="mt-1 block text-[11.5px] font-medium text-[var(--color-clay)]">
+                        {paidDateError}
+                      </span>
+                    )}
                   </label>
                   <label>
                     <span className="micro-label mb-1 block">Payment method</span>

@@ -131,10 +131,13 @@ export function isValidCivilDate(value: unknown): value is string {
   return probe.getUTCFullYear() === y && probe.getUTCMonth() === m - 1 && probe.getUTCDate() === d;
 }
 
-export function validatePaidDate(paidDate: unknown, minApprovedDate: string): string | null {
+export function validatePaidDate(paidDate: unknown, minApprovedDate: string, maxDate?: string): string | null {
   if (!isValidCivilDate(paidDate)) return "Enter a valid payment date (YYYY-MM-DD).";
   if (minApprovedDate && paidDate < minApprovedDate) {
     return `Payment date (${paidDate}) cannot be earlier than the latest claim approval date (${minApprovedDate}).`;
+  }
+  if (maxDate && paidDate > maxDate) {
+    return `Payment date (${paidDate}) cannot be after today (${maxDate}).`;
   }
   return null;
 }

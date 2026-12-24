@@ -31,6 +31,8 @@ export interface PublicationReview {
   history: RequestView[];
   /** People other than the open request's submitter who can approve. */
   otherApprovers: number;
+  /** Default for the "Include approved public contacts" checkbox on a new submission (FIX-02 D-2). */
+  defaultIncludePublicContacts: boolean;
 }
 
 const APPROVER_ROLES = (Object.keys(ROLE_CAPABILITIES) as Role[]).filter((role) => (ROLE_CAPABILITIES[role] as readonly string[]).includes("approve_publication"));
@@ -54,6 +56,13 @@ export async function getPublicationReview(): Promise<PublicationReview> {
   const candidate = canManage || canApprove ? candidateFrom(data, 0, openRow ? openRow.includePublicContacts : true) : null;
   const open = openRow ? { ...openRow, changed: !!candidate && candidate.fingerprint !== openRow.fingerprint } : null;
   const approvers = open ? await approverIds() : [];
+  const defaultIncludePublicContacts = openRow
+    ? openRow.includePublicContacts
+    : history[0]
+      ? history[0].includePublicContacts
+      : data.publishedSnapshot?.schemaVersion === 6 && data.publishedSnapshot.publicContacts
+        ? data.publishedSnapshot.publicContacts.enabled
+        : true;
   return {
     data, actorId: actor?.id ?? null, canManage, canApprove,
     draft: candidate
@@ -68,6 +77,7 @@ export async function getPublicationReview(): Promise<PublicationReview> {
       : null,
     open, last: open ? null : history[0] ?? null, history,
     otherApprovers: open ? approvers.filter((id) => id !== open.submittedById).length : 0,
+    defaultIncludePublicContacts,
   };
 }
 
