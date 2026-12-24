@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows "Left open" in the [audit log](../../reviews/AUDIT_LOG.md) (run 1) and a follow-up of [UX-01](../UX-01/verification.md#findings-recorded-for-follow-up).
-Status: **D-1 to D-5 approved on 24 December 2026; being built.**
+Status: **Built and checked on 24 December 2026; waiting for the owner's acceptance.** Not merged, pushed or used on the real data.
 Updated: 24 December 2026 (Asia/Dhaka)
 Branch / base: `codex/fix-01` from local `main` (`8f3e6ce`); one checkout/writer, no additional worktrees.
 
@@ -89,16 +89,42 @@ No sketch: the dialog already exists and is used on the other pages.
 
 - [x] **T-01** Inspect, try the font fault, and specify (this document).
 - [x] **T-02** Owner decided D-1 to D-5; recorded and committed.
-- [ ] **T-03** Correct the test, then replace the six pop-ups (AC-01 to AC-03).
-- [ ] **T-04** Font loading in the ZIP, with a check that fails first (AC-04, AC-05).
-- [ ] **T-05** Messages (AC-06).
-- [ ] **T-06** All checks and `code-auditor` on the diff (AC-07); present for inspection.
+- [x] **T-03** Correct the test, then replace the six pop-ups (AC-01 to AC-03).
+- [x] **T-04** Font loading in the ZIP, with a check that fails first (AC-04, AC-05).
+- [x] **T-05** Messages (AC-06).
+- [x] **T-06** All checks and `code-auditor` on the diff (AC-07); present for inspection.
 - [ ] **T-07** Owner acceptance, then merge into local `main`.
 
 **Recovery:** no stored data changes, so each part can be reverted on its own.
 
+## Verification (24 December 2026)
+
+On commit `5da0594`, with made-up data only. The real database was not opened; the safety runs confirm that its files did not change.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | The corrected pattern found the 4 files before, and nothing after. It was run by itself; the rest of that browser test file was not run |
+| AC-02 | Pass | Edge: all six questions, Cancel and Esc keep the entries, confirming leaves or reloads, and the browser asks nothing itself. Closing the tab still warns |
+| AC-03 | Pass | By keyboard, and at 1440, 390 and 320 px: no sideways scrolling, no WCAG 2.1 A/AA finding |
+| AC-04 | Pass | Real ZIPs in Edge with an empty font cache: the first equals the second, in both Bangla fonts. The old font code gave a different first ZIP in both, in a small test page |
+| AC-05 | Pass | With the Bangla files or the whole font service blocked: no download, and the page says why. A Latin-only template works without the Bangla files |
+| AC-06 | Pass | New domain test; all five parts fail on the old wording. Summer 2026 source: 197 problems and 13 blockers before and after, same kinds and order |
+| AC-07 | Pass | `typecheck`, `lint`, all 48 domain tests, `build`; 20 safety groups, ten on each database: CRS-01A, ROM-01A to ROM-01C, CERT-01A, CERT-01B, RB-02B, RB-02C, BUG-25 and GOV-01A |
+
+**Build:** it ran out of memory twice on this computer. It passes alone with fewer workers: set `CIRCLE_NODE_TOTAL=4` for the command. The project's settings are unchanged.
+
+**Independent review:** one small finding, corrected and tested; see the [audit log](../../reviews/AUDIT_LOG.md). The correction was not reviewed a second time.
+
+**Found while checking, not part of this task**
+
+- **Message 5 may not fit its cause.** The importer sets that mark when a class has no room, not when two routines disagree. The old text made the same claim. No Summer 2026 class has the mark, so nobody sees it now.
+- **The batch form has the fault that the review found:** if a save is refused while its question is open, the question closes. Nothing typed is lost.
+- **A refused ZIP is still listed as a download** in the run's audit log, because the entry is written before the browser makes the file. A missing background image already did the same.
+
+**Inspect it:** run `npx tsx scripts/review-leftovers.ts --serve` and open `http://localhost:3303`.
+
 ## Handoff
 
-**Next:** T-03 to T-06, then present for inspection.
+**Next:** the owner inspects and accepts, then merge into local `main` (T-07).
 
-The font trial was a throwaway script outside Git; T-04 replaces it with a lasting check. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
