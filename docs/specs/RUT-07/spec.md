@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows a finding of [CON-01](../CON-01/spec.md) ("Found while checking").
-Status: **D-1 to D-5 approved on 24 December 2026; implementation in progress.**
+Status: **Built and verified (`457f0e1`); waiting for the owner's acceptance.** Not merged or pushed.
 Updated: 24 December 2026 (Asia/Dhaka)
 Branch / base: `codex/rut-07` from local `main` (`67b000b`); one checkout/writer, no additional worktrees.
 
@@ -47,6 +47,9 @@ From the code, and a trial on a throwaway copy of a made-up next term (16 batche
 
 - A batch that is not in the term cannot be chosen in the routine's batch menu. An old link to it opens the routine with all batches; an export link with it is refused, as for any unknown batch today.
 - Names of batches are still found for existing records, such as a day exception, a task or an attendance sheet, also when the batch has left the term.
+- An extra teaching day that only a batch outside the term would use is not shown in the routine. Copying the periods of an earlier term brings such exceptions along. Days & periods still lists the exception itself.
+- When no batch is in the term, the builder says so, instead of saying that no periods are set.
+- An unused batch without a semester can be deleted even after a routine was published, because the publication no longer names it. Everything that a saved version does name still blocks deletion ([BAT-01A](../BAT-01A/spec.md)).
 - If a routine awaits approval while the term has such leftover batches, its content changes with this correction, so it must be submitted again. Nothing is published in the next term yet, so this affects no known request.
 
 ## Acceptance criteria
@@ -71,15 +74,43 @@ No sketch: rows are left out, and the approved layout does not change.
 
 - [x] **T-01** Inspect, measure on throwaway data, and specify (this document).
 - [x] **T-02** Owner decided D-1 to D-5; recorded and committed.
-- [ ] **T-03** The rule and its use in the routine and publications, with tests that fail first (AC-01 to AC-06, AC-08).
-- [ ] **T-04** Dashboard and Days & periods preview (AC-07).
-- [ ] **T-05** Browser and print review, `code-auditor` on the diff, and all checks (AC-09); present for inspection.
+- [x] **T-03** The rule and its use in the routine and publications, with tests that fail first (AC-01 to AC-06, AC-08).
+- [x] **T-04** Dashboard and Days & periods preview (AC-07).
+- [x] **T-05** Browser and print review, `code-auditor` on the diff, and all checks (AC-09); present for inspection.
 - [ ] **T-06** Owner acceptance, then merge into local `main`.
 
 **Recovery:** no stored data changes, so the change can be reverted.
 
+## Verification (24 December 2026)
+
+On commit `457f0e1`, with made-up data only. The real database was not opened; the safety runs confirm that its files did not change.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | Edge and the A4 sheet: 3 weekly sheets with two days each, 8 rows a day, no HSC-22B or Diploma-16B. Before: 6 sheets |
+| AC-02 | Pass | CON-01 group, both databases: draft and new version. Edge: sheets and both batch menus. The public page was checked in the safety group, not in the browser |
+| AC-03 | Pass | Domain test |
+| AC-04 | Pass | Domain test |
+| AC-05 | Pass | CON-01 group, both databases |
+| AC-06 | Pass | CON-01 group, both databases, also through the public page's data; BUG-25 and GOV-01A, both databases |
+| AC-07 | Pass | Edge: 16 batches (8 and 8), 8 preview rows, and HSC-22B's exception still listed by name |
+| AC-08 | Pass | Same content fingerprint and same sheets before and after, on the Summer 2026 source |
+| AC-09 | Pass | `typecheck`, `lint`, all 47 domain tests, `build` |
+
+**Safety groups:** 40 passed, on PGlite and PostgreSQL: every group that publishes or reads a routine, and those around batches and terms. The other groups were not run.
+
+**Found while checking**
+
+- **Added: the extra day of a batch that has left.** Such a day would have printed without any row. It failed in the new test before the correction.
+- **Changed test:** the batch records group (BAT-01A) expected a batch without a semester to be undeletable after a publication, only because every version named every batch. It now tests that with a batch of the term, and separately that an unused batch without a semester can be deleted and is named in no version.
+- **Not part of this task:** someone can still add a day exception for an active batch that is not in the term. It has no effect on the routine.
+
+**Independent review:** five small findings, all corrected; see the [audit log](../../reviews/AUDIT_LOG.md). The corrections were tested, but not reviewed a second time.
+
+**Inspect it:** run `npx tsx scripts/review-routine-contacts.ts --serve`, open `http://localhost:3301` and choose "Open routine contacts". Then look at Routine builder, Print & export, Days & periods and Dashboard.
+
 ## Handoff
 
-**Next:** T-03.
+**Next:** T-06, the owner's acceptance; then merge `codex/rut-07` into local `main` with `--no-ff`. Nothing is pushed.
 
 The trial script is `.tmp/rut-07/trial.ts`, which is not in Git. It runs on a copy of `.tmp/con-01/prepared`, never on that folder itself. Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
