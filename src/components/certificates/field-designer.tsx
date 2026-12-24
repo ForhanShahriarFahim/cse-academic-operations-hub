@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Eye, ImagePlus, Plus, Save, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui";
+import { useUnsavedGuard } from "@/components/attendance-marking";
 import { useConfirm } from "@/components/confirm-dialog";
 import { CertificateCanvas } from "./certificate-canvas";
 import {
@@ -77,12 +78,14 @@ export function FieldDesigner({
   const [customLabel, setCustomLabel] = useState("");
   const [addSigId, setAddSigId] = useState<string>(String(signatures[0]?.id ?? ""));
 
-  useEffect(() => {
-    if (!dirty) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
+  // Closing the tab, and following any link of the portal, ask first (CERT-01A).
+  const askToLeave = useCallback((body: string) => ask({ title: "Leave without saving?", body, confirmLabel: "Leave without saving" }), [ask]);
+  useUnsavedGuard(dirty, askToLeave, "Your changes to this draft will be lost.");
+
+  // What is on screen now, so that a save knows whether something changed while it was on its way.
+  const current = JSON.stringify([pageSize, orientation, changeNote, layout]);
+  const latest = useRef(current);
+  useEffect(() => { latest.current = current; }, [current]);
 
   const selectedField = useMemo(() => layout.fields.find((f) => f.id === selectedId) ?? null, [layout.fields, selectedId]);
   const selectedOverlay = useMemo(() => layout.overlays.find((o) => o.id === selectedId) ?? null, [layout.overlays, selectedId]);
@@ -281,7 +284,7 @@ export function FieldDesigner({
         });
         setFeedback({ ok: res.ok, message: res.message });
         if (res.ok) {
-          setDirty(false);
+          if (latest.current === current) setDirty(false);
           router.refresh();
           resolve(true);
         } else {

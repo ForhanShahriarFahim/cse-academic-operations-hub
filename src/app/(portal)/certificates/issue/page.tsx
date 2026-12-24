@@ -46,6 +46,7 @@ export default async function IssueCertificatePage({
           certificateId: reissueRecord.id,
           serialNumber: reissueRecord.serialNumber,
           templateId: reissueRecord.templateId,
+          templateVersionId: reissueRecord.templateVersionId,
           recipientName: reissueRecord.recipientName,
           recipientCode: reissueRecord.recipientCode,
           studentId: reissueRecord.studentId,

@@ -39,12 +39,15 @@ export default async function ExtraLoadClaimDetailPage({ params }: { params: Pro
     isActiveTerm = false;
   }
 
-  const backHref = isActiveTerm ? "/extra-load?tab=claims" : `/terms/${claim.termId}/extra-load`;
+  // The payments of a finished term are for reviewers; a teacher goes back to their own claims.
+  const canOpenPayments = canReview || canViewReports || canRecordPayments;
+  const backToClaims = isActiveTerm || !canOpenPayments;
+  const backHref = backToClaims ? "/extra-load?tab=claims" : `/terms/${claim.termId}/extra-load`;
 
   const body = (
     <div>
       <Link href={backHref} className="mb-3 inline-block text-[13px] font-semibold text-[var(--color-pine)] hover:underline">
-        ← {isActiveTerm ? "Extra class load claims" : `${claim.termName} extra-load payments`}
+        ← {backToClaims ? "Extra class load claims" : `${claim.termName} extra-load payments`}
       </Link>
       <PageHeader
         context={`${claim.termName} · Extra class load`}
@@ -56,6 +59,7 @@ export default async function ExtraLoadClaimDetailPage({ params }: { params: Pro
         actorId={actor.id}
         actorTeacherId={actor.teacherId}
         canReview={canReview}
+        canOpenBatch={canOpenPayments}
         canRecordPayments={canRecordPayments}
         isActiveTerm={isActiveTerm}
       />

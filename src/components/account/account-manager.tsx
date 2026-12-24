@@ -166,7 +166,7 @@ export function AccountManager({ detail, teachers, viewerId, googleConfigured }:
           </div> : null}
 
           <div className="grid gap-3 border-t border-[var(--color-line-soft)] px-4 pb-4 pt-3">
-            {link ? <IssuedLinkPanel link={link} firstName={first} /> : <p className="flex items-start gap-2 text-[13px] text-ink-2"><Link2 size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />{linkLine}</p>}
+            {link && link_?.state === "waiting" ? <IssuedLinkPanel link={link} firstName={first} /> : <p className="flex items-start gap-2 text-[13px] text-ink-2"><Link2 size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />{linkLine}</p>}
             {detail.passwordEnabled && !suspended ? <div className="flex flex-wrap gap-2">
               <button type="button" className={buttonClass.small} disabled={pending} onClick={() => {
                 const fields = form({ userId: detail.id });

@@ -12,6 +12,7 @@ import {
   canWithdrawClaim,
   checkRecordedPolicyDrift,
   claimContentFingerprint,
+  claimMatchesFilter,
   claimsLedgerCsv,
   isActiveClaimStatus,
   isFinalClaimStatus,
@@ -25,6 +26,10 @@ import {
   paymentBatchCsv,
   validatePaidDate,
 } from "../src/lib/extra-load-claims";
+
+// AUDIT-02 C8: the list and its CSV use one filter.
+assert.deepEqual((["submitted", "approved", "in_payment", "paid", "rejected", "withdrawn", "revoked", "closed"] as const).filter((status) => claimMatchesFilter(status, "closed_group")), ["rejected", "withdrawn", "revoked", "closed"]);
+assert.deepEqual([claimMatchesFilter("paid", "all"), claimMatchesFilter("paid", "paid"), claimMatchesFilter("paid", "approved")], [true, true, false]);
 
 // Status classifications
 assert.equal(isActiveClaimStatus("submitted"), true);

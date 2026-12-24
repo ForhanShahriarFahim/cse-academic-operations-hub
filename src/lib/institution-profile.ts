@@ -321,6 +321,10 @@ export type InstitutionLogoCheck =
   | { ok: true; image: CheckedInstitutionLogo }
   | { ok: false; message: string };
 
+/** Why a logo is too large, from its size alone; the form asks before sending, the server always. */
+export const institutionLogoSizeRefusal = (file: { name: string; size: number }): string | null => file.size > INSTITUTION_LOGO_MAX_BYTES
+  ? `${file.name || "The file"} is ${formatCertBytes(file.size)}. Institution logos can be up to 500 KB.` : null;
+
 /** Strictly validate PNG/JPEG logo upload by magic bytes, 500 KB cap, and 16..2000 px dimensions (D-2). */
 export function checkInstitutionLogo(name: string, bytes: Uint8Array): InstitutionLogoCheck {
   const shown = name.split(/[\\/]/).pop()?.trim() || "The logo file";

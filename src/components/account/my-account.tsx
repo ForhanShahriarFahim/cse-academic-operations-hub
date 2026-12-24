@@ -59,7 +59,7 @@ export function MyAccount({ detail, googleConfigured }: { detail: AccountDetail;
             : !detail.passwordSet ? <p className="px-4 pb-4 text-[13.5px] text-ink-2">Ask the portal administrator for a setup link to choose your first password.</p>
             : <form key={formRound} action={changePassword} className="grid max-w-[440px] gap-3.5 px-4 pb-4" noValidate>
               <input type="email" name="username" autoComplete="username" value={detail.email} readOnly hidden />
-              {passwordResult && !passwordResult.ok && !passwordResult.outcome ? <ResultNotice result={passwordResult} /> : null}
+              {passwordResult && !passwordResult.ok && !["current", "password", "confirm"].some((name) => fieldErrors(passwordResult, name).length) ? <ResultNotice result={passwordResult} /> : null}
               <PasswordField label="Current password" name="current" autoComplete="current-password" required errors={fieldErrors(passwordResult, "current")} />
               <PasswordField label="New password" name="password" autoComplete="new-password" required errors={fieldErrors(passwordResult, "password")}
                 hint={`At least 12 characters, not a common password, and not containing “${emailName(detail.email)}”. A phrase works well.`} />

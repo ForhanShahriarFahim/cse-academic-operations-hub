@@ -17,6 +17,8 @@ import {
 
 export const CERT_BULK_MAX_ROWS = 200;
 export const CERT_BULK_UPLOAD_BYTES = 256 * 1024; // 256 KiB (D-2, matching STU-01B)
+/** Why a spreadsheet is too large; asked before sending, because a host can cut off an oversized request. */
+export const bulkUploadSizeRefusal = (file: { size: number }): string | null => file.size > CERT_BULK_UPLOAD_BYTES ? "Choose a CSV or Excel file up to 256 KiB." : null;
 export const CERT_BULK_SOURCE_KINDS = ["batch", "course", "csv", "xlsx"] as const;
 export type CertBulkSourceKind = (typeof CERT_BULK_SOURCE_KINDS)[number];
 
@@ -150,26 +152,23 @@ export function suggestBulkColumnMapping(
   const validKeys = new Set(targets.map((t) => t.key));
   const used = new Set<string>();
 
-  return headings.map((heading) => {
+  const take = (key: string | null | undefined) => {
+    if (!key || used.has(key)) return null;
+    used.add(key);
+    return key;
+  };
+  // The template's own labels win over general names, for every column first: a custom "Position" is not the grade.
+  const exact = headings.map((heading) => {
     const ascii = normAscii(heading);
     const uni = normUnicode(heading);
-    let candidate: string | null = null;
-
-    if (ascii && Object.hasOwn(STANDARD_ALIASES, ascii) && validKeys.has(STANDARD_ALIASES[ascii])) {
-      candidate = STANDARD_ALIASES[ascii];
-    }
-    if (!candidate) {
-      for (const target of targets) {
-        if ((ascii && (normAscii(target.key) === ascii || normAscii(target.label) === ascii))
-          || (uni && normUnicode(target.label) === uni)) {
-          candidate = target.key;
-          break;
-        }
-      }
-    }
-    if (!candidate || used.has(candidate)) return null;
-    used.add(candidate);
-    return candidate;
+    return take(targets.find((target) => (ascii && (normAscii(target.key) === ascii || normAscii(target.label) === ascii))
+      || (uni && normUnicode(target.label) === uni))?.key);
+  });
+  return headings.map((heading, index) => {
+    if (exact[index]) return exact[index];
+    const ascii = normAscii(heading);
+    const alias = ascii && Object.hasOwn(STANDARD_ALIASES, ascii) ? STANDARD_ALIASES[ascii] : null;
+    return alias && validKeys.has(alias) ? take(alias) : null;
   });
 }
 

@@ -15,6 +15,7 @@ import {
   mapSpreadsheetRowsToDrafts,
   parseBulkCsv,
   safePdfFileName,
+  bulkUploadSizeRefusal,
   suggestBulkColumnMapping,
   validateBulkColumnMapping,
   validateBulkRunTitle,
@@ -106,6 +107,15 @@ async function run() {
     fields.map((f) => f.key),
     ["recipient_name", "student_code", "event_reason", "grade_award", "role", "issue_date"],
   );
+  // AUDIT-02 C3: the template's own labels win over general names, in any order.
+  const own = (key: string, kind: "custom" | "standard", label: string) => ({ ...layoutWithCustom.fields[0], id: key, kind, key, label });
+  for (const fields of [[own("custom_position", "custom", "Position"), own("grade_award", "standard", "Grade / Award")], [own("grade_award", "standard", "Grade / Award"), own("custom_position", "custom", "Position")]]) {
+    const layout = { ...layoutWithCustom, fields: [own("recipient_name", "standard", "Recipient name"), ...fields] } as CertificateLayout;
+    const targets = bulkMappableFields(layout);
+    assert.deepEqual(suggestBulkColumnMapping(targets.map((t) => t.label), layout), targets.map((t) => t.key), "the template's own sample maps to its own fields");
+    assert.deepEqual(suggestBulkColumnMapping(["Position", "Prize"], layout), [targets.find((t) => t.label === "Position")!.key, "grade_award"], "general names still work for the rest");
+  }
+  assert.equal(bulkUploadSizeRefusal({ size: 256 * 1024 }), null); assert.match(bulkUploadSizeRefusal({ size: 256 * 1024 + 1 })!, /256 KiB/);
   const suggested = suggestBulkColumnMapping(["Roll No", "Full Name", "Prize", "Role", "Extra Col"], layoutWithCustom);
   assert.deepEqual(suggested, ["student_code", "recipient_name", "grade_award", "role", null]);
 

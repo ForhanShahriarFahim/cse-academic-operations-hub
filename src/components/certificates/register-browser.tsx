@@ -9,6 +9,8 @@ import { CERT_CATEGORIES, CERT_CATEGORY_LABELS } from "@/lib/certificates";
 import type { IssuedCertificateSummary, TemplateListItem } from "@/lib/certificate-store";
 import { fmtDate } from "@/lib/time";
 
+interface RegisterFilters { query: string; templateId: string; bulkRunId: string; category: string; status: "all" | "issued" | "voided"; fromDate: string; toDate: string }
+
 export function RegisterBrowser({
   initialRows,
   initialTotal,
@@ -38,24 +40,27 @@ export function RegisterBrowser({
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  // The filters behind the list on screen. Pages and the export use these, not what is typed but not applied yet.
+  const [applied, setApplied] = useState<RegisterFilters>({ query: "", templateId: "", bulkRunId: initialBulkRunId ? String(initialBulkRunId) : "", category: "", status: "all", fromDate: "", toDate: "" });
 
-  function runSearch(nextPage: number) {
+  function runSearch(nextPage: number, filters: RegisterFilters) {
     setMessage(null);
     startTransition(async () => {
       const res = await searchRegisterAction({
-        query,
-        templateId: templateId || null,
-        bulkRunId: bulkRunId || null,
-        category: category || null,
-        status,
-        fromDate: fromDate || null,
-        toDate: toDate || null,
+        query: filters.query,
+        templateId: filters.templateId || null,
+        bulkRunId: filters.bulkRunId || null,
+        category: filters.category || null,
+        status: filters.status,
+        fromDate: filters.fromDate || null,
+        toDate: filters.toDate || null,
         page: nextPage,
       });
       if (!res.ok) {
         setMessage(res.message);
         return;
       }
+      setApplied(filters);
       if (res.rows) {
         setRows(res.rows);
         setTotal(res.total ?? 0);
@@ -67,7 +72,7 @@ export function RegisterBrowser({
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    runSearch(1);
+    runSearch(1, { query, templateId, bulkRunId, category, status, fromDate, toDate });
   }
 
   function onReset() {
@@ -85,6 +90,7 @@ export function RegisterBrowser({
         setTotal(res.total ?? 0);
         setMore(Boolean(res.more));
         setPage(1);
+        setApplied({ query: "", templateId: "", bulkRunId: "", category: "", status: "all", fromDate: "", toDate: "" });
       }
     });
   }
@@ -184,13 +190,13 @@ export function RegisterBrowser({
             {message ?? `${total} ${total === 1 ? "certificate" : "certificates"} matching current filters (page ${page}).`}
           </p>
           <form method="post" action="/certificates/register/export">
-            <input type="hidden" name="query" value={query} />
-            <input type="hidden" name="templateId" value={templateId} />
-            <input type="hidden" name="bulkRunId" value={bulkRunId} />
-            <input type="hidden" name="category" value={category} />
-            <input type="hidden" name="status" value={status} />
-            <input type="hidden" name="fromDate" value={fromDate} />
-            <input type="hidden" name="toDate" value={toDate} />
+            <input type="hidden" name="query" value={applied.query} />
+            <input type="hidden" name="templateId" value={applied.templateId} />
+            <input type="hidden" name="bulkRunId" value={applied.bulkRunId} />
+            <input type="hidden" name="category" value={applied.category} />
+            <input type="hidden" name="status" value={applied.status} />
+            <input type="hidden" name="fromDate" value={applied.fromDate} />
+            <input type="hidden" name="toDate" value={applied.toDate} />
             <button
               type="submit"
               className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--color-pine)] bg-white px-3 text-[13px] font-semibold text-[var(--color-pine)] hover:bg-wash"
@@ -280,7 +286,7 @@ export function RegisterBrowser({
               <button
                 type="button"
                 disabled={pending || page <= 1}
-                onClick={() => runSearch(page - 1)}
+                onClick={() => runSearch(page - 1, applied)}
                 className="min-h-9 rounded-md border border-[var(--color-line)] bg-white px-3 text-[13px] font-semibold disabled:opacity-50"
               >
                 Previous
@@ -289,7 +295,7 @@ export function RegisterBrowser({
               <button
                 type="button"
                 disabled={pending || !more}
-                onClick={() => runSearch(page + 1)}
+                onClick={() => runSearch(page + 1, applied)}
                 className="min-h-9 rounded-md border border-[var(--color-line)] bg-white px-3 text-[13px] font-semibold disabled:opacity-50"
               >
                 Next
