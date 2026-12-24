@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Found during Spring 2027 sandbox testing on 24 December 2026.
-Status: **Verified and audited on `codex/fix-03`; ready for owner inspection and acceptance.** Real database `.data/` untouched.
+Status: **Accepted on 24 December 2026 ("Accept and merge") and merged into local `main`.** Nothing pushed; real database `.data/` untouched.
 Updated: 24 December 2026 (Asia/Dhaka)
 Branch / base: `codex/fix-03` from local `main` (`68b3ec7`); one checkout/writer, no additional worktrees.
 
@@ -63,7 +63,7 @@ No migration, no new dependency.
 - [x] **T-03** Add failing evening/early-morning domain test in `scripts/verify-auto-schedule.ts`, confirm it fails, then apply the `GRID_DAY_START`/`GRID_DAY_END` fix in `src/lib/auto-schedule.ts` (`5c024d6`) (AC-01).
 - [x] **T-04** Apply compact `@media print` sizing & `overflow-visible` to `RoutineDocument` (`src/components/routine-document.tsx`, `src/app/globals.css`), `no-print` `<PageHeader>` on `/routine`, and button tooltip (`src/components/routine-view-controls.tsx`) (`5c024d6` + review fixes) (AC-02, AC-03).
 - [x] **T-05** Run `npm run audit:checks`, affected both-adapter safety groups, clean `CIRCLE_NODE_TOTAL=4 npm run build`, compiled Edge PDF/axe review (`scripts/review-fix-03.ts --check`), and independent read-only `code-auditor` review; fix all 5 findings and log results in `docs/reviews/AUDIT_LOG.md` and this spec (AC-02–AC-04).
-- [ ] **T-06** Owner inspection and acceptance, then `--no-ff` merge into local `main`.
+- [x] **T-06** Owner inspection and acceptance ("Accept and merge", 24 December 2026), then `--no-ff` merge into local `main`.
 
 **Recovery:** zero schema or stored-data changes; any commit reverts cleanly with `git revert`.
 
@@ -82,7 +82,8 @@ Everything ran on disposable synthetic databases under `.tmp/`. The real institu
 
 ## Handoff
 
-Ready for owner inspection and acceptance on `codex/fix-03` (base `main` `68b3ec7`). Nothing has been merged into `main`, pushed to GitHub, or written to `.data/`.
+On 24 December 2026, after inspecting the delivery on the disposable Spring 2027 sandbox (`http://localhost:3000`, `.data/` untouched), the owner replied **"Accept and merge"**. `codex/fix-03` (`9a88657`, `5c024d6`, `e1785d5`, `ab73475`, and this acceptance commit) is merged `--no-ff` into local `main` (branch retained; nothing pushed; no GitHub issue changed).
 
-- **Inspect the fix live:** open **http://localhost:3000/public/routine** (or **http://localhost:3000/public/routine/official**) in **Microsoft Edge / Chrome** on the running Spring 2027 disposable sandbox (`v6`, 186/186 classes, 0 blockers) and press **Print / PDF** (`Ctrl+P` → Save as PDF).
-- Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
+**Next:** the owner starts the next session from local `main` — e.g. recording & completing `TERM-01` T-07 on real `.data/` (backed by cold backup `pglite-summer-2026-pre-TERM-01-20261224-1938` from today's passing T-05 rehearsal for `Spring 2027`, `2027-01-01` to `2027-06-30`, effective `2027-01-01`, with optional updated 9–5 / 9–7:30 / 9–8:30 timeline), or moving to `DEP-01B` (#19 staging), `AUTH-01B` (#1 live Google OAuth), or an optional local follow-up.
+
+Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
