@@ -76,7 +76,13 @@ function OneDay({ day, match, arranged, termName }: { day: AwayDay; match: (p: A
 }
 
 function RangeGrid({ days, match }: { days: AwayDay[]; match: (p: AwayPerson) => boolean }) {
-  const people = [...days[0].onLeave, ...days[0].teaching, ...days[0].free].filter(match).sort((a, b) => a.teacher.shortCode.localeCompare(b.teacher.shortCode));
+  const seen = new Map<number, AwayPerson>();
+  for (const day of days) {
+    for (const person of [...day.onLeave, ...day.teaching, ...day.free]) {
+      if (!seen.has(person.teacher.id)) seen.set(person.teacher.id, person);
+    }
+  }
+  const people = [...seen.values()].filter(match).sort((a, b) => a.teacher.shortCode.localeCompare(b.teacher.shortCode));
   const tone = { leave: "bg-gold-tint font-bold text-gold-text", half: "bg-[linear-gradient(135deg,var(--color-gold-tint)_50%,white_50%)] font-bold text-gold-text", closed: "bg-wash text-muted", outside: "text-muted", classes: "", free: "" } as const;
   return <>
     <TableRegion label={`Who is away, ${shortDay(days[0].date)} to ${shortDay(days.at(-1)!.date)}`} className="ruled rounded-lg bg-white" maxHeight="70vh">

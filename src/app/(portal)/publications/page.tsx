@@ -69,6 +69,7 @@ export default async function PublicationsPage() {
         <RoutineRequestPanel
           canManage={review.canManage} canApprove={review.canApprove} actorId={review.actorId}
           open={review.open} last={review.last} draft={review.draft} otherApprovers={review.otherApprovers}
+          defaultIncludePublicContacts={review.defaultIncludePublicContacts}
           latestVersionId={latest?.id ?? null} nextVersion={(latest?.versionNumber ?? 0) + 1}
         />
       </div>

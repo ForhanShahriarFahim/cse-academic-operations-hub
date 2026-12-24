@@ -18,6 +18,7 @@ const { submitRoutineRequestAction } = loadApp<typeof import("../../../src/lib/p
 const { draftRoutineSource, publishedRoutineSource } = loadApp<typeof import("../../../src/lib/routine-sources")>("src/lib/routine-sources.ts");
 const { routineDays } = loadApp<typeof import("../../../src/lib/routine-projection")>("src/lib/routine-projection.ts");
 const { getPublicRoutineData } = loadApp<typeof import("../../../src/lib/public-routine")>("src/lib/public-routine.ts");
+const { setDayPlanAction, removeExceptionAction } = loadApp<typeof import("../../../src/lib/time-grid-actions")>("src/lib/time-grid-actions.ts");
 const page = loadApp<typeof import("../../../src/app/(portal)/routine/contacts/page")>("src/app/(portal)/routine/contacts/page.tsx");
 const client = (db as unknown as { $client: import("../database").Queryable }).$client;
 const lines: string[] = [];
@@ -172,10 +173,23 @@ async function main() {
     return { data, snapshot };
   };
   assert.equal(left.status, "active");
+  // FIX-02 D-6: adding a NEW day exception for an active batch outside the active term is refused with zero writes, while existing copied exceptions remain editable/removable.
+  const notInTerm = await unchanged(
+    () => setDayPlanAction({ stream: "HSC", batchId: left.id, dayOfWeek: 4, patternId: null, hours: null, reason: "Out-of-term exception", expectedUpdatedAt: null, moveClasses: false }, first.writeContext),
+    "validation",
+  );
+  assert.match(notInTerm.message, /not in the active term/);
   // Copying another term's periods brings such exceptions along: an extra Thursday that only the batch that has left would use.
   const [pattern] = await db.select().from(s.periodPatterns).where(eq(s.periodPatterns.termId, spring.id));
   const [extraDay] = await db.insert(s.dayPlans).values({ termId: spring.id, stream: "HSC", batchId: left.id, dayOfWeek: 5, patternId: pattern.id, reason: "Synthetic extra day" }).returning();
   const { data: heldBack, snapshot } = await listed("held back");
+  // Existing copied exception for a batch outside the term can still be edited and removed later.
+  const editedOld = await setDayPlanAction({
+    stream: "HSC", batchId: left.id, dayOfWeek: 5, patternId: pattern.id, hours: { start: 540, end: 810 },
+    reason: "Updated copied exception", expectedUpdatedAt: extraDay.updatedAt.toISOString(), moveClasses: false,
+  }, first.writeContext);
+  assert.equal(editedOld.ok, true, editedOld.message);
+  const updatedExtra = (await db.select().from(s.dayPlans).where(eq(s.dayPlans.id, extraDay.id)))[0];
   const older = heldBack.batches.map(({ id, stream, label, semester, studentCount, sortOrder, countStatus }) => ({ id, stream, label, semester, studentCount, sortOrder, countStatus }));
   assert.equal(older.length, 3);
   await db.insert(s.scheduleVersions).values({ termId: spring.id, versionNumber: 1, state: "published", effectiveFrom: spring.effectiveFrom, publishedAt: new Date(), publishedBy: "Synthetic", changeSummary: "Synthetic version from before RUT-07", snapshot: { ...snapshot, versionNumber: 1, batches: older } });
@@ -183,7 +197,8 @@ async function main() {
   const { data: graduated } = await listed("graduated");
   assert.deepEqual(publishedRoutineSource(graduated)!.batches, older, "a published version keeps the batches it was published with");
   assert.deepEqual((await getPublicRoutineData())!.source!.batches, older, "also on the public page");
-  lines.push("RUT-07: a held-back and a graduated batch are neither in the draft nor in a new version, and their own extra day is not shown; a version published before keeps its batches, also on the public page.");
+  assert.equal((await removeExceptionAction(updatedExtra.id, updatedExtra.updatedAt.toISOString(), first.writeContext)).ok, true, "copied exception for departed batch can still be removed");
+  lines.push("RUT-07 & FIX-02 D-6: a held-back and a graduated batch are neither in the draft nor in a new version, adding a new day exception for an out-of-term active batch is refused, copied exceptions stay editable/removable without adding routine days, and older published versions keep their batches.");
   report({ lines });
 }
 main().then(() => process.exit(0), (error) => { console.error(error); process.exit(1); });

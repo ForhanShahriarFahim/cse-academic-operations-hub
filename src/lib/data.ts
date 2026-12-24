@@ -496,13 +496,14 @@ async function loadPortalDataSnapshot(privateContacts: boolean): Promise<PortalD
   const breakViews = streamBreaks(timeGrid);
   const representatives = representativesOfTerm(batchViews.filter((batch) => semesterByBatch.has(batch.id)), representativeRows);
   const publicationMetadata: PublicationRoutineMetadata = {
+    // Opted-out teacher contacts are left out here too, so the draft sheet matches the published routine (FIX-02 D-5).
     teachers: teacherRows.map((teacher) => ({
       shortCode: teacher.shortCode,
       fullName: teacher.fullName,
       designation: teacher.designation,
       departmentCode: teacher.homeDepartmentId ? deptById.get(teacher.homeDepartmentId)?.code ?? null : null,
-      phone: teacher.phonePrivate,
-      email: teacher.email,
+      phone: teacher.publishPhone ? teacher.phonePrivate : null,
+      email: teacher.publishEmail ? teacher.email : null,
       status: teacher.status,
     })),
     courses: courseRows.map((course) => ({

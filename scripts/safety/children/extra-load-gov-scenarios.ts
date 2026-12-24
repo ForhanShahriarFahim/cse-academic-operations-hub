@@ -243,9 +243,13 @@ async function main() {
   const b2Id = (ok(await claims.createPaymentBatchAction({ termId, title: "July Disbursement", claimIds: [claim4Id] })).outcome as { entityId: number }).entityId;
   const b2 = (await claimStore.loadPaymentBatchDetail(b2Id))!;
   const batchPaidDate = b2.minApprovedDate || dhakaToday();
+  const tomorrowDhaka = dhakaToday(new Date(Date.now() + 2 * 86_400_000));
   assert.equal(kind(await noWrite(() => claims.markPaymentBatchPaidAction({
     batchId: b2Id, paidDate: "2020-01-01", paymentMethod: "bank_transfer", paymentReference: "ACC-1", expectedRevision: b2.revision, paymentFingerprint: b2.paymentFingerprint,
   }))), "validation", "paid_date before approval date refused");
+  assert.equal(kind(await noWrite(() => claims.markPaymentBatchPaidAction({
+    batchId: b2Id, paidDate: tomorrowDhaka, paymentMethod: "bank_transfer", paymentReference: "ACC-1", expectedRevision: b2.revision, paymentFingerprint: b2.paymentFingerprint,
+  }))), "validation", "future paid_date after today refused (FIX-02 D-1)");
   assert.equal(kind(await noWrite(() => claims.markPaymentBatchPaidAction({
     batchId: b2Id, paidDate: batchPaidDate, paymentMethod: "bank_transfer", paymentReference: "ACC-1", expectedRevision: b2.revision, paymentFingerprint: "0".repeat(64),
   }))), "stale", "wrong payment fingerprint refused");

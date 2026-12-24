@@ -136,7 +136,29 @@ async function operator(factory: DatabaseFactory, lines: string[]): Promise<void
     });
     const ended = await database.runChild(BOOTSTRAP, ["--password"], { ...env, PORTAL_BOOTSTRAP_ADMIN_EMAIL: "third@example.invalid" });
     assert.equal(ended.status, 0, ended.stderr.slice(-2000));
-    lines.push("Operator: with every administrator suspended or ended, --password creates a new one; while one can still sign in, another address is refused");
+
+    // FIX-02 D-3 (AUDIT-02 E2): Google mode warns plainly when an existing admin has Google off, and turns Google on when recovering with no active admin left.
+    const thirdEnv = { ...env, PORTAL_BOOTSTRAP_ADMIN_EMAIL: "third@example.invalid" };
+    const unchangedGoogleOff = await database.runChild(BOOTSTRAP, [], thirdEnv);
+    assert.equal(unchangedGoogleOff.status, 0, unchangedGoogleOff.stderr.slice(-2000));
+    assert.match(unchangedGoogleOff.stdout, /Google sign-in is disabled for this account/);
+    await withHandle(database, async ({ db }) => {
+      const [u] = await db.select().from(schema.portalUsers).where(eq(schema.portalUsers.email, "third@example.invalid"));
+      assert.equal(u.googleEnabled, false, "unchanged admin check leaves googleEnabled false");
+      await db.update(schema.roleAssignments).set({ activeFrom: new Date(Date.now() - 86_400_000), activeTo: new Date(Date.now() - 1000) }).where(eq(schema.roleAssignments.role, "system_administrator"));
+    });
+    const recoveredGoogle = await database.runChild(BOOTSTRAP, [], thirdEnv);
+    assert.equal(recoveredGoogle.status, 0, recoveredGoogle.stderr.slice(-2000));
+    assert.match(recoveredGoogle.stdout, /Google sign-in is enabled for this account/);
+    await withHandle(database, async ({ db }) => {
+      const [u] = await db.select().from(schema.portalUsers).where(eq(schema.portalUsers.email, "third@example.invalid"));
+      assert.equal(u.googleEnabled, true, "Google recovery turns googleEnabled on for the recovered account");
+      const events = await db.select().from(schema.auditEvents).where(eq(schema.auditEvents.entityId, u.id));
+      const recovery = events.filter((e) => e.action === "user.bootstrap_admin").at(-1);
+      assert.equal((recovery?.before as { googleEnabled?: boolean } | null)?.googleEnabled, false);
+      assert.equal((recovery?.after as { googleEnabled?: boolean } | null)?.googleEnabled, true);
+    });
+    lines.push("Operator: with every administrator suspended or ended, --password creates a new one and Google recovery enables googleEnabled with before/after audit; while one can still sign in, another address is refused and Google mode warns if Google is disabled");
     lines.push("Operator: --password creates a Password administrator and prints a setup link once; --reset-link replaces it; strangers and suspended administrators are refused; system-attributed audits; links stored only as hashes");
   });
 }

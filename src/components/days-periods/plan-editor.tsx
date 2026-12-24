@@ -33,7 +33,12 @@ export function PlanEditor({ grid, target, context, onDone, onCancel }: {
   const [ask, confirmDialog] = useConfirm();
   const stream = target.stream;
   const existing = target.kind === "day" ? streamPlan(grid, stream, target.dayOfWeek) : target.plan;
-  const streamBatches = context.batches.filter((b) => b.stream === stream && (target.kind==="exception"&&target.plan?.batchId===b.id || b.status==null || b.status==="active"));
+  const streamBatches = context.batches.filter(
+    (b) => b.stream === stream && (
+      (target.kind === "exception" && target.plan?.batchId === b.id) ||
+      ((b.status == null || b.status === "active") && b.inTerm !== false)
+    ),
+  );
 
   const [batchId, setBatchId] = useState<number | null>(target.kind === "exception" ? target.plan?.batchId ?? streamBatches[0]?.id ?? null : null);
   const [day, setDay] = useState(target.kind === "day" ? target.dayOfWeek : target.plan?.dayOfWeek ?? 6);
@@ -124,24 +129,30 @@ export function PlanEditor({ grid, target, context, onDone, onCancel }: {
         {result ? <p role="alert" className="rounded-md border border-[var(--color-clay)]/35 bg-clay-tint px-3 py-2 text-[13px] text-[var(--color-clay)]">{result.message}</p> : null}
 
         {target.kind === "exception" ? (
-          <div className="grid grid-cols-2 gap-2">
-            <div>
+          streamBatches.length === 0 ? (
+            <p role="note" className="rounded-md border border-[var(--color-line)] bg-wash px-3 py-2 text-[12.5px] text-ink-2">
+              No active {stream === "HSC" ? "HSC" : "Diploma"} batch is in this term yet. Add one on Batches before setting a day exception.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block">
+                  <span className="mb-1 block text-[12.5px] font-medium text-ink-2">Batch</span>
+                  <select value={batchId ?? ""} onChange={(event) => setBatchId(Number(event.target.value))} disabled={!!target.plan}
+                    aria-invalid={!!errors.batchId} aria-describedby={errors.batchId ? `${id}-batch-error` : undefined} className={control}>
+                    {streamBatches.map((b) => <option key={b.id} value={b.id}>{batchName(b.stream, b.label)}</option>)}
+                  </select>
+                </label>
+                <FieldError id={`${id}-batch-error`} messages={errors.batchId} />
+              </div>
               <label className="block">
-                <span className="mb-1 block text-[12.5px] font-medium text-ink-2">Batch</span>
-                <select value={batchId ?? ""} onChange={(event) => setBatchId(Number(event.target.value))} disabled={!!target.plan}
-                  aria-invalid={!!errors.batchId} aria-describedby={errors.batchId ? `${id}-batch-error` : undefined} className={control}>
-                  {streamBatches.map((b) => <option key={b.id} value={b.id}>{batchName(b.stream, b.label)}</option>)}
+                <span className="mb-1 block text-[12.5px] font-medium text-ink-2">Day</span>
+                <select value={day} onChange={(event) => setDay(Number(event.target.value))} disabled={!!target.plan} className={control}>
+                  {WEEK.map((d) => <option key={d} value={d}>{DAY_NAMES[d]}</option>)}
                 </select>
               </label>
-              <FieldError id={`${id}-batch-error`} messages={errors.batchId} />
             </div>
-            <label className="block">
-              <span className="mb-1 block text-[12.5px] font-medium text-ink-2">Day</span>
-              <select value={day} onChange={(event) => setDay(Number(event.target.value))} disabled={!!target.plan} className={control}>
-                {WEEK.map((d) => <option key={d} value={d}>{DAY_NAMES[d]}</option>)}
-              </select>
-            </label>
-          </div>
+          )
         ) : null}
         {target.kind === "exception" && !target.plan && sameKey ? (
           <p className="text-[12.5px] text-gold-text">This batch already has an exception on {DAY_NAMES[day]}; saving replaces it.</p>

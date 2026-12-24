@@ -79,6 +79,9 @@ assert.equal(isValidCivilDate("2024-02-29"), true);
 assert.equal(isValidCivilDate("1999-12-31"), false);
 assert.equal(validatePaidDate("2026-07-15", "2026-07-15"), null);
 assert.equal(validatePaidDate("2026-10-05", "2026-07-15"), null); // after term end is fine
+assert.equal(validatePaidDate("2026-10-05", "2026-07-15", "2026-10-05"), null); // today is fine
+assert.equal(validatePaidDate("2026-10-04", "2026-07-15", "2026-10-05"), null); // past date >= minApprovedDate is fine
+assert.match(validatePaidDate("2026-10-06", "2026-07-15", "2026-10-05") ?? "", /cannot be after today/);
 assert.match(validatePaidDate("2026-07-14", "2026-07-15") ?? "", /earlier than the latest claim approval date/);
 assert.match(validatePaidDate("2026-02-30", "2026-02-01") ?? "", /valid payment date/);
 

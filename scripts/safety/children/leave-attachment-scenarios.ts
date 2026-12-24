@@ -108,6 +108,33 @@ async function main() {
   signInAs("teacher-b@example.invalid");
   const afterApproval = await files(app.id);
   assert.equal(kind(await noWrite(async () => leave.removeLeaveAttachmentAction(afterApproval.find(a => a.fileName === "x-ray.png")!.id, await stamp(app.id)))), "permission", "evidence after a decision");
+
+  // FIX-02 D-4 (AUDIT-02 D8): departed teacher's historical approved leave stays on Leave calendar (screen & print) while preserving D-6 privacy.
+  const leaveData = loadApp<typeof import("../../../src/lib/leave-data")>("src/lib/leave-data.ts");
+  const { leaveCalendar } = loadApp<typeof import("../../../src/lib/leave-calendar")>("src/lib/leave-calendar.ts");
+  const originalTeacher = (await db.select().from(s.teachers).where(eq(s.teachers.id, syb.id)))[0];
+  try {
+    await db.update(s.teachers).set({ status: "inactive" }).where(eq(s.teachers.id, syb.id));
+    for (const [email, expectType] of [["viewer@example.invalid", false], ["approver@example.invalid", true]] as const) {
+      signInAs(email);
+      const ctx = await leaveData.leavePageContext();
+      assert.equal(ctx.teachers.some((t) => t.id === syb.id), false, "inactive teacher is excluded from active ctx.teachers");
+      assert.equal(ctx.people.some((t) => t.id === syb.id), true, "inactive teacher stays in ctx.people");
+      const reqs = await store.loadLeaveRequests({ statuses: ["pending", "approved"], from: "2026-06-27", to: "2026-07-31" });
+      const views = await leaveData.visibleViews(ctx, reqs);
+      const appView = views.find((v) => v.id === app.id);
+      assert.ok(appView, `${email}: sees approved leave of departed teacher`);
+      assert.equal(appView.typeName != null, expectType, `${email}: D-6 leave type privacy preserved`);
+      const visible = views.map((v) => ({ id: v.id, teacherId: v.teacherId, firstDate: v.firstDate, lastDate: v.lastDate, half: v.half, status: v.status, typeName: v.typeName }));
+      const screenMarks = leaveCalendar("2026-07", visible, ctx.people, []).flat().find((c) => c.date === "2026-07-01")?.marks ?? [];
+      const printMarks = leaveCalendar("2026-07", visible, ctx.people, [], { approvedOnly: true, limit: 99 }).flat().find((c) => c.date === "2026-07-01")?.marks ?? [];
+      assert.ok(screenMarks.some((m) => m.requestId === app.id && m.code === syb.shortCode), `${email}: departed teacher shown on calendar screen`);
+      assert.ok(printMarks.some((m) => m.requestId === app.id && m.code === syb.shortCode), `${email}: departed teacher shown on calendar print`);
+    }
+  } finally {
+    await db.update(s.teachers).set({ status: originalTeacher.status, updatedAt: originalTeacher.updatedAt }).where(eq(s.teachers.id, syb.id));
+  }
+  signInAs("teacher-b@example.invalid");
   ok(await apply(["2026-08-03", "2026-08-03"], []));
   const rejected = await latest();
   signInAs("approver@example.invalid");

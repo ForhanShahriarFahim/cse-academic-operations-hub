@@ -363,6 +363,16 @@ for (const date of monthWeeks("2027-01").flat().filter(d => d >= term.startDate 
   const awayIds = awayOn(ctx, ctx.leave!, date).onLeave.map(p => p.teacher.id).sort();
   assert.deepEqual(cell(jan, date).marks.map(m => m.teacherId).sort(), awayIds, `calendar matches Who is away on ${date}`);
 }
+// FIX-02 D-4 (code-auditor): departed (inactive) teacher with historical approved leave appears on both Leave calendar and Who is away, while staying absent from Free on other days.
+const departedLeave = req({ id: 99, teacherId: 4, firstDate: TUE, lastDate: TUE, status: "approved" });
+const depCal = leaveCalendar("2027-01", [visible(departedLeave, "public")], teachers, calendars);
+const depCtx = ctxWith([], [departedLeave]);
+const depAwayOnDay = awayOn(depCtx, depCtx.leave!, TUE);
+const depAwayOtherDay = awayOn(depCtx, depCtx.leave!, "2027-01-13");
+assert.deepEqual(cell(depCal, TUE).marks.map(m => m.teacherId), [4]);
+assert.deepEqual(depAwayOnDay.onLeave.map(p => p.teacher.id), [4], "Who is away includes departed teacher on approved leave");
+assert.equal([...depAwayOtherDay.onLeave, ...depAwayOtherDay.teaching, ...depAwayOtherDay.free].some(p => p.teacher.id === 4), false, "departed teacher stays absent on days without leave");
+assert.deepEqual(awayCell(depAwayOtherDay, 4), { kind: "outside", classes: 0, label: "" }, "unlisted departed teacher renders blank, not Free");
 
 // ---------------------------------------------------------------------------
 // LEAVE-01B AC-06: teacher week view

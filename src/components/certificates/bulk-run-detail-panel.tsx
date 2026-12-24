@@ -7,6 +7,7 @@ import { Archive, Ban, Download, Printer } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { useConfirm } from "@/components/confirm-dialog";
 import {
+  prepareBulkZipDownloadAction,
   recordBulkReprintAction,
   recordBulkZipDownloadAction,
   voidBulkRunRemainingAction,
@@ -67,15 +68,23 @@ export function BulkRunDetailPanel({
     setFeedback(null);
     setZipProgress({ done: 0, total: run.activeCount });
     try {
-      const res = await recordBulkZipDownloadAction({ runId: run.id });
-      if (!res.ok || !res.payload) {
-        setFeedback({ ok: false, message: res.message });
-        setZipProgress(null);
+      const prepared = await prepareBulkZipDownloadAction({ runId: run.id });
+      if (!prepared.ok || !prepared.payload) {
+        setFeedback({ ok: false, message: prepared.message });
         return;
       }
-      const { blob, fileName, fileCount } = await buildBulkCertificatesZip(res.payload, (done, total) => {
+      const { blob, fileName, fileCount } = await buildBulkCertificatesZip(prepared.payload, (done, total) => {
         setZipProgress({ done, total });
       });
+      const recorded = await recordBulkZipDownloadAction({
+        runId: run.id,
+        expectedActiveIds: prepared.payload.certificates.map((c) => c.id),
+      });
+      if (!recorded.ok) {
+        setFeedback({ ok: false, message: recorded.message });
+        if (recorded.outcome?.kind === "stale") router.refresh();
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

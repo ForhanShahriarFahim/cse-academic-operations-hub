@@ -36,6 +36,7 @@ export interface RequestPanelProps {
     includedContactsSummary: PublicContactsSummary;
   } | null;
   otherApprovers: number;
+  defaultIncludePublicContacts: boolean;
   latestVersionId: number | null;
   nextVersion: number;
 }
@@ -108,7 +109,10 @@ export function RoutineRequestPanel(props: RequestPanelProps) {
   const [result, setResult] = useState<ActionResult | null>(null);
   const [summary, setSummary] = useState("");
   const [note, setNote] = useState("");
-  const [includePublicContacts, setIncludePublicContacts] = useState(true);
+  const requestKey = `${props.defaultIncludePublicContacts}|${props.open?.id ?? ""}|${props.last?.id ?? ""}`;
+  const [contactsOverride, setContactsOverride] = useState<{ key: string; value: boolean } | null>(null);
+  const includePublicContacts = contactsOverride?.key === requestKey ? contactsOverride.value : props.defaultIncludePublicContacts;
+  const setIncludePublicContacts = (value: boolean) => setContactsOverride({ key: requestKey, value });
   const summaryId = useId(), noteId = useId(), summaryError = useId(), noteError = useId(), contactsId = useId();
   const fieldError = (name: string) => result?.outcome?.kind === "validation" ? result.outcome.fieldErrors[name]?.[0] : undefined;
 
