@@ -33,6 +33,7 @@ import { isExtraLoadEligible, isOptionalAmount } from "./extra-load";
 import { formatWorkloadUnits } from "./workload";
 import { fmtRange, parseTimeToMinutes } from "./time";
 import { basisLabel, calendarCheck, parseBasis, weekdayOf } from "./attendance-schedule";
+import { dhakaToday } from "./calendar-records";
 import { readTermCalendar } from "./calendar-store";
 import type { ActionResult } from "./actions";
 import { buildAutoSchedulePlan } from "./schedule-automation";
@@ -114,6 +115,8 @@ async function createExtraLoadClassActionInTerm(formData: FormData): Promise<Act
   if (!/^\d{4}-\d{2}-\d{2}$/.test(classDate) || classDate < source.data.term.startDate || classDate > source.data.term.endDate) {
     return { ok: false, message: `Choose a date within ${source.data.term.name}.` };
   }
+  // Owner decision, 24 December 2026, as RUT-05B D-6 rules for linked changes: a class is recorded on its date or later, never before it is taught.
+  if (classDate > dhakaToday()) return invalid("An extra class can be recorded on its date or later. Choose today or an earlier date.", { classDate: ["Choose today or an earlier date."] });
   // SET-01B D-2: eligibility uses the threshold in force on the class date; no recorded policy, no claim.
   const { timeline } = await getTermPolicyView(source.data.term);
   if (!timeline) return { ok: false, message: "This term has no approved payment policy yet. Extra classes can be recorded once its baseline is approved on Settings." };
