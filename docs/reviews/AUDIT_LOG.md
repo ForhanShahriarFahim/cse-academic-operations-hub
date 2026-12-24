@@ -2,6 +2,12 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Follow-up — future extra classes, 24 December 2026
+
+**Waiting for the owner's yes or no; not merged.** Proposed on branch `codex/audit-02`: an extra class entered by hand can no longer have a date after today. It is recorded on its date or later, as was already the rule for classes linked to a make-up or a substitute. The date field stops at today, and the server refuses a later date. Records that already exist are not changed.
+
+The owner answered the question with "continue from where you left", which does not clearly approve a new rule. A fresh reviewer found no defect in the change.
+
 ## Run 1 — full audit, 23 December 2026
 
 **In short:** five reviewers read the code at `b312cde` and found 33 separate problems. All 33 were checked again and are real; the final browser tests then showed one more (B1). 27 are plain defects. Seven needed your decision, and you approved all seven recommendations ("Yes, all seven", 23 December 2026). A sixth reviewer then read the finished changes and found 5 mistakes in them, which were corrected.
@@ -87,7 +93,7 @@ What the audit agents checked, found, fixed and left for you. Newest run first. 
 
 ### Left open
 
-- **Future extra classes:** a class recorded by hand can still have a future date within the term. Classes linked to a make-up cannot. No approved rule covers it.
+- **Future extra classes:** no approved rule covers them yet; see the follow-up above.
 - **Old browser pop-ups** remain on the course and room forms (4 files). They work, but do not look like the rest of the portal, and the browser test does not see them.
 - **Bangla text in the bulk certificate ZIP** may use a fallback font on the first download. Not proven; it needs a check in a browser.
 - **Not reviewed in full:** some screen components, the room pages and parts of the scripts. Finding nothing there does not mean they were checked.

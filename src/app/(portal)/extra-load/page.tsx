@@ -14,6 +14,7 @@ import { isFrozenClaimStatus } from "@/lib/extra-load-claims";
 import { loadTermClaims, loadTermPaymentBatches } from "@/lib/extra-load-claim-store";
 import { formatWorkloadUnits } from "@/lib/workload";
 import { formatTaka, fromPaisa, rateTrace, toPaisa, versionLabel } from "@/lib/policy-versions";
+import { dhakaToday } from "@/lib/calendar-records";
 
 export const dynamic = "force-dynamic";
 
@@ -141,6 +142,7 @@ export default async function ExtraLoadPage({ searchParams }: { searchParams: Pr
           termName={source.data.term.name}
           termStart={source.data.term.startDate}
           termEnd={source.data.term.endDate}
+          today={dhakaToday()}
           activeTab={activeTab}
           actorId={actor.id}
           actorTeacherId={actor.teacherId}

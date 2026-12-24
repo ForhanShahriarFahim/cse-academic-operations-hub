@@ -121,7 +121,13 @@ async function main() {
     assert.deepEqual([Number(typed.rateOverride), typed.amountOverride], [250.5, null]);
     for (const rateOverride of ["1.234", "-5", "abc"]) assert.equal((await noWrite(() => academic.createManualTopSheetRowAction(form({ teacherName: "Bad", classCount: 1, rateOverride }), token))).ok, false);
     ok(await academic.deleteManualTopSheetRowAction(typed.id, token));
-    lines.push("A second extra class for the same teacher at an overlapping time is refused with no write; a manual row keeps a typed rate exactly, and a third decimal, a negative or text is refused.");
+    // AUDIT-02: a class is not recorded before it is taught, even inside the term.
+    const [open] = await db.select().from(s.academicTerms).where(eq(s.academicTerms.id, termId));
+    await db.update(s.academicTerms).set({ endDate: "2099-12-31" }).where(eq(s.academicTerms.id, termId));
+    const early = await noWrite(() => academic.createExtraLoadClassAction(form({ teacherId: teacherA.id, teachingGroupId: cFixture.teachingGroupId!, classDate: "2099-06-01", startTime: "09:00", endTime: "10:00" }), token));
+    assert.equal(kind(early), "validation", early.message); assert.match(early.message, /on its date or later/);
+    await db.update(s.academicTerms).set({ endDate: open.endDate }).where(eq(s.academicTerms.id, termId));
+    lines.push("A second extra class for the same teacher at an overlapping time is refused with no write; a manual row keeps a typed rate exactly, and a third decimal, a negative or text is refused; a class dated after today is refused with no write.");
   }
 
   // AC-02: Role matrix & strict separation of duties (submitter != reviewer, linked teacher != reviewer, Accounts denied on academic writes).

@@ -74,6 +74,7 @@ export function ExtraLoadWorkspace({
   termName,
   termStart,
   termEnd,
+  today,
   activeTab,
   actorId,
   actorTeacherId,
@@ -97,6 +98,8 @@ export function ExtraLoadWorkspace({
   termName: string;
   termStart: string;
   termEnd: string;
+  /** Today in Dhaka: an extra class is recorded on its date or later. */
+  today: string;
   activeTab: ExtraLoadTab;
   actorId: number;
   actorTeacherId: number | null;
@@ -495,7 +498,7 @@ export function ExtraLoadWorkspace({
                     </select>
                   </label>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    <label><span className="micro-label mb-1 block">Date</span><input name="classDate" type="date" min={termStart} max={termEnd} className={control} required /></label>
+                    <label><span className="micro-label mb-1 block">Date</span><input name="classDate" type="date" min={termStart} max={today < termEnd ? today : termEnd} className={control} required /></label>
                     <label><span className="micro-label mb-1 block">Start</span><input name="startTime" type="time" className={control} required /></label>
                     <label><span className="micro-label mb-1 block">End</span><input name="endTime" type="time" className={control} required /></label>
                   </div>
