@@ -93,7 +93,7 @@ The reviewer found no way for the planned backup and rehearsal (TERM-01) to chan
 
 ### Needs your decision
 
-None of these blocks anything. Until you decide, the portal works as described. *(Items 1, 2, 3 and 5 are implemented on `codex/fix-02` awaiting acceptance; item 4 stays as-is — see [FIX-02](../specs/FIX-02/spec.md).)*
+None of these blocks anything. Until you decide, the portal works as described. *(Items 1, 2, 3 and 5 are resolved in [FIX-02](../specs/FIX-02/spec.md), accepted and merged into `main` on 24 December 2026; item 4 stays as-is.)*
 
 1. **Future payment date.** A payment batch can be marked paid with any future date, and then cannot be changed. Refuse dates after today?
 2. **Contacts when submitting again.** The box "Include approved public contacts" starts ticked, even if you left it out the last time. Remember the last choice?

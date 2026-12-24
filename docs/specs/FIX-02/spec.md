@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [AUDIT-02](../../reviews/AUDIT_LOG.md#needs-your-decision) ("Needs your decision", items 1, 2, 3 and 5), [CON-01](../CON-01/spec.md), [RUT-07](../RUT-07/spec.md) and [FIX-01](../FIX-01/spec.md) ("Found while checking").
-Status: **Implemented, verified and audited on `codex/fix-02`; awaiting owner inspection and acceptance (T-07).** Real database `.data/` untouched; nothing merged or pushed from `codex/fix-02`.
+Status: **Accepted on 24 December 2026 ("Accept, merge, and push"), merged into local `main`, and `main` pushed to `origin/main`.** Real database `.data/` untouched.
 Updated: 24 December 2026 (Asia/Dhaka)
 Branch / base: `codex/fix-02` from local `main` (`09e4ceb`); one checkout/writer, no additional worktrees.
 
@@ -88,7 +88,7 @@ No migration, no new dependency.
 - [x] **T-04** Implement remaining leftovers: D-5 (draft sheet teacher opt-outs), D-6 (Days & periods active-term batch guard), D-7 (prepare-then-record bulk ZIP + `AUTH-01A` manifest) and their domain/safety tests (`570e25a`).
 - [x] **T-05** Write and run compiled Edge browser, A4 print & axe review (`scripts/review-fix-02.ts` and `scripts/review-leftovers.ts --check`) (AC-08).
 - [x] **T-06** Run `npm run audit:checks`, 22 affected safety groups on both PGlite & PostgreSQL 17.11, `CIRCLE_NODE_TOTAL=4 npm run build`, and a read-only `code-auditor` review; fix finding #1 (`815df3c`) and record results in `docs/reviews/AUDIT_LOG.md` and this document (AC-09).
-- [ ] **T-07** Owner inspection and acceptance, then `--no-ff` merge into local `main`.
+- [x] **T-07** Owner inspection and acceptance, then `--no-ff` merge into local `main`.
 
 **Recovery:** zero schema or stored-data migrations; any commit can be reverted cleanly with `git revert`.
 
@@ -114,8 +114,8 @@ Everything ran on synthetic/disposable databases under `.tmp/`. The institutiona
 
 ## Handoff
 
-Ready for owner inspection and acceptance on branch `codex/fix-02` (base `main` `09e4ceb`). Commits: `426802d` (spec/plan), `570e25a` (T-04), `62de360` (T-03), `815df3c` (`code-auditor` Who is away fix), plus this verification/handoff commit.
+On 24 December 2026, after inspecting `http://localhost:3305` (disposable synthetic copy), the owner replied **"Accept, merge, and push"**. `codex/fix-02` (commits `426802d`, `570e25a`, `62de360`, `815df3c`, `f02ff42`, and this acceptance record) is merged `--no-ff` into local `main` (branch retained) and `main` is fast-forward pushed to `origin/main` (only `main` pushed; no GitHub issue changed). Real database `.data/` was never opened.
 
-**Next:** owner inspection and acceptance ("Accept and merge") to merge `codex/fix-02` into local `main` (`--no-ff`). After that, the remaining open items require owner input or external credentials: `TERM-01` (parts 1–4 of the [fact sheet](../TERM-01/fact-sheet.html) and separate `.data/` go-aheads), `DEP-01B` (#19 staging/production host & D-07 owners), and `AUTH-01B` (#1 live Google OAuth credentials).
+**Next:** the owner fills in parts 1–4 of the `TERM-01` [fact sheet](../TERM-01/fact-sheet.html) (with separate go-aheads for backup/rehearsal and real-term entry), or selects another bounded task in a new session (`DEP-01B` #19 staging/production host & D-07 owners, `AUTH-01B` #1 live Google OAuth credentials, or an optional local follow-up).
 
-Leave `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
+Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
