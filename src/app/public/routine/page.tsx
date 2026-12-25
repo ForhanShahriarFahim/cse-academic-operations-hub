@@ -28,6 +28,10 @@ export default async function PublicRoutinePage({
   const snapshotInstitution = data?.institution ?? liveInstitution;
   const selectionSource = source ?? { batches: [], meetings: [], timeGrid: EMPTY_GRID };
   const { selection } = parseRoutineSelection(await searchParams, selectionSource);
+  // The chooser runs in the browser, so its data is in the page source: no student counts.
+  const publicBatches = selectionSource.batches
+    .filter((batch) => batch.stream === selection.stream)
+    .map(({ id, stream, label }) => ({ id, stream, label }));
 
   return (
     <div className="paper-grain min-h-screen">
@@ -46,7 +50,7 @@ export default async function PublicRoutinePage({
             </div>
             {source?.versionNumber && <span className="ml-auto rounded-md border border-white/15 px-2.5 py-1 text-[10.5px] text-white/60">v{source.versionNumber}</span>}
           </div>
-          {source && <RoutineViewControls selection={selection} days={routineDayTabs(selectionSource)} batches={selectionSource.batches.filter((batch) => batch.stream === selection.stream)} exportPath="/public/routine/export" officialPath="/public/routine/official" dark />}
+          {source && <RoutineViewControls selection={selection} days={routineDayTabs(selectionSource)} batches={publicBatches} exportPath="/public/routine/export" officialPath="/public/routine/official" dark />}
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6">
@@ -57,7 +61,7 @@ export default async function PublicRoutinePage({
             <p className="mt-1 text-[12.5px] text-muted">The department posts the class routine here once it has been reviewed and approved. Draft schedules are never shown here.</p>
           </div>
         ) : (
-          <RoutineDocument projection={projectRoutine({ source, selection })} institution={snapshotInstitution} />
+          <RoutineDocument projection={projectRoutine({ source, selection })} showValidation={false} institution={snapshotInstitution} />
         )}
       </main>
     </div>

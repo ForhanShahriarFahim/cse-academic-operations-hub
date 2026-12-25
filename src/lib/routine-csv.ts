@@ -22,9 +22,10 @@ const HEADERS = [
   "shared_status",
   "is_exception",
   "exception_note",
-  "validation_status",
-  "warning_codes",
 ] as const;
+
+/** Check results are for staff; the public file leaves these columns out. */
+const VALIDATION_HEADERS = ["validation_status", "warning_codes"] as const;
 
 /**
  * One CSV cell. Text that a spreadsheet would run as a formula (leading =, +, -, @,
@@ -44,7 +45,7 @@ function slug(value: string): string {
     .replace(/^-|-$/g, "") || "term";
 }
 
-export function serializeRoutineCsv(projection: RoutineProjection): { body: string; filename: string } {
+export function serializeRoutineCsv(projection: RoutineProjection, { showValidation }: { showValidation: boolean }): { body: string; filename: string } {
   const { source, selection } = projection;
   const selectedBatch = selection.batchId
     ? projection.availableBatches.find((batch) => batch.id === selection.batchId)
@@ -75,12 +76,12 @@ export function serializeRoutineCsv(projection: RoutineProjection): { body: stri
       sharingLabel(meeting) ?? "",
       meeting.isException,
       meeting.exceptionNote,
-      validationStatus,
-      warningCodes.join(" | "),
+      ...(showValidation ? [validationStatus, warningCodes.join(" | ")] : []),
     ];
   });
 
-  const body = `\ufeff${[HEADERS, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
+  const headers = showValidation ? [...HEADERS, ...VALIDATION_HEADERS] : HEADERS;
+  const body = `\ufeff${[headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
   const stream = selection.stream.toLowerCase();
   const sourceSuffix = source.kind === "draft" ? "draft" : `v${source.versionNumber ?? "unknown"}`;
   const filename = `routine-${slug(source.termName)}-${stream}-${selection.view}-${sourceSuffix}.csv`;

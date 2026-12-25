@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { RoutineDocument } from "../src/components/routine-document";
 import { RoutineAgenda } from "../src/components/routine-workbench/agenda";
 import { RoutineGrid } from "../src/components/routine-workbench/grid";
 import {
@@ -128,7 +130,7 @@ const diplomaProjection = projectRoutine({
 assert.deepEqual(diplomaProjection.days.map((day) => day.dayOfWeek), [6, 0]);
 assert.deepEqual(diplomaProjection.exportMeetings.map((item) => item.meeting.id), [10]);
 
-const csv = serializeRoutineCsv(projection);
+const csv = serializeRoutineCsv(projection, { showValidation: true });
 assert.equal(csv.filename, "routine-summer-2026-hsc-week-draft.csv");
 assert.equal(csv.body.charCodeAt(0), 0xfeff);
 assert.equal(csv.body.split("\r\n").filter(Boolean).length, 3);
@@ -152,7 +154,7 @@ assert.match(csv.body, /DRAFT — NOT OFFICIAL/);
   const friday = projectRoutine({ source, selection: chosen.selection });
   assert.deepEqual(friday.exportMeetings.map((item) => item.meeting.id), [11]);
   assert.ok(friday.days[0].groups.flatMap((group) => group.rows).some((row) => row.offGrid.some((item) => item.meeting.id === 11)), "drawn on the page");
-  assert.match(serializeRoutineCsv(friday).body, /CSE-4101/);
+  assert.match(serializeRoutineCsv(friday, { showValidation: true }).body, /CSE-4101/);
   // AUDIT-02 B1, B2: the builder's grid and phone list show it too, on a day without periods.
   const day = friday.days[0], shown = { meetings: friday.source.meetings.filter((item) => item.dayOfWeek === 6), statusById: new Map(), showWarnings: true, matches: () => true, onSelect: () => {} };
   assert.deepEqual(day.groups.map((group) => group.slots.length), [0]);
@@ -284,5 +286,35 @@ const timeGrid = { ...source.timeGrid, dayPlans: [...source.timeGrid.dayPlans, {
 const without = (id: number) => ({ ...timeGrid, dayPlans: timeGrid.dayPlans.filter((item) => item.id !== id) });
 assert.deepEqual(gridOfTerm({ batches: recorded, meetings: source.meetings, timeGrid }), without(9004), "only the exception of a batch that is not listed is left out");
 assert.deepEqual(gridOfTerm({ ...withClass, timeGrid }), timeGrid, "a listed batch keeps its exception");
+
+// PUB-02: check results are for staff. The public page and CSV leave them out; staff ones keep them.
+{
+  const checked: RoutineSource = { ...source, kind: "published", versionNumber: 1, issues: [...source.issues, {
+    id: "block-11", severity: "blocker", type: "teacher_double_booking", title: "Teacher overlap", detail: "Synthetic.", dayOfWeek: 6, meetingIds: [11],
+  }] };
+  const view = projectRoutine({ source: checked, selection: { stream: "HSC", view: "week", day: 0 } });
+  assert.deepEqual(view.exportMeetings.map((item) => item.validationStatus), ["warning", "blocker"], "one class of each kind is drawn");
+  const draw = (showValidation: boolean) => renderToStaticMarkup(createElement(RoutineDocument, { projection: view, showValidation }));
+  const marks = (html: string) => (html.match(/lucide-triangle-alert/g) ?? []).length;
+  const redCard = /routine-meeting-card[^"]*border-\[var\(--color-clay\)\]/;
+  const staffPage = draw(true), publicPage = draw(false);
+  assert.equal(marks(staffPage), 2); assert.match(staffPage, redCard);
+  assert.match(staffPage, /Validation: 1 blockers · 1 advisories\./);
+  assert.equal(marks(publicPage), 0, "no warning mark for students"); assert.doesNotMatch(publicPage, redCard);
+  assert.doesNotMatch(publicPage, /Validation|blocker|advisor/i);
+  for (const kept of [/CSE-2201/, /CSE-4101/, /lucide-asterisk/, /lucide-clock-3/, /Exact\/custom times/, /Generated /]) assert.match(publicPage, kept);
+
+  const table = (showValidation: boolean) => serializeRoutineCsv(view, { showValidation }).body.slice(1).split("\r\n").filter(Boolean);
+  const staffRows = table(true), publicRows = table(false);
+  assert.ok(staffRows[0].endsWith(",exception_note,validation_status,warning_codes"));
+  assert.equal(staffRows[0].split(",").length, 21);
+  assert.ok(staffRows[1].endsWith(",warning,capacity_unverified")); assert.ok(staffRows[2].endsWith(",blocker,teacher_double_booking"));
+  assert.deepEqual(publicRows, staffRows.map((row) => row.split(",").slice(0, -2).join(",")), "the public file is the staff file without its last two columns");
+
+  // The public page and route need a database to run, so their choice is read here; review-pub-02.ts runs them compiled.
+  const publicSource = (file: string) => readFileSync(`src/app/public/routine/${file}`, "utf8");
+  assert.deepEqual(publicSource("page.tsx").match(/showValidation\S*|batches=\{\S*\}/g), ["batches={publicBatches}", "showValidation={false}"]);
+  assert.deepEqual(publicSource("export/route.ts").match(/showValidation: \w+/g), ["showValidation: false"]);
+}
 
 console.log("Routine projection verification passed.");

@@ -2,6 +2,18 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — PUB-02, 25 December 2026
+
+An independent read-only `code-auditor` read the full diff against `main` on `codex/pub-02` before it was committed (`30c0622`). **3 findings, all Low, all corrected on the branch.** It found no public path that still shows check results and no staff output that changed; its own comparison of old and new staff output was byte-identical in 64 combinations.
+
+| What was wrong | Now |
+|---|---|
+| The automated check would not notice if the public page or CSV asked for the check results, or sent whole batch records to the browser; only the compiled review would | The domain check also reads the choice made by the public page and route; the specification says which check proves what |
+| The product requirements still listed the warning status for every CSV | Says staff exports only (PUB-02 D-1) |
+| `review-pub-02.ts` could leave its server or folder behind if the browser failed to close | The server is always stopped, and the folder deletion retries |
+
+The corrections were verified directly and were not sent to a second auditor pass: typecheck, lint and domain tests, the build, and both compiled reviews (`review-pub-02.ts`, `review-fix-03.ts`).
+
 ## Feature review — DEP-01B3 staging script, 25 December 2026
 
 An independent read-only `code-auditor` read the full `main..340d729` diff on `codex/dep-01b3`: the specification and `scripts/verify-staging.ts`. **13 findings (6 Medium, 7 Low), all corrected on the branch.** It found no way to restore into or delete the wrong database, and no password in output or command lines. The script has only run on this computer, never against a hosted database.

@@ -81,7 +81,7 @@ For on-screen Week mode, use stacked day sections for the selected stream. A sin
 #### Export behavior
 
 - **Print/PDF**: one day per printed page for the selected stream, with term, version, effective date, generated time and disclosure footnotes.
-- **CSV**: one record per canonical meeting with term, stream, batch/audience, day, start, end, course, teacher, room, shared status and warning status.
+- **CSV**: one record per canonical meeting with term, stream, batch/audience, day, start, end, course, teacher, room, shared status and, in staff exports only, warning status (PUB-02 D-1).
 - A published export must use the selected immutable publication snapshot.
 - A draft export must be visibly labeled `DRAFT — NOT OFFICIAL` and include current blockers/advisories.
 - Suggested filenames: `routine-summer-2026-hsc-week-v1.pdf` and `routine-summer-2026-hsc-week-v1.csv`.
