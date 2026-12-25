@@ -118,9 +118,9 @@ export default async function RoutinePage({
         institution={data.institution}
       >
         {selection.view === "week"
-          ? <RoutineDocument projection={projection} institution={data.institution} />
+          ? <RoutineDocument projection={projection} showValidation institution={data.institution} />
           : rowMode === "batches"
-            ? <RoutineDocument projection={projection} printOnly institution={data.institution} />
+            ? <RoutineDocument projection={projection} showValidation printOnly institution={data.institution} />
             : null}
       </RoutineWorkbench>
     </div>

@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   if (parsed.errors.length > 0) {
     return Response.json({ errors: parsed.errors }, { status: 400 });
   }
-  const csv = serializeRoutineCsv(projectRoutine({ source, selection: parsed.selection }));
+  const csv = serializeRoutineCsv(projectRoutine({ source, selection: parsed.selection }), { showValidation: false });
   return new Response(csv.body, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

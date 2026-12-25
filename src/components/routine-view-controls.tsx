@@ -15,7 +15,7 @@ export function RoutineViewControls({
   days,
 }: {
   selection: RoutineSelection;
-  batches: RoutineBatch[];
+  batches: Pick<RoutineBatch, "id" | "stream" | "label">[];
   /** Teaching days per stream, and the days taught only by batches with an exception. */
   days: Record<Stream, { all: number[]; exceptionOnly: number[] }>;
   exportPath: string;
