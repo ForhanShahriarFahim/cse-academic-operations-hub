@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Operational execution of [GOV-01A](../GOV-01A/spec.md) (two-person routine publication), [AUTH-01A](../AUTH-01A/spec.md) (D-02 public contact projection), and the deferred `/routine/official` visual review from [OD-02](../OD-02/spec.md).
-Status: **Approved (D-1–D-5 as written, 25 December 2026) on `codex/pub-01`; T-03 in progress.** Zero code or schema changes; nothing published yet.
+Status: **Approved (D-1–D-5 as written, 25 December 2026) on `codex/pub-01`; T-03 done, waiting for the owner at T-04.** Zero code or schema changes; nothing published yet.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/pub-01` from `main` (`49e471c`); one checkout/writer, no additional worktrees.
 
@@ -93,17 +93,25 @@ Taken from code, prior specifications, and read-only file metadata only. `.data/
 
 - [x] **T-01** Inspect `/routine/official`, `/publications`, `/public/routine*`, `GOV-01A` / `AUTH-01A` rules, backup baseline, and write this specification (`docs/specs/PUB-01/spec.md`) on `codex/pub-01`.
 - [x] **T-02** Owner approves D-1–D-5 (`"Approve D-1–D-5 as written"`, 25 December 2026); record approval and commit this specification.
-- [ ] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for visual review and publication (AC-01).
+- [x] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for visual review and publication (AC-01).
 - [ ] **T-04** Owner visually inspects `/routine/official`, completes submit → approve → publish `Spring 2027 v1` on `/publications`, and checks signed-out `/public/routine` and `/public/routine/official` (AC-02, AC-03).
 - [ ] **T-05** Stop portal cleanly, take verified post-PUB-01 cold backup, run read-only pre-vs-post copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
 - [ ] **T-06** Owner acceptance, then `--no-ff` merge into local `main` (updating `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`).
 
+## Verification record
+
+**T-03 (AC-01), 25 December 2026.** Work was paused after T-02 for `DEP-01B3`; the owner resumed it with "Continue PUB-01". `main` (`dca0056`) was merged into this branch first.
+
+- No Node process used the database. The live folder no longer matched the 16:56 post-ACC-01 backup file for file (the portal had been opened at 18:17-18:18), so D-1's fresh backup was taken: `pglite-summer-2026-pre-PUB-01-20261225-2118` (`1,446` files, `63,438,943` bytes, `10.1 s`), every file equal to its source, SHA-256 list beside it.
+- Both backups were compared on temporary copies, since removed: `70` of `70` public tables hold identical rows, and there are `0` publication requests. The 18:18 opening changed no records.
+- The compiled portal (built 20:05, no source file newer) runs on `http://localhost:3000` with the institutional folder. Signed out, `/public/routine` and `/public/routine/official` say "No published routine", and `/routine/official` and `/publications` lead to sign-in.
+
 ## Recovery
 
-Published versions are immutable by design (`GOV-01A`, `BUG-25`). Once `v1` is published, any routine correction is made by editing the working draft and submitting, approving, and publishing `v2` (which supersedes `v1` without deleting history). Before `v1` is shared externally, if a full database rollback is ever needed, stop the portal and restore `.data/pglite-summer-2026` from the verified pre-entry cold backup (`pglite-summer-2026-post-ACC-01-20261225-1656`; requires separate owner go-ahead).
+Published versions are immutable by design (`GOV-01A`, `BUG-25`). Once `v1` is published, any routine correction is made by editing the working draft and submitting, approving, and publishing `v2` (which supersedes `v1` without deleting history). Before `v1` is shared externally, if a full database rollback is ever needed, stop the portal and restore `.data/pglite-summer-2026` from the verified pre-entry cold backup (`pglite-summer-2026-post-ACC-01-20261225-1656`; requires separate owner go-ahead). Since T-03 the pre-entry backup to use is `pglite-summer-2026-pre-PUB-01-20261225-2118`.
 
 ## Handoff
 
-Approved specification (T-01, T-02) committed on `codex/pub-01` (base `main` `49e471c`); proceeding to T-03. Zero code or schema changes.
+T-01 to T-03 are done on `codex/pub-01`, which includes `main` `dca0056`. Zero code or schema changes; nothing published. **Next:** the owner does T-04 (steps 2-6 of the screen guide). Then the agent stops the portal and does T-05, comparing against `pglite-summer-2026-pre-PUB-01-20261225-2118`.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
