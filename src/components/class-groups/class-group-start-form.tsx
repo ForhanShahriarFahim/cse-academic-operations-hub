@@ -64,11 +64,13 @@ function Facts({ row }: { row: Row }) {
  */
 function sortRows(rows: Row[]) {
   const open = rows.filter(row => row.selectable);
-  const outside = open.filter(row => row.outsideAudience !== null);
-  const own = open.filter(row => row.outsideAudience === null);
+  const staffed = open.filter(row => row.previous.rows.length > 0);
   return {
-    ready: own.filter(row => row.previous.rows.length > 0), outside, vacant: own.filter(row => row.previous.rows.length === 0),
-    started: rows.filter(row => row.destinationGroupId), manual: rows.filter(row => !row.selectable && !row.destinationGroupId),
+    ready: staffed.filter(row => row.outsideAudience === null),
+    outside: staffed.filter(row => row.outsideAudience !== null),
+    vacant: open.filter(row => row.previous.rows.length === 0),
+    started: rows.filter(row => row.destinationGroupId),
+    manual: rows.filter(row => !row.selectable && !row.destinationGroupId),
   };
 }
 

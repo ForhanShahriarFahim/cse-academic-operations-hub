@@ -160,14 +160,26 @@ async function checkAll(cookie: string, targetTermId: number, firstBatchId: numb
       await inspect(small, `03-batches-new-${width}`);
     }
 
-    // 2. /batches/[id]/edit: same BatchForm identity layout
+    // 2. /batches/[id]/edit: same BatchForm identity layout (clean + protected Stream validation error)
     const editPage = await open(1440);
     await editPage.goto(`${ORIGIN}/batches/${firstBatchId}/edit`);
     await editPage.getByRole("heading", { name: "Edit batch identity" }).waitFor();
     await checkAlignment(editPage, `/batches/${firstBatchId}/edit clean`);
     await inspect(editPage, "04-batches-edit-1440");
 
-    // 3. /terms/[id]/groups/start: outside-department Tick all / Untick all
+    const streamSelect = editPage.getByLabel("Stream", { exact: true });
+    const currentStream = await streamSelect.inputValue();
+    await streamSelect.selectOption(currentStream === "HSC" ? "DIPLOMA" : "HSC");
+    await editPage.getByLabel("Reason", { exact: true }).fill("Verify protected stream error alignment");
+    await editPage.getByRole("button", { name: "Save identity" }).click();
+    await editPage.getByText("Academic or saved references protect this stream.").waitFor();
+    assert.equal(await streamSelect.getAttribute("aria-invalid"), "true");
+    const streamDescribedBy = await streamSelect.getAttribute("aria-describedby");
+    assert.ok(streamDescribedBy?.includes("-error") && streamDescribedBy.includes("-hint"), `Unexpected Stream aria-describedby: ${streamDescribedBy}`);
+    await checkAlignment(editPage, `/batches/${firstBatchId}/edit stream-error`);
+    await inspect(editPage, "04b-batches-edit-stream-error-1440");
+
+    // 3. /terms/[id]/groups/start: outside-department Tick all / Untick all (vacant groups stay individual)
     const startUrl = `${ORIGIN}/terms/${targetTermId}/groups/start`;
     const groupsPage = await open(1440);
     await groupsPage.goto(startUrl);
@@ -179,34 +191,35 @@ async function checkAll(cookie: string, targetTermId: number, firstBatchId: numb
     const confirmed = () => groupsPage.locator("input[name=outside]").count();
 
     assert.equal(await readySection.getByRole("checkbox").count(), 101);
-    assert.equal(await outsideSection.getByRole("checkbox").count(), 42);
-    assert.equal(await vacantSection.getByRole("checkbox").count(), 2);
+    assert.equal(await outsideSection.getByRole("checkbox").count(), 41);
+    assert.equal(await vacantSection.getByRole("checkbox").count(), 3);
     assert.equal(await ticked(), 0);
     assert.equal(await vacantSection.getByRole("button", { name: /Tick all/ }).count(), 0, "No teacher yet must not have Tick all");
+    assert.equal(await vacantSection.getByText("BUS-3101", { exact: true }).count(), 1, "Teacherless BUS-3101 must stay in No teacher yet");
 
-    const outsideTickAll = outsideSection.getByRole("button", { name: "Tick all 42" });
+    const outsideTickAll = outsideSection.getByRole("button", { name: "Tick all 41" });
     assert.equal(await outsideTickAll.getAttribute("aria-describedby"), "start-outside");
     await inspect(groupsPage, "05-groups-start-initial-1440");
 
-    // Keyboard activate Tick all 42 -> 42 ticked & 42 hidden outside confirmations
+    // Keyboard activate Tick all 41 -> 41 ticked & 41 hidden outside confirmations (BUS-3101 stays unticked)
     await outsideTickAll.focus();
     await groupsPage.keyboard.press("Enter");
-    await groupsPage.getByText("42 groups ticked").waitFor();
-    assert.deepEqual([await ticked(), await confirmed()], [42, 42]);
-    await outsideSection.getByRole("button", { name: "Untick all 42" }).waitFor();
-    await inspect(groupsPage, "06-groups-start-outside-ticked-1440");
-
-    // Unticking one outside row flips button back to Tick all 42 and removes its hidden confirmation
-    await outsideSection.getByRole("checkbox").first().press("Space");
     await groupsPage.getByText("41 groups ticked").waitFor();
     assert.deepEqual([await ticked(), await confirmed()], [41, 41]);
-    await outsideSection.getByRole("button", { name: "Tick all 42" }).waitFor();
+    await outsideSection.getByRole("button", { name: "Untick all 41" }).waitFor();
+    await inspect(groupsPage, "06-groups-start-outside-ticked-1440");
+
+    // Unticking one outside row flips button back to Tick all 41 and removes its hidden confirmation
+    await outsideSection.getByRole("checkbox").first().press("Space");
+    await groupsPage.getByText("40 groups ticked").waitFor();
+    assert.deepEqual([await ticked(), await confirmed()], [40, 40]);
+    await outsideSection.getByRole("button", { name: "Tick all 41" }).waitFor();
 
     // Tick all Ready + Tick all Outside, then Untick all Outside -> Ready stays ticked at 101
     await readySection.getByRole("button", { name: "Tick all 101" }).click();
-    await outsideSection.getByRole("button", { name: "Tick all 42" }).click();
-    assert.deepEqual([await ticked(), await confirmed()], [143, 42]);
-    await outsideSection.getByRole("button", { name: "Untick all 42" }).click();
+    await outsideSection.getByRole("button", { name: "Tick all 41" }).click();
+    assert.deepEqual([await ticked(), await confirmed()], [142, 41]);
+    await outsideSection.getByRole("button", { name: "Untick all 41" }).click();
     assert.deepEqual([await ticked(), await confirmed()], [101, 0]);
 
     // Check narrow widths with outside Tick all active
@@ -214,15 +227,16 @@ async function checkAll(cookie: string, targetTermId: number, firstBatchId: numb
       const small = await open(width);
       await small.goto(startUrl);
       await small.getByRole("heading", { name: /^Students from other departments/ }).waitFor();
-      await small.getByRole("button", { name: "Tick all 42" }).click();
-      await small.getByText("42 groups ticked").waitFor();
+      await small.getByRole("button", { name: "Tick all 41" }).click();
+      await small.getByText("41 groups ticked").waitFor();
       await inspect(small, `07-groups-start-outside-${width}`);
     }
 
-    // Complete full 145-group start in 4 actions and verify server persistence
-    await outsideSection.getByRole("button", { name: "Tick all 42" }).click();
+    // Complete full 145-group start in 5 actions (Tick all 101 + Tick all 41 + 3 vacant including BUS-3101)
+    await outsideSection.getByRole("button", { name: "Tick all 41" }).click();
     await vacantSection.getByRole("checkbox").nth(0).check();
     await vacantSection.getByRole("checkbox").nth(1).check();
+    await vacantSection.getByRole("checkbox").nth(2).check();
     assert.deepEqual([await ticked(), await confirmed()], [145, 42]);
     await groupsPage.getByLabel("Reason").fill("FIX-04 synthetic verification");
     await groupsPage.getByRole("button", { name: "Start 145 groups" }).click();
@@ -294,7 +308,7 @@ async function main() {
         return;
       }
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end(`<!doctype html><html lang="en"><title>FIX-04 owner review</title><body style="font:16px/1.6 system-ui;max-width:42rem;margin:3rem auto;padding:0 1rem"><h1>FIX-04 owner review</h1><p>Disposable synthetic copy under <code>.tmp/fix-04</code>. Never touches <code>.data/</code>.</p><ul><li><a href="/?to=new">Add a batch (<code>/batches/new</code>)</a> — check <b>Intake (optional)</b> aligned with <b>Sort order</b> and <b>Stream</b> aligned with <b>Batch label</b>.</li><li><a href="/?to=edit">Edit batch identity (<code>/batches/${firstBatch.id}/edit</code>)</a> — check the same 2-column alignment.</li><li><a href="/?to=groups">Start class groups (<code>/terms/${numbers.targetTermId}/groups/start</code>)</a> — check <b>Tick all 42</b> / <b>Untick all 42</b> on <b>Students from other departments</b>.</li></ul></body></html>`);
+      res.end(`<!doctype html><html lang="en"><title>FIX-04 owner review</title><body style="font:16px/1.6 system-ui;max-width:42rem;margin:3rem auto;padding:0 1rem"><h1>FIX-04 owner review</h1><p>Disposable synthetic copy under <code>.tmp/fix-04</code>. Never touches <code>.data/</code>.</p><ul><li><a href="/?to=new">Add a batch (<code>/batches/new</code>)</a> — check <b>Intake (optional)</b> aligned with <b>Sort order</b> and <b>Stream</b> aligned with <b>Batch label</b>.</li><li><a href="/?to=edit">Edit batch identity (<code>/batches/${firstBatch.id}/edit</code>)</a> — check the same 2-column alignment (including Stream validation error).</li><li><a href="/?to=groups">Start class groups (<code>/terms/${numbers.targetTermId}/groups/start</code>)</a> — check <b>Tick all 41</b> / <b>Untick all 41</b> on <b>Students from other departments</b> (teacherless BUS-3101 stays in <b>No teacher yet</b>).</li></ul></body></html>`);
     });
     await new Promise<void>((r) => control.listen(CONTROL_PORT, "127.0.0.1", r));
     console.log(`FIX-04 review ready: http://localhost:${CONTROL_PORT} (app ${ORIGIN})`);
