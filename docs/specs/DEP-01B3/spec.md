@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19) (stays open after this slice for `DEP-01C` production cutover and `D-07` operational owners). Third and final slice of `DEP-01B` (staging), following [DEP-01A](../DEP-01A/spec.md), [DEP-01B1](../DEP-01B1/spec.md), and [DEP-01B2](../DEP-01B2/spec.md).
-Status: **Approved (D-1–D-7 as written, 25 December 2026) on `codex/dep-01b3`; T-03 blocked on two owner steps in the browser.** Zero real `.data/` touched; `#19` stays open for `DEP-01C`.
+Status: **Approved (D-1–D-7 as written, 25 December 2026) on `codex/dep-01b3`; T-03 partly done, waiting on two owner steps.** Zero real `.data/` touched; `#19` stays open for `DEP-01C`.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01b3` from `main` (`49e471c`); one checkout/writer, no additional worktrees.
 
@@ -101,10 +101,22 @@ The review is in the [audit log](../../reviews/AUDIT_LOG.md#feature-review--dep-
 
 Checks: `self-test` on disposable PostgreSQL 17.11, `npm run audit:checks` (50 of 50) and `CIRCLE_NODE_TOTAL=4 npm run build` pass. Nothing has run against a hosted database or Vercel.
 
-The two owner steps are still open as far as can be checked: the session of 25 December evening had no Vercel or Neon connection, and vercel.com asked for a sign-in in the built-in browser. Both services offer a Claude connector.
+### Hosted databases created (T-03, first part, 25 December 2026)
+
+The owner connected the Vercel and Neon connectors. Then, through the Neon connector:
+
+- Created the free-plan Neon project `cse-academic-ops-staging`: PostgreSQL 17.12, Singapore (`aws-ap-southeast-1`). Use Vercel's `sin1` region for the functions.
+- Created `staging_main` and `staging_restore_drill` with the statement in `DEPLOYMENT.md`. Read back: UTF8, `C` order, owner `neondb_owner`, 0 objects in each.
+- An older, unused project `academic-operations-portal` (PostgreSQL 18, Ohio, 26 September 2026) was left alone. It does not fit D-1.
+
+No password was requested or shown. Migrations, `portal_app`, source data and the administrator are still to do.
+
+**Waiting on the owner:**
+1. GitHub is still not linked to Vercel (`git_namespaces` is empty), so the project cannot be created.
+2. The direct (not pooled) owner address of `staging_main`, saved by the owner in `F:\AI\private\cse-staging\owner-url.txt`, outside the repository. Read it into an environment variable and never print it. The restore database has the same address with the other name. Set `sslmode=verify-full`.
 
 ## Handoff
 
-Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`), T-01 to T-02c done; blocked at T-03 awaiting the owner's GitHub-to-Vercel login connection and hosted PostgreSQL 17 database. `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
+Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`), T-01 to T-02c done; T-03 partly done: the hosted databases exist and are empty. Blocked on the GitHub-to-Vercel link and the owner address file (see above). `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
