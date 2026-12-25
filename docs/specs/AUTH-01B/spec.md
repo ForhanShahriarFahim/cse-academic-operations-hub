@@ -169,7 +169,7 @@ Asked to accept `AUTH-01B` as complete with the live staging results in place of
 
 ## Handoff
 
-`AUTH-01B` is complete. Under D-5, `#1` is ready to close at the next agreed GitHub sync; no issue was changed. The fix is on `origin/main` (`606404a`); the later records are only in local `main`.
+`AUTH-01B` is complete. The fix (`606404a`) and its records (`1b967d0`) are on `origin/main`, and `#1` was closed on 26 December 2026 at the owner's request ("push main to GitHub and close issue #1"). Its hosted PostgreSQL gate rests on [DEP-01B3](../DEP-01B3/spec.md); recovering a lost administrator was tested on local databases only, not on the hosted one.
 
 - **Left open:** the very narrow email-change race in the [audit log](../../reviews/AUDIT_LOG.md); the first Google sign-in of a password account is proven by the automated test, not repeated on the fixed staging version.
 - **Next (owner's choice):** `DEP-01C` (`#19`, production), which needs the D-07 owners, its own Google client for the final address, and `deploy:check` run while that client's secret is still on screen.
