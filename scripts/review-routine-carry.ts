@@ -75,8 +75,8 @@ async function checkGroups(cookies: Record<string, string>, termId: number) {
     const page = await open(1440);
     const list = (name: RegExp) => page.locator("section").filter({ has: page.getByRole("heading", { name, level: 2 }) }).getByRole("checkbox");
     const ready = list(/^Ready/), outside = list(/^Students from other departments/), vacant = list(/^No teacher yet/), ticked = () => page.locator("input[name=group]:checked").count(), confirmed = () => page.locator("input[name=outside]").count();
-    // AC-01: 101, 42, 2 and 7, with nothing ticked.
-    assert.deepEqual([await ready.count(), await outside.count(), await vacant.count(), await ticked()], [101, 42, 2, 0]);
+    // AC-01 / FIX-04: 101 ready, 41 staffed outside, 3 vacant (including BUS-3101 with outside students), 7 manual, with nothing ticked.
+    assert.deepEqual([await ready.count(), await outside.count(), await vacant.count(), await ticked()], [101, 41, 3, 0]);
     await page.getByText("Needs manual review · 7 groups").click(); assert.equal(await page.getByText(/^Unavailable teachers: /).count(), 7);
     await inspect(page, "21-groups-1440"); step("lists inspected");
     // AC-02, AC-06: together and back, by keyboard; overloaded teachers first.
@@ -89,12 +89,24 @@ async function checkGroups(cookies: Record<string, string>, termId: number) {
     await page.getByRole("button", { name: "Untick all 101" }).press("Enter"); await page.getByText("0 groups ticked").waitFor(); assert.equal(await ticked(), 0);
     await page.getByRole("button", { name: "Tick all 101" }).press("Enter");
     await ready.first().press("Space"); await page.getByText("100 groups ticked").waitFor(); await page.getByRole("button", { name: "Tick all 101" }).press("Enter");
-    // AC-03: one tick is the confirmation; a group without a teacher is ticked on purpose.
+    // AC-03 / FIX-04: one-click Tick all / Untick all for staffed outside-department groups confirms all 41;
+    // unticking one flips the button back and leaves Ready untouched; groups without a teacher (including BUS-3101) stay individual.
+    const vacantSection = page.locator("section").filter({ has: page.getByRole("heading", { name: /^No teacher yet/, level: 2 }) });
+    assert.equal(await vacantSection.getByRole("button", { name: /Tick all/ }).count(), 0);
     await outside.first().press("Space"); assert.equal(await confirmed(), 1); await outside.first().press("Space"); assert.equal(await confirmed(), 0);
-    for (let index = 0; index < 42; index++) await outside.nth(index).check();
-    await vacant.nth(0).check(); await vacant.nth(1).check();
+    const outsideAll = page.getByRole("button", { name: "Tick all 41" });
+    await outsideAll.focus(); await page.keyboard.press("Enter");
+    assert.deepEqual([await ticked(), await confirmed()], [142, 41]);
+    await outside.first().press("Space");
+    assert.deepEqual([await ticked(), await confirmed()], [141, 40]);
+    await page.getByRole("button", { name: "Tick all 41" }).press("Enter");
+    assert.deepEqual([await ticked(), await confirmed()], [142, 41]);
+    await page.getByRole("button", { name: "Untick all 41" }).press("Enter");
+    assert.deepEqual([await ticked(), await confirmed()], [101, 0]);
+    await page.getByRole("button", { name: "Tick all 41" }).press("Enter");
+    await vacant.nth(0).check(); await vacant.nth(1).check(); await vacant.nth(2).check();
     assert.deepEqual([await ticked(), await confirmed()], [145, 42]);
-    await page.getByText("145 groups ticked").waitFor(); step("145 groups ticked in 45 actions");
+    await page.getByText("145 groups ticked").waitFor(); step("145 groups ticked via Tick all 101 + Tick all 41 + 3 vacant");
     await Promise.all([390, 320].map(async (width) => { const small = await open(width); await small.getByRole("button", { name: "Tick all 101" }).click(); await inspect(small, `23-groups-${width}`); }));
     step("narrow widths inspected");
     const old = await open(1440); await old.getByRole("button", { name: "Tick all 101" }).click();

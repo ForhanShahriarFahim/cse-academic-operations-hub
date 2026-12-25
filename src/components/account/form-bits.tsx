@@ -37,7 +37,7 @@ export function TextField({ label, hint, errors = [], ...input }: FieldProps) {
   const id = useId();
   const described = [errors.length ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined;
   return (
-    <div className="grid gap-1.5 text-[13.5px]">
+    <div className="grid content-start gap-1.5 text-[13.5px]">
       <label htmlFor={id} className="font-semibold">{label}</label>
       <input id={id} aria-invalid={errors.length ? true : undefined} aria-describedby={described} className={inputClass} {...input} />
       <FieldError id={`${id}-error`} messages={errors} />
@@ -51,7 +51,7 @@ export function PasswordField({ label, hint, errors = [], describedBy, ...input 
   const [shown, setShown] = useState(false);
   const described = [errors.length ? `${id}-error` : null, hint ? `${id}-hint` : null, describedBy ?? null].filter(Boolean).join(" ") || undefined;
   return (
-    <div className="grid gap-1.5 text-[13.5px]">
+    <div className="grid content-start gap-1.5 text-[13.5px]">
       <label htmlFor={id} className="font-semibold">{label}</label>
       <div className="relative">
         <input

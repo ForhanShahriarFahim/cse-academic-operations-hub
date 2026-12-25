@@ -58,16 +58,19 @@ function Facts({ row }: { row: Row }) {
 }
 
 /**
- * CRS-01E: what a tick means differs, so each kind of group has its own list.
- * Only groups that need no special attention can be ticked together.
+ * CRS-01E / FIX-04: what a tick means differs, so each kind of group has its own list.
+ * Ready and Students from other departments each have a Tick all / Untick all control;
+ * groups without a teacher stay individual.
  */
 function sortRows(rows: Row[]) {
   const open = rows.filter(row => row.selectable);
-  const outside = open.filter(row => row.outsideAudience !== null);
-  const own = open.filter(row => row.outsideAudience === null);
+  const staffed = open.filter(row => row.previous.rows.length > 0);
   return {
-    ready: own.filter(row => row.previous.rows.length > 0), outside, vacant: own.filter(row => row.previous.rows.length === 0),
-    started: rows.filter(row => row.destinationGroupId), manual: rows.filter(row => !row.selectable && !row.destinationGroupId),
+    ready: staffed.filter(row => row.outsideAudience === null),
+    outside: staffed.filter(row => row.outsideAudience !== null),
+    vacant: open.filter(row => row.previous.rows.length === 0),
+    started: rows.filter(row => row.destinationGroupId),
+    manual: rows.filter(row => !row.selectable && !row.destinationGroupId),
   };
 }
 
@@ -121,7 +124,7 @@ export function ClassGroupStartForm({ termId, sourceId, sourceName, termStatus, 
   const list = (id: string, title: string, rows: Row[], note: string, together = false) => { if (!rows.length) return null; const all = rows.every(row => selected.has(row.sourceGroupId)); return <section aria-labelledby={id} className="mb-7">
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b-2 border-[var(--color-pine)] pb-1.5">
       <h2 id={id} className={sectionHeading}>{title} <span className="font-sans text-[14px] font-normal tracking-normal text-muted">· {groups(rows.length)}</span></h2>
-      {together && rows.length > 1 && <button type="button" className={buttonClass.small} disabled={pending || stale} onClick={() => pick(rows.map(row => row.sourceGroupId), !all)}>{all ? "Untick" : "Tick"} all {rows.length}</button>}
+      {together && rows.length > 1 && <button type="button" className={buttonClass.small} aria-describedby={id} disabled={pending || stale} onClick={() => pick(rows.map(row => row.sourceGroupId), !all)}>{all ? "Untick" : "Tick"} all {rows.length}</button>}
     </div>
     <p className="py-1.5 text-[13px] text-muted">{note}</p>
     <ul>{rows.map(option)}</ul>
@@ -135,7 +138,7 @@ export function ClassGroupStartForm({ termId, sourceId, sourceName, termStatus, 
     <div className="min-w-0">
       {!review.rows.some(row => row.selectable) && <Notice className="mb-5">No source groups are eligible to carry forward. Review the details below or <Link className="underline" href={base}>create groups individually</Link>.</Notice>}
       {list("start-ready", "Ready", lists.ready, "They have a teacher and no students from other departments.", true)}
-      {list("start-outside", "Students from other departments", lists.outside, "Tick a group only if these students still attend. Their number starts as unknown.")}
+      {list("start-outside", "Students from other departments", lists.outside, "Tick a group (or use Tick all) only if these students still attend; untick any that no longer apply. Their number starts as unknown.", true)}
       {list("start-vacant", "No teacher yet", lists.vacant, "You can start these now and add the teacher later.")}
       {(lists.manual.length > 0 || lists.started.length > 0 || review.unmatched.length > 0) && <section aria-labelledby="start-other">
         <h2 id="start-other" className={sectionHeading}>Not available here</h2>
