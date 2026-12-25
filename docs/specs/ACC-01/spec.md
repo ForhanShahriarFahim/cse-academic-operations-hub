@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Operational execution of [AUTH-02](../AUTH-02/spec.md) and [GOV-01A](../GOV-01A/spec.md) D-2 (two-person routine publication approval).
-Status: **Verified on 25 December 2026 (T-03–T-05 complete; awaiting owner acceptance for T-06 `--no-ff` merge into local `main`).** Zero code or schema changes; nothing published or pushed.
+Status: **Accepted on 25 December 2026 ("Accept, merge into local main, and push main to GitHub (covers CON-02, OD-02, and ACC-01)"), merged `--no-ff` into `main`, and pushed to `origin/main`.** Zero code or schema changes; nothing published.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/acc-01` from `main` (`081c3bd`); one checkout/writer, no additional worktrees.
 
@@ -82,7 +82,7 @@ Taken from code, prior specifications, and read-only file metadata only. `.data/
 - [x] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for account creation (AC-01).
 - [x] **T-04** Owner inspects `/access`, creates the linked `Teacher` account on `/access/new`, and confirms the second approver account (`Department approver`) is **Active** on `/access` (AC-02, AC-03).
 - [x] **T-05** Stop portal cleanly, take verified post-ACC-01 cold backup, run read-only copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
-- [ ] **T-06** Owner acceptance, then `--no-ff` merge into local `main` (and update `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`).
+- [x] **T-06** Owner acceptance (`"Accept, merge into local main, and push main to GitHub (covers CON-02, OD-02, and ACC-01)"`, 25 December 2026), then `--no-ff` merge into `main` (updating `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`) and fast-forward push of `main` to `origin/main`.
 
 ## Verification (25 December 2026)
 
@@ -103,4 +103,8 @@ Nothing is published in this task. An account's roles, details, or suspension st
 
 ## Handoff
 
-Verified on 25 December 2026 (AC-01–AC-06 pass; portal stopped cleanly; cold backup verified at `pglite-summer-2026-post-ACC-01-20261225-1656`). Awaiting owner acceptance to `--no-ff` merge `codex/acc-01` into local `main` (T-06). Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
+On 25 December 2026, asked "Do you accept ACC-01 (256d7bb) so I can merge codex/acc-01 into local main and update the project brief and delivery plan?", the owner replied **"Accept, merge into local main, and push main to GitHub (covers CON-02, OD-02, and ACC-01)"**. All 6 acceptance criteria (AC-01–AC-06) pass; zero code or schema changes; `.data/pglite-summer-2026` is backed up at `pglite-summer-2026-post-ACC-01-20261225-1656` and the portal is stopped cleanly. `codex/acc-01` is merged `--no-ff` into `main` (branch retained) and `main` (covering `CON-02`, `OD-02`, and `ACC-01`) is pushed to `origin/main` (only `main` pushed; no GitHub issue altered; nothing published).
+
+**Next:** the owner starts the next session from `main` — e.g., visually inspecting `/routine/official` and submitting/approving/publishing `Spring 2027 v1` (`/publications`), or choosing `DEP-01B` (#19 staging) or `AUTH-01B` (#1 live Google OAuth).
+
+Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
