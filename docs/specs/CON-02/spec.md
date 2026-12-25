@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Operational execution of [CON-01](../CON-01/spec.md) D-7 and [TERM-01](../TERM-01/spec.md) pre-publication follow-up #2.
-Status: **Approved (T-02 complete, 25 December 2026; starting T-03).** Real database `.data/` has not been opened.
+Status: **Verified (T-01–T-05 complete, 25 December 2026; awaiting owner acceptance and merge into local `main`).** Zero code or schema changes; nothing published or pushed.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/con-02` from `main` (`cac562f`); one checkout/writer, no additional worktrees.
 
@@ -80,9 +80,23 @@ Taken from code, prior specifications, and read-only file metadata only. `.data/
 
 - [x] **T-01** Inspect `/routine/contacts`, backup baseline, and write this specification (`docs/specs/CON-02/spec.md`) on `codex/con-02`.
 - [x] **T-02** Owner approves D-1–D-5 (`"1. Approved"`, 25 December 2026); record approval and commit this specification.
-- [ ] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for screen entry (AC-01).
-- [ ] **T-04** Owner enters and saves `Spring 2027` contacts on `/routine/contacts` and inspects `/routine/official` and `/publications` (AC-02, AC-03).
-- [ ] **T-05** Stop portal cleanly, take verified post-entry cold backup, run read-only copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
+- [x] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for screen entry (AC-01).
+- [x] **T-04** Owner enters and saves `Spring 2027` contacts on `/routine/contacts` and inspects `/routine/official` and `/publications` (AC-02, AC-03).
+- [x] **T-05** Stop portal cleanly, take verified post-entry cold backup, run read-only copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
+- [ ] **T-06** Owner acceptance, then `--no-ff` merge into local `main` (and update `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`).
+
+## Verification (25 December 2026)
+
+Zero changes to `src/` or `drizzle/`. Every verification query ran read-only against a private temporary copy of the verified post-entry backup, which was removed afterwards while `.data/pglite-summer-2026` remained unchanged.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | Confirmed `0` portal processes and port `3000` free. Verified all `1,445` files (`63,422,504` bytes) in `pglite-summer-2026-post-spring-2027-prep-20261225-1437` against both its SHA-256 manifest (`DB6D6B90…48A323A4`, `0` differences) and `.data/pglite-summer-2026` (`0` differences). Started compiled portal (`npm start`, `/api/health` returned `{"ok":true,"status":"ready"}`). |
+| AC-02 | Pass | Owner used `/routine/contacts` on `http://localhost:3000` to fill in from `Summer 2026`, review/enter the contacts, and click **Save contacts**. Zero code or schema changes (`git diff --stat` touches documentation only). |
+| AC-03 | Pass | Owner inspected `/routine/official` and `/publications` and confirmed all `16` active batches and both pages look right. |
+| AC-04 | Pass | Stopped portal cleanly (`0` portal processes, port `3000` free). `rehearse-move.ts backup --portal-stopped` created `F:\AI\backups\academic-operations-portal\pglite-summer-2026-post-CON-02-20261225-1458` (`1,446` files, `63,422,559` bytes, `10.4 s`, every file equal to source and SHA-256 manifest verified, source unchanged). |
+| AC-05 | Pass | Read-only copy verification of `pglite-summer-2026-post-CON-02-20261225-1458`: `Summer 2026` (`id: 1`, `completed`) intact (`16` placements, `156` offerings, `152` groups, `183` meetings, `16` CR rows / `15` named / `15` with phone & `publish_phone`, `3` query contacts / `3` `publish_phone`); `Spring 2027` (`id: 34`, `active`) holds `16` placements, `156` offerings, `152` groups, `183` meetings, `0` versions, `0` open requests, **`16` named class representatives** (`0` missing batches, `13` with phone & `publish_phone`), **`3` query contacts** (`3` `publish_phone`), **`19` `routine_contact.add` audit events** (`0` stored phones in audit payloads), and **`0` blocking conflicts** (`184` warnings). Temporary copy removed and `.data` unchanged. |
+| AC-06 | Pass | Automated privacy check found `0` of `160` stored private values in verification output; no real names, phone numbers, or emails are recorded in Git. |
 
 ## Recovery
 
@@ -90,6 +104,8 @@ Because nothing is published in this task, any contact edit can be corrected dir
 
 ## Handoff
 
-Owner approved D-1–D-5 on 25 December 2026 (`"1. Approved"`). T-02 committed; proceeding to T-03 (confirming no portal process is running, verifying the 14:37 pre-entry cold backup against `.data/pglite-summer-2026`, and starting `http://localhost:3000` for owner screen entry).
+All 6 acceptance criteria (AC-01–AC-06) pass on `codex/con-02`. Zero code or schema changes; `.data/pglite-summer-2026` is backed up at `pglite-summer-2026-post-CON-02-20261225-1458` and the portal is stopped cleanly. Ready for owner acceptance and `--no-ff` merge into local `main` (nothing pushed or published).
+
+**Next after acceptance:** the owner starts the next session from `main` — e.g., remaining `Spring 2027` pre-publication items (reviewing/verifying the `12` pending other-department reservations on `/od`, creating the second approver account on `/access/new`, then submitting/approving/publishing `Spring 2027 v1`), `DEP-01B` (#19 staging), or `AUTH-01B` (#1 live Google OAuth).
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
