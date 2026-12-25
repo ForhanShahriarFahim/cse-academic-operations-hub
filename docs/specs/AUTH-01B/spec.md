@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#1 AUTH-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/1) (external-gate slice following [AUTH-01A](../AUTH-01A/spec.md) AC-09 and [DEP-01B3](../DEP-01B3/spec.md)).
-Status: **Approved (D-1–D-5 as recommended, 25 December 2026) on `codex/auth-01b`; T-03 redeployed with Google on (AC-02 passed, AC-01 pending); T-04 in progress: AC-03 passed; AC-04 found defect G-1, whose fix (D-6) is accepted and merged into `main`; AC-05 not run.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
+Status: **Approved (D-1–D-5 as recommended, 25 December 2026) on `codex/auth-01b`; T-03 redeployed with Google on (AC-02 passed, AC-01 pending); T-04 in progress: AC-03 passed; AC-04 found defect G-1, whose fix (D-6) is accepted and merged into `main`; AC-05 passed.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/auth-01b` from local `main` (`1efc18a`); one checkout/writer, no additional worktrees.
 
@@ -143,10 +143,19 @@ The owner signed in with the administrator password and approved the run ("I've 
 
 **On staging (25 December 2026, 23:47 Asia/Dhaka):** `main` was pushed at `606404a` and deployment `dpl_CuSypV2g5PksSM1de1FRtoRBG3bs` is `READY` from it. `/api/health` returned `200 ready`, the smoke check passed (5 routes), and signing out and in again with Google landed on `/routine` with one Google session and a new `last_login_at`; no log lines from this version. This was a repeat sign-in: the administrator was already linked, so the *first* sign-in is proven by the local test and not yet on staging. `PUB-02` is deployed too, but staging has no published routine to show it on.
 
-### AC-05 — not run yet
+### AC-05 — live revocation: pass (26 December 2026, 00:00 Asia/Dhaka)
 
-The portal does not let an administrator turn off their own sign-in methods, so this check needs a second system administrator on staging.
+The portal does not let an administrator turn off their own sign-in methods, so the owner approved giving the staging-only account "Staging no-role test" the System administrator role for this check ("Give temporary role"). The role ends by itself after 26 December 2026.
+
+| Step | Result |
+|---|---|
+| Owner signed in with Google in their own browser | One Google session for the administrator |
+| Google turned off for the administrator, from the second administrator's session in the browser pane | `user.methods` audit row names the second administrator; password stays on |
+| Hosted database straight after | The Google session is gone; the second administrator's password session is untouched |
+| Owner's own browser | Signed out; **Continue with Google** is refused with the standard notice (owner's screenshot) |
+
+**To restore:** turn Google back on for the administrator and end the temporary role.
 
 ## Handoff
 
-T-03 is done except AC-01 (`deploy:check`). AC-03 passed; AC-04 passed except defect G-1. The G-1 fix (D-6) is built, checked and reviewed. It is accepted, merged, pushed (`606404a`, with `PUB-02`) and live on staging, where Google sign-in was repeated successfully. AC-05 needs a second staging administrator. Google sign-in stays on for the staging administrator, beside the password. Disable the first Google client secret, confirm a sign-in still works, then delete it.
+T-03 is done except AC-01 (`deploy:check`). AC-03 passed; AC-04 passed except defect G-1. The G-1 fix (D-6) is built, checked and reviewed. It is accepted, merged, pushed (`606404a`, with `PUB-02`) and live on staging, where Google sign-in was repeated successfully. AC-05 passed. Restore the staging accounts: Google on for the administrator, temporary role ended. Disable the first Google client secret, confirm a sign-in still works, then delete it.
