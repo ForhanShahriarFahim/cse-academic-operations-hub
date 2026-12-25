@@ -19,6 +19,8 @@ Asked "Shall I record you for all seven duties, and who should hold the second c
 
 Asked whether the owner accepts the search-engine change (T-03) and whether `codex/dep-01c` may be merged into local `main` and `main` pushed to GitHub so that staging gets it, the owner replied **"Accept, merge and push"** (26 December 2026). This accepts T-03 only. `DEP-01C` stays open, and stages B and C still need their own permission.
 
+Asked "May I push a new `production` branch to GitHub from the current `main` and set Vercel to follow it?", the owner replied **"Push the branch"** (26 December 2026). This covers that one push and the Vercel setting, not a later release.
+
 ## Problem
 
 `Spring 2027 v1` is published, but only on one computer, and the portal there is stopped. Students and teachers cannot open it. Staging works on the internet but holds only the Summer 2026 source routine. Production needs its own database, address and Google client, the real data moved once, and named people who look after it.
@@ -106,7 +108,7 @@ Approving this document permits **stage A only**.
 Stage A
 - [x] **T-03** `noindex` change, checks and review done (AC-02); accepted ("Accept, merge and push", 26 December 2026).
 - [ ] **T-04** (in part: drill database deleted, empty production database created) Owner turns on the Neon plan and limit (D-3); AI training on Vercel is off. Create the production database and app account (AC-03). Delete the drill database (D-9).
-- [ ] **T-05** (in part: Vercel project created) Owner creates the Google client and enters the values; `deploy:check` (AC-04).
+- [ ] **T-05** (in part: Vercel project created and set to follow `production`) Owner creates the Google client and enters the values; `deploy:check` (AC-04).
 
 Stage B, after the owner's go-ahead
 - [ ] **T-06** Backup, rehearsal, move and comparison (AC-05, AC-06).
@@ -143,7 +145,7 @@ No safety group covers response headers, so none was run.
 - **Waiting for the owner:** the owner address in the private folder, then the migrations and the app account with `prepare-database.mjs` there; the Launch plan with a spending limit.
 - AI training is off for the whole Vercel team, staging included (26 December 2026; still off after a reload).
 
-**T-05, Vercel, in part.** Project `cse-academic-ops`: `sin1`, Node.js 22, linked to GitHub, no deployment, no settings entered. The address `https://cse-academic-ops.vercel.app` belongs to it and answers 404. Vercel accepted sign-in for all addresses on the free plan (D-7); that it covers the main address is still to be seen on the first build. A build rule skips every branch except `production`; the production branch itself still has to be changed from `main` in Vercel's settings, which the connector cannot do. Tried in the dashboard on 26 December 2026: Vercel refuses `production` until that branch exists on GitHub. Creating it is a push, so it waits for the owner's word. The push of `main` at `4cf0a30` was cancelled by the build rule and the address still answers 404, so AC-07 passes for that push. The setting is still `main`.
+**T-05, Vercel, in part.** Project `cse-academic-ops`: `sin1`, Node.js 22, linked to GitHub, no deployment, no settings entered. The address `https://cse-academic-ops.vercel.app` belongs to it and answers 404. Vercel accepted sign-in for all addresses on the free plan (D-7); that it covers the main address is still to be seen on the first build. A build rule skips every branch except `production`; the branch `production` was pushed to GitHub at `4cf0a30`, the same version as `main`, and Vercel's production branch was changed from `main` to `production` in the dashboard (still set after a reload). The push of `main` at `4cf0a30` was cancelled by the build rule and the address still answers 404, so AC-07 passes for that push. Pushing `production` started no build, because Vercel did not follow it yet; the address still answers 404 and nothing is deployed. The first build belongs to stage B.
 
 **AC-13 so far:** `.data/pglite-summer-2026` still has 1,447 files and 63,570,015 bytes, last written 25 December 22:12.
 
@@ -167,6 +169,6 @@ Confirm D-1, name the people in D-2, enter payment details, create the Google cl
 
 ## Handoff
 
-T-03 is accepted. **Next:** the owner saves the database address in the private folder, then run `prepare-database.mjs`; the owner allows a `production` branch on GitHub, then set it in Vercel; then the Neon plan (T-04) and the Google client (T-05). Stage B needs a separate go-ahead.
+T-03 is accepted. **Next:** the owner saves the database address in the private folder, then run `prepare-database.mjs`; then the Neon plan (T-04) and the Google client (T-05). Stage B needs a separate go-ahead.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
