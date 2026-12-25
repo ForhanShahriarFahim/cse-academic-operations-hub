@@ -8,17 +8,17 @@ How to put the portal on a host with PostgreSQL, change it safely and go back. P
 
 **Never upload a build made on the computer that holds `.data`.** Let the host build from Git. Since DEP-01A the build leaves private folders out and `npm run build` fails if one appears, and `.vercelignore` keeps them out of a folder upload. Those are safety nets, not permission to use `vercel deploy --prebuilt`.
 
-These owners must be named before production ([D-07](../decisions/INSTITUTIONAL_DECISIONS.md)):
+Owners for production, named on 26 December 2026 ([D-07](../decisions/INSTITUTIONAL_DECISIONS.md)):
 
 | Responsibility | Owner |
 |---|---|
-| Hosting account and domain | _not named_ |
-| Production PostgreSQL | _not named_ |
-| Encrypted backups | _not named_ |
-| Backup keys, kept apart from the backups | _not named_ |
-| Restore drills | _not named_ |
-| Google sign-in credentials | _not named_ |
-| Who decides to go back a version | _not named_ |
+| Hosting account and domain | Forhan Shahriar Fahim (portal owner) |
+| Production PostgreSQL | Forhan Shahriar Fahim (portal owner) |
+| Encrypted backups | Forhan Shahriar Fahim (portal owner) |
+| Backup keys, kept apart from the backups | Forhan Shahriar Fahim (portal owner). No second holder is named yet |
+| Restore drills | Forhan Shahriar Fahim (portal owner) |
+| Google sign-in credentials | Forhan Shahriar Fahim (portal owner) |
+| Who decides to go back a version | Forhan Shahriar Fahim (portal owner) |
 
 These are also open:
 
@@ -198,7 +198,7 @@ The encrypted `pg_dump` procedure is in the [recovery runbook](DATABASE_RECOVERY
 npx tsx scripts/verify-staging.ts backup-drill --source-env STAGING_OWNER_URL --restore-env RESTORE_OWNER_URL --confirm-restore "HOST:5432/DATABASE"
 ```
 
-The encrypted copy and its key are deleted at the end. To keep them, add `--keep-dir` and `--key-file`, both outside the repository. The restored copy has no grants: before starting the app on it, run the statements under [Database accounts](#database-accounts) there, without the first line (`create role`). Two related commands check a database (`check-db --expect-loaded`) and a running site (`smoke --url "https://..."`).
+The encrypted copy and its key are deleted at the end. To keep them, add `--keep-dir` and `--key-file`, both outside the repository. The restored copy has no grants: before starting the app on it, run the statements under [Database accounts](#database-accounts) there, without the first line (`create role`). Two related commands check a database (`check-db --expect-loaded`) and a running site (`smoke --url "https://..."`). Give `smoke` the site's main address: Vercel adds its own `noindex` header to the addresses of single builds, and the check then fails.
 
 ## Host limits
 

@@ -85,7 +85,7 @@ async function main() {
 
       // AC-09: headers.
       const pages: [string, Response][] = [];
-      for (const route of ["/public/routine", "/login", "/set-password", "/api/health", "/no-such-page"]) pages.push([route, await get(route)]);
+      for (const route of ["/public/routine", "/public/routine/official", "/login", "/set-password", "/api/health", "/no-such-page"]) pages.push([route, await get(route)]);
       for (const route of ["/", "/routine", "/certificates", "/attendance/roster/print", `/certificates/files/${background}`]) pages.push([route, await signedIn(route)]);
       for (const [route, response] of pages) {
         assert.equal(response.status, route === "/no-such-page" ? 404 : 200, route);
@@ -93,6 +93,7 @@ async function main() {
         assert.equal(response.headers.get("x-frame-options"), "DENY", route);
         assert.equal(response.headers.get("referrer-policy"), route === "/set-password" ? "no-referrer" : "strict-origin-when-cross-origin", route);
         assert.equal(response.headers.get("x-powered-by"), null, route);
+        assert.equal(response.headers.get("x-robots-tag"), route === "/public/routine/official" ? "noindex" : null, `${route}: noindex only where contacts are listed (DEP-01C D-6)`);
         assert.equal(response.headers.get("strict-transport-security"), null, `${route}: not over http`);
       }
       assert.equal((await get("/login", { "x-forwarded-proto": "https" })).headers.get("strict-transport-security"), "max-age=31536000");

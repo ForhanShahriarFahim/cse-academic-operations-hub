@@ -30,6 +30,9 @@ const nextConfig: NextConfig = {
       { source: "/:path*", has: [{ type: "header", key: "x-forwarded-proto", value: "https" }], headers: [
         { key: "Strict-Transport-Security", value: "max-age=31536000" },
       ] },
+      // DEP-01C D-6: this page lists approved phone numbers and emails. Search engines are asked not to list it;
+      // it stays public to anyone with the link. Vercel also serves the page's data at official.rsc, so that is covered too.
+      { source: "/public/routine/official:data(\\..*)?", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
       { source: "/set-password", headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "Cache-Control", value: "no-store" }] },
       { source: "/attendance/roster/print", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
       // LEAVE-01B D-4: the printed application carries the private reason.
