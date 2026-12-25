@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19) (stays open after this slice for `DEP-01C` production cutover and `D-07` operational owners). Third and final slice of `DEP-01B` (staging), following [DEP-01A](../DEP-01A/spec.md), [DEP-01B1](../DEP-01B1/spec.md), and [DEP-01B2](../DEP-01B2/spec.md).
-Status: **Approved (D-1–D-7 as written, 25 December 2026) on `codex/dep-01b3`; T-03 partly done, waiting on two owner steps.** Zero real `.data/` touched; `#19` stays open for `DEP-01C`.
+Status: **Approved (D-1–D-7 as written, 25 December 2026) on `codex/dep-01b3`; staging database ready and backup drill passed; waiting for the owner to enter the Vercel settings.** Zero real `.data/` touched; `#19` stays open for `DEP-01C`.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01b3` from `main` (`49e471c`); one checkout/writer, no additional worktrees.
 
@@ -111,12 +111,22 @@ The owner connected the Vercel and Neon connectors. Then, through the Neon conne
 
 No password was requested or shown. Migrations, `portal_app`, source data and the administrator are still to do.
 
-**Waiting on the owner:**
-1. GitHub is still not linked to Vercel (`git_namespaces` is empty), so the project cannot be created.
-2. The direct (not pooled) owner address of `staging_main`, saved by the owner in `F:\AI\private\cse-staging\owner-url.txt`, outside the repository. Read it into an environment variable and never print it. The restore database has the same address with the other name. Set `sslmode=verify-full`.
+### Staging database, Vercel project and backup drill (T-03, T-04 and T-06 in part, 25 December 2026)
+
+The owner installed the Vercel app on GitHub and saved the owner address privately (`F:\AI\private\cse-staging\`, outside the repository; never print or commit its files).
+
+- **Database:** `db:migrate` applied all 38 migrations (51 s). `portal_app` was created with the documented SQL. `db:load-source` loaded 42 teachers, 78 courses and 183 meetings (118 s). `check-db --expect-loaded` reports no problems: PostgreSQL 17.12, UTF8, code-point order, exact rights. `portal_app` signs in through the pooled address and may not create tables (42501).
+- **Vercel:** project `cse-academic-ops-staging`, linked to GitHub, production branch `main`, address `https://cse-academic-ops-staging.vercel.app`. Region changed from `iad1` to `sin1` and Node.js from 26 to 22, as tested here. Nothing is deployed yet.
+- **Settings:** `deploy:check` has 0 problems with the exact values. They went in as process values, so no `.env.production.local` was written.
+- **Backup drill (AC-06):** 71 tables and 1,616 rows, 453,509 bytes, full match. Fingerprint 5.3 s, dump and encrypt 20.3 s, decrypt and restore 99.2 s, compare 11.6 s, total 138.4 s from this computer to Singapore. After the documented grants, the compiled app ran on the restored database as `portal_app`: `/api/health` 200 and all five smoke routes passed. The restore database still has to be removed.
+
+**Next:**
+1. Owner: enter the three values from `vercel-staging.env` in Vercel (Production only).
+2. Owner: confirm that the staging address may open without a Vercel sign-in (D-5). Vercel's default blocks it. Keep preview deployments protected (`prod_deployment_urls_and_all_previews`).
+3. First Git build, then `smoke`, the first administrator, the T-05 checks by hand and the rollback drill.
 
 ## Handoff
 
-Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`), T-01 to T-02c done; T-03 partly done: the hosted databases exist and are empty. Blocked on the GitHub-to-Vercel link and the owner address file (see above). `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
+Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`), T-01 to T-02c done; T-03 done except the administrator; T-04 and T-06 partly done. Waiting for the owner to enter the settings in Vercel (see above). `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
