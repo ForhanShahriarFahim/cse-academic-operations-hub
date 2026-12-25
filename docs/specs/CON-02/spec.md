@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Operational execution of [CON-01](../CON-01/spec.md) D-7 and [TERM-01](../TERM-01/spec.md) pre-publication follow-up #2.
-Status: **Verified (T-01–T-05 complete, 25 December 2026; awaiting owner acceptance and merge into local `main`).** Zero code or schema changes; nothing published or pushed.
+Status: **Accepted on 25 December 2026 ("Accept and merge.") and merged into local `main`; nothing pushed.** Zero code or schema changes; nothing published.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/con-02` from `main` (`cac562f`); one checkout/writer, no additional worktrees.
 
@@ -83,7 +83,7 @@ Taken from code, prior specifications, and read-only file metadata only. `.data/
 - [x] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for screen entry (AC-01).
 - [x] **T-04** Owner enters and saves `Spring 2027` contacts on `/routine/contacts` and inspects `/routine/official` and `/publications` (AC-02, AC-03).
 - [x] **T-05** Stop portal cleanly, take verified post-entry cold backup, run read-only copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
-- [ ] **T-06** Owner acceptance, then `--no-ff` merge into local `main` (and update `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`).
+- [x] **T-06** Owner acceptance (`"Accept and merge."`, 25 December 2026), then `--no-ff` merge into local `main` (and update `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`).
 
 ## Verification (25 December 2026)
 
@@ -104,8 +104,8 @@ Because nothing is published in this task, any contact edit can be corrected dir
 
 ## Handoff
 
-All 6 acceptance criteria (AC-01–AC-06) pass on `codex/con-02`. Zero code or schema changes; `.data/pglite-summer-2026` is backed up at `pglite-summer-2026-post-CON-02-20261225-1458` and the portal is stopped cleanly. Ready for owner acceptance and `--no-ff` merge into local `main` (nothing pushed or published).
+On 25 December 2026, asked "Do you accept CON-02 so I can merge `codex/con-02` into local `main` and update the project brief and delivery plan?", the owner replied **"Accept and merge."** All 6 acceptance criteria (AC-01–AC-06) pass; zero code or schema changes; `.data/pglite-summer-2026` is backed up at `pglite-summer-2026-post-CON-02-20261225-1458` and the portal is stopped cleanly. `codex/con-02` is merged `--no-ff` into local `main` (branch retained; nothing pushed or published).
 
-**Next after acceptance:** the owner starts the next session from `main` — e.g., remaining `Spring 2027` pre-publication items (reviewing/verifying the `12` pending other-department reservations on `/od`, creating the second approver account on `/access/new`, then submitting/approving/publishing `Spring 2027 v1`), `DEP-01B` (#19 staging), or `AUTH-01B` (#1 live Google OAuth).
+**Next:** the owner starts the next session from local `main` — e.g., remaining `Spring 2027` pre-publication items (reviewing/verifying the `12` pending other-department reservations on `/od`, creating the second approver account on `/access/new`, then submitting/approving/publishing `Spring 2027 v1`), `DEP-01B` (#19 staging), or `AUTH-01B` (#1 live Google OAuth).
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
