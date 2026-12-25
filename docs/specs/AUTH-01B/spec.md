@@ -3,8 +3,8 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#1 AUTH-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/1) (external-gate slice following [AUTH-01A](../AUTH-01A/spec.md) AC-09 and [DEP-01B3](../DEP-01B3/spec.md)).
-Status: **Approved (D-1–D-5 as recommended, 25 December 2026) on `codex/auth-01b`; T-03 redeployed with Google on (AC-02 passed, AC-01 pending); T-04 in progress: AC-03 passed; AC-04 found defect G-1, whose fix (D-6) is accepted and merged into `main`; AC-05 not run.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
-Updated: 25 December 2026 (Asia/Dhaka)
+Status: **Complete: accepted by the owner ("Accept live results", 26 December 2026) and merged into local `main`. AC-02 to AC-07 pass; AC-01 was not run and the owner accepted the live staging results in its place. Defect G-1 was found, fixed and deployed to staging.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
+Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/auth-01b` from local `main` (`1efc18a`); one checkout/writer, no additional worktrees.
 
 ## Authorization
@@ -66,11 +66,11 @@ Taken from read-only codebase inspection, `better-auth@1.7.6` internals, read-on
 
 - [x] **T-01** Inspect auth code, Better Auth 1.7.6 OAuth internals, Vercel staging project/env metadata, and `.data/` baseline; write this specification (`docs/specs/AUTH-01B/spec.md`) on `codex/auth-01b`.
 - [x] **T-02** Owner approves D-1–D-5 (`"Approved"`, 25 December 2026); record approval and commit this specification on `codex/auth-01b`.
-- [ ] **T-03** Owner creates/configures the Google Cloud OAuth Web client for `https://cse-academic-ops-staging.vercel.app/api/auth/callback/google`, runs `npm run deploy:check` locally with process env vars (no file written), adds `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (Sensitive) in Vercel, and redeploys staging (AC-01, AC-02).
-- [ ] **T-04** Verify `/api/health`, security headers, and `/login` **Continue with Google** on staging; guide owner through live refusal check (AC-03), live D-01 Google sign-in / linking or activation / return-URL / audited edit / sign-out (AC-04), and live revocation check (AC-05) on staging.
-- [ ] **T-05** Run read-only staging DB count/audit verification (zero PII printed) and inspect Vercel runtime logs/errors for privacy and cleanliness (AC-03–AC-06). If any code defect is discovered, stop, specify, fix, run full checks + read-only `code-auditor` review, and re-verify.
-- [ ] **T-06** Verify `.data/pglite-summer-2026` untouched and zero secrets in Git; update `docs/operations/DEPLOYMENT.md` and this verification record (AC-07).
-- [ ] **T-07** Present results for owner acceptance; after acceptance, merge `--no-ff` into local `main` and update `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`.
+- [x] **T-03** (`deploy:check` not run; see the acceptance) Owner creates/configures the Google Cloud OAuth Web client for `https://cse-academic-ops-staging.vercel.app/api/auth/callback/google`, runs `npm run deploy:check` locally with process env vars (no file written), adds `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (Sensitive) in Vercel, and redeploys staging (AC-01, AC-02).
+- [x] **T-04** Verify `/api/health`, security headers, and `/login` **Continue with Google** on staging; guide owner through live refusal check (AC-03), live D-01 Google sign-in / linking or activation / return-URL / audited edit / sign-out (AC-04), and live revocation check (AC-05) on staging.
+- [x] **T-05** Run read-only staging DB count/audit verification (zero PII printed) and inspect Vercel runtime logs/errors for privacy and cleanliness (AC-03–AC-06). If any code defect is discovered, stop, specify, fix, run full checks + read-only `code-auditor` review, and re-verify.
+- [x] **T-06** Verify `.data/pglite-summer-2026` untouched and zero secrets in Git; update `docs/operations/DEPLOYMENT.md` and this verification record (AC-07).
+- [x] **T-07** Present results for owner acceptance; after acceptance, merge `--no-ff` into local `main` and update `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`.
 
 ## Recovery
 
@@ -82,12 +82,12 @@ Staging uses only Summer 2026 source data and staging-only accounts; `.data/pgli
 
 | Criterion | Result | Evidence |
 |---|---|---|
-| **AC-01** | **Pending** | `npm run deploy:check` has not been run with the Google values; no `.env.production.local` was created. |
+| **AC-01** | **Not run; waived by the owner on 26 December 2026** | `npm run deploy:check` has not been run with the Google values; no `.env.production.local` was created. |
 | **AC-02** | **Pass** | Deployment `dpl_C4KdWGri3CBfsJsLHtycieVRF1px` is `READY` from `8f58c2a`. Both Google variables are Sensitive and Production only. `/api/health` returned `200 ready`; `/login` shows **Continue with Google**; `verify-staging.ts smoke` passed (5 routes, headers included). |
 
 - **Google client:** separate Google Cloud project `cse-academic-ops-staging`, External, Testing mode, one test user, one Web client with exactly the D-1 origin and callback.
 - **Hand-off:** starting a sign-in goes to `accounts.google.com` with the right client, callback, `select_account` and PKCE; Google shows its sign-in page with no `redirect_uri_mismatch` or `invalid_client`. The client secret itself is only proved by a completed sign-in (T-04).
-- **Exposed secret:** the agent's browser read captured the client's first secret in the local session log. The owner was told and added a second secret before anything was saved in Vercel. **Open:** delete the first secret in Google once a live sign-in works with the second.
+- **Exposed secret:** the agent's browser read captured the client's first secret in the local session log. The owner was told and added a second secret before anything was saved in Vercel. **Closed 26 December 2026, on the owner's instruction ("Remove the old secret"):** the first secret was disabled at 00:07, a Google sign-in on staging still worked at 00:20, and the secret was then permanently deleted at 00:21. Only the second secret remains. Google says such a change can take up to a few hours, so if Google sign-in fails later that day, add a new secret in Google, enter it in Vercel and redeploy; password sign-in is unaffected.
 - **Runtime errors:** none from the new deployment. One `[Better Auth]: State not found` came from the previous deployment at 23:02, before the redeploy; it carries no private data.
 - **Baseline before T-04 (counts only):** `auth_user` 2, Google `auth_account` 0, other `auth_account` 2, `auth_session` 0. Google sign-in is off for both staging accounts.
 
@@ -141,10 +141,35 @@ The owner signed in with the administrator password and approved the run ("I've 
 
 **Acceptance (25 December 2026):** asked to accept the fix, merge it into local `main` and push `main` to GitHub with `PUB-02` so that staging updates, the owner replied **"Accept, merge and push"**. This accepts the G-1 fix only; `AUTH-01B` itself stays open for AC-01, AC-05 and the rest of T-04 to T-07.
 
-### AC-05 — not run yet
+**On staging (25 December 2026, 23:47 Asia/Dhaka):** `main` was pushed at `606404a` and deployment `dpl_CuSypV2g5PksSM1de1FRtoRBG3bs` is `READY` from it. `/api/health` returned `200 ready`, the smoke check passed (5 routes), and signing out and in again with Google landed on `/routine` with one Google session and a new `last_login_at`; no log lines from this version. This was a repeat sign-in: the administrator was already linked, so the *first* sign-in is proven by the local test and not yet on staging. `PUB-02` is deployed too, but staging has no published routine to show it on.
 
-The portal does not let an administrator turn off their own sign-in methods, so this check needs a second system administrator on staging.
+### AC-05 — live revocation: pass (26 December 2026, 00:00 Asia/Dhaka)
+
+The portal does not let an administrator turn off their own sign-in methods, so the owner approved giving the staging-only account "Staging no-role test" the System administrator role for this check ("Give temporary role"). The role ends by itself after 26 December 2026.
+
+| Step | Result |
+|---|---|
+| Owner signed in with Google in their own browser | One Google session for the administrator |
+| Google turned off for the administrator, from the second administrator's session in the browser pane | `user.methods` audit row names the second administrator; password stays on |
+| Hosted database straight after | The Google session is gone; the second administrator's password session is untouched |
+| Owner's own browser | Signed out; **Continue with Google** is refused with the standard notice (owner's screenshot) |
+
+**Restored (26 December 2026, 00:06):** Google is on again for the administrator beside the password, a Google sign-in worked again, and the temporary role is ended; the administrator is again the only account with a role.
+
+**Not done on staging, by the owner's choice ("Skip this check"):** repeating a *first* Google sign-in of a password account on the fixed version. That case is proven by the full-callback test on PGlite and PostgreSQL.
+
+### AC-06 and AC-07 (26 December 2026)
+
+- **AC-06, pass:** the runtime logs of both Google-enabled versions hold only short codes (`email_not_verified`, `State not found`, `Invalid password`): no address, code, token or unhandled error. Four `State not found` lines within one second were requests to the callback address without a sign-in; all were refused.
+- **AC-07, pass so far:** `.data/pglite-summer-2026` still holds `1,447` files and `63,570,015` bytes; no credential or personal address is in the branch. The [deployment runbook](../../operations/DEPLOYMENT.md) records the staging result.
+
+## Acceptance (26 December 2026)
+
+Asked to accept `AUTH-01B` as complete with the live staging results in place of `deploy:check`, the owner replied **"Accept live results"**. Google sign-in, the hosted database and the site address have worked together on staging, which shows the settings are present and valid. `deploy:check` itself was not run with these values.
 
 ## Handoff
 
-T-03 is done except AC-01 (`deploy:check`). AC-03 passed; AC-04 passed except defect G-1. The G-1 fix (D-6) is built, checked and reviewed. It is accepted and merged; the owner approved pushing `main` (with `PUB-02`). **Next:** repeat AC-04 on the new staging version. AC-05 needs a second staging administrator. Google sign-in stays on for the staging administrator, beside the password. Disable the first Google client secret, confirm a sign-in still works, then delete it.
+`AUTH-01B` is complete. Under D-5, `#1` is ready to close at the next agreed GitHub sync; no issue was changed. The fix is on `origin/main` (`606404a`); the later records are only in local `main`.
+
+- **Left open:** the very narrow email-change race in the [audit log](../../reviews/AUDIT_LOG.md); the first Google sign-in of a password account is proven by the automated test, not repeated on the fixed staging version.
+- **Next (owner's choice):** `DEP-01C` (`#19`, production), which needs the D-07 owners, its own Google client for the final address, and `deploy:check` run while that client's secret is still on screen.
