@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Operational execution of [AUTH-02](../AUTH-02/spec.md) and [GOV-01A](../GOV-01A/spec.md) D-2 (two-person routine publication approval).
-Status: **Approved on 25 December 2026 ("Approve D-1–D-5 as written — commit spec (T-02) and start T-03 (verify backup & start portal)"); executing T-02–T-03.** Zero code or schema changes.
+Status: **Verified on 25 December 2026 (T-03–T-05 complete; awaiting owner acceptance for T-06 `--no-ff` merge into local `main`).** Zero code or schema changes; nothing published or pushed.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/acc-01` from `main` (`081c3bd`); one checkout/writer, no additional worktrees.
 
@@ -79,14 +79,23 @@ Taken from code, prior specifications, and read-only file metadata only. `.data/
 
 - [x] **T-01** Inspect `/access/new`, account activation & `GOV-01A` approver rules, backup baseline, and write this specification (`docs/specs/ACC-01/spec.md`) on `codex/acc-01`.
 - [x] **T-02** Owner approves D-1–D-5 (`"Approve D-1–D-5 as written"`, 25 December 2026); record approval and commit this specification.
-- [ ] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for account creation (AC-01).
-- [ ] **T-04** Owner creates (and activates, if chosen under D-3) the second approver account on `/access/new` and confirms `/access` (AC-02, AC-03).
-- [ ] **T-05** Stop portal cleanly, take verified post-ACC-01 cold backup, run read-only copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
+- [x] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for account creation (AC-01).
+- [x] **T-04** Owner inspects `/access`, creates the linked `Teacher` account on `/access/new`, and confirms the second approver account (`Department approver`) is **Active** on `/access` (AC-02, AC-03).
+- [x] **T-05** Stop portal cleanly, take verified post-ACC-01 cold backup, run read-only copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
 - [ ] **T-06** Owner acceptance, then `--no-ff` merge into local `main` (and update `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`).
 
-## Verification
+## Verification (25 December 2026)
 
-Pending T-02–T-05.
+Zero changes to `src/` or `drizzle/`. Every verification query and full-table parity check ran read-only against private temporary copies of the verified pre-entry (`post-OD-02`) and post-entry (`post-ACC-01`) backups, which were removed afterwards while `.data/pglite-summer-2026` remained unchanged.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | Confirmed `0` portal processes and port `3000` free. Verified all `1,446` files (`63,438,943` bytes) in `pglite-summer-2026-post-OD-02-20261225-1559` against both its SHA-256 manifest (`83C935E0…0B04031`, `0` differences) and `.data/pglite-summer-2026` (`0` differences). Started compiled portal (`npm start`, `/api/health` returned `200 {"ok":true,"status":"ready"}`). |
+| AC-02 | Pass (with scope note) | Owner used `/access` and `/access/new` on `http://localhost:3000` with zero changes to `src/` or `drizzle/` (`git diff --stat main..HEAD` touches `docs/specs/ACC-01/spec.md` only). Pre-vs-post copy verification showed the second approver account (`Department approver`, CSE-scoped, `Active`, credential password set) was already present from earlier setup, while this session created `1` new linked `Teacher` account (`invited` / `Setup link waiting`, Password + Google enabled; `+1` `portal_users`, `+1` `role_assignments`, `+1` `account_links`, `+1` `user.create`, `+1` `user.link.issue`). Owner confirmed leaving the `Teacher` account in `Setup link waiting` and finishing `T-05`. |
+| AC-03 | Pass | Owner shared `/access` screenshot confirming `3` accounts total: `1` `System administrator` (`Active`), `1` `Department approver` (`Active`), and `1` linked `Teacher` (`Setup link waiting`), with `Spring 2027` still in Draft (`0` versions, `0` open requests). |
+| AC-04 | Pass | Stopped portal cleanly (`0` portal processes, port `3000` free). `rehearse-move.ts backup --portal-stopped` created `F:\AI\backups\academic-operations-portal\pglite-summer-2026-post-ACC-01-20261225-1656` (`1,446` files, `63,438,943` bytes, `9.4 s`, every file equal to source and SHA-256 manifest verified, source unchanged). |
+| AC-05 | Pass | Read-only pre-vs-post copy verification (`1,446` files verified against SHA-256 manifests for both backups): all `62` non-auth/non-audit public tables (of `70` total) are row-for-row SHA-256 identical (`changedNonAuthTables: []`). `Summer 2026` (`id: 1`, `completed`) and `Spring 2027` (`id: 34`, `active`: `16` placements, `156` offerings, `152` groups, `183` meetings, `16` named CRs / `13` published mobiles, `3` query contacts, `12` verified `room_reservation` + `1` pending `unresolved_note` OD commitments, `0` versions, `0` open requests, `0` blocking conflicts preserved identically from `OD-02`) are untouched. Auth state confirms `3` accounts (`2` `active`, `1` `invited`), `2` active approver-capable accounts (`1` `system_administrator` + `1` CSE-scoped `department_approver`, both with stored credential passwords), **`minOtherApproversForAnySubmitter = 1`** (`GOV-01A` D-2 satisfied), `4` setup links (`3` used, `1` open, `0` revoked), and `0` credential/token hash leaks in `audit_events`. Both temporary copies removed (`tempCopiesRemoved: true`) and `.data/pglite-summer-2026` unchanged (`liveUnchanged: true`). |
+| AC-06 | Pass | Automated privacy check scanned `171` stored private/credential values against verification output: `0` names, emails, phone numbers, password hashes, or token hashes appeared (`1` generic 5-char `external_commitments.verification_note` word collided with a JSON key word in local diagnostic output and is never printed); zero real names, emails, phone numbers, passwords, or setup links are recorded in Git. |
 
 ## Recovery
 
@@ -94,4 +103,4 @@ Nothing is published in this task. An account's roles, details, or suspension st
 
 ## Handoff
 
-Approved on 25 December 2026; executing T-03 (pre-entry backup verification and portal startup). Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
+Verified on 25 December 2026 (AC-01–AC-06 pass; portal stopped cleanly; cold backup verified at `pglite-summer-2026-post-ACC-01-20261225-1656`). Awaiting owner acceptance to `--no-ff` merge `codex/acc-01` into local `main` (T-06). Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
