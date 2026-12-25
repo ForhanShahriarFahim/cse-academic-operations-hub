@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#1 AUTH-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/1) (external-gate slice following [AUTH-01A](../AUTH-01A/spec.md) AC-09 and [DEP-01B3](../DEP-01B3/spec.md)).
-Status: **Approved (D-1–D-5 as recommended, 25 December 2026) on `codex/auth-01b`; T-03 (Google OAuth credentials & staging redeploy) in progress.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
+Status: **Approved (D-1–D-5 as recommended, 25 December 2026) on `codex/auth-01b`; T-03 redeployed with Google on (AC-02 passed, AC-01 pending); T-04 live sign-in checks next.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/auth-01b` from local `main` (`1efc18a`); one checkout/writer, no additional worktrees.
 
@@ -78,8 +78,19 @@ Staging uses only Summer 2026 source data and staging-only accounts; `.data/pgli
 
 ## Verification record
 
-_Pending owner approval of D-1–D-5._
+### T-03 — credentials and redeploy (25 December 2026, 23:10 Asia/Dhaka)
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| **AC-01** | **Pending** | `npm run deploy:check` has not been run with the Google values; no `.env.production.local` was created. |
+| **AC-02** | **Pass** | Deployment `dpl_C4KdWGri3CBfsJsLHtycieVRF1px` is `READY` from `8f58c2a`. Both Google variables are Sensitive and Production only. `/api/health` returned `200 ready`; `/login` shows **Continue with Google**; `verify-staging.ts smoke` passed (5 routes, headers included). |
+
+- **Google client:** separate Google Cloud project `cse-academic-ops-staging`, External, Testing mode, one test user, one Web client with exactly the D-1 origin and callback.
+- **Hand-off:** starting a sign-in goes to `accounts.google.com` with the right client, callback, `select_account` and PKCE; Google shows its sign-in page with no `redirect_uri_mismatch` or `invalid_client`. The client secret itself is only proved by a completed sign-in (T-04).
+- **Exposed secret:** the agent's browser read captured the client's first secret in the local session log. The owner was told and added a second secret before anything was saved in Vercel. **Open:** delete the first secret in Google once a live sign-in works with the second.
+- **Runtime errors:** none from the new deployment. One `[Better Auth]: State not found` came from the previous deployment at 23:02, before the redeploy; it carries no private data.
+- **Baseline before T-04 (counts only):** `auth_user` 2, Google `auth_account` 0, other `auth_account` 2, `auth_session` 0. Google sign-in is off for both staging accounts.
 
 ## Handoff
 
-_Pending T-02–T-07._
+T-03 is done except AC-01 (`deploy:check`). **Next:** T-04, starting with the refusal check (AC-03) while Google is still off for the administrator account, compared against the baseline above. Then delete the first Google client secret.
