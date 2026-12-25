@@ -2,6 +2,17 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — AUTH-01B Google sign-in fix (G-1), 25 December 2026
+
+An independent read-only `code-auditor` read the full diff on `codex/auth-01b` before it was committed. **2 findings, both Low; one corrected, one left open.** It found no way for an address Google has not verified to get an account, a link or a session, and the new check refuses cases the old setting let through.
+
+| What was wrong | Now |
+|---|---|
+| The new Google test said an invited account "is activated" without checking it | Checks that the account is active, with exactly one `user.activate` audit row |
+| If an administrator changes an account's email during the moments of its first Google sign-in, the old Google address can keep a session on the account. The removed setting happened to stop this | **Open, not changed.** The window is a few database round trips, the person was allowed in a moment earlier, and turning Google off or suspending the account ends the session. Possible later fix: compare the address again when the session is created |
+
+The correction was verified by rerunning the sign-in group on PGlite and PostgreSQL; it was not sent to a second auditor pass.
+
 ## Feature review — PUB-02, 25 December 2026
 
 An independent read-only `code-auditor` read the full diff against `main` on `codex/pub-02` before it was committed (`30c0622`). **3 findings, all Low, all corrected on the branch.** It found no public path that still shows check results and no staff output that changed; its own comparison of old and new staff output was byte-identical in 64 combinations.

@@ -396,14 +396,15 @@ async function runAll() {
 
   // Local Better Auth validateUserInfo gate
   const validate = provider.options.user?.validateUserInfo as (arg: {
-    user: { email?: string };
+    user: { email?: string; emailVerified?: boolean };
     source: { method: string; oauth?: { providerId: string } };
   }) => Promise<{ error?: string } | undefined>;
   assert.equal((await validate({ user: { email: w.invitedGoogle.email }, source: { method: "oauth", oauth: { providerId: "github" } } }))?.error, "provider_not_allowed");
-  assert.equal((await validate({ user: { email: "stranger@example.invalid" }, source: { method: "oauth", oauth: { providerId: "google" } } }))?.error, "account_not_invited");
-  assert.equal((await validate({ user: { email: w.suspended.email }, source: { method: "oauth", oauth: { providerId: "google" } } }))?.error, "account_not_invited");
-  assert.equal((await validate({ user: { email: w.noGoogle.email }, source: { method: "oauth", oauth: { providerId: "google" } } }))?.error, "method_not_allowed");
-  assert.equal(await validate({ user: { email: w.invitedGoogle.email }, source: { method: "oauth", oauth: { providerId: "google" } } }), undefined);
+  assert.equal((await validate({ user: { email: "stranger@example.invalid", emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google" } } }))?.error, "account_not_invited");
+  assert.equal((await validate({ user: { email: w.suspended.email, emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google" } } }))?.error, "account_not_invited");
+  assert.equal((await validate({ user: { email: w.noGoogle.email, emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google" } } }))?.error, "method_not_allowed");
+  assert.equal(await validate({ user: { email: w.invitedGoogle.email, emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google" } } }), undefined);
+  assert.equal((await validate({ user: { email: w.invitedGoogle.email }, source: { method: "oauth", oauth: { providerId: "google" } } }))?.error, "email_not_verified");
 
   // safeReturnPath hostile URL matrix
   for (const good of ["/routine", "/routine?stream=HSC&day=0", "/attendance"]) assert.equal(safeReturnPath(good), good);
