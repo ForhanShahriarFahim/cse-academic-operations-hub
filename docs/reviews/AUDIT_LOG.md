@@ -2,6 +2,22 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — DEP-01B3 staging script, 25 December 2026
+
+An independent read-only `code-auditor` read the full `main..340d729` diff on `codex/dep-01b3`: the specification and `scripts/verify-staging.ts`. **13 findings (6 Medium, 7 Low), all corrected on the branch.** It found no way to restore into or delete the wrong database, and no password in output or command lines. The script has only run on this computer, never against a hosted database.
+
+| What was wrong | Now |
+|---|---|
+| `check-db` passed on any PostgreSQL version | Requires 17 |
+| `check-db` passed a `portal_app` with too many rights, as a provider's console may create, or with grants missing | Checks role attributes, memberships, and rights on the database, schemas, every table and sequence, and the migration journal |
+| A backup kept with `--keep-dir` could never be opened, because its only key was deleted | `--keep-dir` and `--key-file` are required together, both outside the repository |
+| A lost connection, Ctrl+C or a tool that failed to start left the decrypted dump and the key on disk | All three clean up; leftovers of a killed run are named at the next start |
+| `backup-drill` passed with an empty source | The source must be at this app's migrations and hold academic terms |
+| `backup-drill` accepted pooled addresses, which can make a correct restore look different | Refused, with a request for the direct address |
+| Low: a missing-tools message was hidden; `ssl=true` weakened TLS for the PostgreSQL tools; tool errors could show row values; the HSTS check refused a longer value; an unloaded database or the "temporarily unavailable" page passed; one failed deletion stopped the others; the restored copy's missing grants were not mentioned | Corrected; the last is now in the [deployment runbook](../operations/DEPLOYMENT.md#backup-drill) and covered by the self-test |
+
+The fixes were verified directly and were not sent to a second auditor pass: `self-test` on disposable PostgreSQL 17.11 (with new cases for extra and missing rights, opening a kept backup, a lost connection and the restored copy's grants), a Ctrl+C probe, `npm run audit:checks` (50/50) and `CIRCLE_NODE_TOTAL=4 npm run build`.
+
 ## Feature review — FIX-04, 25 December 2026
 
 An independent read-only `code-auditor` read the full `main..HEAD` diff (`422891d`, `deed50a`) on `codex/fix-04` before delivery. **2 findings (1 Medium, 1 Low) in `class-group-start-form.tsx` and `scripts/review-fix-04.ts`, both confirmed and corrected on the branch (`00fa713`).** `src/components/account/form-bits.tsx`, `src/components/batches/batch-form.tsx`, and all `TextField`/`PasswordField` callers had **0 findings**.

@@ -11,10 +11,10 @@ Updated: 30 September 2026 (Asia/Dhaka).
 | Backup of the **institutional** PGlite directory (`.data/pglite-summer-2026`) | **Exercised.** Taken by hand four times (October to December 2026) and once with `npx tsx scripts/rehearse-move.ts backup --to "<new folder>" --portal-stopped`, which makes the same copy and list and checks that nothing changed meanwhile ([DEP-01B2](../specs/DEP-01B2/spec.md)). Restoring over the live directory has not been exercised. |
 | Verifying an institutional backup copy with the tooling | **Not authorized under SAFE-01.** It would open private student data. It needs a separate owner decision. One decision so far: for BUG-29 (#29), on 1 October 2026, the owner approved a rehearsal on a copy. `scripts/rehearse-time-zone-migration.ts` copied the stopped directory into `.tmp/safe-01`, then cold-backed-up, migrated and restored the copy and removed it ([verification](../specs/BUG-29/verification.md#t-05-rehearsal-report)). Any other use still needs an owner decision. |
 | Encrypted PostgreSQL dump/restore of a **disposable, synthetic** database | **Exercised** by `npm run test:safety` with `SAFE01_PG_BIN` set (T-06), on PostgreSQL 17.11 in a harness-owned local cluster. Covers AES-256-GCM encryption, restore into a separate empty database, full fingerprint and loader/export parity, and rejection of bad keys, altered backups and unsafe destinations. |
-| Backup and restore of the **hosted** production or staging PostgreSQL | **Not exercised.** No hosted database exists yet. The procedure below applies, and DEP-01 must run it against staging with the provider's own backups. |
+| Backup and restore of the **hosted** production or staging PostgreSQL | **Staging: exercised once,** on 25 December 2026, with `scripts/verify-staging.ts backup-drill` on Neon PostgreSQL 17.12: 71 tables, 1,616 rows, full match, 138 s ([DEP-01B3](../specs/DEP-01B3/spec.md)). The data was the Summer 2026 source routine. **Production: not exercised;** none exists. The provider's own backups have not been tested. |
 | Hot (online) backup of a running database | **Not supported.** Never copy a data directory while anything may be writing to it. |
 
-PGlite is local development storage. Production and staging need hosted PostgreSQL. The dump/restore procedure is proven on a local disposable cluster (T-06); hosted recovery evidence belongs to DEP-01.
+PGlite is local development storage. Production and staging need hosted PostgreSQL. The dump/restore procedure is proven on a local disposable cluster (T-06) and once on hosted staging (DEP-01B3).
 
 ## Rules that apply to every backup
 
@@ -126,7 +126,7 @@ The tooling copies closed databases only. It cannot establish that some other pr
 
 The temporary plaintext file is deleted in all cases. For real data, keep that temporary location on protected storage too.
 
-**For hosted databases (DEP-01, not yet exercised; see also the [deployment runbook](DEPLOYMENT.md)):**
+**For hosted databases (exercised on staging only; see also the [deployment runbook](DEPLOYMENT.md)):**
 - Never restore over a live database, and never `DROP` or `db:reset` production.
 - Restore into a new, empty database or branch, verify it, then switch the application's `DATABASE_URL` deliberately.
 - `pg_dump` takes a consistent snapshot, so unlike PGlite it does not need writers stopped. Record the dump time, because later writes are not included.
