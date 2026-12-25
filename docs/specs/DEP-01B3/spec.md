@@ -67,8 +67,9 @@ Taken from read-only Vercel MCP queries, GitHub repo metadata, codebase inspecti
 ## Checklist
 
 - [x] **T-01** Inspect Vercel account state, GitHub repo, build/trace config, advisory locks, TLS/collation rules, and local PG 17 tools; write this specification (`docs/specs/DEP-01B3/spec.md`) on `codex/dep-01b3`.
-- [x] **T-02** Owner approves D-1–D-7 (`"Approved D1 to D7. Proceed with DEP-01B."`, 25 December 2026); record approval and commit this specification.
-- [ ] **T-03** Owner links GitHub to Vercel and provisions hosted PostgreSQL 17 (D-1, D-2); verify collation, apply `db:migrate --confirm`, create `portal_app`, run `db:load-source --confirm`, and run `auth:bootstrap --password` (AC-02, AC-04).
+- [x] **T-02** Owner approves D-1–D-7 (`"Approved D1 to D7. Proceed with DEP-01B."`, 25 December 2026); record approval and commit this specification (`9d234f2`).
+- [x] **T-02b** Build, audit, and self-test `scripts/verify-staging.ts` (`check-db`, `smoke`, `backup-drill`, `self-test`) on disposable local PostgreSQL 17.11 + compiled Next.js server (`0` `.data/` opens; `tsc`, `eslint`, and `CIRCLE_NODE_TOTAL=4 npm run build` pass).
+- [ ] **T-03** Owner links GitHub to Vercel (`forhanfahim`) and provisions hosted PostgreSQL 17 (D-1, D-2); verify collation, apply `db:migrate --confirm`, create `portal_app`, run `db:load-source --confirm`, and run `auth:bootstrap --password` (AC-02, AC-04).
 - [ ] **T-04** Verify staging env settings with `npm run deploy:check` (delete temp `.env.production.local`), configure Vercel env vars on the Git-backed staging project, and verify the first remote Vercel Git build + `check-build-files` log (AC-01, AC-03).
 - [ ] **T-05** Run live staging smoke checks (health, public route, security headers, sign-in/audited edit/sign-out, zero-role denial, upload guard) (AC-05).
 - [ ] **T-06** Run hosted encrypted `pg_dump` / `pg_restore` drill into a second empty hosted database and Vercel rollback drill; record timings and clean up temporary restore DB/files (AC-06, AC-07).
@@ -79,8 +80,17 @@ Taken from read-only Vercel MCP queries, GitHub repo metadata, codebase inspecti
 
 Staging uses only checked-in Summer 2026 source data and a separate hosted database; local `.data/pglite-summer-2026` is never touched. Any failed staging database setup can be dropped and recreated from scratch (`DEPLOYMENT.md` step 1). Any bad staging deployment can be rolled back or removed in Vercel without affecting local `main` or local data.
 
+## Checkpoint & current blocker (25 December 2026)
+
+- **Attempted T-03 project creation via Vercel MCP (`create_git_project`):** refused by Vercel API (`400 bad_request`: `"Failed to link ForhanShahriarFahim/cse-academic-operations-hub. You need to add a Login Connection to your GitHub account first."`). No Vercel Marketplace integration provisioning tool exists in MCP (`list_integration_configurations: []`).
+- **Completed local staging tooling (`scripts/verify-staging.ts`):** provides `check-db` (UTF8 + C/C.UTF-8 collation, PG 17 version, migration parity, `portal_app` `USAGE`/no-`CREATE`, schema-qualified counts), `smoke` (`/api/health` `200 ready` + `no-store`, `/public/routine`, `/login` password-only form check, `/set-password` `no-referrer` + `no-store`, anonymous `/publications` -> `/login` redirect, D-7 security headers), `backup-drill` (AES-256-GCM `safe-01-pg-dump-aes256gcm-v1` encrypted dump with bundled Node CA roots for Windows `sslmode=verify-full`, restore into separate confirmed empty DB, full 71-table fingerprint parity + timings), and `self-test`.
+- **Verification on disposable PG 17.11:** `npx tsx scripts/verify-staging.ts self-test` passed (`check-db`, `smoke` 5 routes / 18 ms, `backup-drill` 71 tables / 146 rows / 4.3 s, and negative refusals), `npx tsc --noEmit` passed, `npx eslint scripts/verify-staging.ts` passed, and `CIRCLE_NODE_TOTAL=4 npm run build` passed (`157` lists, `2,697` files, `63.9 MB` total, `30.7 MB` largest route, zero private files). `.data/pglite-summer-2026` untouched (`1,446` files, `63,438,943` bytes).
+- **Waiting on owner (2 browser steps to unblock T-03):**
+  1. Connect GitHub on Vercel (`https://vercel.com/account/login-connections`) granting access to `ForhanShahriarFahim/cse-academic-operations-hub`.
+  2. Provision a hosted PostgreSQL 17 project (e.g., Neon free tier) with two databases (`staging_main` and empty `staging_restore_drill`) and keep credentials private in local shell env vars.
+
 ## Handoff
 
-Approved specification (T-01, T-02) committed on `codex/dep-01b3` (base `main` `49e471c`); proceeding to T-03. `PUB-01` remains queued for later when the owner is available.
+Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`); blocked at T-03 awaiting the owner's GitHub-to-Vercel login connection and hosted PostgreSQL 17 database. `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
