@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Operational execution of [GOV-01A](../GOV-01A/spec.md) (two-person routine publication), [AUTH-01A](../AUTH-01A/spec.md) (D-02 public contact projection), and the deferred `/routine/official` visual review from [OD-02](../OD-02/spec.md).
-Status: **Approved (D-1–D-5 as written, 25 December 2026) on `codex/pub-01`; T-03 done, waiting for the owner at T-04.** Zero code or schema changes; nothing published yet.
+Status: **Approved (D-1–D-5 as written, 25 December 2026) on `codex/pub-01`; `Spring 2027 v1` published on 25 December 2026 at 22:12; T-01 to T-05 done, waiting for owner acceptance (T-06).** Zero code or schema changes.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/pub-01` from `main` (`49e471c`); one checkout/writer, no additional worktrees.
 
@@ -94,8 +94,8 @@ Taken from code, prior specifications, and read-only file metadata only. `.data/
 - [x] **T-01** Inspect `/routine/official`, `/publications`, `/public/routine*`, `GOV-01A` / `AUTH-01A` rules, backup baseline, and write this specification (`docs/specs/PUB-01/spec.md`) on `codex/pub-01`.
 - [x] **T-02** Owner approves D-1–D-5 (`"Approve D-1–D-5 as written"`, 25 December 2026); record approval and commit this specification.
 - [x] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for visual review and publication (AC-01).
-- [ ] **T-04** Owner visually inspects `/routine/official`, completes submit → approve → publish `Spring 2027 v1` on `/publications`, and checks signed-out `/public/routine` and `/public/routine/official` (AC-02, AC-03).
-- [ ] **T-05** Stop portal cleanly, take verified post-PUB-01 cold backup, run read-only pre-vs-post copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
+- [x] **T-04** Owner visually inspects `/routine/official`, completes submit → approve → publish `Spring 2027 v1` on `/publications`, and checks signed-out `/public/routine` and `/public/routine/official` (AC-02, AC-03).
+- [x] **T-05** Stop portal cleanly, take verified post-PUB-01 cold backup, run read-only pre-vs-post copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
 - [ ] **T-06** Owner acceptance, then `--no-ff` merge into local `main` (updating `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`).
 
 ## Verification record
@@ -106,12 +106,30 @@ Taken from code, prior specifications, and read-only file metadata only. `.data/
 - Both backups were compared on temporary copies, since removed: `70` of `70` public tables hold identical rows, and there are `0` publication requests. The 18:18 opening changed no records.
 - The compiled portal (built 20:05, no source file newer) runs on `http://localhost:3000` with the institutional folder. Signed out, `/public/routine` and `/public/routine/official` say "No published routine", and `/routine/official` and `/publications` lead to sign-in.
 
+**T-04 (AC-02, AC-03), 25 December 2026.** The owner reviewed the draft ("Everything looks fine"), asked the agent to publish through the screens, and confirmed with "Publish now". The owner did every sign-in and set the password; the agent clicked in the owner's browser pane.
+
+- **Approver account:** the `Department approver` account counted in `ACC-01` turned out to be a placeholder, not a person. At the owner's request, the owner's own Teacher account got a corrected email address and, after a separate yes ("Add the role"), the `Department approver` role. The placeholder account was not used and is still active.
+- **Flow:** submitted 21:54 (`System administrator`), approved 22:12 and published 22:12 (`Teacher` + `Department approver`), contacts included (D-3). The portal reported "Version 1 published (183 classes, 184 advisory warning(s) acknowledged)".
+- **Limit of the two-person check:** submitter and approver are different accounts of the same person, the owner, who was told this before approving. No second person reviewed `v1`.
+- **Signed out:** `/public/routine` and `/public/routine/official` answer 200 with `Spring 2027` `v1`, no graduated batch, no unresolved note, no sideways overflow and no page error. The official package shows `50` mobiles (`34` teachers, `13` representatives, `3` query contacts) and `34` emails, as approved. The CSV downloads (it follows the selected day). `/publications` and `/access` lead to sign-in.
+- Before this, the flow and the password setup were shown to the owner on throwaway copies of the pre-entry backup, since deleted.
+
+**T-05 (AC-04 to AC-06), 25 December 2026.** Portal idle, then stopped (port `3000` free, `0` project processes). Backup `pglite-summer-2026-post-PUB-01-20261225-2213`: `1,447` files, `63,570,015` bytes, `7.8 s`, every file equal to its source, SHA-256 list beside it. Compared with the pre-entry backup on temporary copies, since removed:
+
+- `61` of `70` public tables are identical, among them every planning, routine, contact and commitment table. The `9` others are the publication (`schedule_versions` +1, `routine_publication_requests` +1), the audit log (+8) and the account work above (`account_links`, `auth_account`, `auth_session`, `auth_user`, `portal_users`, `role_assignments`).
+- `v1`: `published`, `schemaVersion` `6`, `183` meetings, `16` batches, `12` verified OD entries, `0` blockers, contacts enabled (`41` teachers, `16` representatives, `3` query contacts).
+- Request: `published`, submitter and approver account IDs differ. New audit events, one each: `routine_request.submit`, `routine_request.approve`, `publish`, `user.details`, `user.role.grant`, `user.link.issue`, `user.password.set`, `user.activate`.
+- `Summer 2026` is unchanged. Its `v1` row is a `draft` without a snapshot, so it was never published; F-6 and AC-05 above assumed otherwise.
+- Privacy: no stored email, phone number, password hash or session token is in the verification output or in this change.
+
+**Found, not changed here:** all `184` advisories are `capacity_unverified` (no confirmed number of students). The public page shows them to students as an unexplained warning mark on most classes and a count in the footer. Hiding both on public pages is a small separate display change; `v1` would not need republishing.
+
 ## Recovery
 
 Published versions are immutable by design (`GOV-01A`, `BUG-25`). Once `v1` is published, any routine correction is made by editing the working draft and submitting, approving, and publishing `v2` (which supersedes `v1` without deleting history). Before `v1` is shared externally, if a full database rollback is ever needed, stop the portal and restore `.data/pglite-summer-2026` from the verified pre-entry cold backup (`pglite-summer-2026-post-ACC-01-20261225-1656`; requires separate owner go-ahead). Since T-03 the pre-entry backup to use is `pglite-summer-2026-pre-PUB-01-20261225-2118`.
 
 ## Handoff
 
-T-01 to T-03 are done on `codex/pub-01`, which includes `main` `dca0056`. Zero code or schema changes; nothing published. **Next:** the owner does T-04 (steps 2-6 of the screen guide). Then the agent stops the portal and does T-05, comparing against `pglite-summer-2026-pre-PUB-01-20261225-2118`.
+T-01 to T-05 are done on `codex/pub-01`, which includes `main` `dca0056`. `Spring 2027 v1` is published; zero code or schema changes; the portal is stopped. **Next:** owner acceptance and the `--no-ff` merge into local `main` (T-06). Open for the owner: hide the advisory marks on public pages; end the `Department approver` role of the owner's Teacher account or replace the placeholder approver with a real second person before `v2`.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
