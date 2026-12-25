@@ -107,7 +107,7 @@ Approving this document permits **stage A only**.
 
 Stage A
 - [x] **T-03** `noindex` change, checks and review done (AC-02); accepted ("Accept, merge and push", 26 December 2026).
-- [ ] **T-04** (in part: drill database deleted, empty production database created) Owner turns on the Neon plan and limit (D-3); AI training on Vercel is off. Create the production database and app account (AC-03). Delete the drill database (D-9).
+- [ ] **T-04** (all done except the Neon plan: drill database deleted, production database and app account ready) Owner turns on the Neon plan and limit (D-3); AI training on Vercel is off. Create the production database and app account (AC-03). Delete the drill database (D-9).
 - [ ] **T-05** (in part: Vercel project created and set to follow `production`) Owner creates the Google client and enters the values; `deploy:check` (AC-04).
 
 Stage B, after the owner's go-ahead
@@ -138,14 +138,18 @@ No safety group covers response headers, so none was run.
 
 `main` was pushed at `4cf0a30` (26 December 2026). Staging runs it: `smoke` passes on all 6 routes, the data address included.
 
-**T-04, databases, in part.**
+**T-04, databases: done except the Neon plan. AC-03 passes.**
 - `staging_restore_drill` was deleted (D-9). Just before, it held one term (Summer 2026), 42 teachers, 183 meetings, no students and no accounts, and nothing was connected. `staging_main` is still there.
 - Neon project `cse-academic-ops-production` (PostgreSQL 17.12, Singapore) with the empty database `portal_production`: UTF-8, `C` order, 0 objects.
 - Neon's log settings: failed rows and statements are not logged (`log_error_verbosity` `terse`, `log_min_error_statement` `panic`, statement and slow-query logging off). `log_parameter_max_length` is not `0` as the runbook asks, but it matters only if that logging is turned on.
-- **Waiting for the owner:** the owner address in the private folder, then the migrations and the app account with `prepare-database.mjs` there; the Launch plan with a spending limit.
+- Migrations and app account (26 December 2026, 40 seconds): 38 of 38 migrations, 70 tables, `C` order, no terms, teachers, courses, meetings, accounts or audit events. `check-db` finds no problem with the app account's rights; signed in as `portal_app` over `verify-full`, creating and emptying a table were both refused (`42501`).
+- Neon's **Copy snippet** button fails in the app's built-in browser. The owner copied the address in another browser; it was saved without being shown.
+- **Waiting for the owner:** the Launch plan with a spending limit, needed before stage B.
 - AI training is off for the whole Vercel team, staging included (26 December 2026; still off after a reload).
 
 **T-05, Vercel, in part.** Project `cse-academic-ops`: `sin1`, Node.js 22, linked to GitHub, no deployment, no settings entered. The address `https://cse-academic-ops.vercel.app` belongs to it and answers 404. Vercel accepted sign-in for all addresses on the free plan (D-7); that it covers the main address is still to be seen on the first build. A build rule skips every branch except `production`; the branch `production` was pushed to GitHub at `4cf0a30`, the same version as `main`, and Vercel's production branch was changed from `main` to `production` in the dashboard (still set after a reload). The push of `main` at `4cf0a30` was cancelled by the build rule and the address still answers 404, so AC-07 passes for that push. Pushing `production` started no build, because Vercel did not follow it yet; the address still answers 404 and nothing is deployed. The first build belongs to stage B.
+
+**`deploy:check`, first run, without Google:** 0 problems with the production database address, site address and sign-in secret. It must be run again with the Google values (AC-04).
 
 **AC-13 so far:** `.data/pglite-summer-2026` still has 1,447 files and 63,570,015 bytes, last written 25 December 22:12.
 
@@ -169,6 +173,6 @@ Confirm D-1, name the people in D-2, enter payment details, create the Google cl
 
 ## Handoff
 
-T-03 is accepted. **Next:** the owner saves the database address in the private folder, then run `prepare-database.mjs`; then the Neon plan (T-04) and the Google client (T-05). Stage B needs a separate go-ahead.
+T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). **Next:** the owner creates the Google client and enters the values on Vercel (T-05), and turns on the Neon plan (T-04). Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
