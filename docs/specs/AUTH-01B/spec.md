@@ -141,10 +141,12 @@ The owner signed in with the administrator password and approved the run ("I've 
 
 **Acceptance (25 December 2026):** asked to accept the fix, merge it into local `main` and push `main` to GitHub with `PUB-02` so that staging updates, the owner replied **"Accept, merge and push"**. This accepts the G-1 fix only; `AUTH-01B` itself stays open for AC-01, AC-05 and the rest of T-04 to T-07.
 
+**On staging (25 December 2026, 23:47 Asia/Dhaka):** `main` was pushed at `606404a` and deployment `dpl_CuSypV2g5PksSM1de1FRtoRBG3bs` is `READY` from it. `/api/health` returned `200 ready`, the smoke check passed (5 routes), and signing out and in again with Google landed on `/routine` with one Google session and a new `last_login_at`; no log lines from this version. This was a repeat sign-in: the administrator was already linked, so the *first* sign-in is proven by the local test and not yet on staging. `PUB-02` is deployed too, but staging has no published routine to show it on.
+
 ### AC-05 — not run yet
 
 The portal does not let an administrator turn off their own sign-in methods, so this check needs a second system administrator on staging.
 
 ## Handoff
 
-T-03 is done except AC-01 (`deploy:check`). AC-03 passed; AC-04 passed except defect G-1. The G-1 fix (D-6) is built, checked and reviewed. It is accepted and merged; the owner approved pushing `main` (with `PUB-02`). **Next:** repeat AC-04 on the new staging version. AC-05 needs a second staging administrator. Google sign-in stays on for the staging administrator, beside the password. Disable the first Google client secret, confirm a sign-in still works, then delete it.
+T-03 is done except AC-01 (`deploy:check`). AC-03 passed; AC-04 passed except defect G-1. The G-1 fix (D-6) is built, checked and reviewed. It is accepted, merged, pushed (`606404a`, with `PUB-02`) and live on staging, where Google sign-in was repeated successfully. AC-05 needs a second staging administrator. Google sign-in stays on for the staging administrator, beside the password. Disable the first Google client secret, confirm a sign-in still works, then delete it.
