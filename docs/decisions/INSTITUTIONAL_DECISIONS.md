@@ -34,7 +34,7 @@ Status: partly resolved. **Routine publication (25 November 2026, owner, [GOV-01
 
 ## D-07 — Operational ownership
 
-Status: unresolved; **deferred to DEP-01 (#19)** by the owner on 30 September 2026 when accepting SAFE-01 (#2). SAFE-01 closed without it because its recovery tooling only touches disposable targets. Name owners for encrypted backups (including backup keys), restore drills, PostgreSQL hosting and Google OAuth credentials. Effective scope: staging/production operations. Affects SAFE-01 (#2), AUTH-01 (#1), DEP-01 (#19). Production requires named owners and recovery/provider evidence.
+Status: **owners named 26 December 2026** under [DEP-01C](../specs/DEP-01C/spec.md) (#19): the portal owner holds all seven duties in the [deployment runbook](../operations/DEPLOYMENT.md#before-anything-else). Open: a second holder of the backup keys. Recovery evidence for production is still to come. History: deferred to DEP-01 (#19) by the owner on 30 September 2026 when accepting SAFE-01 (#2). SAFE-01 closed without it because its recovery tooling only touches disposable targets. Name owners for encrypted backups (including backup keys), restore drills, PostgreSQL hosting and Google OAuth credentials. Effective scope: staging/production operations. Affects SAFE-01 (#2), AUTH-01 (#1), DEP-01 (#19). Production requires named owners and recovery/provider evidence.
 
 ## Gate handling
 

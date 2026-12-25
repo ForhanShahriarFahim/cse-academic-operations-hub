@@ -4,6 +4,7 @@
  *
  *   npx tsx scripts/verify-staging.ts check-db [--env DATABASE_URL] [--expect-loaded] [--allow-local]
  *   npx tsx scripts/verify-staging.ts smoke --url "https://<staging>.vercel.app" [--password-only] [--bypass-env VAR]
+ *     Use the site's main address: Vercel adds its own noindex header to the addresses of single builds.
  *   npx tsx scripts/verify-staging.ts backup-drill --source-env VAR --restore-env VAR --confirm-restore "host:port/db" [--keep-dir "<outside repo>" --key-file "<outside repo and keep-dir>"]
  *   npx tsx scripts/verify-staging.ts self-test   (disposable local PG 17 + compiled app; never opens .data/)
  *
@@ -334,6 +335,16 @@ export async function runSmoke(
   need(pubHtml.includes("Official Class Routine"), "/public/routine did not render the public routine shell.");
   need(!pubHtml.includes("Routine temporarily unavailable"), "/public/routine says the routine is temporarily unavailable.");
 
+  // DEP-01C D-6: only the page with contacts asks search engines not to list it.
+  need(pub.headers.get("x-robots-tag") === null, "/public/routine sent X-Robots-Tag, so search engines may leave it out.");
+  const official = await get("/public/routine/official");
+  need(official.status === 200, `/public/routine/official returned ${official.status} (expected 200).`);
+  checkSecurityHeaders("/public/routine/official", official, isHttps, "strict-origin-when-cross-origin");
+  need(official.headers.get("x-robots-tag") === "noindex", "/public/routine/official did not send X-Robots-Tag: noindex.");
+  // Vercel serves the same content as data at this address; another host may answer 404, with the header all the same.
+  need((await get("/public/routine/official.rsc")).headers.get("x-robots-tag") === "noindex", "/public/routine/official.rsc did not send X-Robots-Tag: noindex.");
+  need(!(await official.text()).includes("Routine temporarily unavailable"), "/public/routine/official says the routine is temporarily unavailable.");
+
   const login = await get("/login");
   need(login.status === 200, `/login returned ${login.status} (expected 200).`);
   checkSecurityHeaders("/login", login, isHttps, "strict-origin-when-cross-origin");
@@ -354,7 +365,7 @@ export async function runSmoke(
   const location = priv.headers.get("location") ?? "";
   need(location.includes("/login"), `Anonymous /publications redirected to "${location}" instead of /login.`);
 
-  return { origin, https: isHttps, healthMs, routesChecked: 5, passwordOnlyChecked: Boolean(opts.passwordOnly) };
+  return { origin, https: isHttps, healthMs, routesChecked: 6, passwordOnlyChecked: Boolean(opts.passwordOnly) };
 }
 
 function checkSecurityHeaders(route: string, response: Response, isHttps: boolean, expectedReferrer: string): void {
@@ -727,7 +738,7 @@ async function runSelfTest(): Promise<void> {
         await new Promise((r) => setTimeout(r, 300));
       }
       const smokeReport = await runSmoke(origin, { allowHttp: true, passwordOnly: true });
-      assert.equal(smokeReport.routesChecked, 5);
+      assert.equal(smokeReport.routesChecked, 6);
       console.log(`self-test smoke: PASS (${smokeReport.routesChecked} routes, /api/health ${smokeReport.healthMs} ms, password-only verified)`);
 
       // 3. backup-drill into empty restore DB + negative refusals
