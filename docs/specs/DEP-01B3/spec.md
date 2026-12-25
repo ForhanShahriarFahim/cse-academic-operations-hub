@@ -70,7 +70,7 @@ Taken from read-only Vercel MCP queries, GitHub repo metadata, codebase inspecti
 - [x] **T-02** Owner approves D-1–D-7 (`"Approved D1 to D7. Proceed with DEP-01B."`, 25 December 2026); record approval and commit this specification (`9d234f2`).
 - [x] **T-02b** Build, audit, and self-test `scripts/verify-staging.ts` (`check-db`, `smoke`, `backup-drill`, `self-test`) on disposable local PostgreSQL 17.11 + compiled Next.js server (`0` `.data/` opens; `tsc`, `eslint`, and `CIRCLE_NODE_TOTAL=4 npm run build` pass).
 - [x] **T-02c** Independent `code-auditor` review of `scripts/verify-staging.ts`: 13 findings (6 Medium, 7 Low), all corrected ([audit log](../../reviews/AUDIT_LOG.md#feature-review--dep-01b3-staging-script-25-december-2026)).
-- [ ] **T-03** Owner links GitHub to Vercel (`forhanfahim`) and provisions hosted PostgreSQL 17 (D-1, D-2); verify collation, apply `db:migrate --confirm`, create `portal_app`, run `db:load-source --confirm`, and run `auth:bootstrap --password` (AC-02, AC-04).
+- [x] **T-03** Owner links GitHub to Vercel (`forhanfahim`) and provisions hosted PostgreSQL 17 (D-1, D-2); verify collation, apply `db:migrate --confirm`, create `portal_app`, run `db:load-source --confirm`, and run `auth:bootstrap --password` (AC-02, AC-04).
 - [x] **T-04** Verify staging env settings with `npm run deploy:check` (delete temp `.env.production.local`), configure Vercel env vars on the Git-backed staging project, and verify the first remote Vercel Git build + `check-build-files` log (AC-01, AC-03).
 - [ ] **T-05** Run live staging smoke checks (health, public route, security headers, sign-in/audited edit/sign-out, zero-role denial, upload guard) (AC-05).
 - [ ] **T-06** Run hosted encrypted `pg_dump` / `pg_restore` drill into a second empty hosted database and Vercel rollback drill; record timings and clean up temporary restore DB/files (AC-06, AC-07).
@@ -125,12 +125,16 @@ The owner installed the Vercel app on GitHub and saved the owner address private
 - **Live smoke (AC-05 in part):** `smoke --password-only` passes over HTTPS: 5 routes, security headers and HSTS, first `/api/health` 1.1 s. `/public/routine` shows "No published routine"; `/access` redirects to `/login`.
 - **Rollback drill (AC-07):** a second build of the same commit (`dpl_BX55GqRSoSKvKWCxh3qFy6vYKGHm`) went live, was rolled back to the first and then promoted again. The files the site served changed each time, within about 5 s for the rollback and 11 s for the return. `/api/health` answered 200 at every check, and `smoke` passed on the rolled-back build. The latest build is live.
 
+- **Administrator (AC-04):** the owner ran `create-admin.ps1`, used the one-time link and signed in. The database shows 1 active account with the system administrator role and the matching audit events.
+- **Signed-in checks (AC-05 in part), as the administrator on the live site:** a note on room NB-407 was saved and appears in the room's history with its author and as a `room.update` audit event. A 4.8 MB certificate background was refused with "Backgrounds can be up to 4 MB" and created nothing; a 5 MB request sent past the page got 413 from Vercel. Vercel shows no runtime errors.
+
 **Next:**
-1. Owner: run `F:\AI\private\cse-staging\create-admin.ps1` and use the printed link (AC-04). Never read that terminal output.
-2. The remaining T-05 checks, and removing `staging_restore_drill`.
+1. AC-05: sign-out, and an account without a role refused at `/forbidden`. New accounts always start with one role, so end that role first. The owner sets the test account's password.
+2. Remove `staging_restore_drill` once the owner agrees; it holds only a copy of the staging data.
+3. Owner review and acceptance (T-08). Merge into local `main` only after that.
 
 ## Handoff
 
-Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`), T-01 to T-02c done; T-03 done except the administrator; T-04 and T-06 partly done. The first build is live. Waiting for the owner (see above). `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
+Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`), T-01 to T-02c done; T-03 and T-04 are done; T-05 and T-06 lack the items listed above. The first build is live. Waiting for the owner (see above). `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.

@@ -2,7 +2,7 @@
 
 How to put the portal on a host with PostgreSQL, change it safely and go back. Prepared under [DEP-01A](../specs/DEP-01A/spec.md) for issue #19.
 
-> **Status: staging runs, production does not exist.** On 25 December 2026 the first setup (except the administrator), the backup drill and going back a version were done on staging ([DEP-01B3](../specs/DEP-01B3/spec.md)): Vercel in Singapore (`sin1`), Neon PostgreSQL 17 in the same region, and `https://cse-academic-ops-staging.vercel.app`. It holds the Summer 2026 source routine and no institutional data. Signed-in use on staging, live Google sign-in and moving the real data to a host are not tested yet. DEP-01C covers production, which this document does not authorize.
+> **Status: staging runs, production does not exist.** On 25 December 2026 the first setup, the backup drill and going back a version were done on staging ([DEP-01B3](../specs/DEP-01B3/spec.md)): Vercel in Singapore (`sin1`), Neon PostgreSQL 17 in the same region, and `https://cse-academic-ops-staging.vercel.app`. It holds the Summer 2026 source routine and no institutional data. Live Google sign-in and moving the real data to a host are not tested yet. DEP-01C covers production, which this document does not authorize.
 
 ## Before anything else
 
