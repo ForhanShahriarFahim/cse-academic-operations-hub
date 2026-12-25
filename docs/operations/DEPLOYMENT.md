@@ -191,6 +191,14 @@ Keep the backup, encrypted and away from this computer, until the new database h
 
 The encrypted `pg_dump` procedure is in the [recovery runbook](DATABASE_RECOVERY.md) and is proven only on a disposable local database. Before production, one drill must be done on staging: back up, restore into a new empty database, compare, start the app on it and record how long it took. Repeat on a schedule the owner sets.
 
+`scripts/verify-staging.ts` does the backup, restore and comparison ([DEP-01B3](../specs/DEP-01B3/spec.md)). It is tested on this computer only. It needs `SAFE01_PG_BIN`, the **direct** owner addresses of staging and of a new empty database in two environment variables, and staging left idle meanwhile:
+
+```powershell
+npx tsx scripts/verify-staging.ts backup-drill --source-env STAGING_OWNER_URL --restore-env RESTORE_OWNER_URL --confirm-restore "HOST:5432/DATABASE"
+```
+
+The encrypted copy and its key are deleted at the end. To keep them, add `--keep-dir` and `--key-file`, both outside the repository. The restored copy has no grants: before starting the app on it, run the statements under [Database accounts](#database-accounts) there, without the first line (`create role`). Two related commands check a database (`check-db --expect-loaded`) and a running site (`smoke --url "https://..."`).
+
 ## Host limits
 
 - Vercel refuses requests over 4.5 MB. The portal therefore allows certificate backgrounds up to 4 MB and leave attachments up to 4 MB in one submission. Older, larger backgrounds are sent in parts.

@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19) (stays open after this slice for `DEP-01C` production cutover and `D-07` operational owners). Third and final slice of `DEP-01B` (staging), following [DEP-01A](../DEP-01A/spec.md), [DEP-01B1](../DEP-01B1/spec.md), and [DEP-01B2](../DEP-01B2/spec.md).
-Status: **Approved (D-1–D-7 as written, 25 December 2026) on `codex/dep-01b3`; T-03 in progress.** Zero real `.data/` touched; `#19` stays open for `DEP-01C`.
+Status: **Approved (D-1–D-7 as written, 25 December 2026) on `codex/dep-01b3`; T-03 blocked on two owner steps in the browser.** Zero real `.data/` touched; `#19` stays open for `DEP-01C`.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01b3` from `main` (`49e471c`); one checkout/writer, no additional worktrees.
 
@@ -69,6 +69,7 @@ Taken from read-only Vercel MCP queries, GitHub repo metadata, codebase inspecti
 - [x] **T-01** Inspect Vercel account state, GitHub repo, build/trace config, advisory locks, TLS/collation rules, and local PG 17 tools; write this specification (`docs/specs/DEP-01B3/spec.md`) on `codex/dep-01b3`.
 - [x] **T-02** Owner approves D-1–D-7 (`"Approved D1 to D7. Proceed with DEP-01B."`, 25 December 2026); record approval and commit this specification (`9d234f2`).
 - [x] **T-02b** Build, audit, and self-test `scripts/verify-staging.ts` (`check-db`, `smoke`, `backup-drill`, `self-test`) on disposable local PostgreSQL 17.11 + compiled Next.js server (`0` `.data/` opens; `tsc`, `eslint`, and `CIRCLE_NODE_TOTAL=4 npm run build` pass).
+- [x] **T-02c** Independent `code-auditor` review of `scripts/verify-staging.ts`: 13 findings (6 Medium, 7 Low), all corrected ([audit log](../../reviews/AUDIT_LOG.md#feature-review--dep-01b3-staging-script-25-december-2026)).
 - [ ] **T-03** Owner links GitHub to Vercel (`forhanfahim`) and provisions hosted PostgreSQL 17 (D-1, D-2); verify collation, apply `db:migrate --confirm`, create `portal_app`, run `db:load-source --confirm`, and run `auth:bootstrap --password` (AC-02, AC-04).
 - [ ] **T-04** Verify staging env settings with `npm run deploy:check` (delete temp `.env.production.local`), configure Vercel env vars on the Git-backed staging project, and verify the first remote Vercel Git build + `check-build-files` log (AC-01, AC-03).
 - [ ] **T-05** Run live staging smoke checks (health, public route, security headers, sign-in/audited edit/sign-out, zero-role denial, upload guard) (AC-05).
@@ -89,8 +90,21 @@ Staging uses only checked-in Summer 2026 source data and a separate hosted datab
   1. Connect GitHub on Vercel (`https://vercel.com/account/login-connections`) granting access to `ForhanShahriarFahim/cse-academic-operations-hub`.
   2. Provision a hosted PostgreSQL 17 project (e.g., Neon free tier) with two databases (`staging_main` and empty `staging_restore_drill`) and keep credentials private in local shell env vars.
 
+### After the review (T-02c, 25 December 2026)
+
+The review is in the [audit log](../../reviews/AUDIT_LOG.md#feature-review--dep-01b3-staging-script-25-december-2026). Where the list above differs, this applies:
+
+- `check-db` now fails unless the server is PostgreSQL 17 and `portal_app` has exactly the rights in `DEPLOYMENT.md`. `--expect-loaded` also requires the source data.
+- `backup-drill` needs **direct** owner addresses, refuses a source that is empty or at other migrations, and keeps a backup only with `--keep-dir` and `--key-file` together, both outside the repository. Otherwise the encrypted copy and its key are deleted at the end.
+- **Still by hand in T-05:** sign-in, one audited edit, sign-out, `/forbidden` and the upload refusal. **Still by hand in T-06:** the grants on the restored copy (`DEPLOYMENT.md`, "Backup drill"), its `/api/health`, and removing it. Keep staging idle during the drill, or the comparison reports a false difference.
+- Create `portal_app` with the SQL in `DEPLOYMENT.md`, not in the Neon console, whose roles get wider rights.
+
+Checks: `self-test` on disposable PostgreSQL 17.11, `npm run audit:checks` (50 of 50) and `CIRCLE_NODE_TOTAL=4 npm run build` pass. Nothing has run against a hosted database or Vercel.
+
+The two owner steps are still open as far as can be checked: the session of 25 December evening had no Vercel or Neon connection, and vercel.com asked for a sign-in in the built-in browser. Both services offer a Claude connector.
+
 ## Handoff
 
-Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`); blocked at T-03 awaiting the owner's GitHub-to-Vercel login connection and hosted PostgreSQL 17 database. `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
+Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`), T-01 to T-02c done; blocked at T-03 awaiting the owner's GitHub-to-Vercel login connection and hosted PostgreSQL 17 database. `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
