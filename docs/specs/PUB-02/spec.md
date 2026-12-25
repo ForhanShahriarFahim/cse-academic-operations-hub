@@ -1,7 +1,7 @@
 # PUB-02: the public routine shows no internal check results
 
 Issue: none on GitHub (local ID; found while publishing `Spring 2027 v1`, see [PUB-01](../PUB-01/spec.md))
-Status: **Approved 25 December 2026, with D-1 as recommended** (see [approval record](#approval-record)). Built and verified; **waiting for owner acceptance**
+Status: **Approved 25 December 2026, with D-1 as recommended** (see [approval record](#approval-record)). Built, verified, **accepted by the owner on 25 December 2026** and merged into local `main`
 Branch / base: `codex/pub-02` from local `main` at `8f58c2a` (PUB-01 merged)
 Updated: 25 December 2026, Asia/Dhaka
 
@@ -64,13 +64,15 @@ The asterisk for an approved exception, the exact-time label, the shared-class l
 - [x] **T-04** Add checks to `scripts/verify-routine-projection.ts` that fail before the change: the drawing, the CSV and the choice made by the public page and route (AC-01, AC-03, AC-04). The compiled review proves AC-02 and the pages as served.
 - [x] **T-05** Run typecheck, lint, domain tests, the affected safety groups and the build. Then review the compiled site in a browser on throwaway copies: `review-pub-02.ts` (AC-01 to AC-06) and `review-fix-03.ts` (print clipping, page counts, 1440 px and the official package for AC-06).
 - [x] **T-06** Read-only `code-auditor` review of the diff; correct what is real; add the [audit log](../../reviews/AUDIT_LOG.md) entry.
-- [ ] **T-07** Present for owner acceptance; after it, merge `--no-ff` into local `main` and update the brief and delivery plan.
+- [x] **T-07** Present for owner acceptance; after it, merge `--no-ff` into local `main` and update the brief and delivery plan.
 
 **Data and recovery:** no migration and no data change. Checks use throwaway copies under `.tmp/`; `.data/` is never opened. To undo, revert the code commit.
 
 ## Approval record
 
 On 25 December 2026 (Asia/Dhaka) the owner was asked whether to approve PUB-02 as summarised (marks, blocker cards and the validation line leave the public page; student counts leave its source; staff screens unchanged; local branch, nothing pushed or merged before acceptance) and answered **"Approve"**. Asked about the two check columns of the public CSV (D-1), the owner answered **"Remove both"**. This does not authorize a merge or a push.
+
+The same day, shown the results and asked "Accept PUB-02 and merge it into local main?", the owner answered **"Accept and merge"**. This does not authorize a push.
 
 ## Verification
 
@@ -91,4 +93,4 @@ On 25 December 2026 (Asia/Dhaka) the owner was asked whether to approve PUB-02 a
 
 ## Handoff
 
-Next: T-07, owner acceptance, then the `--no-ff` merge into local `main`. Nothing is pushed. `next-env.d.ts` and `output/perf-01/verified-*.json` were modified before this work and stay uncommitted.
+T-01 to T-07 are done: accepted and merged `--no-ff` into local `main`; branch `codex/pub-02` retained; nothing pushed. To see it on the real page, build and start the portal again; no republishing is needed. `next-env.d.ts` and `output/perf-01/verified-*.json` were modified before this work and stay uncommitted.
