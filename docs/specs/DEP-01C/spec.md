@@ -121,7 +121,7 @@ Stage C, after "open it"
 
 ### Stage A, 26 December 2026
 
-**T-03, the `noindex` rule (AC-02): pass locally, not deployed.** `/public/routine/official` and its data address `official.rsc` send `X-Robots-Tag: noindex`; `/public/routine` and the CSV do not.
+**T-03, the `noindex` rule (AC-02): pass, locally and on staging.** `/public/routine/official` and its data address `official.rsc` send `X-Robots-Tag: noindex`; `/public/routine` and the CSV do not.
 
 | Check | Result |
 |---|---|
@@ -134,13 +134,15 @@ Stage C, after "open it"
 
 No safety group covers response headers, so none was run.
 
+`main` was pushed at `4cf0a30` (26 December 2026). Staging runs it: `smoke` passes on all 6 routes, the data address included.
+
 **T-04, databases, in part.**
 - `staging_restore_drill` was deleted (D-9). Just before, it held one term (Summer 2026), 42 teachers, 183 meetings, no students and no accounts, and nothing was connected. `staging_main` is still there.
 - Neon project `cse-academic-ops-production` (PostgreSQL 17.12, Singapore) with the empty database `portal_production`: UTF-8, `C` order, 0 objects.
 - Neon's log settings: failed rows and statements are not logged (`log_error_verbosity` `terse`, `log_min_error_statement` `panic`, statement and slow-query logging off). `log_parameter_max_length` is not `0` as the runbook asks, but it matters only if that logging is turned on.
 - **Waiting for the owner:** the owner address in the private folder, then the migrations and the app account with `prepare-database.mjs` there; the Launch plan with a spending limit; AI training off on Vercel.
 
-**T-05, Vercel, in part.** Project `cse-academic-ops`: `sin1`, Node.js 22, linked to GitHub, no deployment, no settings entered. The address `https://cse-academic-ops.vercel.app` belongs to it and answers 404. Vercel accepted sign-in for all addresses on the free plan (D-7); that it covers the main address is still to be seen on the first build. A build rule skips every branch except `production`; the production branch itself still has to be changed from `main` in Vercel's settings, which the connector cannot do. Both are proven only when something is pushed (AC-07).
+**T-05, Vercel, in part.** Project `cse-academic-ops`: `sin1`, Node.js 22, linked to GitHub, no deployment, no settings entered. The address `https://cse-academic-ops.vercel.app` belongs to it and answers 404. Vercel accepted sign-in for all addresses on the free plan (D-7); that it covers the main address is still to be seen on the first build. A build rule skips every branch except `production`; the production branch itself still has to be changed from `main` in Vercel's settings, which the connector cannot do. The push of `main` at `4cf0a30` was cancelled by the build rule and the address still answers 404, so AC-07 passes for that push. The branch setting is still open.
 
 **AC-13 so far:** `.data/pglite-summer-2026` still has 1,447 files and 63,570,015 bytes, last written 25 December 22:12.
 
