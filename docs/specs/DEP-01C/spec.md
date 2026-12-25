@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19). Last part, after [DEP-01A](../DEP-01A/spec.md), [DEP-01B1](../DEP-01B1/spec.md), [DEP-01B2](../DEP-01B2/spec.md), [DEP-01B3](../DEP-01B3/spec.md) and [AUTH-01B](../AUTH-01B/spec.md).
-Status: **D-1 confirmed and D-3 to D-9 approved; stage A in progress. D-2 is still open and blocks stage B.**
+Status: **D-1 to D-9 settled; stage A in progress. Stage B needs the owner's separate go-ahead.**
 Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01c` from local `main` (`fcb8f5f`); one checkout/writer, no additional worktrees.
 
@@ -13,7 +13,9 @@ On 26 December 2026 the owner said "Go for the next task." The [brief](../../PRO
 
 The same day, asked "Do you approve D-3 to D-9 as written so I can start stage A, and what are your answers to D-1 and D-2?", the owner replied **"Approve D-3 to D-9"**. That approves D-3 to D-9 as recommended and permits stage A (T-03 to T-05), including the permanent deletion of `staging_restore_drill` (D-9). D-1 and D-2 were not answered. It does not permit moving real data (stage B), opening the site (stage C), a merge or a push.
 
-Asked again on 26 December 2026 whether the department allows this data to be stored with outside companies in Singapore (D-1), the owner replied **"Yes, it's allowed"**. D-2 is still unanswered. This confirms D-1 only; moving the data still needs its own go-ahead.
+Asked again on 26 December 2026 whether the department allows this data to be stored with outside companies in Singapore (D-1), the owner replied **"Yes, it's allowed"**. This confirms D-1 only; moving the data still needs its own go-ahead.
+
+Asked "Shall I record you for all seven duties, and who should hold the second copy of the backup keys?" (D-2), the owner replied **"Yes, all seven"**. The owner therefore holds all seven duties. No second holder of the backup keys was named.
 
 ## Problem
 
@@ -97,12 +99,12 @@ Approving this document permits **stage A only**.
 
 - [x] **T-01** Inspect and write this document.
 - [x] **T-02** Owner approves D-3 to D-9 ("Approve D-3 to D-9", 26 December 2026); recorded and committed.
-- [ ] **T-02b** Owner answers D-1 (**confirmed:** "Yes, it's allowed", 26 December 2026) and D-2 (names, **open**); needed before stage B.
+- [x] **T-02b** Owner answers D-1 ("Yes, it's allowed") and D-2 ("Yes, all seven"), 26 December 2026. A second holder of the backup keys is still open.
 
 Stage A
-- [ ] **T-03** `noindex` change, checks, review and acceptance (AC-02).
-- [ ] **T-04** Owner turns on the Neon plan and limit, and turns off AI training on Vercel (D-3). Create the production database and app account (AC-03). Delete the drill database (D-9).
-- [ ] **T-05** Create the Vercel project; owner creates the Google client and enters the values; `deploy:check` (AC-04).
+- [ ] **T-03** `noindex` change, checks and review done (AC-02); **waiting for the owner's acceptance**.
+- [ ] **T-04** (in part: drill database deleted, empty production database created) Owner turns on the Neon plan and limit, and turns off AI training on Vercel (D-3). Create the production database and app account (AC-03). Delete the drill database (D-9).
+- [ ] **T-05** (in part: Vercel project created) Owner creates the Google client and enters the values; `deploy:check` (AC-04).
 
 Stage B, after the owner's go-ahead
 - [ ] **T-06** Backup, rehearsal, move and comparison (AC-05, AC-06).
@@ -112,6 +114,33 @@ Stage B, after the owner's go-ahead
 Stage C, after "open it"
 - [ ] **T-09** Open, check from outside, start the hourly check (AC-12).
 - [ ] **T-10** Update the runbooks, decision D-07 and this record (AC-01, AC-13); owner acceptance; merge into local `main`.
+
+## Verification record
+
+### Stage A, 26 December 2026
+
+**T-03, the `noindex` rule (AC-02): pass locally, not deployed.** `/public/routine/official` and its data address `official.rsc` send `X-Robots-Tag: noindex`; `/public/routine` and the CSV do not.
+
+| Check | Result |
+|---|---|
+| New `smoke` check against staging, which runs the older version | Fails as it should: the header is missing |
+| `npm run build` (`CIRCLE_NODE_TOTAL=4`) | Pass; no private files |
+| `verify-staging.ts self-test` | Pass, 6 routes |
+| `review-deployment.ts` (compiled app, PostgreSQL 17.11, Edge) | Pass, 11 responses |
+| `npm run audit:checks` | 50 of 50 |
+| `code-auditor` | 2 Low findings, both corrected ([audit log](../../reviews/AUDIT_LOG.md)) |
+
+No safety group covers response headers, so none was run.
+
+**T-04, databases, in part.**
+- `staging_restore_drill` was deleted (D-9). Just before, it held one term (Summer 2026), 42 teachers, 183 meetings, no students and no accounts, and nothing was connected. `staging_main` is still there.
+- Neon project `cse-academic-ops-production` (PostgreSQL 17.12, Singapore) with the empty database `portal_production`: UTF-8, `C` order, 0 objects.
+- Neon's log settings: failed rows and statements are not logged (`log_error_verbosity` `terse`, `log_min_error_statement` `panic`, statement and slow-query logging off). `log_parameter_max_length` is not `0` as the runbook asks, but it matters only if that logging is turned on.
+- **Waiting for the owner:** the owner address in the private folder, then the migrations and the app account with `prepare-database.mjs` there; the Launch plan with a spending limit; AI training off on Vercel.
+
+**T-05, Vercel, in part.** Project `cse-academic-ops`: `sin1`, Node.js 22, linked to GitHub, no deployment, no settings entered. The address `https://cse-academic-ops.vercel.app` belongs to it and answers 404. Vercel accepted sign-in for all addresses on the free plan (D-7); that it covers the main address is still to be seen on the first build. A build rule skips every branch except `production`; the production branch itself still has to be changed from `main` in Vercel's settings, which the connector cannot do. Both are proven only when something is pushed (AC-07).
+
+**AC-13 so far:** `.data/pglite-summer-2026` still has 1,447 files and 63,570,015 bytes, last written 25 December 22:12.
 
 ## What only the owner can do
 
@@ -133,6 +162,6 @@ Confirm D-1, name the people in D-2, enter payment details, create the Google cl
 
 ## Handoff
 
-T-01 and T-02 are done. **Next:** stage A, from T-03 on this branch. Stage B also needs D-2 and a separate go-ahead.
+**Next:** the owner accepts T-03 and saves the database address; then finish T-04 and T-05. Stage B needs a separate go-ahead.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.

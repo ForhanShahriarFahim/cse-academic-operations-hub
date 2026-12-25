@@ -2,6 +2,17 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — DEP-01C search-engine rule (D-6), 26 December 2026
+
+An independent read-only `code-auditor` read the diff on `codex/dep-01c` before it was committed. **2 findings, both Low, both corrected.** It found no other public response that shows the contacts. It did not open the data, so a phone number typed into a free-text note is not ruled out.
+
+| What was wrong | Now |
+|---|---|
+| Vercel also serves the contacts page as data at `/public/routine/official.rsc`, which the new `noindex` rule did not cover | The rule covers that address too, and `smoke` checks it |
+| `smoke` fails on the address of a single Vercel build, because Vercel adds its own `noindex` there | The script and the runbook say to use the site's main address |
+
+The corrections were verified directly (a check of seven addresses against the rule, the build, both compiled checks, types, lint and domain tests) and were not sent to a second auditor pass.
+
 ## Feature review — AUTH-01B Google sign-in fix (G-1), 25 December 2026
 
 An independent read-only `code-auditor` read the full diff on `codex/auth-01b` before it was committed. **2 findings, both Low; one corrected, one left open.** It found no way for an address Google has not verified to get an account, a link or a session, and the new check refuses cases the old setting let through.
