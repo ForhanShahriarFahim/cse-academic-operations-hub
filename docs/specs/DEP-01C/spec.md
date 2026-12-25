@@ -17,6 +17,8 @@ Asked again on 26 December 2026 whether the department allows this data to be st
 
 Asked "Shall I record you for all seven duties, and who should hold the second copy of the backup keys?" (D-2), the owner replied **"Yes, all seven"**. The owner therefore holds all seven duties. No second holder of the backup keys was named.
 
+Asked whether the owner accepts the search-engine change (T-03) and whether `codex/dep-01c` may be merged into local `main` and `main` pushed to GitHub so that staging gets it, the owner replied **"Accept, merge and push"** (26 December 2026). This accepts T-03 only. `DEP-01C` stays open, and stages B and C still need their own permission.
+
 ## Problem
 
 `Spring 2027 v1` is published, but only on one computer, and the portal there is stopped. Students and teachers cannot open it. Staging works on the internet but holds only the Summer 2026 source routine. Production needs its own database, address and Google client, the real data moved once, and named people who look after it.
@@ -102,7 +104,7 @@ Approving this document permits **stage A only**.
 - [x] **T-02b** Owner answers D-1 ("Yes, it's allowed") and D-2 ("Yes, all seven"), 26 December 2026. A second holder of the backup keys is still open.
 
 Stage A
-- [ ] **T-03** `noindex` change, checks and review done (AC-02); **waiting for the owner's acceptance**.
+- [x] **T-03** `noindex` change, checks and review done (AC-02); accepted ("Accept, merge and push", 26 December 2026).
 - [ ] **T-04** (in part: drill database deleted, empty production database created) Owner turns on the Neon plan and limit, and turns off AI training on Vercel (D-3). Create the production database and app account (AC-03). Delete the drill database (D-9).
 - [ ] **T-05** (in part: Vercel project created) Owner creates the Google client and enters the values; `deploy:check` (AC-04).
 
@@ -162,6 +164,6 @@ Confirm D-1, name the people in D-2, enter payment details, create the Google cl
 
 ## Handoff
 
-**Next:** the owner accepts T-03 and saves the database address; then finish T-04 and T-05. Stage B needs a separate go-ahead.
+T-03 is accepted. **Next:** the owner saves the database address; then finish T-04 and T-05. Stage B needs a separate go-ahead.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
