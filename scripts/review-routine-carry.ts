@@ -89,12 +89,24 @@ async function checkGroups(cookies: Record<string, string>, termId: number) {
     await page.getByRole("button", { name: "Untick all 101" }).press("Enter"); await page.getByText("0 groups ticked").waitFor(); assert.equal(await ticked(), 0);
     await page.getByRole("button", { name: "Tick all 101" }).press("Enter");
     await ready.first().press("Space"); await page.getByText("100 groups ticked").waitFor(); await page.getByRole("button", { name: "Tick all 101" }).press("Enter");
-    // AC-03: one tick is the confirmation; a group without a teacher is ticked on purpose.
+    // AC-03 / FIX-04: one-click Tick all / Untick all for outside-department groups confirms all 42;
+    // unticking one flips the button back and leaves Ready untouched; groups without a teacher stay individual.
+    const vacantSection = page.locator("section").filter({ has: page.getByRole("heading", { name: /^No teacher yet/, level: 2 }) });
+    assert.equal(await vacantSection.getByRole("button", { name: /Tick all/ }).count(), 0);
     await outside.first().press("Space"); assert.equal(await confirmed(), 1); await outside.first().press("Space"); assert.equal(await confirmed(), 0);
-    for (let index = 0; index < 42; index++) await outside.nth(index).check();
+    const outsideAll = page.getByRole("button", { name: "Tick all 42" });
+    await outsideAll.focus(); await page.keyboard.press("Enter");
+    assert.deepEqual([await ticked(), await confirmed()], [143, 42]);
+    await outside.first().press("Space");
+    assert.deepEqual([await ticked(), await confirmed()], [142, 41]);
+    await page.getByRole("button", { name: "Tick all 42" }).press("Enter");
+    assert.deepEqual([await ticked(), await confirmed()], [143, 42]);
+    await page.getByRole("button", { name: "Untick all 42" }).press("Enter");
+    assert.deepEqual([await ticked(), await confirmed()], [101, 0]);
+    await page.getByRole("button", { name: "Tick all 42" }).press("Enter");
     await vacant.nth(0).check(); await vacant.nth(1).check();
     assert.deepEqual([await ticked(), await confirmed()], [145, 42]);
-    await page.getByText("145 groups ticked").waitFor(); step("145 groups ticked in 45 actions");
+    await page.getByText("145 groups ticked").waitFor(); step("145 groups ticked via Tick all 101 + Tick all 42 + 2 vacant");
     await Promise.all([390, 320].map(async (width) => { const small = await open(width); await small.getByRole("button", { name: "Tick all 101" }).click(); await inspect(small, `23-groups-${width}`); }));
     step("narrow widths inspected");
     const old = await open(1440); await old.getByRole("button", { name: "Tick all 101" }).click();
