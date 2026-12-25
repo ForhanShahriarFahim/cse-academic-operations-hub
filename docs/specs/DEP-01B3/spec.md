@@ -137,6 +137,6 @@ The owner installed the Vercel app on GitHub and saved the owner address private
 
 ## Handoff
 
-Merged into local `main` from `codex/dep-01b3` (base `49e471c`, branch retained); T-03 to T-05 and T-07 are done; T-06 lacks only the removal of the drill database. The owner accepted ("Accept and merge", 25 December 2026). The first build is live. Waiting for the owner (see above). `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available. Its approved specification is on `codex/pub-01` (`06bd444`); take a fresh cold backup first, because the 16:56 one no longer matches (PUB-01 D-1).
+Merged into local `main` from `codex/dep-01b3` (base `49e471c`, branch retained); T-03 to T-05 and T-07 are done; T-06 lacks only the removal of the drill database. The owner accepted ("Accept and merge", 25 December 2026). `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available. Its approved specification is on `codex/pub-01` (`06bd444`); take a fresh cold backup first, because the 16:56 one no longer matches (PUB-01 D-1).
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
