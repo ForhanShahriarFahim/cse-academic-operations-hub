@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19) (stays open after this slice for `DEP-01C` production cutover and `D-07` operational owners). Third and final slice of `DEP-01B` (staging), following [DEP-01A](../DEP-01A/spec.md), [DEP-01B1](../DEP-01B1/spec.md), and [DEP-01B2](../DEP-01B2/spec.md).
-Status: **Approved (D-1–D-7 as written, 25 December 2026) on `codex/dep-01b3`; staging database ready and backup drill passed; first build is live; waiting for the owner.** Zero real `.data/` touched; `#19` stays open for `DEP-01C`.
+Status: **Approved (D-1–D-7 as written, 25 December 2026) on `codex/dep-01b3`; staging database ready and backup drill passed; staging is live and all checks passed; waiting for the owner's acceptance.** Zero real `.data/` touched; `#19` stays open for `DEP-01C`.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01b3` from `main` (`49e471c`); one checkout/writer, no additional worktrees.
 
@@ -72,9 +72,9 @@ Taken from read-only Vercel MCP queries, GitHub repo metadata, codebase inspecti
 - [x] **T-02c** Independent `code-auditor` review of `scripts/verify-staging.ts`: 13 findings (6 Medium, 7 Low), all corrected ([audit log](../../reviews/AUDIT_LOG.md#feature-review--dep-01b3-staging-script-25-december-2026)).
 - [x] **T-03** Owner links GitHub to Vercel (`forhanfahim`) and provisions hosted PostgreSQL 17 (D-1, D-2); verify collation, apply `db:migrate --confirm`, create `portal_app`, run `db:load-source --confirm`, and run `auth:bootstrap --password` (AC-02, AC-04).
 - [x] **T-04** Verify staging env settings with `npm run deploy:check` (delete temp `.env.production.local`), configure Vercel env vars on the Git-backed staging project, and verify the first remote Vercel Git build + `check-build-files` log (AC-01, AC-03).
-- [ ] **T-05** Run live staging smoke checks (health, public route, security headers, sign-in/audited edit/sign-out, zero-role denial, upload guard) (AC-05).
+- [x] **T-05** Run live staging smoke checks (health, public route, security headers, sign-in/audited edit/sign-out, zero-role denial, upload guard) (AC-05).
 - [ ] **T-06** Run hosted encrypted `pg_dump` / `pg_restore` drill into a second empty hosted database and Vercel rollback drill; record timings and clean up temporary restore DB/files (AC-06, AC-07).
-- [ ] **T-07** Verify `.data/` untouched and zero secrets in Git; update `docs/operations/DEPLOYMENT.md`, `docs/operations/DATABASE_RECOVERY.md`, and this verification section (AC-08); if any code fix was needed, run full required checks + read-only `code-auditor` review.
+- [x] **T-07** Verify `.data/` untouched and zero secrets in Git; update `docs/operations/DEPLOYMENT.md`, `docs/operations/DATABASE_RECOVERY.md`, and this verification section (AC-08); if any code fix was needed, run full required checks + read-only `code-auditor` review.
 - [ ] **T-08** Owner acceptance, `--no-ff` merge into local `main` (updating `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`); `#19` stays open for `DEP-01C`.
 
 ## Recovery
@@ -128,13 +128,16 @@ The owner installed the Vercel app on GitHub and saved the owner address private
 - **Administrator (AC-04):** the owner ran `create-admin.ps1`, used the one-time link and signed in. The database shows 1 active account with the system administrator role and the matching audit events.
 - **Signed-in checks (AC-05 in part), as the administrator on the live site:** a note on room NB-407 was saved and appears in the room's history with its author and as a `room.update` audit event. A 4.8 MB certificate background was refused with "Backgrounds can be up to 4 MB" and created nothing; a 5 MB request sent past the page got 413 from Vercel. Vercel shows no runtime errors.
 
-**Next:**
-1. AC-05: sign-out, and an account without a role refused at `/forbidden`. New accounts always start with one role, so end that role first. The owner sets the test account's password.
-2. Remove `staging_restore_drill` once the owner agrees; it holds only a copy of the staging data.
+- **Sign-out and no-role account (AC-05):** after sign-out, `/access` returned to `/login`. The staging-only account `norole@example.com` was created and its only role ended; the owner set its password. Signed in, it got "Access not granted" (`/forbidden`) on seven internal pages and 403 on a direct certificate download. It is signed out, still active and without a role.
+- **Data and secrets (AC-08):** `.data/pglite-summer-2026` was not opened by this work: 1,446 files, 63,438,943 bytes, newest change 18:18:19, before this branch began (18:34). 37 files differ from the 16:56 post-ACC-01 backup; they changed at 18:17-18:18, when the portal was opened for `PUB-01`. The passwords and secret of staging are in no commit of this branch.
+
+**Left to do:**
+1. Remove `staging_restore_drill` once the owner agrees (rest of T-06). It holds only a copy of the staging data.
+2. Optional: suspend `norole@example.com` when an administrator is next signed in on staging.
 3. Owner review and acceptance (T-08). Merge into local `main` only after that.
 
 ## Handoff
 
-Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`), T-01 to T-02c done; T-03 and T-04 are done; T-05 and T-06 lack the items listed above. The first build is live. Waiting for the owner (see above). `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
+Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`), T-01 to T-02c done; T-03 to T-05 and T-07 are done; T-06 lacks only the removal of the drill database. Waiting for the owner's acceptance (T-08). The first build is live. Waiting for the owner (see above). `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available. Its approved specification is on `codex/pub-01` (`06bd444`); take a fresh cold backup first, because the 16:56 one no longer matches (PUB-01 D-1).
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
