@@ -2,7 +2,7 @@
 
 How to put the portal on a host with PostgreSQL, change it safely and go back. Prepared under [DEP-01A](../specs/DEP-01A/spec.md) for issue #19.
 
-> **Status: staging runs, production does not exist.** On 25 December 2026 the first setup, the backup drill and going back a version were done on staging ([DEP-01B3](../specs/DEP-01B3/spec.md)): Vercel in Singapore (`sin1`), Neon PostgreSQL 17 in the same region, and `https://cse-academic-ops-staging.vercel.app`. It holds the Summer 2026 source routine and no institutional data. Live Google sign-in and moving the real data to a host are not tested yet. DEP-01C covers production, which this document does not authorize.
+> **Status: staging runs, production does not exist.** On 25 December 2026 the first setup, the backup drill and going back a version were done on staging ([DEP-01B3](../specs/DEP-01B3/spec.md)): Vercel in Singapore (`sin1`), Neon PostgreSQL 17 in the same region, and `https://cse-academic-ops-staging.vercel.app`. It holds the Summer 2026 source routine and no institutional data. Live Google sign-in was tested there on 25 and 26 December 2026 ([AUTH-01B](../specs/AUTH-01B/spec.md)): sign-in, refusal, sign-out, and ending open sessions by turning Google off. Moving the real data to a host is not tested yet. DEP-01C covers production, which this document does not authorize.
 
 ## Before anything else
 
@@ -135,7 +135,8 @@ Run operator commands from a trusted terminal whose settings name the **owner** 
    - The public routine opens without signing in.
    - Sign-in, one edit and sign-out work, and the edit appears in the history.
    - An account without a role is refused.
-   - If Google is on, its client allows exactly `https://YOUR_ADDRESS/api/auth/callback/google`.
+   - If Google is on, its client allows exactly `https://YOUR_ADDRESS/api/auth/callback/google`. While Google's consent screen is in Testing mode, only its listed test users can sign in.
+   - Google shows a client secret only once: enter it on the host and run `deploy:check` before closing that window. A second administrator is needed to turn off an administrator's own sign-in method.
 
 ## Moving the data
 

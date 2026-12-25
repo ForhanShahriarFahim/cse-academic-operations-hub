@@ -6,7 +6,7 @@ Read [WORKFLOW.md](WORKFLOW.md) for delivery/Git rules, [ROADMAP.md](ROADMAP.md)
 
 ## Current work
 
-**AUTH-01B — live Google sign-in on staging: in progress on `codex/auth-01b`; its first fix is merged.** Google is on at `https://cse-academic-ops-staging.vercel.app`; refusal (AC-03) passed. The first Google sign-in of an account set up with a password was wrongly refused (defect G-1); the fix is accepted ("Accept, merge and push", 25 December 2026) merged, pushed with `PUB-02` (`606404a`) and live on staging. Live revocation (AC-05) passed. **Next:** end the temporary staging administrator role, `deploy:check` (AC-01) and deleting the first Google client secret. [Specification, evidence & handoff](specs/AUTH-01B/spec.md)
+**AUTH-01B — live Google sign-in on staging: in progress on `codex/auth-01b`; its first fix is merged.** Google is on at `https://cse-academic-ops-staging.vercel.app`; refusal (AC-03) passed. The first Google sign-in of an account set up with a password was wrongly refused (defect G-1); the fix is accepted ("Accept, merge and push", 25 December 2026) merged, pushed with `PUB-02` (`606404a`) and live on staging. Live revocation (AC-05) passed. **Next:** `deploy:check` (AC-01) and deleting the first Google client secret. [Specification, evidence & handoff](specs/AUTH-01B/spec.md)
 
 **PUB-02 — the public routine page and CSV no longer show check results; staff screens keep them: accepted ("Accept and merge", 25 December 2026) and merged into local `main`; nothing pushed.** `v1` needs no republishing; the display changes once the portal is built and started again. Branch `codex/pub-02` retained. [Specification & verification](specs/PUB-02/spec.md)
 
