@@ -130,7 +130,7 @@ Everything ran on throwaway data. The real database was not opened.
 
 ## Handoff
 
-On 23 December 2026, T-03 and T-04 were accepted and merged into local `main` (`codex/term-01`). On 25 December 2026, with the owner's second and third go-aheads, **T-05** (fresh cold backup `pglite-summer-2026-pre-TERM-01-T07-20261225-0001` and rehearsal) and **T-07** (real `Spring 2027` entry on `.data/pglite-summer-2026`, `0` blocking conflicts, followed by verified cold backup `pglite-summer-2026-post-TERM-01-T07-20261225-1237`) completed cleanly. This documentation update is on `codex/term-01-t07` awaiting owner acceptance to merge into local `main`; nothing is pushed.
+On 23 December 2026, T-03 and T-04 were accepted and merged into local `main` (`codex/term-01`). On 25 December 2026, with the owner's second and third go-aheads, **T-05** (fresh cold backup `pglite-summer-2026-pre-TERM-01-T07-20261225-0001` and rehearsal) and **T-07** (real `Spring 2027` entry on `.data/pglite-summer-2026`, `0` blocking conflicts, followed by verified cold backup `pglite-summer-2026-post-TERM-01-T07-20261225-1237`) completed cleanly. The owner accepted this completion record (`"ok"`, 25 December 2026); `codex/term-01-t07` is merged `--no-ff` into local `main` (branch retained, nothing pushed).
 
 **Follow-ups noted during T-07 (separate bounded items, not started):**
 1. **UI polish (`FIX-04` candidate):** align `Intake (optional)` with `Sort order` on `/batches/new`, and add a one-click tick-all control for the "Students from other departments" groups on `/terms/[id]/groups/start`.
