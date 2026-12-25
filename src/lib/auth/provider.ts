@@ -53,15 +53,14 @@ export const auth = betterAuth({
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-      requireEmailVerification: true,
       prompt: "select_account",
     },
   } : {},
   account: {
     // Google may join an account whose password was set first (its email is an
     // administrator-entered identifier, never mailbox-verified). Google must
-    // still report the address as verified, and validateUserInfo below admits
-    // only invited, usable accounts with Google enabled. Reviewed in AUTH-02 T-10.
+    // still report the address as verified, which validateUserInfo below checks; it
+    // admits only invited, usable accounts with Google enabled. Reviewed in AUTH-02 T-10.
     accountLinking: { enabled: true, requireLocalEmailVerified: false },
   },
   user: {
@@ -69,6 +68,10 @@ export const auth = betterAuth({
       if (source.method !== "oauth" || source.oauth?.providerId !== "google") return { error: "provider_not_allowed" };
       const email = user.email ? normalizeEmail(user.email) : "";
       if (!email) return { error: "email_required" };
+      // Checked here, before anything is written, and not with the provider's `requireEmailVerification`:
+      // that reads the account as it was before linking, so it refused the first Google sign-in of every
+      // account set up with a password (AUTH-01B G-1).
+      if (user.emailVerified !== true) return { error: "email_not_verified" };
       const [account] = await db.select({ status: portalUsers.status, googleEnabled: portalUsers.googleEnabled })
         .from(portalUsers).where(eq(sql`lower(${portalUsers.email})`, email)).limit(1);
       if (!account || !isUsableStatus(account.status)) return { error: "account_not_invited" };

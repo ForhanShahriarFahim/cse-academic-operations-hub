@@ -1,7 +1,8 @@
 /**
  * AUTH-02 (#36) safety group: email/password sign-in and account administration
  * on owned disposable databases (PGlite, and PostgreSQL with SAFE01_PG_BIN).
- * Covers AC-02–AC-06, AC-08–AC-13, AC-16 and AC-17 in docs/specs/AUTH-02/spec.md.
+ * Covers AC-02–AC-06, AC-08–AC-13, AC-16 and AC-17 in docs/specs/AUTH-02/spec.md, and the
+ * whole Google callback of AUTH-01B (G-1).
  * The scenarios run in a pinned child with the real provider and a synthetic secret.
  */
 import assert from "node:assert/strict";
@@ -17,6 +18,7 @@ import { factoryFor } from "./postgres.check";
 import { REPO_ROOT } from "./targets";
 
 const SCENARIOS = path.join(REPO_ROOT, "scripts", "safety", "children", "auth-scenarios.ts");
+const GOOGLE_CALLBACK = path.join(REPO_ROOT, "scripts", "safety", "children", "google-callback-scenarios.ts");
 const BOOTSTRAP = path.join(REPO_ROOT, "scripts", "bootstrap-admin.ts");
 const ORIGIN = "http://auth02.safe01.invalid";
 const LAST_BEFORE_AUTH02 = 7; // 0007_instant-timestamps
@@ -74,6 +76,11 @@ async function scenarios(factory: DatabaseFactory, lines: string[]): Promise<voi
         for (const hash of [...hashes, ...tokenHashes]) assert.ok(!audit.includes(hash), "a password or token hash is in the audit");
         lines.push(`Secrets: ${secrets.length} planted passwords and link tokens appear in no row and no output; no password, token or session token is in the ${audit.split("\n").length} audit rows`);
       });
+
+      // AUTH-01B G-1: the whole Google callback, with only Google's own answer simulated.
+      const callback = await database.runChild(GOOGLE_CALLBACK, [], env);
+      assert.equal(callback.status, 0, callback.stderr.slice(-4000));
+      lines.push(...(callback.report as { lines: string[] }).lines);
     } finally {
       removeOwnedRun(scratch);
     }

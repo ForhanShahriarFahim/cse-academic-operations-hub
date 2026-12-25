@@ -207,8 +207,9 @@ async function signInMatrix() {
 
   // AC-05 (provider hook): Google only for invited, usable accounts with Google on.
   const validate = provider.options.user!.validateUserInfo! as unknown as (input: unknown) => Promise<{ error: string } | undefined>;
-  const google = (email: string) => validate({ user: { email }, source: { method: "oauth", oauth: { providerId: "google" } } });
+  const google = (email: string, emailVerified = true) => validate({ user: { email, emailVerified }, source: { method: "oauth", oauth: { providerId: "google" } } });
   assert.equal(await google("off@example.invalid"), undefined);
+  assert.deepEqual(await google("off@example.invalid", false), { error: "email_not_verified" });
   assert.deepEqual(await google("teacher@example.invalid"), { error: "method_not_allowed" });
   assert.deepEqual(await google("gone@example.invalid"), { error: "account_not_invited" });
   assert.deepEqual(await google("stranger@example.invalid"), { error: "account_not_invited" });
