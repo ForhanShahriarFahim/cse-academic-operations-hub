@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Operational execution of [GOV-01A](../GOV-01A/spec.md) (two-person routine publication), [AUTH-01A](../AUTH-01A/spec.md) (D-02 public contact projection), and the deferred `/routine/official` visual review from [OD-02](../OD-02/spec.md).
-Status: **Approved (D-1–D-5 as written, 25 December 2026) on `codex/pub-01`; `Spring 2027 v1` published on 25 December 2026 at 22:12; T-01 to T-05 done, waiting for owner acceptance (T-06).** Zero code or schema changes.
+Status: **Approved (D-1–D-5 as written, 25 December 2026) on `codex/pub-01`; `Spring 2027 v1` published on 25 December 2026 at 22:12; accepted by the owner ("Accept and merge", 25 December 2026) and merged into local `main`; nothing pushed.** Zero code or schema changes.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/pub-01` from `main` (`49e471c`); one checkout/writer, no additional worktrees.
 
@@ -96,7 +96,7 @@ Taken from code, prior specifications, and read-only file metadata only. `.data/
 - [x] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for visual review and publication (AC-01).
 - [x] **T-04** Owner visually inspects `/routine/official`, completes submit → approve → publish `Spring 2027 v1` on `/publications`, and checks signed-out `/public/routine` and `/public/routine/official` (AC-02, AC-03).
 - [x] **T-05** Stop portal cleanly, take verified post-PUB-01 cold backup, run read-only pre-vs-post copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
-- [ ] **T-06** Owner acceptance, then `--no-ff` merge into local `main` (updating `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`).
+- [x] **T-06** Owner acceptance, then `--no-ff` merge into local `main` (updating `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`).
 
 ## Verification record
 
@@ -130,6 +130,6 @@ Published versions are immutable by design (`GOV-01A`, `BUG-25`). Once `v1` is p
 
 ## Handoff
 
-T-01 to T-05 are done on `codex/pub-01`, which includes `main` `dca0056`. `Spring 2027 v1` is published; zero code or schema changes; the portal is stopped. **Next:** owner acceptance and the `--no-ff` merge into local `main` (T-06). Open for the owner: hide the advisory marks on public pages; end the `Department approver` role of the owner's Teacher account or replace the placeholder approver with a real second person before `v2`.
+T-01 to T-06 are done. The owner accepted ("Accept and merge", 25 December 2026) and `codex/pub-01` was merged `--no-ff` into local `main` (branch retained, not pushed). `Spring 2027 v1` is published; zero code or schema changes; the portal is stopped. Open for the owner: hide the advisory marks on public pages (its own session was started the same day); name the teacher of `BUS-3101` for batch 26, published as `TBA1`, in a `v2`; end the `Department approver` role of the owner's Teacher account or replace the placeholder approver with a real second person before `v2`.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
