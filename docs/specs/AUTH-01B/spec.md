@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#1 AUTH-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/1) (external-gate slice following [AUTH-01A](../AUTH-01A/spec.md) AC-09 and [DEP-01B3](../DEP-01B3/spec.md)).
-Status: **Approved (D-1–D-5 as recommended, 25 December 2026) on `codex/auth-01b`; T-03 redeployed with Google on (AC-02 passed, AC-01 pending); T-04 live sign-in checks next.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
+Status: **Approved (D-1–D-5 as recommended, 25 December 2026) on `codex/auth-01b`; T-03 redeployed with Google on (AC-02 passed, AC-01 pending); T-04 in progress: the refusal check (AC-03) passed, the permitted sign-in is next.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/auth-01b` from local `main` (`1efc18a`); one checkout/writer, no additional worktrees.
 
@@ -91,6 +91,17 @@ Staging uses only Summer 2026 source data and staging-only accounts; `.data/pgli
 - **Runtime errors:** none from the new deployment. One `[Better Auth]: State not found` came from the previous deployment at 23:02, before the redeploy; it carries no private data.
 - **Baseline before T-04 (counts only):** `auth_user` 2, Google `auth_account` 0, other `auth_account` 2, `auth_session` 0. Google sign-in is off for both staging accounts.
 
+### T-04 — live refusal check, AC-03: pass (25 December 2026, 23:12 Asia/Dhaka)
+
+The agent ran this in the browser pane with the owner's approval ("Run the test"), using the owner's Google account while Google sign-in was off for the staging accounts.
+
+- **Result:** Google's account choice and consent (name, picture, email only) completed; the portal's callback then refused the sign-in and returned to `/login?error=...` with "Google sign-in was not accepted. Google must be turned on for this address in People & access."
+- **Signed out:** no session from `/api/auth/get-session`; `/access` still goes to `/login`.
+- **Nothing written:** `auth_user` 2, Google `auth_account` 0, other `auth_account` 2, `auth_session` 0, the same as the baseline; no `last_login_at` changed.
+- **Secret works:** the refusal came from the portal's own account check, which runs only after Google has exchanged the code, so the client secret in Vercel is valid. It does not show which of the two secrets is in use.
+- **Logs:** no log lines or runtime errors from the new deployment. The full AC-06 check follows the successful sign-in.
+- **Observation, no change made:** the notice is the same for every refusal, but the address bar holds a reason code (`method_not_allowed`, or `account_not_invited` in the code). Only someone already signed in to that Google account can see it.
+
 ## Handoff
 
-T-03 is done except AC-01 (`deploy:check`). **Next:** T-04, starting with the refusal check (AC-03) while Google is still off for the administrator account, compared against the baseline above. Then delete the first Google client secret.
+T-03 is done except AC-01 (`deploy:check`). AC-03 passed. **Next:** the owner signs in to staging with the administrator password and turns Google on for that account in `/access`; then AC-04 and AC-05. Disable the first Google client secret, confirm a sign-in still works, then delete it.
