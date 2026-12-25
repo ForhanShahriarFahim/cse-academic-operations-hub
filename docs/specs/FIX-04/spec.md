@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Noted during Spring 2027 term entry (`TERM-01` T-07) on 25 December 2026.
-Status: **Verified and ready for owner review (T-01 to T-05 done, 25 December 2026).** Real database `.data/` untouched; awaiting owner acceptance before local merge into `main`.
+Status: **Accepted on 25 December 2026 ("Accept and merge and sync with GitHub"), merged into `main`, and synchronized to GitHub.** Real database `.data/` untouched.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/fix-04` from local `main` (`6df5d72`); one checkout/writer, no additional worktrees.
 
@@ -64,7 +64,7 @@ No migration, no new dependency, no server-action change.
 - [x] **T-03** Fix `/batches/new` (and `/batches/[id]/edit`) grid alignment in `form-bits.tsx` and `batch-form.tsx` (`deed50a`) (AC-01).
 - [x] **T-04** Add one-click `Tick all <N>` / `Untick all <N>` for `"Students from other departments"` in `class-group-start-form.tsx` and update `scripts/review-routine-carry.ts` (`deed50a`, refined in `00fa713`) (AC-02, AC-03).
 - [x] **T-05** Add `scripts/review-fix-04.ts`, run `npm run audit:checks`, affected both-adapter safety groups (`BAT-01A`, `CRS-01D`), clean `CIRCLE_NODE_TOTAL=4 npm run build`, compiled Edge review (`--check` + `--groups`), and independent read-only `code-auditor` review; fix both findings (`00fa713`), re-verify, and log in `AUDIT_LOG.md` (AC-01–AC-05).
-- [ ] **T-06** Owner inspection and acceptance, then `--no-ff` merge into local `main` (and push only if requested).
+- [x] **T-06** Owner inspection and acceptance ("Accept and merge and sync with GitHub", 25 December 2026), `--no-ff` merge into `main`, push to `origin/main`, and `#16` sync update.
 
 **Recovery:** UI/test-only change with zero schema or stored-data changes; any commit reverts cleanly with `git revert`.
 
@@ -84,6 +84,8 @@ Everything ran on disposable synthetic databases under `.tmp/`. The real institu
 
 ## Handoff
 
-Branch `codex/fix-04` (`422891d`, `deed50a`, `00fa713`, and this verification commit) is ready for owner inspection and acceptance (`T-06`). Nothing on `codex/fix-04` has been merged into `main` or pushed yet (the earlier `main` commits through `6df5d72` — `FIX-03` and `TERM-01` T-05/T-07 — are pushed to `origin/main` and recorded on GitHub issue `#16`).
+On 25 December 2026, the owner replied **"Accept and merge and sync with GitHub."** `codex/fix-04` (`422891d`, `deed50a`, `00fa713`, `73c0806`, and this acceptance commit) is merged `--no-ff` into `main` (branch retained), `main` is pushed to `origin/main`, and `#16` is updated.
+
+**Next:** the owner starts the next session from `main` — e.g., completing the operational steps before publishing `Spring 2027` (Routine contacts, Step 11 unknown-teacher groups & `BUS-3101` teacher, second approver account), or starting `DEP-01B` (#19 staging) or `AUTH-01B` (#1 live Google OAuth).
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
