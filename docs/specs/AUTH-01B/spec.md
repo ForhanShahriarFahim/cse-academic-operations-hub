@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#1 AUTH-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/1) (external-gate slice following [AUTH-01A](../AUTH-01A/spec.md) AC-09 and [DEP-01B3](../DEP-01B3/spec.md)).
-Status: **Approved (D-1–D-5 as recommended, 25 December 2026) on `codex/auth-01b`; T-03 redeployed with Google on (AC-02 passed, AC-01 pending); T-04 in progress: AC-03 passed; AC-04 found defect G-1, whose fix (D-6) is approved and in progress; AC-05 not run.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
+Status: **Approved (D-1–D-5 as recommended, 25 December 2026) on `codex/auth-01b`; T-03 redeployed with Google on (AC-02 passed, AC-01 pending); T-04 in progress: AC-03 passed; AC-04 found defect G-1, whose fix (D-6) is built, checked and reviewed on the branch but not accepted, pushed or deployed; AC-05 not run.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/auth-01b` from local `main` (`1efc18a`); one checkout/writer, no additional worktrees.
 
@@ -127,10 +127,22 @@ The owner signed in with the administrator password and approved the run ("I've 
 
 **Tests:** a safety scenario that runs the whole callback against a simulated Google for a password-created account (first attempt signs in), an unverified address (refused, nothing written), and the existing refusals. Then the required checks, a read-only `code-auditor` review, and a staging redeploy. The redeploy needs the fix on `origin/main`, so it needs a push the owner has to approve.
 
+**Verification of the fix (25 December 2026):**
+
+| Check | Result |
+|---|---|
+| New test on the old code | Fails as staging did: `email_not_verified` on the first Google sign-in of a password account |
+| New test on the fixed code | Passes: first and second sign-in, invited account, and every refusal with nothing written |
+| Safety groups `AUTH-02`, `AUTH-01A`, `BUG-LOG-PRIVACY`, `DEP-01A` | Pass on PGlite and PostgreSQL 17.11 |
+| `npm run audit:checks` | 50 of 50 steps pass |
+| `npm run build` | Passes (`CIRCLE_NODE_TOTAL=4`) |
+| Independent `code-auditor` | 2 Low findings: one corrected, one left open ([audit log](../../reviews/AUDIT_LOG.md)) |
+| Staging | **Not deployed.** The staging administrator is already linked to Google, so a first sign-in can only be repeated there with a second Google account |
+
 ### AC-05 — not run yet
 
 The portal does not let an administrator turn off their own sign-in methods, so this check needs a second system administrator on staging.
 
 ## Handoff
 
-T-03 is done except AC-01 (`deploy:check`). AC-03 passed; AC-04 passed except defect G-1. **Next:** build and review D-6 (the G-1 fix, approved); AC-05 needs a second staging administrator. Google sign-in stays on for the staging administrator, beside the password. Disable the first Google client secret, confirm a sign-in still works, then delete it.
+T-03 is done except AC-01 (`deploy:check`). AC-03 passed; AC-04 passed except defect G-1. The G-1 fix (D-6) is built, checked and reviewed. **Next:** the owner decides on accepting it, merging into local `main` and pushing `main` (which also carries `PUB-02`) so that staging redeploys; then repeat AC-04 there. AC-05 needs a second staging administrator. Google sign-in stays on for the staging administrator, beside the password. Disable the first Google client secret, confirm a sign-in still works, then delete it.
