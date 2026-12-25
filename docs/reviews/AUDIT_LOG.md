@@ -2,6 +2,17 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — FIX-04, 25 December 2026
+
+An independent read-only `code-auditor` read the full `main..HEAD` diff (`422891d`, `deed50a`) on `codex/fix-04` before delivery. **2 findings (1 Medium, 1 Low) in `class-group-start-form.tsx` and `scripts/review-fix-04.ts`, both confirmed and corrected on the branch (`00fa713`).** `src/components/account/form-bits.tsx`, `src/components/batches/batch-form.tsx`, and all `TextField`/`PasswordField` callers had **0 findings**.
+
+| What was wrong | Now |
+|---|---|
+| `sortRows()` in `class-group-start-form.tsx` placed `BUS-3101` (which has outside students *and* no teacher yet) in `Students from other departments`, so `Tick all 42` swept a teacherless vacancy into bulk selection | Partitioned `No teacher yet` (`previous.rows.length === 0`) first so `Students from other departments` holds the 41 staffed outside groups (`Tick all 41`) and `No teacher yet` holds all 3 vacant groups (including `BUS-3101`, which retains its outside-audience prompt and hidden confirmation when individually ticked) |
+| `scripts/review-fix-04.ts` only checked clean load on `/batches/[id]/edit`, leaving the rewritten `Stream` `<FieldError>` path unexercised | Triggers the protected-stream validation error on `/batches/[id]/edit`, verifies `aria-invalid="true"` and `aria-describedby` (`-error` + `-hint`), and checks 0.0 px alignment + WCAG 2.1 A/AA axe rules |
+
+The follow-up fixes were verified directly with `npm run audit:checks` (50/50), a clean `CIRCLE_NODE_TOTAL=4 npm run build`, and both compiled Edge reviews (`scripts/review-fix-04.ts --check` and `scripts/review-routine-carry.ts --groups`, with visual screenshot inspection); they were not sent to a second auditor pass.
+
 ## Feature review — FIX-03, 24 December 2026
 
 An independent read-only `code-auditor` read the full `main..HEAD` diff (`9a88657`, `5c024d6`) on `codex/fix-03` before delivery. **5 findings (3 Medium, 2 Low) in the print CSS and review script, all confirmed and corrected on the branch.** `src/lib/auto-schedule.ts`, `scripts/verify-auto-schedule.ts`, `src/components/routine-view-controls.tsx`, and all other print pages (`OfficialRoutinePackage`, `TeacherRoutine`, `TermCalendar`, `ExpectedClasses`, `RoomOccupancy`, `ResourcePrintDocument`, `ExtraLoad`, `Certificates`) had **0 findings**.
