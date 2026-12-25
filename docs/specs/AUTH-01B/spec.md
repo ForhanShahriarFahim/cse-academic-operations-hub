@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#1 AUTH-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/1) (external-gate slice following [AUTH-01A](../AUTH-01A/spec.md) AC-09 and [DEP-01B3](../DEP-01B3/spec.md)).
-Status: **Approved (D-1–D-5 as recommended, 25 December 2026) on `codex/auth-01b`; T-03 redeployed with Google on (AC-02 passed, AC-01 pending); T-04 in progress: AC-03 passed; AC-04 found defect G-1, whose fix (D-6) awaits the owner; AC-05 not run.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
+Status: **Approved (D-1–D-5 as recommended, 25 December 2026) on `codex/auth-01b`; T-03 redeployed with Google on (AC-02 passed, AC-01 pending); T-04 in progress: AC-03 passed; AC-04 found defect G-1, whose fix (D-6) is approved and in progress; AC-05 not run.** Zero credentials in Git, `.data/pglite-summer-2026` untouched.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/auth-01b` from local `main` (`1efc18a`); one checkout/writer, no additional worktrees.
 
@@ -123,7 +123,7 @@ The owner signed in with the administrator password and approved the run ("I've 
 - **Cause:** password accounts store `auth_user.email_verified = false`. On the first Google sign-in, `better-auth@1.7.6` (`oauth2/link-account.mjs`) links the account and saves `email_verified = true`, but then applies our `requireEmailVerification: true` to the copy it read before that update, and refuses.
 - **Why tests missed it:** the safety scenarios create sessions directly and call `validateUserInfo` alone; none runs a full Google callback for a password-created account.
 
-**Proposed fix (D-6, needs owner approval under D-3):** in `src/lib/auth/provider.ts`, check Google's own verified flag inside `validateUserInfo` (refuse with `email_not_verified` unless it is `true`) and remove `requireEmailVerification`. The check then runs before anything is linked, so an unverified Google address would be refused earlier than today. `getOptionalActor` keeps its separate verified check on every Google session. No schema change.
+**Fix (D-6): approved by the owner ("Approve the fix", 25 December 2026); this covers the change, its tests and the review on this branch, not a push, a merge or a redeploy.** in `src/lib/auth/provider.ts`, check Google's own verified flag inside `validateUserInfo` (refuse with `email_not_verified` unless it is `true`) and remove `requireEmailVerification`. The check then runs before anything is linked, so an unverified Google address would be refused earlier than today. `getOptionalActor` keeps its separate verified check on every Google session. No schema change.
 
 **Tests:** a safety scenario that runs the whole callback against a simulated Google for a password-created account (first attempt signs in), an unverified address (refused, nothing written), and the existing refusals. Then the required checks, a read-only `code-auditor` review, and a staging redeploy. The redeploy needs the fix on `origin/main`, so it needs a push the owner has to approve.
 
@@ -133,4 +133,4 @@ The portal does not let an administrator turn off their own sign-in methods, so 
 
 ## Handoff
 
-T-03 is done except AC-01 (`deploy:check`). AC-03 passed; AC-04 passed except defect G-1. **Next:** the owner decides D-6 (the G-1 fix); AC-05 needs a second staging administrator. Google sign-in stays on for the staging administrator, beside the password. Disable the first Google client secret, confirm a sign-in still works, then delete it.
+T-03 is done except AC-01 (`deploy:check`). AC-03 passed; AC-04 passed except defect G-1. **Next:** build and review D-6 (the G-1 fix, approved); AC-05 needs a second staging administrator. Google sign-in stays on for the staging administrator, beside the password. Disable the first Google client secret, confirm a sign-in still works, then delete it.
