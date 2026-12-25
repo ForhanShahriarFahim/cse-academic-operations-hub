@@ -87,7 +87,7 @@ Staging uses only Summer 2026 source data and staging-only accounts; `.data/pgli
 
 - **Google client:** separate Google Cloud project `cse-academic-ops-staging`, External, Testing mode, one test user, one Web client with exactly the D-1 origin and callback.
 - **Hand-off:** starting a sign-in goes to `accounts.google.com` with the right client, callback, `select_account` and PKCE; Google shows its sign-in page with no `redirect_uri_mismatch` or `invalid_client`. The client secret itself is only proved by a completed sign-in (T-04).
-- **Exposed secret:** the agent's browser read captured the client's first secret in the local session log. The owner was told and added a second secret before anything was saved in Vercel. **Open:** delete the first secret in Google once a live sign-in works with the second.
+- **Exposed secret:** the agent's browser read captured the client's first secret in the local session log. The owner was told and added a second secret before anything was saved in Vercel. **Closed 26 December 2026, on the owner's instruction ("Remove the old secret"):** the first secret was disabled at 00:07, a Google sign-in on staging still worked at 00:20, and the secret was then permanently deleted at 00:21. Only the second secret remains. Google says such a change can take up to a few hours, so if Google sign-in fails later that day, add a new secret in Google, enter it in Vercel and redeploy; password sign-in is unaffected.
 - **Runtime errors:** none from the new deployment. One `[Better Auth]: State not found` came from the previous deployment at 23:02, before the redeploy; it carries no private data.
 - **Baseline before T-04 (counts only):** `auth_user` 2, Google `auth_account` 0, other `auth_account` 2, `auth_session` 0. Google sign-in is off for both staging accounts.
 
@@ -165,4 +165,4 @@ The portal does not let an administrator turn off their own sign-in methods, so 
 
 ## Handoff
 
-T-03 is done except AC-01 (`deploy:check`). AC-03 passed; AC-04 passed except defect G-1. The G-1 fix (D-6) is built, checked and reviewed. It is accepted, merged, pushed (`606404a`, with `PUB-02`) and live on staging, where Google sign-in was repeated successfully. AC-05, AC-06 and AC-07 passed and the staging accounts are restored. AC-01 is open. Disable the first Google client secret, confirm a sign-in still works, then delete it.
+T-03 is done except AC-01 (`deploy:check`). AC-03 passed; AC-04 passed except defect G-1. The G-1 fix (D-6) is built, checked and reviewed. It is accepted, merged, pushed (`606404a`, with `PUB-02`) and live on staging, where Google sign-in was repeated successfully. AC-05, AC-06 and AC-07 passed, the staging accounts are restored and the exposed first Google secret is deleted. **Open:** AC-01 (`deploy:check`), then the owner's acceptance (T-07).
