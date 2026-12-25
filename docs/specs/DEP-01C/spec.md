@@ -149,6 +149,8 @@ No safety group covers response headers, so none was run.
 
 **T-05, Vercel, in part.** Project `cse-academic-ops`: `sin1`, Node.js 22, linked to GitHub, no deployment, no settings entered. The address `https://cse-academic-ops.vercel.app` belongs to it and answers 404. Vercel accepted sign-in for all addresses on the free plan (D-7); that it covers the main address is still to be seen on the first build. A build rule skips every branch except `production`; the branch `production` was pushed to GitHub at `4cf0a30`, the same version as `main`, and Vercel's production branch was changed from `main` to `production` in the dashboard (still set after a reload). The push of `main` at `4cf0a30` was cancelled by the build rule and the address still answers 404, so AC-07 passes for that push. Pushing `production` started no build, because Vercel did not follow it yet; the address still answers 404 and nothing is deployed. The first build belongs to stage B.
 
+**T-05, Google, in part.** Asked, the owner replied "Create the project" (26 December 2026). Google Cloud project `cse-academic-ops-production` exists. Its sign-in page is filled in (name "CSE Academic Operations", the owner's email as contact, External) but not saved: the owner must accept Google's user data policy first. No client exists yet. The owner creates it in a browser the agent cannot see, because the first staging secret was exposed that way.
+
 **`deploy:check`, first run, without Google:** 0 problems with the production database address, site address and sign-in secret. It must be run again with the Google values (AC-04).
 
 **AC-13 so far:** `.data/pglite-summer-2026` still has 1,447 files and 63,570,015 bytes, last written 25 December 22:12.
