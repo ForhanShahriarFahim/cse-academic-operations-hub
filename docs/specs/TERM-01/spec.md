@@ -3,15 +3,17 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Follows [RUT-06A](../RUT-06A/spec.md) D-8 and [RUT-03](../RUT-03/spec.md).
-Status: **T-03 and T-04 accepted on 23 December 2026 and merged into local `main`. T-05 and T-07 are open. The real database was not opened.**
-Updated: 23 December 2026 (Asia/Dhaka)
-Branch / base: `codex/term-01` from local `main` (`747894f`); one checkout/writer, no additional worktrees.
+Status: **Complete (T-01 to T-07 done, 25 December 2026).** T-03 and T-04 were accepted on 23 December 2026 and merged into local `main`; T-05 (fresh cold backup & rehearsal) and T-07 (real `Spring 2027` entry on `.data/pglite-summer-2026` + verified post-T-07 cold backup) completed on 25 December 2026. Nothing pushed.
+Updated: 25 December 2026 (Asia/Dhaka)
+Branch / base: `codex/term-01` (merged for T-03/T-04); T-05/T-07 execution record on `codex/term-01-t07` from local `main` (`c4d80bc`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 23 December 2026 the owner said "Go for the next task." Asked how to go ahead with the real next term, the owner chose **"Plan it, dates later"**: a step-by-step plan with the name and dates left blank. That covers this document, the [fact sheet](fact-sheet.html) and trials on throwaway data. It does not cover code, a backup, or any use of the real data.
 
 The same day, asked "Do you approve D-1 to D-7 as written, so I can fix the activation trap and write the rehearsal script, using made-up data only?", the owner answered **"Approve as written"**. That approves D-1 to D-7 and permits T-03 and T-04 on made-up data. It does not permit the backup, the rehearsal on a copy of the real data, the real term, a merge or a push.
+
+On 25 December 2026, after confirming the `Spring 2027` facts (`2027-01-01` to `2027-06-30`, routine effective `2027-01-01`, `HSC-22B` & `DIPLOMA-16B` graduating, `HSC-30B` & `DIPLOMA-24B` added, Summer 2026 policy values unchanged) and confirming the portal was stopped, the owner granted both remaining permissions (**second yes** for a fresh cold backup and T-05 rehearsal on a copy, and **third yes** for T-07 real entry on the portal's screens per D-4).
 
 ## Problem
 
@@ -101,9 +103,9 @@ Steps 9 and 10 each have their own Undo.
 - [x] **T-02** Owner decided D-1 to D-7; recorded and committed.
 - [x] **T-03** Build the activation warning (AC-01 to AC-03).
 - [x] **T-04** Build the rehearsal script and run it on made-up data (AC-04, AC-07, AC-09).
-- [ ] **T-05** Owner fills in the fact sheet. **Second yes:** backup and rehearsal (AC-05, AC-06).
+- [x] **T-05** Owner confirmed `Spring 2027` facts and stopped portal. **Second yes:** fresh cold backup and rehearsal on a copy passed (AC-05, AC-06, AC-07).
 - [x] **T-06** Owner acceptance of the code, then merge into local `main`.
-- [ ] **T-07** **Third yes:** the owner enters the real term; totals checked (AC-08).
+- [x] **T-07** **Third yes:** owner entered `Spring 2027` on the portal's screens (Steps 1–10 & 12); totals verified on a copy of the post-T-07 cold backup (AC-08).
 
 ## Verification of T-03 and T-04 (23 December 2026)
 
@@ -115,9 +117,9 @@ Everything ran on throwaway data. The real database was not opened.
 | AC-02 | Pass | SET-01A and BAT-01B, both databases: refused without the tick with nothing written, accepted with it, and the decision is kept in the history. A prepared term needs no tick, also when every batch is held |
 | AC-03 | Pass | Edge at 1440, 390 and 320 px: no sideways scrolling, no WCAG 2.1 A/AA finding; activation by keyboard |
 | AC-04 | Pass | The script gives the numbers of this document in 42 s. It stops when the batches are skipped, when a semester 8 batch has no decision, and when a fact is missing. All copies were removed. A made-up backup folder passes too, in 24 s, with a repeated and a held batch |
-| AC-05, AC-06 | Not started | Need the fact sheet and the second yes |
-| AC-07 | Pass on made-up data | A name placed in the output on purpose stops the script, and nothing is shown |
-| AC-08 | Not started | Needs the third yes |
+| AC-05, AC-06 | Pass (25 December 2026) | Fresh pre-T-07 cold backup `pglite-summer-2026-pre-TERM-01-T07-20261225-0001` (`1,444` files, `63,119,455` bytes, `7.8 s`, SHA-256 hash list verified, `.data` unchanged). Rehearsal on a verified copy passed in `16 s`: `14` moved up, `2` held, `12` reservations, `2` added, `2` graduated, `156` offerings, `145` groups (`42` outside-student, `7` left for manual review), `149` copied + `24` suggested = `173` classes (`BUS-3101: 2` unplaced), `16` batches, `0` blockers; only `academic_terms: 1`, `batches: 2`, `term_context: 1` changed among pre-existing records. Difference from synthetic trial: Step 9 copied `149` (`8` clashes to decide) vs `147` (`9`), and Step 10 placed `24` vs `26` — exact same `173` total classes and `0` blockers |
+| AC-07 | Pass (rehearsal & docs) | Rehearsal checked `151` stored private values with `0` matches and removed its working copy; no name, phone number or email is stored in Git |
+| AC-08 | Pass (25 December 2026) | Owner entered `Spring 2027` (`id: 34`, `active`, `2027-01-01`–`2027-06-30`, effective `2027-01-01`) on `http://localhost:3000` via the portal's screens (D-4). Portal stopped cleanly and post-T-07 cold backup `pglite-summer-2026-post-TERM-01-T07-20261225-1237` verified (`1,446` files, `63,348,831` bytes, `12.7 s`, SHA-256 hash list). Read-only verification on a temporary copy of that backup matches the rehearsal: `Summer 2026` (`completed`, `16` placements, `156` offerings, `152` groups, `149` allocations, `12` commitments, `16` CRs, `3` dept contacts untouched); `Spring 2027` (`1` policy, `16` placements, `5` patterns, `6` day plans, `6` windows, `12` pending commitments, `156` offerings, `145` groups, `142` allocations); `16` active + `2` graduated batches. In Step 9 the owner chose winners for the `8` clashing pairs (`149 + 8 = 157` copied) and in Step 10 placed the remaining `16` suggested classes (`157 + 16 = 173` total classes, `1` scheduling gap for `BUS-3101`, **`0` blocking conflicts** on `/conflicts`). Step 11 (7 unknown-teacher groups & `BUS-3101` teacher) and Routine contacts (`CON-01`) remain ready for later before publication |
 | AC-09 | Pass | `typecheck`, `lint`, `test:domain` and `build`. Both databases: SET-01A, BAT-01B, BAT-01A, BUG-25, BUG-28, SET-01B, GOV-01A, GOV-01B and AUTH-01A; also T-01 and T-03. The other groups do not activate a term and were not run |
 
 **Inspect it:** run `npx tsx scripts/review-next-term.ts --serve` and open `http://localhost:3291`.
@@ -128,6 +130,11 @@ Everything ran on throwaway data. The real database was not opened.
 
 ## Handoff
 
-On 23 December 2026, asked "Do you accept this work, so I can merge `codex/term-01` into local `main`?", the owner replied **"Accept and merge"**. The branch is merged `--no-ff` and kept. Nothing is pushed. That does not permit the backup, the rehearsal on a copy of the real data, or the real term.
+On 23 December 2026, T-03 and T-04 were accepted and merged into local `main` (`codex/term-01`). On 25 December 2026, with the owner's second and third go-aheads, **T-05** (fresh cold backup `pglite-summer-2026-pre-TERM-01-T07-20261225-0001` and rehearsal) and **T-07** (real `Spring 2027` entry on `.data/pglite-summer-2026`, `0` blocking conflicts, followed by verified cold backup `pglite-summer-2026-post-TERM-01-T07-20261225-1237`) completed cleanly. This documentation update is on `codex/term-01-t07` awaiting owner acceptance to merge into local `main`; nothing is pushed.
 
-**Next:** the owner fills in parts 1 to 4 of the fact sheet. Then ask for the second yes: the portal stopped, a fresh backup (`scripts/rehearse-move.ts backup`) and the rehearsal on a copy (T-05). The screen for class representatives and query contacts (D-6) is ready since 24 December 2026: after step 12, enter them on Publications → Routine contacts ([CON-01](../CON-01/spec.md)). Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
+**Follow-ups noted during T-07 (separate bounded items, not started):**
+1. **UI polish (`FIX-04` candidate):** align `Intake (optional)` with `Sort order` on `/batches/new`, and add a one-click tick-all control for the "Students from other departments" groups on `/terms/[id]/groups/start`.
+2. **Before publishing `Spring 2027`:** carry over or enter class representatives and query contacts on **Publications → Routine contacts** ([CON-01](../CON-01/spec.md)), resolve the 7 unknown-teacher groups and `BUS-3101` teacher (Step 11), and add a second approver account (`GOV-01A` D-2).
+3. **External-gate items:** `DEP-01B` (#19 staging), `AUTH-01B` (#1 live Google OAuth), or an owner-requested GitHub synchronization.
+
+Leave `next-env.d.ts` and the two `output/perf-01/verified-*.json` files uncommitted; they were modified before this work.
