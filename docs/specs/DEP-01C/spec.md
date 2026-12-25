@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19). Last part, after [DEP-01A](../DEP-01A/spec.md), [DEP-01B1](../DEP-01B1/spec.md), [DEP-01B2](../DEP-01B2/spec.md), [DEP-01B3](../DEP-01B3/spec.md) and [AUTH-01B](../AUTH-01B/spec.md).
-Status: **Proposed. Waiting for the owner's decisions D-1 to D-9.** Nothing has been created, changed or deployed.
+Status: **D-3 to D-9 approved; stage A in progress. D-1 and D-2 are still open and block stage B.**
 Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01c` from local `main` (`fcb8f5f`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 26 December 2026 the owner said "Go for the next task." The [brief](../../PROJECT_BRIEF.md#current-work) names `DEP-01C` as next. That covers **T-01** only: read-only inspection and this document. It does not permit creating accounts, projects or databases, spending money, opening or moving the real data, a push, or a deployment.
+
+The same day, asked "Do you approve D-3 to D-9 as written so I can start stage A, and what are your answers to D-1 and D-2?", the owner replied **"Approve D-3 to D-9"**. That approves D-3 to D-9 as recommended and permits stage A (T-03 to T-05), including the permanent deletion of `staging_restore_drill` (D-9). D-1 and D-2 were not answered. It does not permit moving real data (stage B), opening the site (stage C), a merge or a push.
 
 ## Problem
 
@@ -92,7 +94,8 @@ Approving this document permits **stage A only**.
 ## Checklist
 
 - [x] **T-01** Inspect and write this document.
-- [ ] **T-02** Owner decides D-1 to D-9; record the exact words and commit.
+- [x] **T-02** Owner approves D-3 to D-9 ("Approve D-3 to D-9", 26 December 2026); recorded and committed.
+- [ ] **T-02b** Owner answers D-1 (the department allows this) and D-2 (names); needed before stage B.
 
 Stage A
 - [ ] **T-03** `noindex` change, checks, review and acceptance (AC-02).
@@ -128,6 +131,6 @@ Confirm D-1, name the people in D-2, enter payment details, create the Google cl
 
 ## Handoff
 
-T-01 is done. **Next:** the owner decides D-1 to D-9 (T-02). Then stage A starts with T-03 on this branch.
+T-01 and T-02 are done. **Next:** stage A, from T-03 on this branch. Stage B also needs D-1, D-2 and a separate go-ahead.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
