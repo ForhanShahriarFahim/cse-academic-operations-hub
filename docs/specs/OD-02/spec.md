@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Operational execution of [OD-01B](../OD-01B/spec.md) D-3 and [TERM-01](../TERM-01/spec.md) D-5.
-Status: **Approved (T-02, 25 December 2026); executing T-03.** Zero code or schema changes; nothing published.
+Status: **Verified (T-03–T-05 complete, 25 December 2026); awaiting owner acceptance for local `main` merge (`T-06`).** Zero code or schema changes; nothing published or pushed.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/od-02` from `main` (`9c0bd94`); one checkout/writer, no additional worktrees.
 
@@ -81,10 +81,23 @@ Taken from code, prior specifications, and read-only file metadata only. `.data/
 
 - [x] **T-01** Inspect `/od`, snapshot/conflict rules, backup baseline, and write this specification (`docs/specs/OD-02/spec.md`) on `codex/od-02`.
 - [x] **T-02** Owner approves D-1–D-5 (`"Approve D-1–D-5 as written"`, 25 December 2026); record approval and commit this specification.
-- [ ] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for screen review (AC-01).
-- [ ] **T-04** Owner reviews/verifies/edits/archives `Spring 2027` reservations on `/od` and inspects `/conflicts` and `/routine/official` (AC-02, AC-03).
-- [ ] **T-05** Stop portal cleanly, take verified post-OD-02 cold backup, run read-only copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
+- [x] **T-03** Confirm portal stopped, verify pre-entry cold backup against `.data/` (or take fresh cold backup), and start portal for screen review (AC-01).
+- [x] **T-04** Owner reviews/verifies/edits/archives `Spring 2027` reservations on `/od` and checks `/conflicts` (AC-02, AC-03).
+- [x] **T-05** Stop portal cleanly, take verified post-OD-02 cold backup, run read-only copy verification (AC-04–AC-06), record totals here, and present for owner acceptance and `--no-ff` merge into local `main`.
 - [ ] **T-06** Owner acceptance, then `--no-ff` merge into local `main` (and update `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`).
+
+## Verification (25 December 2026)
+
+Zero changes to `src/` or `drizzle/`. Every verification query and schedule/snapshot check ran read-only against a private temporary copy of the verified post-entry backup, which was removed afterwards while `.data/pglite-summer-2026` remained unchanged.
+
+| ID | Result | Evidence |
+|---|---|---|
+| AC-01 | Pass | Confirmed `0` portal processes and port `3000` free. Verified all `1,446` files (`63,422,559` bytes) in `pglite-summer-2026-post-CON-02-20261225-1458` against both its SHA-256 manifest (`AD3C0E09…0240039A`, `0` differences) and `.data/pglite-summer-2026` (`0` differences). Started compiled portal (`npm start`, `/api/health` returned `{"ok":true,"status":"ready"}`). |
+| AC-02 | Pass | Owner used `/od` and `/od/new` on `http://localhost:3000` to verify all `12` carried-over reservations and record `1` pending unresolved placeholder note (`12` `external.verify` and `1` `external.create` audit events). Zero code or schema changes (`git diff --stat main..HEAD` touches `docs/specs/OD-02/spec.md` only). |
+| AC-03 | Pass (with visual note) | Owner checked `/conflicts` and confirmed `0` blocking conflicts, `184` warnings, and `0` scheduling gaps. Copy verification with `analyzeSchedule` and `buildSnapshot` confirmed `0` blockers, `184` warnings, `13` draft active externals, and `12` publish-eligible verified OD reservations (`1` unresolved note excluded from published OD rows). Owner chose to proceed directly to backup without reporting a separate `/routine/official` pass; the OD rows can be visually checked during `Spring 2027 v1` pre-publication review. |
+| AC-04 | Pass | Stopped portal cleanly (`0` portal processes, port `3000` free). `rehearse-move.ts backup --portal-stopped` created `F:\AI\backups\academic-operations-portal\pglite-summer-2026-post-OD-02-20261225-1559` (`1,446` files, `63,438,943` bytes, `18.1 s`, every file equal to source and SHA-256 manifest verified, source unchanged). |
+| AC-05 | Pass | Read-only copy verification of `pglite-summer-2026-post-OD-02-20261225-1559` (`1,446` files verified against manifest): `Summer 2026` (`id: 1`, `completed`) intact (`16` placements, `156` offerings, `152` groups, `183` meetings, `1` version, `0` open requests, `16` CR rows / `15` named, `3` query contacts, `12` active verified commitments); `Spring 2027` (`id: 34`, `active`) holds `16` placements, `156` offerings, `152` groups, `183` meetings, `0` versions, `0` open requests, `16` named CRs, `3` query contacts, **`13` active commitments** (`12` carried-over `room_reservation` rows now **`Verified`**, `1` manual `unresolved_note` row `Pending`, `0` archived, `0` linked), `12` `external.verify` + `1` `external.create` + `12` `external.carry` audit events, `12` publish-eligible OD entries, and **`0` blocking conflicts** (`184` warnings). Temporary copy removed (`tempCopyRemoved: true`) and `.data/pglite-summer-2026` unchanged (`liveUnchanged: true`). |
+| AC-06 | Pass | Automated privacy check verified `0` of `164` stored private values (teacher/CR/contact/user fields and all commitment notes/verification notes/archive reasons) appeared in verification output; no real names, phone numbers, emails, or notes are recorded in Git. |
 
 ## Recovery
 
@@ -92,6 +105,6 @@ Because nothing is published in this task, every `/od` lifecycle action is rever
 
 ## Handoff
 
-T-01 and T-02 complete on `codex/od-02` (branched from local `main` `9c0bd94`): D-1–D-5 approved as written on 25 December 2026; proceeding to T-03 (pre-entry backup verification and portal startup).
+T-03–T-05 complete on `codex/od-02`: all `12` carried-over `Spring 2027` other-department room reservations are verified (`+1` pending unresolved placeholder note that blocks nothing and stays out of published OD rows), `0` blocking conflicts remain (`184` warnings), the portal is stopped cleanly, and verified cold backup `pglite-summer-2026-post-OD-02-20261225-1559` passed read-only copy and privacy verification (`0` of `164` private values leaked, `.data/` unchanged). **Next:** owner acceptance, then `--no-ff` merge into local `main` and update `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md` (`T-06`).
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
