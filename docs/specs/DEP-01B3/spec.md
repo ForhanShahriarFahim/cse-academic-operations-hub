@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19) (stays open after this slice for `DEP-01C` production cutover and `D-07` operational owners). Third and final slice of `DEP-01B` (staging), following [DEP-01A](../DEP-01A/spec.md), [DEP-01B1](../DEP-01B1/spec.md), and [DEP-01B2](../DEP-01B2/spec.md).
-Status: **Approved (D-1–D-7 as written, 25 December 2026) on `codex/dep-01b3`; staging database ready and backup drill passed; waiting for the owner to enter the Vercel settings.** Zero real `.data/` touched; `#19` stays open for `DEP-01C`.
+Status: **Approved (D-1–D-7 as written, 25 December 2026) on `codex/dep-01b3`; staging database ready and backup drill passed; first build is live; waiting for the owner.** Zero real `.data/` touched; `#19` stays open for `DEP-01C`.
 Updated: 25 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01b3` from `main` (`49e471c`); one checkout/writer, no additional worktrees.
 
@@ -71,7 +71,7 @@ Taken from read-only Vercel MCP queries, GitHub repo metadata, codebase inspecti
 - [x] **T-02b** Build, audit, and self-test `scripts/verify-staging.ts` (`check-db`, `smoke`, `backup-drill`, `self-test`) on disposable local PostgreSQL 17.11 + compiled Next.js server (`0` `.data/` opens; `tsc`, `eslint`, and `CIRCLE_NODE_TOTAL=4 npm run build` pass).
 - [x] **T-02c** Independent `code-auditor` review of `scripts/verify-staging.ts`: 13 findings (6 Medium, 7 Low), all corrected ([audit log](../../reviews/AUDIT_LOG.md#feature-review--dep-01b3-staging-script-25-december-2026)).
 - [ ] **T-03** Owner links GitHub to Vercel (`forhanfahim`) and provisions hosted PostgreSQL 17 (D-1, D-2); verify collation, apply `db:migrate --confirm`, create `portal_app`, run `db:load-source --confirm`, and run `auth:bootstrap --password` (AC-02, AC-04).
-- [ ] **T-04** Verify staging env settings with `npm run deploy:check` (delete temp `.env.production.local`), configure Vercel env vars on the Git-backed staging project, and verify the first remote Vercel Git build + `check-build-files` log (AC-01, AC-03).
+- [x] **T-04** Verify staging env settings with `npm run deploy:check` (delete temp `.env.production.local`), configure Vercel env vars on the Git-backed staging project, and verify the first remote Vercel Git build + `check-build-files` log (AC-01, AC-03).
 - [ ] **T-05** Run live staging smoke checks (health, public route, security headers, sign-in/audited edit/sign-out, zero-role denial, upload guard) (AC-05).
 - [ ] **T-06** Run hosted encrypted `pg_dump` / `pg_restore` drill into a second empty hosted database and Vercel rollback drill; record timings and clean up temporary restore DB/files (AC-06, AC-07).
 - [ ] **T-07** Verify `.data/` untouched and zero secrets in Git; update `docs/operations/DEPLOYMENT.md`, `docs/operations/DATABASE_RECOVERY.md`, and this verification section (AC-08); if any code fix was needed, run full required checks + read-only `code-auditor` review.
@@ -116,17 +116,21 @@ No password was requested or shown. Migrations, `portal_app`, source data and th
 The owner installed the Vercel app on GitHub and saved the owner address privately (`F:\AI\private\cse-staging\`, outside the repository; never print or commit its files).
 
 - **Database:** `db:migrate` applied all 38 migrations (51 s). `portal_app` was created with the documented SQL. `db:load-source` loaded 42 teachers, 78 courses and 183 meetings (118 s). `check-db --expect-loaded` reports no problems: PostgreSQL 17.12, UTF8, code-point order, exact rights. `portal_app` signs in through the pooled address and may not create tables (42501).
-- **Vercel:** project `cse-academic-ops-staging`, linked to GitHub, production branch `main`, address `https://cse-academic-ops-staging.vercel.app`. Region changed from `iad1` to `sin1` and Node.js from 26 to 22, as tested here. Nothing is deployed yet.
+- **Vercel:** project `cse-academic-ops-staging`, linked to GitHub, production branch `main`, address `https://cse-academic-ops-staging.vercel.app`. Region changed from `iad1` to `sin1` and Node.js from 26 to 22, as tested here.
 - **Settings:** `deploy:check` has 0 problems with the exact values. They went in as process values, so no `.env.production.local` was written.
 - **Backup drill (AC-06):** 71 tables and 1,616 rows, 453,509 bytes, full match. Fingerprint 5.3 s, dump and encrypt 20.3 s, decrypt and restore 99.2 s, compare 11.6 s, total 138.4 s from this computer to Singapore. After the documented grants, the compiled app ran on the restored database as `portal_app`: `/api/health` 200 and all five smoke routes passed. The restore database still has to be removed.
 
+- **First Git build (AC-01):** deployment `dpl_3ttzMxriwsoJ4Txq35mD9wj4RJSm` from GitHub `main` `49e471c`, about 90 s. `check-build-files` on Vercel: 155 lists, 1,875 files, 41.5 MB, largest route 30.7 MB, no private files. The owner entered the three settings; they are limited to Production.
+- **Access (D-5):** Vercel's default already gives the approved result. `https://cse-academic-ops-staging.vercel.app` opens without a Vercel sign-in; the addresses of single builds and branches redirect to Vercel's sign-in. No protection was changed.
+- **Live smoke (AC-05 in part):** `smoke --password-only` passes over HTTPS: 5 routes, security headers and HSTS, first `/api/health` 1.1 s. `/public/routine` shows "No published routine"; `/access` redirects to `/login`.
+- **Rollback drill (AC-07):** a second build of the same commit (`dpl_BX55GqRSoSKvKWCxh3qFy6vYKGHm`) went live, was rolled back to the first and then promoted again. The files the site served changed each time, within about 5 s for the rollback and 11 s for the return. `/api/health` answered 200 at every check, and `smoke` passed on the rolled-back build. The latest build is live.
+
 **Next:**
-1. Owner: enter the three values from `vercel-staging.env` in Vercel (Production only).
-2. Owner: confirm that the staging address may open without a Vercel sign-in (D-5). Vercel's default blocks it. Keep preview deployments protected (`prod_deployment_urls_and_all_previews`).
-3. First Git build, then `smoke`, the first administrator, the T-05 checks by hand and the rollback drill.
+1. Owner: run `F:\AI\private\cse-staging\create-admin.ps1` and use the printed link (AC-04). Never read that terminal output.
+2. The remaining T-05 checks, and removing `staging_restore_drill`.
 
 ## Handoff
 
-Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`), T-01 to T-02c done; T-03 done except the administrator; T-04 and T-06 partly done. Waiting for the owner to enter the settings in Vercel (see above). `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
+Checkpoint committed on `codex/dep-01b3` (base `main` `49e471c`), T-01 to T-02c done; T-03 done except the administrator; T-04 and T-06 partly done. The first build is live. Waiting for the owner (see above). `PUB-01` (Spring 2027 v1 publication) remains queued for when the owner is available.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json`, and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.

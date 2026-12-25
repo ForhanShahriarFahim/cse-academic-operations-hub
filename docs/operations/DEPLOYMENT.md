@@ -2,7 +2,7 @@
 
 How to put the portal on a host with PostgreSQL, change it safely and go back. Prepared under [DEP-01A](../specs/DEP-01A/spec.md) for issue #19.
 
-> **Status: written and tested on this computer only.** Nothing has been deployed. No hosting account, hosted database, live Google sign-in or hosted restore has been tested. DEP-01B covers staging, DEP-01C production. This document authorizes neither.
+> **Status: staging runs, production does not exist.** On 25 December 2026 the first setup (except the administrator), the backup drill and going back a version were done on staging ([DEP-01B3](../specs/DEP-01B3/spec.md)): Vercel in Singapore (`sin1`), Neon PostgreSQL 17 in the same region, and `https://cse-academic-ops-staging.vercel.app`. It holds the Summer 2026 source routine and no institutional data. Signed-in use on staging, live Google sign-in and moving the real data to a host are not tested yet. DEP-01C covers production, which this document does not authorize.
 
 ## Before anything else
 
@@ -183,7 +183,7 @@ Keep the backup, encrypted and away from this computer, until the new database h
 
 ## Going back
 
-- **No migration in the release:** redeploy the previous version from the host's history.
+- **No migration in the release:** roll back to the previous version in the host's history, then check `/api/health`. On staging this took a few seconds each way. Afterwards promote the version you want to keep, so that later releases go live again.
 - **With a migration:** there are no reverse migrations, and the previous version may not work with the changed tables. Restore the backup into a **new, empty** database, check it, point `DATABASE_URL` at it and redeploy the previous version. Anything saved after the backup is lost, so the named owner decides.
 - Never restore over a live database, and never edit the migration journal.
 
@@ -191,7 +191,7 @@ Keep the backup, encrypted and away from this computer, until the new database h
 
 The encrypted `pg_dump` procedure is in the [recovery runbook](DATABASE_RECOVERY.md) and is proven only on a disposable local database. Before production, one drill must be done on staging: back up, restore into a new empty database, compare, start the app on it and record how long it took. Repeat on a schedule the owner sets.
 
-`scripts/verify-staging.ts` does the backup, restore and comparison ([DEP-01B3](../specs/DEP-01B3/spec.md)). It is tested on this computer only. It needs `SAFE01_PG_BIN`, the **direct** owner addresses of staging and of a new empty database in two environment variables, and staging left idle meanwhile:
+`scripts/verify-staging.ts` does the backup, restore and comparison ([DEP-01B3](../specs/DEP-01B3/spec.md)). On staging it took 138 seconds for 1,616 rows. It needs `SAFE01_PG_BIN`, the **direct** owner addresses of staging and of a new empty database in two environment variables, and staging left idle meanwhile:
 
 ```powershell
 npx tsx scripts/verify-staging.ts backup-drill --source-env STAGING_OWNER_URL --restore-env RESTORE_OWNER_URL --confirm-restore "HOST:5432/DATABASE"
