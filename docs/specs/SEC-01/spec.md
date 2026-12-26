@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Found on 26 December 2026 while looking for unfinished work after `DEP-01C` was closed.
-Status: **Accepted 26 December 2026 ("Accept and release"); merge, push to staging and production release authorized.**
+Status: **Accepted ("Accept and release", 26 December 2026), merged, and live on staging and production (`3cee66b`).**
 Branch / base: `codex/sec-01` from local `main` (`5041ad0`); one checkout/writer, no additional worktrees.
 Updated: 26 December 2026 (Asia/Dhaka)
 
@@ -61,7 +61,7 @@ The site has been open to the public since 26 December 2026, and `npm audit` rep
 - [x] **T-03** Checks and compiled reviews (AC-03 to AC-06).
 - [x] **T-04** Independent `code-auditor` review: 6 findings (1 Medium, 5 Low), none in the running app ([audit log](../../reviews/AUDIT_LOG.md)).
 - [x] **T-05** Owner's acceptance ("Accept and release"); merge into local `main`.
-- [ ] **T-06** With the owner's word: push `main` (staging), check it, then move `production` to the same version and check that (AC-07).
+- [x] **T-06** With the owner's word: push `main` (staging), check it, then move `production` to the same version and check that (AC-07).
 
 ## Verification, 26 December 2026
 
@@ -73,11 +73,11 @@ The site has been open to the public since 26 December 2026, and `npm audit` rep
 | AC-04 | Pass | `AUTH-02`, `AUTH-01A` and `BUG-LOG-PRIVACY` on both databases with the final code. `DEP-01A`, `CERT-01B` and `SET-01C` passed on both before the D-5 change, which they do not use, and were not repeated. `AUTH-02` failed on both databases before D-5 |
 | AC-05 | Pass | Build: 165 lists, 2,990 files, no private files. Browser reviews on throwaway data: `review-deployment`, `review-auth-01a` (7 roles), `review-web-polish-01`, `review-pub-03`, `review-certificates-bulk` (real ZIP and PDF) |
 | AC-06 | Pass | 1,447 files, 63,570,015 bytes, last written 25 December 22:12, as before |
-| AC-07 | Pending | Needs the release |
+| AC-07 | Pass | **Staging** (`dpl_DRY5vKhRdEJr6moCpnWnQXqMZGrF`): `smoke` on 6 routes; a forged Google reply is refused; the owner signed in with Google and out ("Yes, it worked"). **Production** (`dpl_av2WWdHsAKUgqNXrHb8qR5gSt4Hu`): `smoke` on 6 routes, 7 public pages answer 200 and `robots.txt` too, 3 staff pages lead to sign-in, Google sign-in starts at the right address, no real-looking phone number on the contacts page, no runtime errors. Nobody signed in with Google on production after the release |
 
-**Not run:** the other safety groups and `npm run test:ui`. A real Google sign-in with the new version can only be tried after the release to staging.
+**Not run:** the other safety groups and `npm run test:ui`.
 
-**Hourly uptime check:** by 14:53 UTC GitHub had not started it by itself, only by hand; 14:17 was its first due time. Look again after the release.
+**Open: the hourly uptime check does not start by itself.** By 16:20 UTC GitHub had missed 14:17, 15:17 and 16:17. Started by hand it works. Until a run marked `schedule` appears (`gh run list --workflow uptime.yml`), nobody is warned if the site goes down.
 
 ## Also corrected here
 

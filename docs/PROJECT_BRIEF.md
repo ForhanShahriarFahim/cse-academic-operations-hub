@@ -10,7 +10,7 @@ Every GitHub issue is closed. These are left (26 December 2026):
 
 | What | Who |
 |---|---|
-| Accept and release the security update `SEC-01` | Owner's word |
+| The hourly uptime check works by hand, but GitHub had not started it on schedule by 16:20 UTC on 26 December | Agent; see [SEC-01](specs/SEC-01/spec.md) |
 | Turn on GitHub's vulnerability alerts and secret scanning (free, off today) | Owner's word |
 | Move the real data to production (`DEP-01C` stage B); it puts real phone numbers and emails online | Owner's word, on the day |
 | Google sign-in for everyone: complete Google's branding page and publish the app (`DEP-01C` F-13) | Owner, in Google Cloud |
@@ -21,7 +21,7 @@ Every GitHub issue is closed. These are left (26 December 2026):
 
 ## Current work
 
-**SEC-01 — packages with known security problems updated (26 December 2026); waits for the owner's acceptance.** The owner asked what is missing and to finish it. `npm audit` listed 21 packages (3 critical, 4 high), Next.js and the sign-in library among them, while the site is public. Branch `codex/sec-01` from local `main` `5041ad0`; no migration, `.data` not opened, nothing pushed or deployed. **Next:** the owner accepts; then merge, push to staging, check, and release to production. [Record](specs/SEC-01/spec.md)
+**SEC-01 — packages with known security problems updated: accepted ("Accept and release", 26 December 2026), merged, and live on staging and production (`3cee66b`).** The owner asked what is missing and to finish it. `npm audit` listed 21 packages (3 critical, 4 high), Next.js and the sign-in library among them, while the site is public. Branch `codex/sec-01` from local `main` `5041ad0`; no migration, `.data` not opened. The owner tried Google sign-in on staging ("Yes, it worked"). **Next:** the owner chooses from the list above. [Record](specs/SEC-01/spec.md)
 
 **DEP-01C and SET-01 — production updated with invented people; decisions settled (26 December 2026).** The owner wrote "Update vercel and for now use synthetic data where you need to put infromation. And I am giving you all the permission", and answered D-04 and D-06 ([register](decisions/INSTITUTIONAL_DECISIONS.md)); #14 is complete. Production now runs `7ce3ab6`; its demonstration database had held the real teachers' and representatives' contacts, and all of them are now invented and labelled. The owner then agreed to open it ("Okay, go with your recommendation"): <https://cse-academic-ops.vercel.app> is public, with an hourly uptime check, and #19 and #16 are closed. **Next, only with the owner's own go-ahead:** move the real data (stage B). [Record](specs/DEP-01C/spec.md)
 
