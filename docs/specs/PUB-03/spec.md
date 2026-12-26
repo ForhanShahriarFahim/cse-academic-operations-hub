@@ -3,13 +3,22 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: part of [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19); answers finding F-13 of [DEP-01C](../DEP-01C/spec.md).
-Status: **proposed; waiting for the owner's answers to D-1 to D-5. No code yet.**
+Status: **Approved (D-1 to D-5 settled, 26 December 2026); ready for implementation (T-03).**
 Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/pub-03` from local `main` (`9d53b6e`); one checkout/writer, no additional worktrees.
 
 ## Authorization
 
 On 26 December 2026 the owner said "Write the privacy and terms pages", after being told that the wording would be drafted for approval first. That covers **T-01**: inspection, this document and the wording. Code, a push and any change at Google need the owner's approval.
+
+The same day (26 December 2026, Asia/Dhaka), the owner answered **D-1 to D-5** and authorized implementing `PUB-03`:
+- **D-1 (alternative):** publish in the owner's own name (**Forhan Shahriar Fahim**, independent project created and operated for CSE academic operations at Pundra University of Science & Technology — not an official department/university website).
+- **D-2 (alternative):** show the owner's public contact email (`dfahim432@gmail.com`, already listed in `README.md`).
+- **D-3 (recommended):** keep the current retention behavior (past-term academic history kept, nothing deleted automatically, departed accounts closed).
+- **D-4 (alternative):** make the **About** page the root `/` landing page for signed-out visitors (while signed-in staff still land on the portal Dashboard at `/` and signed-in zero-role accounts still redirect to `/forbidden`), keep `/about`, `/privacy`, and `/terms` directly accessible signed-out or signed-in, and add `no-print` links to the three pages on the public routine pages, sign-in/gate pages, and portal sidebar menu.
+- **D-5 (recommended):** disclose Google Fonts in the Privacy page as drafted.
+
+This authorizes **T-02 to T-04** (committing the approved wording/spec, implementing the pages and links, running required checks + compiled Edge/axe/print verification + read-only `code-auditor` review). It does not authorize opening `.data/`, pushing, changing Google Cloud settings, or merging into `main` before acceptance.
 
 ## Problem
 
@@ -48,22 +57,22 @@ Three public pages in the portal's own style, with the wording shown in the [ske
 
 | ID | Criterion | Evidence |
 |---|---|---|
-| AC-01 | `/about`, `/privacy` and `/terms` open signed out with exactly the approved wording, and show no record from the database except the institution's name and logo. | Text comparison; HTTP check |
-| AC-02 | Google's points in F-1 and F-2 are each covered. | Checklist against the pages |
-| AC-03 | The links of D-4 are present and absent from prints. | Browser and print check |
-| AC-04 | 1440, 390 and 320 px without sideways scrolling; 0 WCAG 2.1 A/AA violations; usable by keyboard. | Edge and axe |
-| AC-05 | Sign-in, internal pages and the public routine behave as before. | Required checks; affected safety groups |
+| AC-01 | Signed-out `/`, `/about`, `/privacy` and `/terms` open with 200 OK and the approved owner-run wording (`Forhan Shahriar Fahim`, `dfahim432@gmail.com`, `26 December 2026`), and show no record from the database except the institution's name and logo. | Text comparison; HTTP check |
+| AC-02 | Google's points in F-1 and F-2 are each covered on `/` + `/about` and `/privacy` (and linked from `/` and `/about`). | Checklist against the pages |
+| AC-03 | The links of D-4 are present on `/public/routine`, `/public/routine/official`, `/login` (gate layout), and the portal menu, and are absent (`display: none`) from prints. | Browser and print check |
+| AC-04 | 1440, 390 and 320 px without sideways scrolling; 0 WCAG 2.1 A/AA violations; usable by keyboard (including Skip to content). | Edge and axe |
+| AC-05 | Signed-in staff at `/` still reach the Dashboard, signed-in zero-role accounts at `/` still redirect to `/forbidden`, anonymous protected routes (`/publications`, `/students`, `/access`) still redirect to `/login`, and the public routine behaves as before. | Required checks; affected safety groups; compiled Edge check |
 
 ## Checklist
 
 - [x] **T-01** Inspect, write this document and the wording; sketch checked at 1440, 390 and 320 px (0 overflow, 0 axe violations).
-- [ ] **T-02** Owner answers D-1 to D-5; recorded and committed.
-- [ ] **T-03** Build the pages and links.
-- [ ] **T-04** Checks, `code-auditor` review, [audit log](../../reviews/AUDIT_LOG.md).
+- [x] **T-02** Owner answers D-1 to D-5 (26 December 2026); recorded and committed with updated approved wording in [mockups/index.html](mockups/index.html).
+- [ ] **T-03** Build `/about`, `/privacy`, `/terms`, signed-out `/` landing page (keeping signed-in `/` dashboard & `/forbidden` gate), and D-4 `no-print` links.
+- [ ] **T-04** Checks (`audit:checks`, affected safety groups on PGlite & PostgreSQL 17.11, `npm run build`, compiled Edge 1440/390/320/print/axe review), `code-auditor` review, [audit log](../../reviews/AUDIT_LOG.md).
 - [ ] **T-05** Owner acceptance; merge into local `main`. A push and a production release need the owner's word.
 
 ## Handoff
 
-**Next:** the owner reads the [sketch](mockups/index.html) and answers D-1 to D-5; then T-03.
+**Next:** T-03 implementation on `codex/pub-03`.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
