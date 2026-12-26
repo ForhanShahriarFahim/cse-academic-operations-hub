@@ -23,6 +23,8 @@ Asked "May I push a new `production` branch to GitHub from the current `main` an
 
 **D-3 changed, 26 December 2026:** the owner wrote "I want to use free neon I can't spent any money". Production therefore stays on the free Neon plan, the alternative listed in D-3; F-7 and F-14 apply. No paid plan, card or spending limit is to be set up.
 
+**Demonstration data first, 26 December 2026:** asked to allow stage B with the real data, the owner replied "Right now put data from previous semester and if any data needed put your own made synthetic data for now. And finish all the step to make the project ready." This permits the production build, its checks and the drills on demonstration data. It does **not** permit moving the real data, and it is not the word "open it": the site stays behind Vercel's sign-in.
+
 ## Problem
 
 `Spring 2027 v1` is published, but only on one computer, and the portal there is stopped. Students and teachers cannot open it. Staging works on the internet but holds only the Summer 2026 source routine. Production needs its own database, address and Google client, the real data moved once, and named people who look after it.
@@ -163,6 +165,17 @@ No safety group covers response headers, so none was run.
 
 **AC-13 so far:** `.data/pglite-summer-2026` still has 1,447 files and 63,570,015 bytes, last written 25 December 22:12.
 
+### Demonstration data, 26 December 2026
+
+- **Separate database `portal_demo`** beside the empty `portal_production`, in the same Neon project (UTF-8, `C` order, 38 migrations, the runbook's rights for `portal_app`). The real move still has its empty database; going over later means changing `DATABASE_URL` on Vercel.
+- **Contents:** the Summer 2026 source routine, with 13 room changes to clear its blockers, published as version 2 (183 classes); and invented records marked as such: 192 "Demo Student" records, 1,824 enrolments, 450 submitted roll-calls. One suspended account, `Demo data (cannot sign in)`, stands as their submitter. Teachers' and representatives' contacts are those of the source document. Built by `.tmp/dep-01c/demo-data.ts` (not in Git).
+- **First `db:move` to a hosted database: pass.** 9,447 rows in 70 tables in 114 seconds; every table and counter read back the same (F-1 is answered; the real data is still to be moved). `check-db`: no problem. A later `--check` differs only by the administrator account made afterwards (`audit_events`, `portal_users`, `role_assignments`).
+- **Administrator:** the owner's account, invited, Google only, so no link or password was printed. The owner's address is a Google test user.
+- **F-14 measured:** the published version is about 236 KB, so 5 GB is about 20,000 visits a month. `Spring 2027 v1` also has 183 classes.
+- **Compiled app on this computer with `portal_app` on `portal_demo`:** health `ready`; public routine, official page (`noindex`) and CSV 200; `/students` leads to sign-in.
+- **Waiting for the owner:** import `vercel-demo.env` from the private folder on Vercel (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`).
+- **Leftover:** `.tmp/db-move/copy-nk9Ik4` (72 files, 25 December 16:59, from an earlier session) may hold private data. Not deleted; the owner is to be asked.
+
 ## What only the owner can do
 
 Confirm D-1, name the people in D-2, enter payment details, create the Google client and enter secrets on Vercel, sign in during the checks, and say when to move and when to open.
@@ -183,6 +196,6 @@ Confirm D-1, name the people in D-2, enter payment details, create the Google cl
 
 ## Handoff
 
-T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). The Google client exists and its values are on Vercel (T-05). Production stays on the free Neon plan. **Stage A is complete. Next:** the owner gives or refuses the go-ahead for stage B; measure F-14 during its rehearsal. F-13 (Google sign-in for everyone) is still open. Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
+T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). The Google client exists and its values are on Vercel (T-05). Production stays on the free Neon plan. **Stage A is complete. Next, on demonstration data:** the owner imports the settings on Vercel; then the first build, the checks, the backup drill and the rollback drill (T-07, T-08). Moving the real data (T-06) and opening the site (T-09) each still need the owner's word. F-13 (Google sign-in for everyone) is still open. Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
