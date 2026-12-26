@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19). Last part, after [DEP-01A](../DEP-01A/spec.md), [DEP-01B1](../DEP-01B1/spec.md), [DEP-01B2](../DEP-01B2/spec.md), [DEP-01B3](../DEP-01B3/spec.md) and [AUTH-01B](../AUTH-01B/spec.md).
-Status: **D-1 to D-9 settled; stage A in progress. Stage B needs the owner's separate go-ahead.**
+Status: **D-1 to D-9 settled; stage A complete. Stage B needs the owner's separate go-ahead.**
 Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01c` from local `main` (`fcb8f5f`); one checkout/writer, no additional worktrees.
 
@@ -20,6 +20,8 @@ Asked "Shall I record you for all seven duties, and who should hold the second c
 Asked whether the owner accepts the search-engine change (T-03) and whether `codex/dep-01c` may be merged into local `main` and `main` pushed to GitHub so that staging gets it, the owner replied **"Accept, merge and push"** (26 December 2026). This accepts T-03 only. `DEP-01C` stays open, and stages B and C still need their own permission.
 
 Asked "May I push a new `production` branch to GitHub from the current `main` and set Vercel to follow it?", the owner replied **"Push the branch"** (26 December 2026). This covers that one push and the Vercel setting, not a later release.
+
+**D-3 changed, 26 December 2026:** the owner wrote "I want to use free neon I can't spent any money". Production therefore stays on the free Neon plan, the alternative listed in D-3; F-7 and F-14 apply. No paid plan, card or spending limit is to be set up.
 
 ## Problem
 
@@ -107,7 +109,7 @@ Approving this document permits **stage A only**.
 
 Stage A
 - [x] **T-03** `noindex` change, checks and review done (AC-02); accepted ("Accept, merge and push", 26 December 2026).
-- [ ] **T-04** (all done except the Neon plan: drill database deleted, production database and app account ready) Owner turns on the Neon plan and limit (D-3); AI training on Vercel is off. Create the production database and app account (AC-03). Delete the drill database (D-9).
+- [x] **T-04** Free Neon plan (D-3 as changed by the owner); AI training on Vercel is off. Create the production database and app account (AC-03). Delete the drill database (D-9).
 - [x] **T-05** Vercel project follows `production`. Owner creates the Google client and enters the values; `deploy:check` (AC-04).
 
 Stage B, after the owner's go-ahead
@@ -138,13 +140,15 @@ No safety group covers response headers, so none was run.
 
 `main` was pushed at `4cf0a30` (26 December 2026). Staging runs it: `smoke` passes on all 6 routes, the data address included.
 
-**T-04, databases: done except the Neon plan. AC-03 passes.**
+**T-04, databases: done. AC-03 passes.**
 - `staging_restore_drill` was deleted (D-9). Just before, it held one term (Summer 2026), 42 teachers, 183 meetings, no students and no accounts, and nothing was connected. `staging_main` is still there.
 - Neon project `cse-academic-ops-production` (PostgreSQL 17.12, Singapore) with the empty database `portal_production`: UTF-8, `C` order, 0 objects.
 - Neon's log settings: failed rows and statements are not logged (`log_error_verbosity` `terse`, `log_min_error_statement` `panic`, statement and slow-query logging off). `log_parameter_max_length` is not `0` as the runbook asks, but it matters only if that logging is turned on.
 - Migrations and app account (26 December 2026, 40 seconds): 38 of 38 migrations, 70 tables, `C` order, no terms, teachers, courses, meetings, accounts or audit events. `check-db` finds no problem with the app account's rights; signed in as `portal_app` over `verify-full`, creating and emptying a table were both refused (`42501`).
 - Neon's **Copy snippet** button fails in the app's built-in browser. The owner copied the address in another browser; it was saved without being shown.
-- **Waiting for the owner:** the Launch plan with a spending limit, needed before stage B.
+- **Free plan limits, read on 26 December 2026** ([Neon plans](https://neon.com/docs/introduction/plans)), for each project separately: 100 compute hours a month (400 hours awake at the 0.25 size set here), 5 GB of traffic a month, 1 GB of storage, 6 hours of history, 1 manual snapshot. When compute or traffic runs out, the database stops until the next month and even `pg_dump` cannot connect. Nothing is deleted. Staging's use does not count against production; its database is 14 MB.
+- **F-14, traffic is the limit to watch.** Every visit to the public routine, its official page or its CSV reads the whole published version from the database (`src/lib/public-routine.ts`, no cache). Its real size is not known: staging has no published version. Guessing 200 to 400 KB, 5 GB is about 12,000 to 25,000 visits a month. **Measure it on the copy during the stage B rehearsal.** If it is too large, propose keeping the published version in the app's memory, a small code change with its own approval, before opening.
+- **What the free plan changes:** our own encrypted backups are the only way back beyond 6 hours, so take one on every day with edits, not only weekly (recommended). Keep the uptime check hourly (about 16 compute hours a month). Look at the usage page weekly in the first month.
 - AI training is off for the whole Vercel team, staging included (26 December 2026; still off after a reload).
 
 **T-05, Vercel, in part.** Project `cse-academic-ops`: `sin1`, Node.js 22, linked to GitHub, no deployment, no settings entered. The address `https://cse-academic-ops.vercel.app` belongs to it and answers 404. Vercel accepted sign-in for all addresses on the free plan (D-7); that it covers the main address is still to be seen on the first build. A build rule skips every branch except `production`; the branch `production` was pushed to GitHub at `4cf0a30`, the same version as `main`, and Vercel's production branch was changed from `main` to `production` in the dashboard (still set after a reload). The push of `main` at `4cf0a30` was cancelled by the build rule and the address still answers 404, so AC-07 passes for that push. Pushing `production` started no build, because Vercel did not follow it yet; the address still answers 404 and nothing is deployed. The first build belongs to stage B.
@@ -179,6 +183,6 @@ Confirm D-1, name the people in D-2, enter payment details, create the Google cl
 
 ## Handoff
 
-T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). The Google client exists and its values are on Vercel (T-05). **Next:** the owner turns on the Neon plan with a spending limit (T-04), decides on F-13, and then gives or refuses the go-ahead for stage B. Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
+T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). The Google client exists and its values are on Vercel (T-05). Production stays on the free Neon plan. **Stage A is complete. Next:** the owner gives or refuses the go-ahead for stage B; measure F-14 during its rehearsal. F-13 (Google sign-in for everyone) is still open. Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
