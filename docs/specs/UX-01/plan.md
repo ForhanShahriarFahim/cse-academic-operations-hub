@@ -74,7 +74,7 @@ Commit the approved plan before implementation. Unchanged approved scope survive
   - Covers AC-05, AC-09.
 - [x] T-08 — Print: `PrintHeader` on Workload, Teachers, Validation, Rooms and Courses; hide chrome, filters and notices; check A4. Regression screenshots of the official package and extra-load sheets; covers AC-08.
 - [x] T-09 — UX baseline check (`npm run test:ux`) and a durable UI review checklist in `docs/operations/UI_REVIEW_CHECKLIST.md`; covers AC-01–AC-04.
-- [ ] T-10 — Final verification:
+- [x] T-10 — Final verification (accepted 30 September 2026, [record](verification.md)):
   - `typecheck`, `lint`, `test:domain`, `build`, `test:ux`.
   - Manual keyboard pass and before/after screenshots at desktop, 390 px and print.
   - Diff review for domain changes.

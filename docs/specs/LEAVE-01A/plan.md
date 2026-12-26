@@ -57,7 +57,7 @@ Branch `codex/leave-01` from local `main` at `29d39b5`. [Specification and decis
   - a compiled Edge review at desktop, 390 px and 320 px as a teacher, an approver, a coordinator and a viewer.
 
   Record the evidence and a runnable owner review. Covers AC-01–AC-11.
-- [ ] T-08 — Record owner acceptance and merge into local `main`. #40 stays open for LEAVE-01B.
+- [x] T-08 — Record owner acceptance and merge into local `main` (`be3d5e9`, `dc012de`, 2 December 2026). #40 stays open for LEAVE-01B.
 
 ## Verification and delivery
 
