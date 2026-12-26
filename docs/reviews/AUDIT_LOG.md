@@ -2,6 +2,36 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — DOC-02 second part: architecture, name, header and YouTube text, 26 December 2026
+
+An independent read-only `code-auditor` checked the uncommitted changes on `codex/doc-02` against the code. **6 findings (1 Medium, 5 Low), all corrected.** All were sentences in the documents. It found no code defect and no private data, and confirmed the chapter times and that no original name, contact or teacher code is shown.
+
+| What was wrong | Now |
+|---|---|
+| The overview said a later policy change never recalculates past marks or payments. That is true only for completed terms | It says what a new version changes in the running term |
+| The list of files that save records left out the one for students | Added |
+| "A change and its audit record are one transaction" ignored personal tasks, which are not audited on purpose | It says academic records, and names the exception |
+| The possible answers of an action left out "only some rows were saved" | Added |
+| "The public pages read only that copy" was too broad: they also read the institution's name and logo | It says the routine is read only from that copy |
+| The DOC-02 record still said that no application file changed | Updated, with the build result |
+
+The corrections were checked directly (diagrams, links, the code behind the first finding); they were not sent to a second auditor pass.
+
+## Feature review — DOC-02 README, guides and project video, 26 December 2026
+
+An independent read-only `code-auditor` read the `main..codex/doc-02` diff, opened every screenshot and sampled the video. **7 findings (2 Medium, 5 Low), all corrected on the branch.** It found no lost operator instruction, no original name, phone number or email address, and no command that does not exist.
+
+| What was wrong | Now |
+|---|---|
+| Three invented teacher codes in the pictures and the video were codes that real teachers use, one of them for the same person, beside that person's real classes and load | New codes exclude every original code, each picture is also scanned for codes before it is saved, and all screenshots, the preview and the video were made again. The first versions were never pushed |
+| "Look around without an account" led to a sign-in page nobody could pass | The README uses `--print-cookie` and says where to paste the line |
+| The first-administrator steps printed a link while the server was stopped | A fifth step starts the server and opens the link |
+| The user guide claimed to cover every part and page; its publishing steps left out the second person | It is described as the main workflows, the missing pages are listed, and the approval step is there |
+| "Need Microsoft Edge" is true only on Windows | The README says what to install elsewhere |
+| The record ticked the audit before it ran, and its privacy note did not mention codes | Both corrected |
+
+The corrections were checked directly (link check, code scan of every captured page, a look at the new pictures and frames); they were not sent to a second auditor pass.
+
 ## Feature review — WEB-POLISH-01 icons, OpenGraph, robots.txt, cache guard & Google race hardening, 26 December 2026
 
 An independent read-only `code-auditor` read the full `main..13e8e46` diff on `codex/web-polish-01` before delivery. **4 findings (3 Medium, 1 Low), all confirmed and corrected on the branch.** It confirmed `src/lib/public-routine.ts` cache keying, `assertTermContext()` placement, `deepFreeze()` caller safety, runtime `resolveMetadataBase()`, `X-Robots-Tag: noindex` parity, and zero private data in metadata/icons/OG assets.

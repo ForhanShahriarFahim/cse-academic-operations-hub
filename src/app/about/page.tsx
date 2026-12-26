@@ -5,7 +5,7 @@ import { buildPublicPageMetadata } from "@/lib/site-metadata";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = buildPublicPageMetadata({
   title: "About",
-  description: "About the CSE Academic Operations Portal, published class routines, and optional Google sign-in for invited staff.",
+  description: "About the Pundra Academic Operations Portal, published class routines, and optional Google sign-in for invited staff.",
   path: "/about",
 });
 
