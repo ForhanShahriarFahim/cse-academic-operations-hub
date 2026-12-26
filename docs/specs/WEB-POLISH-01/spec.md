@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: follow-up slice under [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19); addresses [DEP-01C F-14](../DEP-01C/spec.md) (public routine Neon egress) and the open low-severity Google email-change race from [AUTH-01B](../AUTH-01B/spec.md) / [audit log](../../reviews/AUDIT_LOG.md#feature-review--auth-01b-google-sign-in-fix-g-1-25-december-2026).
-Status: **Draft specification (`T-01`); awaiting owner approval of D-1 to D-5.**
+Status: **Approved as written (26 December 2026); implementing T-03 to T-05.**
 Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/web-polish-01` from local `main` (`8fe918d`); one checkout/writer, no additional worktrees.
 
@@ -12,6 +12,8 @@ Branch / base: `codex/web-polish-01` from local `main` (`8fe918d`); one checkout
 On 26 December 2026, after `PUB-03` merged into local `main` (`8fe918d`), the owner replied `"Ok go for the next tasks."`. The [project brief](../../PROJECT_BRIEF.md#current-work) and [PUB-03 handoff](../PUB-03/spec.md#handoff) name Step 2 `WEB-POLISH-01` as next, inspection and specification first.
 
 This authorizes **T-01** only: read-only codebase inspection, this specification, and the visual [sketch](mockups/index.html). It does **not** authorize implementing application code, generating runtime assets, opening `.data/pglite-summer-2026`, merging into `main`, pushing to GitHub, or redeploying Vercel before owner approval of **D-1 to D-5**.
+
+The same day (26 December 2026, Asia/Dhaka), the owner replied **"Approve as written"**, approving **D-1 to D-5** as recommended and authorizing **T-02 to T-05** (committing this approved specification, implementing icons/OpenGraph/metadata/`robots.ts`, adding the version-keyed public-routine snapshot cache guard and Google email-change race hardening, running required checks + compiled Edge/HTTP/axe verification, and running an independent read-only `code-auditor` review). It does not authorize opening `.data/pglite-summer-2026`, merging into `main` before acceptance, or pushing to GitHub.
 
 ## Problem
 
@@ -70,7 +72,7 @@ Five small, zero-migration improvements packaged in one bounded delivery:
 ## Checklist
 
 - [x] **T-01** Inspect metadata/icon/robots/cache/auth code and Next.js 16 + Better Auth 1.7.6 internals; write this specification and visual [sketch](mockups/index.html) on `codex/web-polish-01`.
-- [ ] **T-02** Record owner decisions D-1 to D-5 and commit the approved specification before implementation.
+- [x] **T-02** Record owner decisions D-1 to D-5 ("Approve as written", 26 December 2026) and commit the approved specification before implementation.
 - [ ] **T-03** Implement approved web polish items: icons (`favicon.ico`, `icon.svg`, `apple-icon.png`), OpenGraph image (`opengraph-image.png` + `.alt.txt`), `src/lib/site-metadata.ts`, root & public route metadata, and `src/app/robots.ts` (AC-01–AC-03).
 - [ ] **T-04** Implement approved cache guard in `src/lib/public-routine.ts` (D-4 / AC-04) and Google email-change race hardening in `src/lib/auth/provider.ts` + `google-callback-scenarios.ts` (D-5 / AC-05), plus pure domain tests (`scripts/verify-site-metadata.ts`).
 - [ ] **T-05** Run full verification: `npm run audit:checks`, `AUTH-01A` + `AUTH-02` + `DEP-01A` safety groups on PGlite & PostgreSQL 17.11, `CIRCLE_NODE_TOTAL=4 npm run build`, compiled Edge/HTTP/axe verification (`scripts/review-web-polish-01.ts`), and independent read-only `code-auditor` review logged in [audit log](../../reviews/AUDIT_LOG.md) (AC-06).
@@ -82,6 +84,6 @@ Zero database migrations and zero `.data/` writes. Every change is purely in app
 
 ## Handoff
 
-`T-01` complete on `codex/web-polish-01` (base `main` `8fe918d`). Awaiting owner review of [mockups/index.html](mockups/index.html) and answers to **D-1 to D-5**.
+`T-02` complete on `codex/web-polish-01` (base `main` `8fe918d`). Implementing `T-03` to `T-05`.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
