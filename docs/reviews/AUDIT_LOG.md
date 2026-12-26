@@ -2,6 +2,21 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — DOC-02 second part: architecture, name, header and YouTube text, 26 December 2026
+
+An independent read-only `code-auditor` checked the uncommitted changes on `codex/doc-02` against the code. **6 findings (1 Medium, 5 Low), all corrected.** All were sentences in the documents. It found no code defect and no private data, and confirmed the chapter times and that no original name, contact or teacher code is shown.
+
+| What was wrong | Now |
+|---|---|
+| The overview said a later policy change never recalculates past marks or payments. That is true only for completed terms | It says what a new version changes in the running term |
+| The list of files that save records left out the one for students | Added |
+| "A change and its audit record are one transaction" ignored personal tasks, which are not audited on purpose | It says academic records, and names the exception |
+| The possible answers of an action left out "only some rows were saved" | Added |
+| "The public pages read only that copy" was too broad: they also read the institution's name and logo | It says the routine is read only from that copy |
+| The DOC-02 record still said that no application file changed | Updated, with the build result |
+
+The corrections were checked directly (diagrams, links, the code behind the first finding); they were not sent to a second auditor pass.
+
 ## Feature review — DOC-02 README, guides and project video, 26 December 2026
 
 An independent read-only `code-auditor` read the `main..codex/doc-02` diff, opened every screenshot and sampled the video. **7 findings (2 Medium, 5 Low), all corrected on the branch.** It found no lost operator instruction, no original name, phone number or email address, and no command that does not exist.

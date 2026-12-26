@@ -1,6 +1,6 @@
 # Development guide
 
-Setup details, database targets, commands and code layout. For the short version, see the [README](../README.md).
+Setup details, database targets, commands and code layout. For the short version, see the [README](../README.md); for how the parts work together, see the [architecture overview](architecture/OVERVIEW.md).
 
 ## Installation
 
@@ -117,7 +117,7 @@ The Next.js application can run on Vercel, but **the local PGlite file cannot be
 cse-academic-operations-hub/
 ├── drizzle/                       # SQL migrations and migration metadata
 ├── docs/
-│   ├── architecture/              # Architecture decision records
+│   ├── architecture/              # Overview and architecture decision records
 │   ├── plans/                     # Workflow setup plan and delivery evidence
 │   ├── specs/                     # Selected issue specifications and task plans
 │   ├── source/                    # Summer 2026 routine transcription
@@ -127,7 +127,7 @@ cse-academic-operations-hub/
 │   ├── PROJECT_BRIEF.md           # Current-state agent/operator handoff
 │   ├── USER_GUIDE.md              # Main workflows, clash rules and pages
 │   ├── DEVELOPMENT.md             # Setup, database targets, commands and layout
-│   ├── media/                     # README video and preview
+│   ├── media/                     # README header, video and preview; YouTube text and thumbnail
 │   ├── ROADMAP.md                 # Issue order and dependencies
 │   ├── decisions/                # Institutional approvals and unresolved gates
 │   └── PRODUCT_REQUIREMENTS.md    # Product behavior and feature rationale

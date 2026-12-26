@@ -5,7 +5,7 @@ import { buildPublicPageMetadata } from "@/lib/site-metadata";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = buildPublicPageMetadata({
   title: "Terms of use",
-  description: "Terms of use for reading the published routine and using staff accounts in the CSE Academic Operations Portal.",
+  description: "Terms of use for reading the published routine and using staff accounts in the Pundra Academic Operations Portal.",
   path: "/terms-of-use",
 });
 

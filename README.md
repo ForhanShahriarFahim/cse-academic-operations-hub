@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="src/app/icon.svg" alt="" width="88" height="88">
+<img src="docs/media/header.svg" alt="Animation: a class lands on a taken slot in the timetable, turns red, then moves to a free slot and turns green" width="100%">
 
-# CSE Academic Operations Hub
+# Pundra Academic Operations Portal
 
 **The class routine, attendance, teaching load and leave of one university department, in one portal.**
 
@@ -12,15 +12,15 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Drizzle_ORM-134228?logo=postgresql&logoColor=white)](https://orm.drizzle.team)
 [![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-134228?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
-[Live staging site](https://cse-academic-ops-staging.vercel.app) · [User guide](docs/USER_GUIDE.md) · [Development guide](docs/DEVELOPMENT.md) · [Report a problem](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues)
+[Live staging site](https://cse-academic-ops-staging.vercel.app) · [User guide](docs/USER_GUIDE.md) · [Development guide](docs/DEVELOPMENT.md) · [Architecture](docs/architecture/OVERVIEW.md) · [Report a problem](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues)
 
 </div>
 
-[![Short preview of the portal: a class is moved, the clash is caught, and the approved routine is published. Click to watch the full video.](docs/media/preview.gif)](docs/media/demo.mp4)
+[![Short preview of the portal: a class is moved, the clash is caught, and the approved routine is published. Click to watch the full video on YouTube.](docs/media/preview.gif)](https://youtu.be/Y6Wc3Ybfma8)
 
 <div align="center">
 
-**[▶ Watch the full video with sound (1 min 27 s)](docs/media/demo.mp4)**
+**[▶ Watch the full video on YouTube (1 min 27 s, with music)](https://youtu.be/Y6Wc3Ybfma8)** · [video file](docs/media/demo.mp4)
 
 </div>
 
@@ -32,6 +32,7 @@ The people in the video and screenshots are invented. The music was composed for
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
+- [Architecture](#architecture)
 - [Getting started](#getting-started)
 - [Configuration](#configuration)
 - [Commands](#commands)
@@ -117,6 +118,28 @@ It was built for the Department of Computer Science & Engineering at Pundra Univ
 | Sign-in | [Better Auth](https://www.better-auth.com) with email and password, and optional Google |
 | Tests | TypeScript check scripts, [Playwright](https://playwright.dev), [axe-core](https://github.com/dequelabs/axe-core) |
 | Hosting | [Vercel](https://vercel.com) and [Neon](https://neon.com) |
+
+## Architecture
+
+One Next.js application serves the public pages and the staff portal, with one PostgreSQL database behind it.
+
+```mermaid
+flowchart TB
+  Visitors["Students and visitors"] --> Public["Public pages"]
+  Staff["Signed-in staff"] --> Portal["Staff pages"]
+  Portal --> Actions["Server actions<br/>permission and input checks"]
+  Actions --> Rules["Domain rules<br/>clashes, attendance, workload, leave"]
+  Actions -->|"change and audit record,<br/>saved together"| DB[("PostgreSQL")]
+  Portal -->|"read"| DB
+  DB -->|"published copy only"| Public
+```
+
+- **Checked twice.** The routine builder shows a clash in the browser, and the server checks again before saving.
+- **Drafts stay private.** Publishing stores a complete copy of the routine, and the public pages read the routine only from that copy.
+- **Changes are traceable.** Staff changes to academic records are saved in one transaction with an audit record of who made them and when.
+- **Rules are separate from storage.** Many are plain functions, so they are tested without a database.
+
+The [architecture overview](docs/architecture/OVERVIEW.md) follows one saved change and one publication from start to finish.
 
 ## Getting started
 
@@ -237,7 +260,8 @@ The [project roadmap](https://github.com/ForhanShahriarFahim/cse-academic-operat
 | [Development guide](docs/DEVELOPMENT.md) | Setup, databases, commands and code layout |
 | [Deployment](docs/operations/DEPLOYMENT.md) and [recovery](docs/operations/DATABASE_RECOVERY.md) runbooks | Hosting, releases, backups and restore |
 | [Product requirements](docs/PRODUCT_REQUIREMENTS.md) | Expected behaviour and the reasons for it |
-| [Architecture decision](docs/architecture/ADR-001-academic-operations-boundaries.md) | How the domain is divided |
+| [Architecture overview](docs/architecture/OVERVIEW.md) | Layers, saving, publishing, accounts and hosting |
+| [Architecture decision](docs/architecture/ADR-001-academic-operations-boundaries.md) | Why the domain is divided this way |
 | [Glossary](CONTEXT.md) | Terms used in the code and documents |
 | [Project brief](docs/PROJECT_BRIEF.md) | Current work and handoff, for maintainers |
 
