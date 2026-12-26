@@ -1,0 +1,69 @@
+# PUB-03 — About, privacy and terms pages
+
+Combined specification, sole checklist, verification record and handoff.
+
+Issue: part of [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19); answers finding F-13 of [DEP-01C](../DEP-01C/spec.md).
+Status: **proposed; waiting for the owner's answers to D-1 to D-5. No code yet.**
+Updated: 26 December 2026 (Asia/Dhaka)
+Branch / base: `codex/pub-03` from local `main` (`9d53b6e`); one checkout/writer, no additional worktrees.
+
+## Authorization
+
+On 26 December 2026 the owner said "Write the privacy and terms pages", after being told that the wording would be drafted for approval first. That covers **T-01**: inspection, this document and the wording. Code, a push and any change at Google need the owner's approval.
+
+## Problem
+
+Google sign-in works only for up to 100 listed test users. To open it to everyone, Google asks for public links to a home page, a privacy policy and terms of service, and the portal has none of them.
+
+## Inspected facts (26 December 2026)
+
+| ID | Finding | Evidence |
+|---|---|---|
+| **F-1** | **Google also wants a home page.** It must be public, say what the app does and why it asks for Google data, and link to the privacy policy. A page that is only a sign-in form is not accepted. | [App home page](https://support.google.com/cloud/answer/13807376) |
+| **F-2** | **The privacy policy** must say which data is used, how, how it is stored, shared, protected, kept and deleted. It must be a web page on the home page's domain, linked from the home page and inside the app. | [Privacy policy](https://support.google.com/cloud/answer/13806988) |
+| **F-3** | **The free address is probably usable.** Google already lists `cse-academic-ops.vercel.app` itself as an authorised domain of the project. Its help also asks for proof of ownership in Search Console; whether that works for this address is not tried yet. | Branding page of the Google project; [verification requirements](https://support.google.com/cloud/answer/13464321) |
+| **F-4** | **Google's reviewers and visitors must be able to open the pages,** so the links can be given to Google only after the site is opened ("open it", DEP-01C stage C). | DEP-01C D-7 |
+| **F-5** | **What the portal keeps:** names, emails, phones, designations, teaching load, extra-class payments, leave with reasons and files, student IDs, enrolment and attendance, certificates, accounts, tasks, a history of changes, and per sign-in the browser type and IP address. From Google: name, email, picture address, account ID and sign-in tokens. The picture is not shown. | `src/db/schema.ts`; `src/lib/auth/provider.ts` |
+| **F-6** | **No advertising, analytics or mail sending** exists. The only cookie needed is the sign-in session. | Search of `src` and `package.json` |
+| **F-7** | **Every page loads its fonts from Google,** so Google sees each visitor's IP address. | `src/app/layout.tsx` |
+| **F-8** | **No rule says how long records are kept.** The portal has no way to delete a student or an account; accounts can be suspended. | Institutional decisions; delete calls in `src/lib` |
+
+## Proposal
+
+Three public pages in the portal's own style, with the wording shown in the [sketch](mockups/index.html): `/about`, `/privacy` and `/terms`. They need no sign-in and read no records. The sketch holds the only copy of the proposed wording.
+
+## Decisions for the owner
+
+| ID | Recommended rule | Alternative |
+|---|---|---|
+| **D-1** | **You confirm that the department agrees to these pages,** because they speak in its name. Let the head of the department, or whoever handles legal questions, read them. I describe what the portal does; this is not legal advice, and I have not checked Bangladeshi law. | Publish them in your own name as the portal's owner |
+| **D-2** | **A department email address as the contact.** It is shown publicly, and requests about personal information arrive there. | Your own address, which Google already shows at sign-in |
+| **D-3** | **"Records of past terms are kept as academic history, nothing is deleted automatically, and accounts of people who leave are closed."** This is what the portal does today. | Name a period, such as 5 years. The portal would then need a way to delete, which is separate work |
+| **D-4** | **Links to the three pages** at the bottom of the public routine, the sign-in page and the portal's menu. They are left out of prints. The portal's first address still leads to sign-in. | Make the About page the first page for visitors |
+| **D-5** | **Mention the Google fonts now,** as the wording does. | Serve the fonts from the portal itself, so that Google sees no visitor; a small separate change |
+
+**Out of scope:** the steps at Google (links, ownership proof, "Publish app"), which follow once the site is open and need the owner's word; Bangla versions; deleting records; a consent banner, because there is no tracking.
+
+## Acceptance criteria
+
+| ID | Criterion | Evidence |
+|---|---|---|
+| AC-01 | `/about`, `/privacy` and `/terms` open signed out with exactly the approved wording, and show no record from the database except the institution's name and logo. | Text comparison; HTTP check |
+| AC-02 | Google's points in F-1 and F-2 are each covered. | Checklist against the pages |
+| AC-03 | The links of D-4 are present and absent from prints. | Browser and print check |
+| AC-04 | 1440, 390 and 320 px without sideways scrolling; 0 WCAG 2.1 A/AA violations; usable by keyboard. | Edge and axe |
+| AC-05 | Sign-in, internal pages and the public routine behave as before. | Required checks; affected safety groups |
+
+## Checklist
+
+- [x] **T-01** Inspect, write this document and the wording; sketch checked at 1440, 390 and 320 px (0 overflow, 0 axe violations).
+- [ ] **T-02** Owner answers D-1 to D-5; recorded and committed.
+- [ ] **T-03** Build the pages and links.
+- [ ] **T-04** Checks, `code-auditor` review, [audit log](../../reviews/AUDIT_LOG.md).
+- [ ] **T-05** Owner acceptance; merge into local `main`. A push and a production release need the owner's word.
+
+## Handoff
+
+**Next:** the owner reads the [sketch](mockups/index.html) and answers D-1 to D-5; then T-03.
+
+Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
