@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: part of [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19); answers finding F-13 of [DEP-01C](../DEP-01C/spec.md).
-Status: **Implemented, verified, and audited on `codex/pub-03`; ready for owner acceptance (T-05).**
+Status: **Accepted by the owner ("accept and merge", 26 December 2026) and merged into local `main`; nothing pushed.**
 Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/pub-03` from local `main` (`9d53b6e`); one checkout/writer, no additional worktrees.
 
@@ -69,7 +69,7 @@ Three public pages in the portal's own style, with the wording shown in the [ske
 - [x] **T-02** Owner answers D-1 to D-5 (26 December 2026); recorded and committed with updated approved wording in [mockups/index.html](mockups/index.html).
 - [x] **T-03** Build `/about`, `/privacy`, `/terms-of-use`, signed-out `/` landing page (keeping signed-in `/` dashboard & `/forbidden` gate), and D-4 `no-print` links.
 - [x] **T-04** Checks (`audit:checks`, affected safety groups on PGlite & PostgreSQL 17.11, `npm run build`, compiled Edge 1440/390/320/print/axe review), `code-auditor` review, [audit log](../../reviews/AUDIT_LOG.md).
-- [ ] **T-05** Owner acceptance; merge into local `main`. A push and a production release need the owner's word.
+- [x] **T-05** Owner accepted ("accept and merge", 26 December 2026); merged `--no-ff` into local `main` (branch retained, not pushed). A push and a production release need the owner's word.
 
 ## Verification record (26 December 2026)
 
@@ -87,6 +87,6 @@ Note: `AUTH-01A` and `DEP-01A` ran before the 3 small audit fixes (which touched
 
 ## Handoff
 
-**Next:** owner inspects/accepts `PUB-03` (`T-05`), then `--no-ff` merge into local `main` (and optionally proceed to Step 2 `WEB-POLISH-01`). Local `.data/pglite-summer-2026` untouched; leftover `.tmp/db-move/copy-nk9Ik4` (72 files) deleted per owner instruction.
+`PUB-03` is accepted and merged `--no-ff` into local `main` (branch `codex/pub-03` retained; nothing pushed). Local `.data/pglite-summer-2026` untouched (`1,447` files, `63,570,015` bytes); leftover `.tmp/db-move/copy-nk9Ik4` (72 files) deleted per owner instruction. **Next:** Step 2 `WEB-POLISH-01` (favicon/app icon, OpenGraph social preview + `metadataBase`, `robots.ts`, optional public-routine cache guard for Neon free tier, optional Google email-change race hardening) from local `main`, inspection and specification first.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
