@@ -108,7 +108,7 @@ Approving this document permits **stage A only**.
 Stage A
 - [x] **T-03** `noindex` change, checks and review done (AC-02); accepted ("Accept, merge and push", 26 December 2026).
 - [ ] **T-04** (all done except the Neon plan: drill database deleted, production database and app account ready) Owner turns on the Neon plan and limit (D-3); AI training on Vercel is off. Create the production database and app account (AC-03). Delete the drill database (D-9).
-- [ ] **T-05** (in part: Vercel project created and set to follow `production`) Owner creates the Google client and enters the values; `deploy:check` (AC-04).
+- [x] **T-05** Vercel project follows `production`. Owner creates the Google client and enters the values; `deploy:check` (AC-04).
 
 Stage B, after the owner's go-ahead
 - [ ] **T-06** Backup, rehearsal, move and comparison (AC-05, AC-06).
@@ -149,11 +149,13 @@ No safety group covers response headers, so none was run.
 
 **T-05, Vercel, in part.** Project `cse-academic-ops`: `sin1`, Node.js 22, linked to GitHub, no deployment, no settings entered. The address `https://cse-academic-ops.vercel.app` belongs to it and answers 404. Vercel accepted sign-in for all addresses on the free plan (D-7); that it covers the main address is still to be seen on the first build. A build rule skips every branch except `production`; the branch `production` was pushed to GitHub at `4cf0a30`, the same version as `main`, and Vercel's production branch was changed from `main` to `production` in the dashboard (still set after a reload). The push of `main` at `4cf0a30` was cancelled by the build rule and the address still answers 404, so AC-07 passes for that push. Pushing `production` started no build, because Vercel did not follow it yet; the address still answers 404 and nothing is deployed. The first build belongs to stage B.
 
-**T-05, Google, in part.** Asked, the owner replied "Create the project" (26 December 2026). Google Cloud project `cse-academic-ops-production` exists. Its sign-in page is saved (name "CSE Academic Operations", the owner's email as contact, External, Testing); the owner accepted Google's user data policy. No client was created by the agent. `check-google.ps1` in the private folder runs `deploy:check` with the Google values typed in hidden; tested with dummy values. The owner creates it in a browser the agent cannot see, because the first staging secret was exposed that way.
+**T-05, Google, in part.** Asked, the owner replied "Create the project" (26 December 2026). Google Cloud project `cse-academic-ops-production` exists. Its sign-in page is saved (name "CSE Academic Operations", the owner's email as contact, External, Testing); the owner accepted Google's user data policy. The agent filled in the client form at the owner's request (origin and callback for `https://cse-academic-ops.vercel.app`); the owner pressed Create. `check-google.ps1` in the private folder runs `deploy:check` with the Google values typed in hidden; tested with dummy values. The owner creates it in a browser the agent cannot see, because the first staging secret was exposed that way.
 
 **F-13, found 26 December 2026: Google sign-in cannot be opened to everyone yet.** "Publish app" is greyed out until the branding page is complete. Google's help says links to a home page, a privacy policy and terms of service are "required for all external production apps"; the portal has no privacy or terms page. Whether a `vercel.app` address is accepted as an authorised domain is not stated there. Until this is settled, only listed test users (at most 100) can use Google; password sign-in works for everyone. The owner decides.
 
-**`deploy:check`, first run, without Google:** 0 problems with the production database address, site address and sign-in secret. It must be run again with the Google values (AC-04).
+**`deploy:check`, first run, without Google:** 0 problems with the production database address, site address and sign-in secret. **Second run, by the owner, with the Google values (AC-04): pass**; the owner reported "every line said ok", the format checks of `check-google.ps1` included. Vercel then held `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, both secret and production only; no build started. Only a real sign-in proves the secret (AC-08).
+
+**Still to enter on Vercel, after the move and before the first build:** `DATABASE_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`, from the private folder. The owner's Google address must be a listed test user before the sign-in check.
 
 **AC-13 so far:** `.data/pglite-summer-2026` still has 1,447 files and 63,570,015 bytes, last written 25 December 22:12.
 
@@ -177,6 +179,6 @@ Confirm D-1, name the people in D-2, enter payment details, create the Google cl
 
 ## Handoff
 
-T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). **Next:** the owner creates the Google client and enters the values on Vercel (T-05), and turns on the Neon plan (T-04). Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
+T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). The Google client exists and its values are on Vercel (T-05). **Next:** the owner turns on the Neon plan with a spending limit (T-04), decides on F-13, and then gives or refuses the go-ahead for stage B. Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
