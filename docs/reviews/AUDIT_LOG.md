@@ -2,6 +2,20 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — SEC-01 packages with known security problems, 26 December 2026
+
+An independent read-only `code-auditor` compared the old and new sign-in library, checked every changed package against the registry, and read the document changes. **6 findings (1 Medium, 5 Low), none in the running app.** The sign-in change (`src/lib/auth/provider.ts`) was made during the review and was read too: correct and needed.
+
+| Finding | Result |
+|---|---|
+| The build and the first test run were older than the sign-in change | Static checks, the build and the accounts, permissions and log-privacy groups were run again on the final code |
+| Some development tools were released only days ago, one of them that day | Accepted: they came with the fixes, have no install script and passed npm's signature check. The two-week rule is now stated for the site's own packages only |
+| Two package descriptions were inaccurate; the image address of Next.js exists even though no page uses it | Corrected in the [record](../specs/SEC-01/spec.md) |
+| The new Next.js would rewrite a heading in `AGENTS.md` | Heading changed now |
+| `DEP-01C` said two different things about AC-12 | Aligned |
+
+**Found by the existing test, not by the auditor:** the accounts group failed on both databases with the new library, because text such as `"true"` from Google was accepted one step further than before. No sign-in was possible. Corrected and passing.
+
 ## Feature review — DEP-01C hourly uptime check, 26 December 2026
 
 An independent read-only `code-auditor` read `.github/workflows/uptime.yml` and ran its step three ways: live site (passes), test alert (fails on purpose), unreachable address (fails after 3 tries). **No findings.** It confirmed that the workflow needs no permission or secret and uses about 15 of the 100 free database hours a month. It did not run it on GitHub.

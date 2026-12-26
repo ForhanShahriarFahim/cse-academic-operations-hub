@@ -73,7 +73,7 @@ Taken from read-only Vercel MCP queries, GitHub repo metadata, codebase inspecti
 - [x] **T-03** Owner links GitHub to Vercel (`forhanfahim`) and provisions hosted PostgreSQL 17 (D-1, D-2); verify collation, apply `db:migrate --confirm`, create `portal_app`, run `db:load-source --confirm`, and run `auth:bootstrap --password` (AC-02, AC-04).
 - [x] **T-04** Verify staging env settings with `npm run deploy:check` (delete temp `.env.production.local`), configure Vercel env vars on the Git-backed staging project, and verify the first remote Vercel Git build + `check-build-files` log (AC-01, AC-03).
 - [x] **T-05** Run live staging smoke checks (health, public route, security headers, sign-in/audited edit/sign-out, zero-role denial, upload guard) (AC-05).
-- [ ] **T-06** Run hosted encrypted `pg_dump` / `pg_restore` drill into a second empty hosted database and Vercel rollback drill; record timings and clean up temporary restore DB/files (AC-06, AC-07).
+- [x] **T-06** (the drill database was removed on 26 December 2026, [DEP-01C](../DEP-01C/spec.md) D-9) Run hosted encrypted `pg_dump` / `pg_restore` drill into a second empty hosted database and Vercel rollback drill; record timings and clean up temporary restore DB/files (AC-06, AC-07).
 - [x] **T-07** Verify `.data/` untouched and zero secrets in Git; update `docs/operations/DEPLOYMENT.md`, `docs/operations/DATABASE_RECOVERY.md`, and this verification section (AC-08); if any code fix was needed, run full required checks + read-only `code-auditor` review.
 - [x] **T-08** Owner acceptance, `--no-ff` merge into local `main` (updating `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`); `#19` stays open for `DEP-01C`.
 

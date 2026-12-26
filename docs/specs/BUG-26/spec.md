@@ -58,11 +58,11 @@ Inspected on 2 October 2026 at `281718f`. Derived from the code, the schema and 
 
 ## Tasks
 
-- [ ] T-01: Target description and confirmation gate in `seed.ts`, including refusal of the default directory, checked before the database module is imported. Covers AC-02 and AC-03.
-- [ ] T-02: Access-preserving reset (record, unlink, delete, reload, re-link, resume) in the seed routine, shared by `db:prepare`. Covers AC-01 and AC-04 to AC-07.
-- [ ] T-03: A `test:safety` group that runs the real commands as child processes on an owned disposable PGlite run, and on disposable PostgreSQL when `SAFE01_PG_BIN` is set. Covers AC-01 to AC-07.
-- [ ] T-04: README, DATABASE_RECOVERY and SAFE-01 inventory F-07 status. Covers AC-08.
-- [ ] T-05: `typecheck`, `lint`, `test:domain`, `build`, `test:safety` (with `SAFE01_PG_BIN`), diff review and a verification record.
+- [x] T-01: Target description and confirmation gate in `seed.ts`, including refusal of the default directory, checked before the database module is imported. Covers AC-02 and AC-03.
+- [x] T-02: Access-preserving reset (record, unlink, delete, reload, re-link, resume) in the seed routine, shared by `db:prepare`. Covers AC-01 and AC-04 to AC-07.
+- [x] T-03: A `test:safety` group that runs the real commands as child processes on an owned disposable PGlite run, and on disposable PostgreSQL when `SAFE01_PG_BIN` is set. Covers AC-01 to AC-07.
+- [x] T-04: README, DATABASE_RECOVERY and SAFE-01 inventory F-07 status. Covers AC-08.
+- [x] T-05: `typecheck`, `lint`, `test:domain`, `build`, `test:safety` (with `SAFE01_PG_BIN`), diff review and a verification record.
 
 No schema migration is needed. The institutional database is never opened by these checks; `db:reset` and `db:prepare` are run only against disposable targets owned by the safety harness.
 
