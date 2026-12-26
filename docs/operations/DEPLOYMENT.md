@@ -2,7 +2,7 @@
 
 How to put the portal on a host with PostgreSQL, change it safely and go back. Prepared under [DEP-01A](../specs/DEP-01A/spec.md) for issue #19.
 
-> **Status: staging runs, production does not exist.** On 25 December 2026 the first setup, the backup drill and going back a version were done on staging ([DEP-01B3](../specs/DEP-01B3/spec.md)): Vercel in Singapore (`sin1`), Neon PostgreSQL 17 in the same region, and `https://cse-academic-ops-staging.vercel.app`. It holds the Summer 2026 source routine and no institutional data. Live Google sign-in was tested there on 25 and 26 December 2026 ([AUTH-01B](../specs/AUTH-01B/spec.md)): sign-in, refusal, sign-out, and ending open sessions by turning Google off. Moving the real data to a host is not tested yet. DEP-01C covers production, which this document does not authorize.
+> **Status: staging runs; production runs on demonstration data, closed to the public** ([DEP-01C](../specs/DEP-01C/spec.md)): `https://cse-academic-ops.vercel.app`, behind Vercel's sign-in, on the free Neon and Vercel plans, following the Git branch `production`. The real data has not been moved. On 25 December 2026 the first setup, the backup drill and going back a version were done on staging ([DEP-01B3](../specs/DEP-01B3/spec.md)): Vercel in Singapore (`sin1`), Neon PostgreSQL 17 in the same region, and `https://cse-academic-ops-staging.vercel.app`. It holds the Summer 2026 source routine and no institutional data. Live Google sign-in was tested there on 25 and 26 December 2026 ([AUTH-01B](../specs/AUTH-01B/spec.md)): sign-in, refusal, sign-out, and ending open sessions by turning Google off. `db:move` was tested on a hosted database with demonstration data on 26 December 2026 (9,447 rows in 114 seconds). Moving the real data and opening the site each need the owner's word, which this document does not give.
 
 ## Before anything else
 
@@ -142,7 +142,7 @@ Run operator commands from a trusted terminal whose settings name the **owner** 
 
 `db:move` copies everything from a cold backup of the local PGlite database into a new PostgreSQL database ([DEP-01B1](../specs/DEP-01B1/spec.md)). It either finishes completely or changes nothing.
 
-> **Tested on PostgreSQL 17.11 on this computer only,** with synthetic data and once with a copy of the real data (1,585 rows, no student records yet). No hosted database has been tested. Moving the institutional data is a separate decision of the owner. It opens private data.
+> **Tested on PostgreSQL 17.11 on this computer** with synthetic data and once with a copy of the real data (1,585 rows, no student records yet). On 26 December 2026 it also moved 9,447 rows of demonstration data to Neon in 114 seconds. Moving the institutional data is a separate decision of the owner. It opens private data.
 >
 > Just before the real move, rehearse it on that day's backup: `npx tsx scripts/rehearse-move.ts rehearse --backup "BACKUP_FOLDER"`. It needs `SAFE01_PG_BIN` and a current build, uses a temporary server on this computer and removes everything afterwards.
 

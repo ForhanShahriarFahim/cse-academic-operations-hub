@@ -173,7 +173,14 @@ No safety group covers response headers, so none was run.
 - **Administrator:** the owner's account, invited, Google only, so no link or password was printed. The owner's address is a Google test user.
 - **F-14 measured:** the published version is about 236 KB, so 5 GB is about 20,000 visits a month. `Spring 2027 v1` also has 183 classes.
 - **Compiled app on this computer with `portal_app` on `portal_demo`:** health `ready`; public routine, official page (`noindex`) and CSV 200; `/students` leads to sign-in.
-- **Waiting for the owner:** import `vercel-demo.env` from the private folder on Vercel (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`).
+- **Settings on Vercel:** the owner imported `vercel-demo.env`. The import saved the three values as readable Config for preview and production; they were limited to production. They are encrypted but still readable by members of the Vercel team (the owner only). Enter `DATABASE_URL` as **Secret** when the real data is moved.
+- **First build: pass.** `dpl_6haEaohCrpVNhZa7Co5Dnqhuyfna` from `production` (`4cf0a30`), about 2 minutes. A second build of the same version followed for the rollback drill.
+- **D-7 holds on the free plan:** an outsider is sent to Vercel's sign-in (302) at the main address and at all three other addresses, for the health check, the official page and the CSV.
+- **AC-08, in part (demonstration data):** signed in to Vercel, `/api/health` is `ready`; the public routine, official page (`noindex`) and CSV open; the security headers are present; `/students` and `/access` lead to sign-in; Google is offered. `smoke` was not run: Vercel's sign-in blocks it, and no bypass was created. **Still open:** the owner's Google sign-in, one audited edit, sign-out, a refused account, password sign-in and print.
+- **AC-09, on demonstration data: pass.** Encrypted backup, restore into a new empty database and comparison of 9,488 rows in 71 tables in 133 seconds (50 to back up, 62 to restore); the app started on the copy; the copy `portal_restore_drill` was removed.
+- **AC-10: pass.** Rollback to the first build and promotion of the second; the main address followed within seconds and `/api/health` was `ready` each time.
+- **AC-11 so far:** the runtime logs held no lines at all after the page checks. Check again after the sign-in.
+- **AC-13 so far:** the local folder is unchanged (1,447 files, 63,570,015 bytes, last written 25 December 22:12).
 - **Leftover:** `.tmp/db-move/copy-nk9Ik4` (72 files, 25 December 16:59, from an earlier session) may hold private data. Not deleted; the owner is to be asked.
 
 ## What only the owner can do
@@ -196,6 +203,6 @@ Confirm D-1, name the people in D-2, enter payment details, create the Google cl
 
 ## Handoff
 
-T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). The Google client exists and its values are on Vercel (T-05). Production stays on the free Neon plan. **Stage A is complete. Next, on demonstration data:** the owner imports the settings on Vercel; then the first build, the checks, the backup drill and the rollback drill (T-07, T-08). Moving the real data (T-06) and opening the site (T-09) each still need the owner's word. F-13 (Google sign-in for everyone) is still open. Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
+T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). The Google client exists and its values are on Vercel (T-05). Production stays on the free Neon plan. **Stage A is complete. Next, on demonstration data:** the build, the backup drill and the rollback drill are done; the owner signs in once with Google, then the rest of AC-08 and AC-11 is checked. Moving the real data (T-06) and opening the site (T-09) each still need the owner's word. F-13 (Google sign-in for everyone) is still open. Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
