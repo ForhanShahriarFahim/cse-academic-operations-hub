@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: follow-up slice under [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19); addresses [DEP-01C F-14](../DEP-01C/spec.md) (public routine Neon egress) and the open low-severity Google email-change race from [AUTH-01B](../AUTH-01B/spec.md) / [audit log](../../reviews/AUDIT_LOG.md#feature-review--auth-01b-google-sign-in-fix-g-1-25-december-2026).
-Status: **Implemented and verified (`T-05`); awaiting owner acceptance (`T-06`).**
+Status: **Accepted by the owner ("Accept" / "merge and push and update github issues as well and sync", 26 December 2026), merged into `main`, pushed to `origin/main`, and GitHub issues `#19`/`#16` updated (`#19` stays open for `DEP-01C` Stages B & C).**
 Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/web-polish-01` from local `main` (`8fe918d`); one checkout/writer, no additional worktrees.
 
@@ -76,7 +76,7 @@ Five small, zero-migration improvements packaged in one bounded delivery:
 - [x] **T-03** Implement approved web polish items: icons (`favicon.ico`, `icon.svg`, `apple-icon.png`), OpenGraph image (`opengraph-image.png` + `.alt.txt`), `src/lib/site-metadata.ts`, root & public route metadata, and `src/app/robots.ts` (AC-01–AC-03).
 - [x] **T-04** Implement approved cache guard in `src/lib/public-routine.ts` (D-4 / AC-04) and Google email-change race hardening in `src/lib/auth/provider.ts` + `google-callback-scenarios.ts` (D-5 / AC-05), plus pure domain tests (`scripts/verify-site-metadata.ts`).
 - [x] **T-05** Run full verification: `npm run audit:checks`, `AUTH-01A` + `AUTH-02` + `DEP-01A` safety groups on PGlite & PostgreSQL 17.11, `CIRCLE_NODE_TOTAL=4 npm run build`, compiled Edge/HTTP/axe verification (`scripts/review-web-polish-01.ts`), and independent read-only `code-auditor` review logged in [audit log](../../reviews/AUDIT_LOG.md) (AC-06).
-- [ ] **T-06** Present verification evidence & visual previews for owner acceptance; after acceptance, merge `--no-ff` into local `main` (branch retained, no push unless requested) and update `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`.
+- [x] **T-06** Owner accepted ("Accept" / "merge and push and update github issues as well and sync", 26 December 2026); merged `--no-ff` into `main` (branch `codex/web-polish-01` retained), pushed `main` to `origin/main`, updated GitHub `#19` (kept open for `DEP-01C` Stages B & C) and `#16`, and updated `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`.
 
 ## Verification record (26 December 2026)
 
@@ -97,6 +97,6 @@ Zero database migrations and zero `.data/` writes. Every change is purely in app
 
 ## Handoff
 
-`T-05` complete on `codex/web-polish-01` (base `main` `8fe918d`). Awaiting owner acceptance (`T-06`) before `--no-ff` merge into local `main`. Nothing pushed; `.data/pglite-summer-2026` untouched.
+`WEB-POLISH-01` is accepted ("Accept" / "merge and push and update github issues as well and sync", 26 December 2026), merged `--no-ff` into `main` (branch `codex/web-polish-01` retained), pushed to `origin/main` (covering `DEP-01C` demo setup, `PUB-03`, and `WEB-POLISH-01`; `production` branch left untouched per `DEP-01C` D-5 until staging is checked and the owner says to promote), and `#19`/`#16` updated on GitHub (`#19` stays open). Local `.data/pglite-summer-2026` untouched (`1,447` files, `63,570,015` bytes). **Next (owner's choice in a new session):** verify `PUB-03` + `WEB-POLISH-01` on staging (`https://cse-academic-ops-staging.vercel.app`), optionally promote `production` on demo data, or proceed to `DEP-01C` Stage B (separate go-ahead to back up, rehearse, and move the real data to `portal_production`) and Stage C (`"open it"`, then Google OAuth branding/publish).
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
