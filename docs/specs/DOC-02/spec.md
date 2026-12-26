@@ -2,7 +2,7 @@
 
 Scope, checklist, verification and handoff for one documentation delivery.
 
-Status: **Built and checked on the branch; waiting for the owner's acceptance.**
+Status: **Accepted by the owner ("Accepted, merge and finish everything.", 26 December 2026).**
 Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/doc-02` from local `main` (`f5a8385`). The only application change is one word in the descriptions of three public pages.
 
@@ -39,7 +39,7 @@ Later the same day the owner asked for an architecture section, project document
 - [x] T-03 README and guides
 - [x] T-04 Checks and audit
 - [x] T-04b Name, architecture, animated header, YouTube; checked and reviewed again
-- [ ] T-05 Owner acceptance, merge into `main`, push
+- [x] T-05 Owner acceptance; merge into `main` and push authorized by the same reply
 
 ## Verification, 26 December 2026
 
@@ -60,6 +60,6 @@ Later the same day the owner asked for an architecture section, project document
 
 ## Handoff
 
-Next: the owner looks at the README and the [video](https://youtu.be/Y6Wc3Ybfma8) and accepts or asks for changes; then merge and push, look at the README on GitHub, and bring #16 up to date. Pushing `main` rebuilds staging only. After that, the only open work needs the owner: DEP-01C stages B and C (#19) and the institutional answers in #14.
+The owner replied "Accepted, merge and finish everything." to the question whether to merge into `main`, push and update the roadmap issue (#16). This is not the go-ahead for DEP-01C stage B or C, which was named separately in the same message. Pushing `main` rebuilds staging only. After that, the only open work needs the owner: DEP-01C stages B and C (#19) and the institutional answers in #14.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
