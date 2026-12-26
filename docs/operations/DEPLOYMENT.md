@@ -184,6 +184,8 @@ Keep the backup, encrypted and away from this computer, until the new database h
 
 ## Uptime check
 
+> **Off since 26 December 2026 at the owner's request** (*"I don't want to get any uptime mail … I will let you know when I need it"*). Nobody is told if the site stops. To turn it on again: `gh workflow enable uptime.yml`, then make sure that a run marked `schedule` appears; GitHub had not started one by itself before it was turned off.
+
 [`uptime.yml`](../../.github/workflows/uptime.yml) asks `/api/health` once an hour. When it fails three times in a row, the run fails and GitHub emails the owner. To test the email: GitHub, **Actions**, **Uptime**, **Run workflow**, tick *Fail on purpose*. Keep it hourly: more often would use up the free database hours. GitHub turns scheduled checks off after 60 days without a commit in a public repository; turn it on again on the same page.
 
 ## Going back

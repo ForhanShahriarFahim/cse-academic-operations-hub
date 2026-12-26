@@ -219,7 +219,7 @@ The owner wrote: *"Update vercel and for now use synthetic data where you need t
 Asked "Should I turn off Vercel's sign-in for the production site, so anyone can open it with the invented data?", the owner replied: *"Okay, go with your recommendation"*, asked that the contacts in the source document on GitHub stay as they are, and asked for #19 to be finished.
 
 - **Vercel's sign-in** now covers only previews and the addresses of single builds. The main address is open.
-- **AC-12: in part;** GitHub has not yet started the hourly check on its schedule ([SEC-01](../SEC-01/spec.md#verification-26-december-2026)). From outside, 9 public addresses answer 200; `/students`, `/access` and `/publications` lead to sign-in; a single build's address still asks for Vercel's sign-in. `verify-staging.ts smoke` passes on 6 routes, `noindex` included.
+- **AC-12: pass, except the hourly check,** which never ran on its schedule and was then turned off at the owner's request ([SEC-01](../SEC-01/spec.md#verification-26-december-2026)). From outside, 9 public addresses answer 200; `/students`, `/access` and `/publications` lead to sign-in; a single build's address still asks for Vercel's sign-in. `verify-staging.ts smoke` passes on 6 routes, `noindex` included.
 - **Accounts:** one can sign in, the owner's (administrator, Google only). The other is suspended.
 - **Hourly check:** `.github/workflows/uptime.yml`. The test email arrived: "Run failed: Uptime" reached the owner's inbox within a minute. The agent saw it there on 26 December 2026; the owner has not confirmed it separately.
 - **#19 closed at the owner's request.** Stage B (T-06, and the short repeats of T-07 and T-08) was not done; it is not tracked by an open issue but here and in the brief.

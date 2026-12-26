@@ -6,12 +6,10 @@ Read [WORKFLOW.md](WORKFLOW.md) for delivery/Git rules, [ROADMAP.md](ROADMAP.md)
 
 ## Still open
 
-Every GitHub issue is closed. These are left (26 December 2026):
+Every GitHub issue is closed. The hourly uptime check is off at the owner's request until they ask for it ([runbook](operations/DEPLOYMENT.md#uptime-check)). These are left (26 December 2026), all waiting for the owner or the department:
 
 | What | Who |
 |---|---|
-| The hourly uptime check works by hand, but GitHub had not started it on schedule by 16:20 UTC on 26 December | Agent; see [SEC-01](specs/SEC-01/spec.md) |
-| Turn on GitHub's vulnerability alerts and secret scanning (free, off today) | Owner's word |
 | Move the real data to production (`DEP-01C` stage B); it puts real phone numbers and emails online | Owner's word, on the day |
 | Google sign-in for everyone: complete Google's branding page and publish the app (`DEP-01C` F-13) | Owner, in Google Cloud |
 | A real second person who approves the routine, needed before `Spring 2027 v2` | Owner names them |
@@ -23,7 +21,7 @@ Every GitHub issue is closed. These are left (26 December 2026):
 
 **SEC-01 — packages with known security problems updated: accepted ("Accept and release", 26 December 2026), merged, and live on staging and production (`3cee66b`).** The owner asked what is missing and to finish it. `npm audit` listed 21 packages (3 critical, 4 high), Next.js and the sign-in library among them, while the site is public. Branch `codex/sec-01` from local `main` `5041ad0`; no migration, `.data` not opened. The owner tried Google sign-in on staging ("Yes, it worked"). **Next:** the owner chooses from the list above. [Record](specs/SEC-01/spec.md)
 
-**DEP-01C and SET-01 — production updated with invented people; decisions settled (26 December 2026).** The owner wrote "Update vercel and for now use synthetic data where you need to put infromation. And I am giving you all the permission", and answered D-04 and D-06 ([register](decisions/INSTITUTIONAL_DECISIONS.md)); #14 is complete. Production now runs `7ce3ab6`; its demonstration database had held the real teachers' and representatives' contacts, and all of them are now invented and labelled. The owner then agreed to open it ("Okay, go with your recommendation"): <https://cse-academic-ops.vercel.app> is public, with an hourly uptime check, and #19 and #16 are closed. **Next, only with the owner's own go-ahead:** move the real data (stage B). [Record](specs/DEP-01C/spec.md)
+**DEP-01C and SET-01 — production updated with invented people; decisions settled (26 December 2026).** The owner wrote "Update vercel and for now use synthetic data where you need to put infromation. And I am giving you all the permission", and answered D-04 and D-06 ([register](decisions/INSTITUTIONAL_DECISIONS.md)); #14 is complete. Production now runs `7ce3ab6`; its demonstration database had held the real teachers' and representatives' contacts, and all of them are now invented and labelled. The owner then agreed to open it ("Okay, go with your recommendation"): <https://cse-academic-ops.vercel.app> is public, with an hourly uptime check (turned off later that day at the owner's request), and #19 and #16 are closed. **Next, only with the owner's own go-ahead:** move the real data (stage B). [Record](specs/DEP-01C/spec.md)
 
 **DOC-02 — Standard README and project video: accepted ("Accepted, merge and finish everything.", 26 December 2026); merge into `main` and push authorized.** New README, [user guide](USER_GUIDE.md), [development guide](DEVELOPMENT.md), [architecture overview](architecture/OVERVIEW.md), an animated header, an 87-second video with original music (invented people only, [on YouTube](https://youtu.be/Y6Wc3Ybfma8), Unlisted) and new screenshots. One project name everywhere: Pundra Academic Operations Portal. The only application change is that name in three page descriptions. Staging was checked again with `PUB-03` and `WEB-POLISH-01`: pass. **Next:** `DEP-01C` stages B and C (#19). [Record](specs/DOC-02/spec.md)
 
