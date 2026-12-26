@@ -43,6 +43,11 @@ export async function GateLayout({ eyebrow, title, intro, sideHeading, sideText,
         <h1 className="font-display mb-2 mt-2 text-[27px] font-semibold leading-tight tracking-tight md:text-[32px]">{title}</h1>
         {intro ? <div className="mb-5 text-[14px] text-ink-2">{intro}</div> : null}
         {children}
+        <nav aria-label="Portal information" className="no-print mt-8 flex flex-wrap gap-x-4 gap-y-1 border-t border-[var(--color-line-soft)] pt-4 text-[13px]">
+          <Link href="/about" className="text-ink-2 underline underline-offset-2 hover:text-[var(--color-pine)]">About</Link>
+          <Link href="/privacy" className="text-ink-2 underline underline-offset-2 hover:text-[var(--color-pine)]">Privacy</Link>
+          <Link href="/terms-of-use" className="text-ink-2 underline underline-offset-2 hover:text-[var(--color-pine)]">Terms</Link>
+        </nav>
       </div>
     </main>
   </div>;

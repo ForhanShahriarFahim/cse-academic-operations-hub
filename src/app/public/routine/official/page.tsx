@@ -5,6 +5,7 @@ import { OfficialRoutinePackage } from "@/components/official-routine-package";
 import { PrintPackageButton } from "@/components/print-package-button";
 import { ActiveTermUnavailable } from "@/lib/term-state";
 import { RoutineUnavailable } from "@/components/routine-unavailable";
+import { PublicInfoFooter } from "@/components/public-info-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -17,11 +18,16 @@ export default async function PublishedOfficialRoutinePage() {
   }
   const source = data?.source ?? null;
   if (!source || !data) {
-    return <main className="mx-auto max-w-3xl p-8">
-      <h1 className="font-display text-2xl font-bold">No published routine</h1>
-      <p className="mt-2">The department posts the class routine here once it has been reviewed and approved. Draft schedules are never shown here.</p>
-      <Link href="/public/routine" className="mt-4 inline-block rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-xs font-semibold">Back to viewer</Link>
-    </main>;
+    return (
+      <div className="flex min-h-screen flex-col">
+        <main className="mx-auto w-full max-w-3xl flex-1 p-8">
+          <h1 className="font-display text-2xl font-bold">No published routine</h1>
+          <p className="mt-2">The department posts the class routine here once it has been reviewed and approved. Draft schedules are never shown here.</p>
+          <Link href="/public/routine" className="mt-4 inline-block rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-xs font-semibold">Back to viewer</Link>
+        </main>
+        <PublicInfoFooter maxWidthClass="max-w-3xl" />
+      </div>
+    );
   }
   const document = buildOfficialRoutinePackage({ source, metadata: data.metadata });
   return <div className="paper-grain min-h-screen py-5 print:bg-white print:py-0">
@@ -30,5 +36,6 @@ export default async function PublishedOfficialRoutinePage() {
       <div className="flex gap-2"><Link href="/public/routine" className="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-xs font-semibold">Back to viewer</Link><PrintPackageButton /></div>
     </div>
     <OfficialRoutinePackage document={document} institution={data.institution} />
+    <PublicInfoFooter />
   </div>;
 }

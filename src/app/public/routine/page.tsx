@@ -8,6 +8,7 @@ import { ActiveTermUnavailable } from "@/lib/term-state";
 import { RoutineUnavailable } from "@/components/routine-unavailable";
 import { loadInstitutionHeader } from "@/lib/institution-store";
 import { DEFAULT_INSTITUTION_HEADER } from "@/lib/institution-profile";
+import { PublicInfoFooter } from "@/components/public-info-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export default async function PublicRoutinePage({
     .map(({ id, stream, label }) => ({ id, stream, label }));
 
   return (
-    <div className="paper-grain min-h-screen">
+    <div className="paper-grain flex min-h-screen flex-col print:block">
       <header className="no-print border-b border-[var(--color-line)] bg-[var(--color-ink)]">
         <div className="mx-auto max-w-7xl px-4 py-3">
           <div className={`flex items-center gap-3 ${source ? "mb-3" : ""}`}>
@@ -53,7 +54,7 @@ export default async function PublicRoutinePage({
           {source && <RoutineViewControls selection={selection} days={routineDayTabs(selectionSource)} batches={publicBatches} exportPath="/public/routine/export" officialPath="/public/routine/official" dark />}
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
         {!source ? (
           <div className="rounded-lg border border-dashed border-[var(--color-line)] bg-white/60 p-10 text-center">
             <AlertTriangle size={22} className="mx-auto text-[var(--color-gold)]" />
@@ -64,6 +65,7 @@ export default async function PublicRoutinePage({
           <RoutineDocument projection={projectRoutine({ source, selection })} showValidation={false} institution={snapshotInstitution} />
         )}
       </main>
+      <PublicInfoFooter />
     </div>
   );
 }
