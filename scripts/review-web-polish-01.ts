@@ -111,6 +111,7 @@ async function main() {
     const robotsText = await robotsRes.text();
     assert.match(robotsText, /User-Agent:\s*\*/i);
     assert.match(robotsText, /Allow:\s*\/\s*$/m);
+    assert.match(robotsText, /Allow:\s*\/terms-of-use\s*$/m);
     assert.match(robotsText, /Allow:\s*\/api\/institution\/logo\//m);
     assert.match(robotsText, /Disallow:\s*\/public\/routine\/export/m);
     assert.match(robotsText, /Disallow:\s*\/api\//m);
@@ -128,18 +129,21 @@ async function main() {
       { route: "/public/routine/official", expectedTitle: "Official Routine Package — Pundra Academic Operations Portal", noindex: true },
     ];
 
+    const escapedOrigin = origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     for (const check of routeChecks) {
       const res = await fetch(`${origin}${check.route}`);
       assert.equal(res.status, 200, check.route);
       assert.equal(res.headers.get("x-robots-tag"), check.noindex ? "noindex" : null, `${check.route}: X-Robots-Tag`);
       const html = await res.text();
       assert.ok(html.includes(`<title>${check.expectedTitle}</title>`), `${check.route}: expected title "${check.expectedTitle}"`);
-      assert.match(html, /property="og:image" content="https?:\/\/[^"]+\/opengraph-image\.png/, `${check.route}: absolute og:image`);
+      const expectedUrl = check.route === "/" ? `${escapedOrigin}\\/?` : `${escapedOrigin}${check.route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`;
+      assert.match(html, new RegExp(`property="og:url" content="${expectedUrl}"`), `${check.route}: runtime og:url matches BETTER_AUTH_URL`);
+      assert.match(html, new RegExp(`property="og:image" content="${escapedOrigin}/opengraph-image\\.png`), `${check.route}: runtime absolute og:image`);
       assert.match(html, /property="og:image:width" content="1200"/, `${check.route}: og:image:width`);
       assert.match(html, /property="og:image:height" content="630"/, `${check.route}: og:image:height`);
-      assert.match(html, /property="og:image:alt" content="Pundra Academic Operations Portal[^"]+"/, `${check.route}: og:image:alt`);
+      assert.match(html, /property="og:image:alt" content="Pundra Academic Operations Portal[^"\n]+"/, `${check.route}: og:image:alt without newline`);
       assert.match(html, /name="twitter:card" content="summary_large_image"/, `${check.route}: twitter:card`);
-      assert.match(html, /name="twitter:image" content="https?:\/\/[^"]+\/opengraph-image\.png/, `${check.route}: absolute twitter:image`);
+      assert.match(html, new RegExp(`name="twitter:image" content="${escapedOrigin}/opengraph-image\\.png`), `${check.route}: runtime absolute twitter:image`);
       assert.match(html, /rel="icon"[^>]+href="\/favicon\.ico(?:\?[^"]*)?"/, `${check.route}: favicon link`);
       assert.match(html, /rel="icon"[^>]+href="\/icon\.svg(?:\?[^"]*)?"/, `${check.route}: svg icon link`);
       assert.match(html, /rel="apple-touch-icon"[^>]+href="\/apple-icon\.png(?:\?[^"]*)?"/, `${check.route}: apple-touch-icon link`);

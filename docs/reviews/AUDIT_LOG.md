@@ -2,6 +2,19 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — WEB-POLISH-01 icons, OpenGraph, robots.txt, cache guard & Google race hardening, 26 December 2026
+
+An independent read-only `code-auditor` read the full `main..13e8e46` diff on `codex/web-polish-01` before delivery. **4 findings (3 Medium, 1 Low), all confirmed and corrected on the branch.** It confirmed `src/lib/public-routine.ts` cache keying, `assertTermContext()` placement, `deepFreeze()` caller safety, runtime `resolveMetadataBase()`, `X-Robots-Tag: noindex` parity, and zero private data in metadata/icons/OG assets.
+
+| What was wrong | Now |
+|---|---|
+| `Disallow: /terms` in `robots.txt` prefix-matched `/terms-of-use` under RFC 9309, blocking crawlers from the Terms of use page | Added explicit `Allow: /terms-of-use` (length 13 > 6) in `src/lib/site-metadata.ts` and RFC 9309 prefix-resolution assertions in `verify-site-metadata.ts` and `review-web-polish-01.ts` |
+| A mid-callback admin email rename right after `linkAccount` (Race 2) could still let Better Auth's stale post-link `updateUser` flip `auth_user.email_verified = true` on the unverified renamed address | `session.create.before` in `src/lib/auth/provider.ts` atomically restores `emailVerified = false` when no matching Google link exists before refusing the session; Race 2 now asserts `emailVerified === false` |
+| Because Drizzle adapter runs non-transactionally by default, a mid-registration suspension or rename on a brand-new invited Google account could commit an orphaned `auth_user` row | Added `databaseHooks.user.create.before` plus conditional orphan `auth_user` cleanup in `account.create.before` (only when 0 `auth_account` and 0 `auth_session` rows exist), verified by Races 3a & 3b asserting `0` orphan rows |
+| `review-web-polish-01.ts` checked only any `https?://` host on `og:image`/`twitter:image`, and `auth-matrix-scenarios.ts` did not test direct-SQL `md5` snapshot invalidation, LRU cap, or active-term-to-`none` | Tightened `review-web-polish-01.ts` to assert exact runtime `BETTER_AUTH_URL` origin on `og:url`/`og:image`/`twitter:image`, and added direct-SQL `md5` invalidation, LRU cap=4, and active-term `none` assertions in `auth-matrix-scenarios.ts` |
+
+The corrections were verified directly (`npm run audit:checks` 51/51, `AUTH-02` and `AUTH-01A` on PGlite & PostgreSQL 17.11, `CIRCLE_NODE_TOTAL=4 npm run build` + `check-build-files.ts`, and `npx tsx scripts/review-web-polish-01.ts`); they were not sent to a second auditor pass.
+
 ## Feature review — PUB-03 About, Privacy & Terms pages, 26 December 2026
 
 An independent read-only `code-auditor` read the full `main..9fa8dc6` diff on `codex/pub-03` before delivery. **3 findings (2 Medium, 1 Low), all confirmed and corrected on the branch.** It found no database record leak on `/`, `/about`, `/privacy`, or `/terms-of-use`, and confirmed signed-in zero-role accounts on `/` still redirect to `/forbidden` before `DashboardView` runs and anonymous protected routes (including `/terms`) still redirect to `/login`.

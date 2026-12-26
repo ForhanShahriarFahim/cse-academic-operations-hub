@@ -99,7 +99,8 @@ export function buildRobotsRules(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/api/institution/logo/"],
+      // `/terms-of-use` must be listed explicitly because `Disallow: /terms` is a prefix match (RFC 9309).
+      allow: ["/", "/terms-of-use", "/api/institution/logo/"],
       disallow: [
         "/public/routine/export",
         "/api/",

@@ -942,6 +942,22 @@ async function runAll() {
   assert.equal(publicRoutine.publicRoutineCacheStats().misses, 4, "v3 and v4 each missed immediately on publish");
   assert.equal(publicRoutine.publicRoutineCacheStats().size, 4, "bounded cache retains up to 4 versions");
 
+  // WEB-POLISH-01 D-4 (AC-04): direct SQL snapshot change immediately invalidates via snapshotHash (md5),
+  // LRU stays capped at 4 entries, and switching active term to `none` returns null instead of cached data.
+  const [v4Row] = await db.select().from(schema.scheduleVersions).where(and(eq(schema.scheduleVersions.termId, w.term.id), eq(schema.scheduleVersions.versionNumber, 4)));
+  const origV4Snapshot = v4Row.snapshot as Record<string, unknown>;
+  const mutatedSnapshot = { ...origV4Snapshot, generatedAt: "2026-12-31T23:59:59.000Z" };
+  await db.update(schema.scheduleVersions).set({ snapshot: mutatedSnapshot }).where(eq(schema.scheduleVersions.id, v4Row.id));
+  const pubV4Mutated = await publicRoutine.getPublicRoutineData();
+  assert.equal(pubV4Mutated?.source.generatedAt, "2026-12-31T23:59:59.000Z", "direct SQL snapshot edit immediately misses cache via md5 hash");
+  assert.equal(publicRoutine.publicRoutineCacheStats().misses, 5, "mutated v4 recorded cache miss");
+  assert.equal(publicRoutine.publicRoutineCacheStats().size, 4, "LRU cache stays capped at 4 entries after 5th key");
+  await db.update(schema.scheduleVersions).set({ snapshot: origV4Snapshot }).where(eq(schema.scheduleVersions.id, v4Row.id));
+
+  await db.update(schema.academicTerms).set({ status: "completed" }).where(eq(schema.academicTerms.id, w.term.id));
+  assert.equal(await publicRoutine.getPublicRoutineData(), null, "switching active term to none immediately returns null without serving cached snapshot");
+  await db.update(schema.academicTerms).set({ status: "active" }).where(eq(schema.academicTerms.id, w.term.id));
+
   // FIX-02 D-2 (AUDIT-02 Q2): after publishing a redacted version, the next submission defaults the public-contacts checkbox to unchecked.
   const revAfterV4 = await as(coordSess.cookie, () => pubReviewData.getPublicationReview());
   assert.equal(revAfterV4.open, null);

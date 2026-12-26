@@ -69,21 +69,27 @@ const officialMeta = buildPublicPageMetadata({
 });
 assert.deepEqual(officialMeta.robots, { index: false, follow: false });
 
-// 3. buildRobotsRules matches D-3
+// 3. buildRobotsRules matches D-3 under RFC 9309 longest-prefix precedence
 const robots = buildRobotsRules();
 const rule = Array.isArray(robots.rules) ? robots.rules[0] : robots.rules;
 assert.equal(rule.userAgent, "*");
-const allow = Array.isArray(rule.allow) ? rule.allow : [rule.allow];
-const disallow = Array.isArray(rule.disallow) ? rule.disallow : [rule.disallow];
-assert.ok(allow.includes("/"));
-assert.ok(allow.includes("/api/institution/logo/"));
-assert.ok(disallow.includes("/public/routine/export"));
-assert.ok(disallow.includes("/api/"));
-assert.ok(disallow.includes("/login"));
-assert.ok(disallow.includes("/set-password"));
-assert.ok(disallow.includes("/forbidden"));
-assert.ok(disallow.includes("/students"));
-assert.ok(disallow.includes("/access"));
+const allow = (Array.isArray(rule.allow) ? rule.allow : [rule.allow]).filter((v): v is string => typeof v === "string");
+const disallow = (Array.isArray(rule.disallow) ? rule.disallow : [rule.disallow]).filter((v): v is string => typeof v === "string");
+const rfc9309Allowed = (pathname: string): boolean => {
+  const matches: Array<{ allow: boolean; len: number }> = [
+    ...allow.filter((p) => pathname.startsWith(p)).map((p) => ({ allow: true, len: p.length })),
+    ...disallow.filter((p) => pathname.startsWith(p)).map((p) => ({ allow: false, len: p.length })),
+  ];
+  if (!matches.length) return true;
+  matches.sort((a, b) => b.len - a.len || Number(b.allow) - Number(a.allow));
+  return matches[0].allow;
+};
+for (const allowedPath of ["/", "/about", "/privacy", "/terms-of-use", "/public/routine", "/public/routine/official", "/api/institution/logo/1"]) {
+  assert.equal(rfc9309Allowed(allowedPath), true, `RFC 9309 must allow ${allowedPath}`);
+}
+for (const blockedPath of ["/public/routine/export", "/api/auth/session", "/api/health", "/login", "/set-password", "/forbidden", "/terms", "/terms/1", "/students", "/access"]) {
+  assert.equal(rfc9309Allowed(blockedPath), false, `RFC 9309 must disallow ${blockedPath}`);
+}
 assert.equal(
   disallow.includes("/public/routine/official"),
   false,

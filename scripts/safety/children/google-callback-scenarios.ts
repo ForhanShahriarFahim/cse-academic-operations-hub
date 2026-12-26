@@ -207,36 +207,63 @@ async function refused(account: Profile, code: string, label: string) {
   } finally {
     accountHooks.after = origAccountAfter;
   }
+  const [raceSessionAuthAfter] = await db.select().from(authUser).where(eq(authUser.id, raceSessionAuth.id));
+  assert.equal(raceSessionAuthAfter.email, "gcb-race-session-renamed@example.invalid");
+  assert.equal(raceSessionAuthAfter.emailVerified, false, "race 2 restores emailVerified false on renamed address");
   assert.equal((await db.select().from(authAccount).where(and(eq(authAccount.userId, raceSessionAuth.id), eq(authAccount.providerId, "google")))).length, 0, "race 2 leaves no Google link");
   assert.equal((await db.select().from(authSession).where(eq(authSession.userId, raceSessionAuth.id))).length, 0, "race 2 writes no session");
 
-  // Race 3: admin suspends a brand-new invited account right after validateUserInfo, before createAccount.
+  // Race 3a: admin suspends a brand-new invited account right after validateUserInfo, before createUser commits.
   const raceInvited = await person("gcb-race-invited@example.invalid", { password: false, google: true, status: "invited" });
-  let race3Fired = false;
+  let race3aFired = false;
   provider.options.user!.validateUserInfo = async (input) => {
     const verdict = await origValidate(input);
-    if (!verdict && !race3Fired) {
-      race3Fired = true;
+    if (!verdict && !race3aFired) {
+      race3aFired = true;
       await db.update(portalUsers).set({ status: "suspended" }).where(eq(portalUsers.id, raceInvited.id));
     }
     return verdict;
   };
   try {
-    const res3 = await signInWithGoogle(google(raceInvited.email));
-    assert.equal(race3Fired, true, "race 3 fired");
-    assert.equal(res3.path, "/login", "race 3 returns to sign-in");
-    assert.equal(res3.error, "unable_to_create_user", "race 3 refused by account.create.before");
-    assert.equal(res3.session, null, "race 3 issues no session");
+    const res3a = await signInWithGoogle(google(raceInvited.email));
+    assert.equal(race3aFired, true, "race 3a fired");
+    assert.equal(res3a.path, "/login", "race 3a returns to sign-in");
+    assert.equal(res3a.error, "unable_to_create_user", "race 3a refused by user.create.before");
+    assert.equal(res3a.session, null, "race 3a issues no session");
   } finally {
     provider.options.user!.validateUserInfo = origValidate;
   }
-  const [raceInvitedAuth] = await db.select().from(authUser).where(eq(authUser.email, raceInvited.email));
-  if (raceInvitedAuth) {
-    assert.equal((await db.select().from(authAccount).where(eq(authAccount.userId, raceInvitedAuth.id))).length, 0, "race 3 writes no Google link");
-    assert.equal((await db.select().from(authSession).where(eq(authSession.userId, raceInvitedAuth.id))).length, 0, "race 3 writes no session");
-  }
+  assert.equal((await db.select().from(authUser).where(eq(authUser.email, raceInvited.email))).length, 0, "race 3a leaves 0 orphan auth_user rows");
 
-  lines.push("Google callback races (WEB-POLISH-01 D-5): mid-callback email rename before linkAccount, email rename before createSession, and account suspension during invited registration all refuse with 0 stale Google links and 0 sessions");
+  // Race 3b: admin renames a brand-new invited account in the micro-window between createUser and createAccount.
+  const raceInvitedRename = await person("gcb-race-reg-rename@example.invalid", { password: false, google: true, status: "invited" });
+  const accountCreateHooks = provider.options.databaseHooks!.account!.create! as unknown as {
+    before?: (account: { providerId: string; userId: string; idToken?: string | null }, ctx: unknown) => Promise<unknown>;
+  };
+  const origAccountBefore = accountCreateHooks.before!;
+  let race3bFired = false;
+  accountCreateHooks.before = async (acc, ctx) => {
+    if (acc.providerId === "google" && !race3bFired) {
+      const [created] = await db.select({ email: authUser.email }).from(authUser).where(eq(authUser.id, acc.userId)).limit(1);
+      if (created?.email.toLowerCase() === raceInvitedRename.email) {
+        race3bFired = true;
+        await db.update(portalUsers).set({ email: "gcb-race-reg-renamed@example.invalid" }).where(eq(portalUsers.id, raceInvitedRename.id));
+      }
+    }
+    return origAccountBefore(acc, ctx);
+  };
+  try {
+    const res3b = await signInWithGoogle(google(raceInvitedRename.email));
+    assert.equal(race3bFired, true, "race 3b fired");
+    assert.equal(res3b.path, "/login", "race 3b returns to sign-in");
+    assert.equal(res3b.error, "unable_to_create_user", "race 3b refused by account.create.before");
+    assert.equal(res3b.session, null, "race 3b issues no session");
+  } finally {
+    accountCreateHooks.before = origAccountBefore;
+  }
+  assert.equal((await db.select().from(authUser).where(eq(authUser.email, raceInvitedRename.email))).length, 0, "race 3b cleans up orphan auth_user row");
+
+  lines.push("Google callback races (WEB-POLISH-01 D-5): mid-callback email rename before linkAccount, email rename before createSession (emailVerified restored false), and suspension/rename during invited registration all refuse with 0 stale Google links, 0 sessions, and 0 orphan auth_user rows");
 
   console.log(JSON.stringify({ lines }));
 })().then(() => process.exit(0)).catch((error) => { console.error(error); process.exit(1); });

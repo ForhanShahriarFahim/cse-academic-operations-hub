@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: follow-up slice under [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19); addresses [DEP-01C F-14](../DEP-01C/spec.md) (public routine Neon egress) and the open low-severity Google email-change race from [AUTH-01B](../AUTH-01B/spec.md) / [audit log](../../reviews/AUDIT_LOG.md#feature-review--auth-01b-google-sign-in-fix-g-1-25-december-2026).
-Status: **Approved as written (26 December 2026); implementing T-03 to T-05.**
+Status: **Implemented and verified (`T-05`); awaiting owner acceptance (`T-06`).**
 Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/web-polish-01` from local `main` (`8fe918d`); one checkout/writer, no additional worktrees.
 
@@ -73,10 +73,23 @@ Five small, zero-migration improvements packaged in one bounded delivery:
 
 - [x] **T-01** Inspect metadata/icon/robots/cache/auth code and Next.js 16 + Better Auth 1.7.6 internals; write this specification and visual [sketch](mockups/index.html) on `codex/web-polish-01`.
 - [x] **T-02** Record owner decisions D-1 to D-5 ("Approve as written", 26 December 2026) and commit the approved specification before implementation.
-- [ ] **T-03** Implement approved web polish items: icons (`favicon.ico`, `icon.svg`, `apple-icon.png`), OpenGraph image (`opengraph-image.png` + `.alt.txt`), `src/lib/site-metadata.ts`, root & public route metadata, and `src/app/robots.ts` (AC-01–AC-03).
-- [ ] **T-04** Implement approved cache guard in `src/lib/public-routine.ts` (D-4 / AC-04) and Google email-change race hardening in `src/lib/auth/provider.ts` + `google-callback-scenarios.ts` (D-5 / AC-05), plus pure domain tests (`scripts/verify-site-metadata.ts`).
-- [ ] **T-05** Run full verification: `npm run audit:checks`, `AUTH-01A` + `AUTH-02` + `DEP-01A` safety groups on PGlite & PostgreSQL 17.11, `CIRCLE_NODE_TOTAL=4 npm run build`, compiled Edge/HTTP/axe verification (`scripts/review-web-polish-01.ts`), and independent read-only `code-auditor` review logged in [audit log](../../reviews/AUDIT_LOG.md) (AC-06).
+- [x] **T-03** Implement approved web polish items: icons (`favicon.ico`, `icon.svg`, `apple-icon.png`), OpenGraph image (`opengraph-image.png` + `.alt.txt`), `src/lib/site-metadata.ts`, root & public route metadata, and `src/app/robots.ts` (AC-01–AC-03).
+- [x] **T-04** Implement approved cache guard in `src/lib/public-routine.ts` (D-4 / AC-04) and Google email-change race hardening in `src/lib/auth/provider.ts` + `google-callback-scenarios.ts` (D-5 / AC-05), plus pure domain tests (`scripts/verify-site-metadata.ts`).
+- [x] **T-05** Run full verification: `npm run audit:checks`, `AUTH-01A` + `AUTH-02` + `DEP-01A` safety groups on PGlite & PostgreSQL 17.11, `CIRCLE_NODE_TOTAL=4 npm run build`, compiled Edge/HTTP/axe verification (`scripts/review-web-polish-01.ts`), and independent read-only `code-auditor` review logged in [audit log](../../reviews/AUDIT_LOG.md) (AC-06).
 - [ ] **T-06** Present verification evidence & visual previews for owner acceptance; after acceptance, merge `--no-ff` into local `main` (branch retained, no push unless requested) and update `docs/PROJECT_BRIEF.md` and `docs/plans/LOCAL_DELIVERY_2026-10-26.md`.
+
+## Verification record (26 December 2026)
+
+| Check | Result |
+|---|---|
+| `npm run audit:checks` (typecheck, lint, 49 domain tests incl. `verify-site-metadata.ts` & `verify-db-free.ts`) | Pass — 51 of 51 steps (`176 s`) |
+| `npm run test:safety -- AUTH-02` (PGlite & PostgreSQL 17.11) | Pass — both adapters (`2m 38s`), incl. G-1 & D-5 Races 1, 2 (`emailVerified` restored `false`), 3a, and 3b (`0` stale links, `0` sessions, `0` orphan `auth_user` rows) |
+| `npm run test:safety -- AUTH-01A` (PGlite & PostgreSQL 17.11) | Pass — both adapters (`1m 58s`), 162 actions / 21 routes classified, D-4 cache hit/miss/freeze, direct-SQL `md5` invalidation, LRU cap=4, and active-term `none` check |
+| `npm run test:safety -- DEP-01A` (PGlite, PostgreSQL 17.11 & build isolation) | Pass — 3 of 3 groups (`5m 52s`, run before the 4 audit fixes which touched only `site-metadata.ts`, `provider.ts`, and test scripts — no DB target, deploy-check, or build-file-list modules) |
+| `CIRCLE_NODE_TOTAL=4 npm run build` + `check-build-files.ts` | Pass — 165 lists, 2,741 files, 65.5 MB total, 31.2 MB largest route, 0 private files; static `/favicon.ico`, `/icon.svg`, `/apple-icon.png`, `/opengraph-image.png`, `/robots.txt` |
+| `npx tsx scripts/review-web-polish-01.ts` (compiled Edge, disposable PGlite) | Pass — AC-01..AC-03, AC-06: 200 OK & exact dimensions (`16×16`+`32×32` ICO, `180×180` PNG, `1200×630` PNG), `/robots.txt` (`Allow: /terms-of-use`, D-3 `/public/routine/official` crawlable), exact runtime `BETTER_AUTH_URL` origin on `og:url`/`og:image`/`twitter:image`, route-specific `<title>`, `noindex` parity, `0` browser HTTP ≥ 400 (incl. `/favicon.ico`), `0` WCAG 2.1 A/AA axe violations, `0 px` overflow; visual inspection of `apple-icon.png` and `opengraph-image.png` |
+| Independent `code-auditor` review (`main..13e8e46`) | 4 findings (3 Medium, 1 Low), all corrected and re-verified ([audit log](../../reviews/AUDIT_LOG.md#feature-review--web-polish-01-icons-opengraph-robotstxt-cache-guard--google-race-hardening-26-december-2026)) |
+| `.data/pglite-summer-2026` integrity | Untouched (`1,447` files, `63,570,015` bytes) |
 
 ## Recovery
 
@@ -84,6 +97,6 @@ Zero database migrations and zero `.data/` writes. Every change is purely in app
 
 ## Handoff
 
-`T-02` complete on `codex/web-polish-01` (base `main` `8fe918d`). Implementing `T-03` to `T-05`.
+`T-05` complete on `codex/web-polish-01` (base `main` `8fe918d`). Awaiting owner acceptance (`T-06`) before `--no-ff` merge into local `main`. Nothing pushed; `.data/pglite-summer-2026` untouched.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.

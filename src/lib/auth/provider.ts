@@ -83,23 +83,51 @@ export const auth = betterAuth({
     additionalFields: { signInMethod: { type: "string", required: false, input: false } },
   },
   databaseHooks: {
+    user: {
+      create: {
+        // WEB-POLISH-01 D-5: block creating an orphan auth_user if an admin suspended,
+        // disabled Google, or renamed the invited account right after validateUserInfo.
+        before: async (user) => {
+          const email = user.email ? normalizeEmail(user.email) : "";
+          if (user.emailVerified !== true || !email) throw new Error("google_email_not_verified");
+          const [portal] = await db.select({ status: portalUsers.status, googleEnabled: portalUsers.googleEnabled })
+            .from(portalUsers).where(eq(sql`lower(${portalUsers.email})`, email)).limit(1);
+          if (!portal || !isUsableStatus(portal.status) || !portal.googleEnabled) {
+            throw new Error("google_account_not_allowed");
+          }
+        },
+      },
+    },
     account: {
       create: {
         // WEB-POLISH-01 D-5 (AUTH-01B open audit finding): if an administrator changes an
         // account's email, disables Google, or suspends the account between validateUserInfo
-        // and account linking, refuse the link before writing it.
+        // and account linking, refuse the link before writing it and clean up any unlinked
+        // orphan auth_user created moments earlier in a non-transactional registration.
         before: async (account) => {
           if (account.providerId !== "google") return;
+          const cleanupOrphan = async () => {
+            await db.delete(authUser).where(and(
+              eq(authUser.id, account.userId),
+              sql`not exists (select 1 from ${authAccount} where ${authAccount.userId} = ${authUser.id})`,
+              sql`not exists (select 1 from ${authSession} where ${authSession.userId} = ${authUser.id})`,
+            ));
+          };
           const tokenEmail = googleIdTokenEmail(account.idToken);
-          if (!tokenEmail) throw new Error("google_email_not_verified");
+          if (!tokenEmail) {
+            await cleanupOrphan();
+            throw new Error("google_email_not_verified");
+          }
           const [portal] = await db.select({ status: portalUsers.status, googleEnabled: portalUsers.googleEnabled })
             .from(portalUsers).where(eq(sql`lower(${portalUsers.email})`, tokenEmail)).limit(1);
           if (!portal || !isUsableStatus(portal.status) || !portal.googleEnabled) {
+            await cleanupOrphan();
             throw new Error("google_account_not_allowed");
           }
           const [existingAuthUser] = await db.select({ email: authUser.email })
             .from(authUser).where(eq(authUser.id, account.userId)).limit(1);
           if (existingAuthUser && normalizeEmail(existingAuthUser.email) !== tokenEmail) {
+            await cleanupOrphan();
             throw new Error("google_email_changed");
           }
         },
@@ -123,7 +151,16 @@ export const auth = betterAuth({
             const googleAccounts = await db.select({ idToken: authAccount.idToken })
               .from(authAccount)
               .where(and(eq(authAccount.userId, session.userId), eq(authAccount.providerId, "google")));
-            if (!googleAccounts.some((acc) => googleIdTokenEmail(acc.idToken) === liveEmail)) return false;
+            if (!googleAccounts.some((acc) => googleIdTokenEmail(acc.idToken) === liveEmail)) {
+              // If Better Auth's post-link updateUser(emailVerified: true) raced after an admin
+              // email rename deleted the Google link, restore emailVerified = false on the unverified address.
+              await db.update(authUser).set({ emailVerified: false }).where(and(
+                eq(authUser.id, session.userId),
+                eq(sql`lower(${authUser.email})`, liveEmail),
+                sql`not exists (select 1 from ${authAccount} where ${authAccount.userId} = ${authUser.id} and ${authAccount.providerId} = 'google')`,
+              ));
+              return false;
+            }
             const [portal] = await db.select({ status: portalUsers.status, googleEnabled: portalUsers.googleEnabled })
               .from(portalUsers).where(eq(sql`lower(${portalUsers.email})`, liveEmail)).limit(1);
             if (!portal || !isUsableStatus(portal.status) || !portal.googleEnabled) return false;
