@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19). Last part, after [DEP-01A](../DEP-01A/spec.md), [DEP-01B1](../DEP-01B1/spec.md), [DEP-01B2](../DEP-01B2/spec.md), [DEP-01B3](../DEP-01B3/spec.md) and [AUTH-01B](../AUTH-01B/spec.md).
-Status: **D-1 to D-9 settled; stage A in progress. Stage B needs the owner's separate go-ahead.**
+Status: **D-1 to D-9 settled; stage A complete. Stage B needs the owner's separate go-ahead.**
 Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/dep-01c` from local `main` (`fcb8f5f`); one checkout/writer, no additional worktrees.
 
@@ -18,6 +18,14 @@ Asked again on 26 December 2026 whether the department allows this data to be st
 Asked "Shall I record you for all seven duties, and who should hold the second copy of the backup keys?" (D-2), the owner replied **"Yes, all seven"**. The owner therefore holds all seven duties. No second holder of the backup keys was named.
 
 Asked whether the owner accepts the search-engine change (T-03) and whether `codex/dep-01c` may be merged into local `main` and `main` pushed to GitHub so that staging gets it, the owner replied **"Accept, merge and push"** (26 December 2026). This accepts T-03 only. `DEP-01C` stays open, and stages B and C still need their own permission.
+
+Asked "May I push a new `production` branch to GitHub from the current `main` and set Vercel to follow it?", the owner replied **"Push the branch"** (26 December 2026). This covers that one push and the Vercel setting, not a later release.
+
+**D-3 changed, 26 December 2026:** the owner wrote "I want to use free neon I can't spent any money". Production therefore stays on the free Neon plan, the alternative listed in D-3; F-7 and F-14 apply. No paid plan, card or spending limit is to be set up.
+
+**Demonstration data first, 26 December 2026:** asked to allow stage B with the real data, the owner replied "Right now put data from previous semester and if any data needed put your own made synthetic data for now. And finish all the step to make the project ready." This permits the production build, its checks and the drills on demonstration data. It does **not** permit moving the real data, and it is not the word "open it": the site stays behind Vercel's sign-in.
+
+**Demonstration setup accepted, 26 December 2026:** asked "Do you accept this demonstration setup, and may I merge `codex/dep-01c` into local `main`?", the owner replied **"yes"**. This does not cover a push, moving the real data, opening the site or deleting `.tmp/db-move/copy-nk9Ik4`. `DEP-01C` and #19 stay open.
 
 ## Problem
 
@@ -105,8 +113,8 @@ Approving this document permits **stage A only**.
 
 Stage A
 - [x] **T-03** `noindex` change, checks and review done (AC-02); accepted ("Accept, merge and push", 26 December 2026).
-- [ ] **T-04** (in part: drill database deleted, empty production database created) Owner turns on the Neon plan and limit, and turns off AI training on Vercel (D-3). Create the production database and app account (AC-03). Delete the drill database (D-9).
-- [ ] **T-05** (in part: Vercel project created) Owner creates the Google client and enters the values; `deploy:check` (AC-04).
+- [x] **T-04** Free Neon plan (D-3 as changed by the owner); AI training on Vercel is off. Create the production database and app account (AC-03). Delete the drill database (D-9).
+- [x] **T-05** Vercel project follows `production`. Owner creates the Google client and enters the values; `deploy:check` (AC-04).
 
 Stage B, after the owner's go-ahead
 - [ ] **T-06** Backup, rehearsal, move and comparison (AC-05, AC-06).
@@ -121,7 +129,7 @@ Stage C, after "open it"
 
 ### Stage A, 26 December 2026
 
-**T-03, the `noindex` rule (AC-02): pass locally, not deployed.** `/public/routine/official` and its data address `official.rsc` send `X-Robots-Tag: noindex`; `/public/routine` and the CSV do not.
+**T-03, the `noindex` rule (AC-02): pass, locally and on staging.** `/public/routine/official` and its data address `official.rsc` send `X-Robots-Tag: noindex`; `/public/routine` and the CSV do not.
 
 | Check | Result |
 |---|---|
@@ -134,15 +142,48 @@ Stage C, after "open it"
 
 No safety group covers response headers, so none was run.
 
-**T-04, databases, in part.**
+`main` was pushed at `4cf0a30` (26 December 2026). Staging runs it: `smoke` passes on all 6 routes, the data address included.
+
+**T-04, databases: done. AC-03 passes.**
 - `staging_restore_drill` was deleted (D-9). Just before, it held one term (Summer 2026), 42 teachers, 183 meetings, no students and no accounts, and nothing was connected. `staging_main` is still there.
 - Neon project `cse-academic-ops-production` (PostgreSQL 17.12, Singapore) with the empty database `portal_production`: UTF-8, `C` order, 0 objects.
 - Neon's log settings: failed rows and statements are not logged (`log_error_verbosity` `terse`, `log_min_error_statement` `panic`, statement and slow-query logging off). `log_parameter_max_length` is not `0` as the runbook asks, but it matters only if that logging is turned on.
-- **Waiting for the owner:** the owner address in the private folder, then the migrations and the app account with `prepare-database.mjs` there; the Launch plan with a spending limit; AI training off on Vercel.
+- Migrations and app account (26 December 2026, 40 seconds): 38 of 38 migrations, 70 tables, `C` order, no terms, teachers, courses, meetings, accounts or audit events. `check-db` finds no problem with the app account's rights; signed in as `portal_app` over `verify-full`, creating and emptying a table were both refused (`42501`).
+- Neon's **Copy snippet** button fails in the app's built-in browser. The owner copied the address in another browser; it was saved without being shown.
+- **Free plan limits, read on 26 December 2026** ([Neon plans](https://neon.com/docs/introduction/plans)), for each project separately: 100 compute hours a month (400 hours awake at the 0.25 size set here), 5 GB of traffic a month, 1 GB of storage, 6 hours of history, 1 manual snapshot. When compute or traffic runs out, the database stops until the next month and even `pg_dump` cannot connect. Nothing is deleted. Staging's use does not count against production; its database is 14 MB.
+- **F-14, traffic is the limit to watch.** Every visit to the public routine, its official page or its CSV reads the whole published version from the database (`src/lib/public-routine.ts`, no cache). Its real size is not known: staging has no published version. Guessing 200 to 400 KB, 5 GB is about 12,000 to 25,000 visits a month. **Measure it on the copy during the stage B rehearsal.** If it is too large, propose keeping the published version in the app's memory, a small code change with its own approval, before opening.
+- **What the free plan changes:** our own encrypted backups are the only way back beyond 6 hours, so take one on every day with edits, not only weekly (recommended). Keep the uptime check hourly (about 16 compute hours a month). Look at the usage page weekly in the first month.
+- AI training is off for the whole Vercel team, staging included (26 December 2026; still off after a reload).
 
-**T-05, Vercel, in part.** Project `cse-academic-ops`: `sin1`, Node.js 22, linked to GitHub, no deployment, no settings entered. The address `https://cse-academic-ops.vercel.app` belongs to it and answers 404. Vercel accepted sign-in for all addresses on the free plan (D-7); that it covers the main address is still to be seen on the first build. A build rule skips every branch except `production`; the production branch itself still has to be changed from `main` in Vercel's settings, which the connector cannot do. Both are proven only when something is pushed (AC-07).
+**T-05, Vercel, in part.** Project `cse-academic-ops`: `sin1`, Node.js 22, linked to GitHub, no deployment, no settings entered. The address `https://cse-academic-ops.vercel.app` belongs to it and answers 404. Vercel accepted sign-in for all addresses on the free plan (D-7); that it covers the main address is still to be seen on the first build. A build rule skips every branch except `production`; the branch `production` was pushed to GitHub at `4cf0a30`, the same version as `main`, and Vercel's production branch was changed from `main` to `production` in the dashboard (still set after a reload). The push of `main` at `4cf0a30` was cancelled by the build rule and the address still answers 404, so AC-07 passes for that push. Pushing `production` started no build, because Vercel did not follow it yet; the address still answers 404 and nothing is deployed. The first build belongs to stage B.
+
+**T-05, Google, in part.** Asked, the owner replied "Create the project" (26 December 2026). Google Cloud project `cse-academic-ops-production` exists. Its sign-in page is saved (name "CSE Academic Operations", the owner's email as contact, External, Testing); the owner accepted Google's user data policy. The agent filled in the client form at the owner's request (origin and callback for `https://cse-academic-ops.vercel.app`); the owner pressed Create. `check-google.ps1` in the private folder runs `deploy:check` with the Google values typed in hidden; tested with dummy values. The owner creates it in a browser the agent cannot see, because the first staging secret was exposed that way.
+
+**F-13, found 26 December 2026: Google sign-in cannot be opened to everyone yet.** "Publish app" is greyed out until the branding page is complete. Google's help says links to a home page, a privacy policy and terms of service are "required for all external production apps"; the portal has no privacy or terms page. Whether a `vercel.app` address is accepted as an authorised domain is not stated there. Until this is settled, only listed test users (at most 100) can use Google; password sign-in works for everyone. The owner decides.
+
+**`deploy:check`, first run, without Google:** 0 problems with the production database address, site address and sign-in secret. **Second run, by the owner, with the Google values (AC-04): pass**; the owner reported "every line said ok", the format checks of `check-google.ps1` included. Vercel then held `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, both secret and production only; no build started. Only a real sign-in proves the secret (AC-08).
+
+**Still to enter on Vercel, after the move and before the first build:** `DATABASE_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`, from the private folder. The owner's Google address must be a listed test user before the sign-in check.
 
 **AC-13 so far:** `.data/pglite-summer-2026` still has 1,447 files and 63,570,015 bytes, last written 25 December 22:12.
+
+### Demonstration data, 26 December 2026
+
+- **Separate database `portal_demo`** beside the empty `portal_production`, in the same Neon project (UTF-8, `C` order, 38 migrations, the runbook's rights for `portal_app`). The real move still has its empty database; going over later means changing `DATABASE_URL` on Vercel.
+- **Contents:** the Summer 2026 source routine, with 13 room changes to clear its blockers, published as version 2 (183 classes); and invented records marked as such: 192 "Demo Student" records, 1,824 enrolments, 450 submitted roll-calls. One suspended account, `Demo data (cannot sign in)`, stands as their submitter. Teachers' and representatives' contacts are those of the source document. Built by `.tmp/dep-01c/demo-data.ts` (not in Git).
+- **First `db:move` to a hosted database: pass.** 9,447 rows in 70 tables in 114 seconds; every table and counter read back the same (F-1 is answered; the real data is still to be moved). `check-db`: no problem. A later `--check` differs only by the administrator account made afterwards (`audit_events`, `portal_users`, `role_assignments`).
+- **Administrator:** the owner's account, invited, Google only, so no link or password was printed. The owner's address is a Google test user.
+- **F-14 measured:** the published version is about 236 KB, so 5 GB is about 20,000 visits a month. `Spring 2027 v1` also has 183 classes.
+- **Compiled app on this computer with `portal_app` on `portal_demo`:** health `ready`; public routine, official page (`noindex`) and CSV 200; `/students` leads to sign-in.
+- **Settings on Vercel:** the owner imported `vercel-demo.env`. The import saved the three values as readable Config for preview and production; they were limited to production. They are encrypted but still readable by members of the Vercel team (the owner only). Enter `DATABASE_URL` as **Secret** when the real data is moved.
+- **First build: pass.** `dpl_6haEaohCrpVNhZa7Co5Dnqhuyfna` from `production` (`4cf0a30`), about 2 minutes. A second build of the same version followed for the rollback drill.
+- **D-7 holds on the free plan:** an outsider is sent to Vercel's sign-in (302) at the main address and at all three other addresses, for the health check, the official page and the CSV.
+- **AC-08, in part (demonstration data):** signed in to Vercel, `/api/health` is `ready`; the public routine, official page (`noindex`) and CSV open; the security headers are present; `/students` and `/access` lead to sign-in; Google is offered. `smoke` was not run: Vercel's sign-in blocks it, and no bypass was created. The owner signed in with Google (account activated, `user.activate` recorded). 21 staff pages answered 200, each in under a second. A made-up student's name was changed and restored; both edits are in the history under the owner's account. Sign-out ended the session (0 left) and `/students/1` leads to sign-in. **Not tried on production:** a refused account, password sign-in and printing; the same version passed the first two on staging (AUTH-01B). Try them when the real data is there.
+- **AC-09, on demonstration data: pass.** Encrypted backup, restore into a new empty database and comparison of 9,488 rows in 71 tables in 133 seconds (50 to back up, 62 to restore); the app started on the copy; the copy `portal_restore_drill` was removed.
+- **AC-10: pass.** Rollback to the first build and promotion of the second; the main address followed within seconds and `/api/health` was `ready` each time.
+- **AC-11: pass for this data.** The runtime logs held no lines for the 55 minutes that cover the page checks, the sign-in, the edits and the sign-out.
+- **AC-13 so far:** the local folder is unchanged (1,447 files, 63,570,015 bytes, last written 25 December 22:12).
+- **Leftover:** `.tmp/db-move/copy-nk9Ik4` (72 files, 25 December 16:59, from an earlier session) may hold private data. Not deleted; the owner is to be asked.
 
 ## What only the owner can do
 
@@ -164,6 +205,6 @@ Confirm D-1, name the people in D-2, enter payment details, create the Google cl
 
 ## Handoff
 
-T-03 is accepted. **Next:** the owner saves the database address; then finish T-04 and T-05. Stage B needs a separate go-ahead.
+T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). The Google client exists and its values are on Vercel (T-05). Production stays on the free Neon plan. **Stage A is complete. Next, on demonstration data:** done (T-07 and T-08 on `portal_demo`): the build, the checks, the Google sign-in, one edit, sign-out, the backup drill and the rollback drill. T-07 and T-08 stay unticked because they must be repeated in short form on the real data. F-13 (privacy and terms pages) is open. Moving the real data (T-06) and opening the site (T-09) each still need the owner's word. F-13 (Google sign-in for everyone) is still open. Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
