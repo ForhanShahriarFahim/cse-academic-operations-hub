@@ -243,12 +243,11 @@ Follow the [deployment runbook](docs/operations/DEPLOYMENT.md) for settings, dat
 
 ## Project status
 
-The planned features are built. Staging is live. Production is ready on demonstration data and is not open to the public yet.
+The planned features are built. Staging is live. Production runs on demonstration data with invented people and is not open to the public yet.
 
 | Open item | Waiting for |
 |---|---|
 | [Production launch](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19) | The owner's go-ahead to move the real data and open the site |
-| [Institutional decisions](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/14) | Answers from the department |
 
 The [project roadmap](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/16) lists everything delivered so far.
 

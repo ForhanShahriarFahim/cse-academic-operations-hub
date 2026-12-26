@@ -183,5 +183,4 @@ development data, not as an approved official schedule.
 ## What is still open
 
 - **Production launch ([#19](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19)):** moving the real data and opening the site each need the owner's separate go-ahead ([DEP-01C](specs/DEP-01C/spec.md)). No second holder of the backup keys is named yet.
-- **Institutional decisions ([#14](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/14)):** the original v2.0 specification is missing, so the pending decisions shown in Settings must be reconciled with the institution, not inferred ([register](decisions/INSTITUTIONAL_DECISIONS.md)).
 - **Summer 2026 source data:** its 13 blockers are historical. The term is over and its routine will not be published ([RUT-03](specs/RUT-03/spec.md)). Treat the seed as development data only.

@@ -203,7 +203,20 @@ Confirm D-1, name the people in D-2, enter payment details, create the Google cl
 - **The free Vercel plan can be ended without notice** (F-9). The code is in Git and the data is in Neon, so the site could be set up on another account or host.
 - **The same person submits and approves** until a second real approver exists (F-11).
 
+### Invented people and second release, 26 December 2026
+
+The owner wrote: *"Update vercel and for now use synthetic data where you need to put infromation. And I am giving you all the permission."* This was the answer to a question about moving the real data, so it was taken as: release the new version, use invented data, and do **not** move the real data. Opening the site was asked about separately.
+
+- **Found:** `portal_demo` held the real contacts of the source document (54 phone numbers, 35 email addresses, 41 teachers, 19 representatives and query contacts). They were behind Vercel's sign-in, and the published version showed no numbers.
+- **Changed:** all of them, and every teacher code, now belong to invented people (`example.edu` addresses, numbers starting `01000`). One transaction, rehearsed on a local copy. A search of every text column except the accounts found no original value left. The department name says "(demonstration data)" on the pages and in the published version. An audit event `demo.invent_people` records it. Script: `.tmp/dep-01c/invent-people.ts` (not in Git). `portal_production` is still empty.
+- **`db:move --check` against the old `demo-backup` now differs,** as it should. That local folder still holds the real contacts.
+- **Released:** `production` moved from `4cf0a30` to `7ce3ab6`, the version already on staging; no migration. `dpl_7dKMYafb4WGJu6nhVVpioiZKDr7t` is ready.
+- **Checked, signed in to Vercel:** health `ready`; 12 addresses answer as they should; no real-looking phone number and no email other than invented ones and the owner's; `noindex` on the contacts page; `/students` leads to sign-in; no runtime errors in the first minutes. Outsiders are still sent to Vercel's sign-in at 5 addresses. Staff pages were not opened again.
+- **F-13:** the privacy and terms pages now exist on production, but Google cannot read them while the site is behind Vercel's sign-in.
+
 ## Handoff
+
+**Now (26 December 2026):** production runs `7ce3ab6` on invented people, closed. Next, each on the owner's word: open the demonstration site, or stage B with the real data. The text below is older.
 
 T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). The Google client exists and its values are on Vercel (T-05). Production stays on the free Neon plan. **Stage A is complete. Next, on demonstration data:** done (T-07 and T-08 on `portal_demo`): the build, the checks, the Google sign-in, one edit, sign-out, the backup drill and the rollback drill. T-07 and T-08 stay unticked because they must be repeated in short form on the real data. F-13 (privacy and terms pages) is open. Moving the real data (T-06) and opening the site (T-09) each still need the owner's word. F-13 (Google sign-in for everyone) is still open. Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
 
