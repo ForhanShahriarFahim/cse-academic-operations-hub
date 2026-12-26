@@ -1,0 +1,40 @@
+# DEP-01C D-8: checks once an hour that the production site and its database answer.
+# GitHub emails the owner when a run fails. Hourly on purpose: more often would keep the free
+# Neon database awake all month (DEP-01C F-8).
+name: Uptime
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Fail on purpose, to test the alert email
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Health check
+        env:
+          SITE: https://cse-academic-ops.vercel.app
+          TEST_ALERT: ${{ inputs.test_alert }}
+        run: |
+          if [ "$TEST_ALERT" = "true" ]; then
+            echo "::error::Test alert. The site was not checked."
+            exit 1
+          fi
+          # The database sleeps when idle, so the first answer can be slow.
+          for attempt in 1 2 3; do
+            body=$(curl -sS --max-time 45 "$SITE/api/health" || true)
+            echo "Attempt $attempt: ${body:0:200}"
+            if [ "$body" = '{"ok":true,"status":"ready"}' ]; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::The production site did not report ready after 3 attempts."
+          exit 1

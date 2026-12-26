@@ -12,7 +12,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Drizzle_ORM-134228?logo=postgresql&logoColor=white)](https://orm.drizzle.team)
 [![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-134228?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
-[Live staging site](https://cse-academic-ops-staging.vercel.app) · [User guide](docs/USER_GUIDE.md) · [Development guide](docs/DEVELOPMENT.md) · [Architecture](docs/architecture/OVERVIEW.md) · [Report a problem](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues)
+[Live demo](https://cse-academic-ops.vercel.app) · [User guide](docs/USER_GUIDE.md) · [Development guide](docs/DEVELOPMENT.md) · [Architecture](docs/architecture/OVERVIEW.md) · [Report a problem](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues)
 
 </div>
 
@@ -243,11 +243,7 @@ Follow the [deployment runbook](docs/operations/DEPLOYMENT.md) for settings, dat
 
 ## Project status
 
-The planned features are built. Staging is live. Production runs on demonstration data with invented people and is not open to the public yet.
-
-| Open item | Waiting for |
-|---|---|
-| [Production launch](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19) | The owner's go-ahead to move the real data and open the site |
+The planned features are built. The [live demo](https://cse-academic-ops.vercel.app) is open to everyone and shows invented people; staff pages need an account. The department's real data has not been moved to it.
 
 The [project roadmap](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/16) lists everything delivered so far.
 

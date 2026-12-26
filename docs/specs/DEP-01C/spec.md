@@ -214,9 +214,20 @@ The owner wrote: *"Update vercel and for now use synthetic data where you need t
 - **Checked, signed in to Vercel:** health `ready`; 12 addresses answer as they should; no real-looking phone number and no email other than invented ones and the owner's; `noindex` on the contacts page; `/students` leads to sign-in; no runtime errors in the first minutes. Outsiders are still sent to Vercel's sign-in at 5 addresses. Staff pages were not opened again.
 - **F-13:** the privacy and terms pages now exist on production, but Google cannot read them while the site is behind Vercel's sign-in.
 
+### Opened with invented people, 26 December 2026
+
+Asked "Should I turn off Vercel's sign-in for the production site, so anyone can open it with the invented data?", the owner replied: *"Okay, go with your recommendation"*, asked that the contacts in the source document on GitHub stay as they are, and asked for #19 to be finished.
+
+- **Vercel's sign-in** now covers only previews and the addresses of single builds. The main address is open.
+- **AC-12, in part:** from outside, 9 public addresses answer 200; `/students`, `/access` and `/publications` lead to sign-in; a single build's address still asks for Vercel's sign-in. `verify-staging.ts smoke` passes on 6 routes, `noindex` included.
+- **Accounts:** one can sign in, the owner's (administrator, Google only). The other is suspended.
+- **Hourly check:** `.github/workflows/uptime.yml`. The owner still has to confirm that the test email arrived.
+- **#19 closed at the owner's request.** Stage B (T-06, and the short repeats of T-07 and T-08) was not done; it is not tracked by an open issue but here and in the brief.
+- **Google sign-in** works for the owner as a listed test user. Before other people use it, the owner completes Google's branding page and publishes the app (F-13); the privacy and terms pages can now be read by Google.
+
 ## Handoff
 
-**Now (26 December 2026):** production runs `7ce3ab6` on invented people, closed. Next, each on the owner's word: open the demonstration site, or stage B with the real data. The text below is older.
+**Now (26 December 2026):** production is open on invented people. The only step left is stage B, moving the real data, on the owner's word; it puts real contacts online and needs its own go-ahead on the day. The text below is older.
 
 T-03 is accepted. The production database is prepared; its values are in the private folder `F:\AI\private\cse-production\` (never print or commit them). The Google client exists and its values are on Vercel (T-05). Production stays on the free Neon plan. **Stage A is complete. Next, on demonstration data:** done (T-07 and T-08 on `portal_demo`): the build, the checks, the Google sign-in, one edit, sign-out, the backup drill and the rollback drill. T-07 and T-08 stay unticked because they must be repeated in short form on the real data. F-13 (privacy and terms pages) is open. Moving the real data (T-06) and opening the site (T-09) each still need the owner's word. F-13 (Google sign-in for everyone) is still open. Do not enter `DATABASE_URL` on Vercel before the move: the app must stay disconnected. Stage B needs a separate go-ahead.
 
