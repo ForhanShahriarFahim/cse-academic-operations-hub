@@ -11,13 +11,28 @@ import { sharingLabel, type MeetingView } from "@/lib/serialize";
 import { dashboardLeave } from "@/lib/leave-data";
 import { loadExtraLoadCues } from "@/lib/extra-load-claim-store";
 import { formatTaka } from "@/lib/policy-versions";
+import { ActiveTermUnavailable } from "@/lib/term-state";
 import type { Actor } from "@/lib/auth";
 import { PageHeader, Panel, Badge, EmptyNote, StatusText } from "@/components/ui";
 
 const linkClass = "inline-flex items-center gap-1 text-[13px] font-medium text-[var(--color-pine)] underline-offset-2 hover:underline";
 
 export async function DashboardView({ actor }: { actor: Actor }) {
-  const review = await getPublicationReview();
+  let review;
+  try {
+    review = await getPublicationReview();
+  } catch (error) {
+    if (error instanceof ActiveTermUnavailable) {
+      return (
+        <p className="text-[13.5px] text-ink-2">
+          <Link href="/terms" className={linkClass}>
+            Open Academic terms <ArrowRight size={13} aria-hidden="true" />
+          </Link>
+        </p>
+      );
+    }
+    throw error;
+  }
   const { data } = review;
   const notice = overviewNotice(review);
   const leave = await dashboardLeave();

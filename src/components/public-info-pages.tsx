@@ -46,7 +46,7 @@ async function PublicInfoShell({ active, children }: { active: PublicPageKey; ch
   }
 
   return (
-    <div className="paper-grain flex min-h-screen flex-col">
+    <div className="paper-grain flex min-h-screen flex-col print:block">
       <a href="#main" className="skip-link">Skip to content</a>
 
       <header className="on-ink bg-[var(--color-ink)] text-[#e9ece8]">
@@ -225,7 +225,7 @@ export async function PrivacyView() {
       </p>
       <p className="mt-3 text-[13.5px] text-muted">In force from {EFFECTIVE_DATE}</p>
 
-      <div className="mt-10 grid border-t border-[var(--color-line)] pt-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-12">
+      <div className="mt-10 grid border-t border-[var(--color-line)] pt-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-12 print:block">
         <nav
           aria-label="On this page"
           className="no-print mb-6 border-b border-[var(--color-line)] pb-4 text-[14px] md:sticky md:top-5 md:mb-0 md:self-start md:border-b-0 md:pb-0"
@@ -404,7 +404,7 @@ export async function TermsView() {
       </p>
       <p className="mt-3 text-[13.5px] text-muted">In force from {EFFECTIVE_DATE}</p>
 
-      <div className="mt-10 grid border-t border-[var(--color-line)] pt-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-12">
+      <div className="mt-10 grid border-t border-[var(--color-line)] pt-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-12 print:block">
         <nav
           aria-label="On this page"
           className="no-print mb-6 border-b border-[var(--color-line)] pb-4 text-[14px] md:sticky md:top-5 md:mb-0 md:self-start md:border-b-0 md:pb-0"

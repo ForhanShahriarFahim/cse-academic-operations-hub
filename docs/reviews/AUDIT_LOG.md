@@ -2,6 +2,18 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — PUB-03 About, Privacy & Terms pages, 26 December 2026
+
+An independent read-only `code-auditor` read the full `main..9fa8dc6` diff on `codex/pub-03` before delivery. **3 findings (2 Medium, 1 Low), all confirmed and corrected on the branch.** It found no database record leak on `/`, `/about`, `/privacy`, or `/terms-of-use`, and confirmed signed-in zero-role accounts on `/` still redirect to `/forbidden` before `DashboardView` runs and anonymous protected routes (including `/terms`) still redirect to `/login`.
+
+| What was wrong | Now |
+|---|---|
+| Moving `/` out of `(portal)` into `src/app/page.tsx` removed the `(portal)/error.tsx` boundary between `PortalFrame` and `DashboardView`, so an `ActiveTermUnavailable` error when no term is active crashed out of the portal shell instead of keeping the sidebar and term-unavailable banner | `DashboardView` catches `ActiveTermUnavailable` and renders a link to `/terms` inside `PortalFrame`'s banner |
+| Hiding the `.no-print` table of contents inside the 2-column grid on `/privacy` and `/terms-of-use` squeezed body text into the `13rem` left column when printed, and `flex flex-col` on `/public/routine` risked Chromium print pagination issues | Added `print:block` to the doc grids, `PublicInfoShell`, and `/public/routine`'s wrapper |
+| `scripts/review-pub-03.ts` accepted a `#main` URL hash without verifying focus moved to `#main`, did not check print content width/wrapper display, and could skip temp-folder cleanup if seeding threw | Strictly asserts `document.activeElement.id === "main"`, checks print content width (`>= 450px`) and `display: block` on `/public/routine`, and wraps seeding in the outer `try/finally` cleanup |
+
+The corrections were verified directly (`npm run audit:checks` 50/50, `CIRCLE_NODE_TOTAL=4 npm run build`, and `npx tsx scripts/review-pub-03.ts`); they were not sent to a second auditor pass.
+
 ## Feature review — DEP-01C search-engine rule (D-6), 26 December 2026
 
 An independent read-only `code-auditor` read the diff on `codex/dep-01c` before it was committed. **2 findings, both Low, both corrected.** It found no other public response that shows the contacts. It did not open the data, so a phone number typed into a free-text note is not ruled out.

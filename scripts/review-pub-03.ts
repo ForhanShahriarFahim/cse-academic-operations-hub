@@ -97,9 +97,15 @@ async function main() {
   const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
 
-  // Seed disposable database with summer fixture + canaries + published snapshot + 2 sessions.
-  const handle = await openOwnedPglite(run);
+  let serverLog = "";
+  let server: ReturnType<typeof spawn> | null = null;
+  let stopped: Promise<unknown> | null = null;
+  let browser: Browser | null = null;
+
   try {
+    // Seed disposable database with summer fixture + canaries + published snapshot + 2 sessions.
+    const handle = await openOwnedPglite(run);
+    try {
     await migratePgliteDb(handle.db);
     await populateSummerFixture(handle.db as unknown as Parameters<typeof populateSummerFixture>[0]);
     const now = new Date();
@@ -241,32 +247,28 @@ async function main() {
       changeSummary: "PUB-03 review published routine",
       snapshot,
     });
-  } finally {
-    await handle.close();
-  }
+    } finally {
+      await handle.close();
+    }
 
-  let serverLog = "";
-  const server = spawn(process.execPath, [path.resolve("node_modules/next/dist/bin/next"), "start", "-p", String(port), "-H", "127.0.0.1"], {
-    env: {
-      ...process.env,
-      DATABASE_URL: "",
-      VERCEL: "",
-      npm_lifecycle_event: "",
-      GOOGLE_CLIENT_ID: "synthetic-only",
-      GOOGLE_CLIENT_SECRET: "synthetic-only",
-      PGLITE_DATA_DIR: run.dataDir,
-      NODE_ENV: "production",
-      BETTER_AUTH_URL: origin,
-      BETTER_AUTH_SECRET: secret,
-    } as NodeJS.ProcessEnv,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  server.stdout.on("data", (chunk) => { serverLog += chunk; });
-  server.stderr.on("data", (chunk) => { serverLog += chunk; });
-  const stopped = new Promise((resolve) => server.once("exit", resolve));
-  let browser: Browser | null = null;
-
-  try {
+    server = spawn(process.execPath, [path.resolve("node_modules/next/dist/bin/next"), "start", "-p", String(port), "-H", "127.0.0.1"], {
+      env: {
+        ...process.env,
+        DATABASE_URL: "",
+        VERCEL: "",
+        npm_lifecycle_event: "",
+        GOOGLE_CLIENT_ID: "synthetic-only",
+        GOOGLE_CLIENT_SECRET: "synthetic-only",
+        PGLITE_DATA_DIR: run.dataDir,
+        NODE_ENV: "production",
+        BETTER_AUTH_URL: origin,
+        BETTER_AUTH_SECRET: secret,
+      } as NodeJS.ProcessEnv,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    server.stdout!.on("data", (chunk) => { serverLog += chunk; });
+    server.stderr!.on("data", (chunk) => { serverLog += chunk; });
+    stopped = new Promise((resolve) => server!.once("exit", resolve));
     let lastHealth = "none";
     for (let i = 0; ; i++) {
       const res = await fetch(`${origin}/api/health`).catch(() => null);
@@ -353,15 +355,28 @@ async function main() {
       }
     }
 
-    // AC-04: keyboard skip-link check on `/` and `/privacy`
+    // AC-04: keyboard skip-link check on `/privacy` — focus must actually move to `#main`
     await anonPage.setViewportSize({ width: 1440, height: 900 });
     await anonPage.goto(`${origin}/privacy`, { waitUntil: "networkidle" });
     await anonPage.keyboard.press("Tab");
     const firstFocused = await anonPage.evaluate(() => document.activeElement?.textContent?.trim());
     assert.equal(firstFocused, "Skip to content", "first Tab stop must be Skip to content");
     await anonPage.keyboard.press("Enter");
-    const afterSkip = await anonPage.evaluate(() => document.activeElement?.id || window.location.hash);
-    assert.ok(afterSkip === "main" || afterSkip === "#main", `Skip link did not target #main: ${afterSkip}`);
+    const afterSkip = await anonPage.evaluate(() => document.activeElement?.id ?? "");
+    assert.equal(afterSkip, "main", `Skip link must move focus to #main; got "${afterSkip}"`);
+
+    // Print layout check on `/privacy` and `/terms-of-use`: content must use full width (not 13rem TOC column)
+    for (const docRoute of ["/privacy", "/terms-of-use"]) {
+      await anonPage.setViewportSize({ width: 1047, height: 718 });
+      await anonPage.goto(`${origin}${docRoute}`, { waitUntil: "networkidle" });
+      await anonPage.emulateMedia({ media: "print" });
+      const contentWidth = await anonPage.evaluate(() => {
+        const firstSection = document.querySelector("main section");
+        return firstSection ? Math.round(firstSection.getBoundingClientRect().width) : 0;
+      });
+      assert.ok(contentWidth >= 450, `${docRoute} print content squeezed to ${contentWidth}px`);
+      await anonPage.emulateMedia({ media: "screen" });
+    }
 
     // AC-03: D-4 links visible on screen and hidden in print on /public/routine, /public/routine/official, /login
     for (const route of ["/public/routine", "/public/routine/official", "/login"]) {
@@ -374,6 +389,13 @@ async function main() {
       await anonPage.emulateMedia({ media: "print" });
       const printVis = await legalLinkVisibility(anonPage);
       for (const item of printVis) assert.equal(item.visible, 0, `${route} print must hide ${item.href}`);
+      if (route === "/public/routine") {
+        const wrapperDisplay = await anonPage.evaluate(() => {
+          const el = document.querySelector("div.paper-grain");
+          return el ? window.getComputedStyle(el).display : "";
+        });
+        assert.equal(wrapperDisplay, "block", "/public/routine wrapper must be block in print for A4 page breaks");
+      }
       await anonPage.emulateMedia({ media: "screen" });
     }
 
@@ -405,8 +427,10 @@ async function main() {
     try {
       await browser?.close();
     } finally {
-      server.kill();
-      await stopped;
+      if (server) {
+        server.kill();
+        await stopped;
+      }
       removeOwnedRun(run);
     }
   }

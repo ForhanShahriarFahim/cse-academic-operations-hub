@@ -35,7 +35,7 @@ export default async function PublicRoutinePage({
     .map(({ id, stream, label }) => ({ id, stream, label }));
 
   return (
-    <div className="paper-grain flex min-h-screen flex-col">
+    <div className="paper-grain flex min-h-screen flex-col print:block">
       <header className="no-print border-b border-[var(--color-line)] bg-[var(--color-ink)]">
         <div className="mx-auto max-w-7xl px-4 py-3">
           <div className={`flex items-center gap-3 ${source ? "mb-3" : ""}`}>

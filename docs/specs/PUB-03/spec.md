@@ -3,7 +3,7 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: part of [#19 DEP-01](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19); answers finding F-13 of [DEP-01C](../DEP-01C/spec.md).
-Status: **Approved (D-1 to D-5 settled, 26 December 2026); ready for implementation (T-03).**
+Status: **Implemented, verified, and audited on `codex/pub-03`; ready for owner acceptance (T-05).**
 Updated: 26 December 2026 (Asia/Dhaka)
 Branch / base: `codex/pub-03` from local `main` (`9d53b6e`); one checkout/writer, no additional worktrees.
 
@@ -67,12 +67,26 @@ Three public pages in the portal's own style, with the wording shown in the [ske
 
 - [x] **T-01** Inspect, write this document and the wording; sketch checked at 1440, 390 and 320 px (0 overflow, 0 axe violations).
 - [x] **T-02** Owner answers D-1 to D-5 (26 December 2026); recorded and committed with updated approved wording in [mockups/index.html](mockups/index.html).
-- [ ] **T-03** Build `/about`, `/privacy`, `/terms-of-use`, signed-out `/` landing page (keeping signed-in `/` dashboard & `/forbidden` gate), and D-4 `no-print` links.
-- [ ] **T-04** Checks (`audit:checks`, affected safety groups on PGlite & PostgreSQL 17.11, `npm run build`, compiled Edge 1440/390/320/print/axe review), `code-auditor` review, [audit log](../../reviews/AUDIT_LOG.md).
+- [x] **T-03** Build `/about`, `/privacy`, `/terms-of-use`, signed-out `/` landing page (keeping signed-in `/` dashboard & `/forbidden` gate), and D-4 `no-print` links.
+- [x] **T-04** Checks (`audit:checks`, affected safety groups on PGlite & PostgreSQL 17.11, `npm run build`, compiled Edge 1440/390/320/print/axe review), `code-auditor` review, [audit log](../../reviews/AUDIT_LOG.md).
 - [ ] **T-05** Owner acceptance; merge into local `main`. A push and a production release need the owner's word.
+
+## Verification record (26 December 2026)
+
+Route collision caught during build: `/terms` is already owned by Academic terms (`src/app/(portal)/terms/page.tsx`), so Terms of use lives at `/terms-of-use` and all links point there while `/terms` remains protected for staff.
+
+| Check | Result |
+|---|---|
+| `npm run audit:checks` (typecheck, lint, 48 domain tests) | Pass — 50 of 50 steps (`179 s`) |
+| `CIRCLE_NODE_TOTAL=4 npm run build` + `check-build-files.ts` | Pass — 160 lists, 2,716 files, 64.3 MB total, 30.8 MB largest route, 0 private files |
+| `npm run test:safety -- AUTH-01A DEP-01A` (PGlite & PostgreSQL 17.11) | Pass — 5 of 5 groups; `.data/pglite-summer-2026` untouched |
+| `npx tsx scripts/review-pub-03.ts` (compiled Edge, disposable PGlite) | Pass — AC-01..AC-05, 0 DB canary leaks, 0 px overflow at 1440/390/320 px, 0 WCAG 2.1 A/AA axe violations, Skip-to-content focus on `#main`, print link hiding & print width verified; 7 desktop/mobile captures visually inspected |
+| Independent `code-auditor` review (`main..9fa8dc6`) | 3 findings (2 Medium, 1 Low), all corrected and re-verified ([audit log](../../reviews/AUDIT_LOG.md#feature-review--pub-03-about-privacy--terms-pages-26-december-2026)) |
+
+Note: `AUTH-01A` and `DEP-01A` ran before the 3 small audit fixes (which touched only `dashboard-view.tsx`, `public-info-pages.tsx`, `public/routine/page.tsx`, and `review-pub-03.ts` — no Server Actions, route handlers, auth/db modules, or migrations).
 
 ## Handoff
 
-**Next:** T-03 implementation on `codex/pub-03`.
+**Next:** owner inspects/accepts `PUB-03` (`T-05`), then `--no-ff` merge into local `main` (and optionally proceed to Step 2 `WEB-POLISH-01`). Local `.data/pglite-summer-2026` untouched; leftover `.tmp/db-move/copy-nk9Ik4` (72 files) deleted per owner instruction.
 
 Leave `next-env.d.ts`, `output/perf-01/verified-pglite.json` and `output/perf-01/verified-postgresql.json` uncommitted; they were modified before this work.
