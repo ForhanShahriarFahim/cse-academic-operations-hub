@@ -1,16 +1,30 @@
 import type { Metadata } from "next";
+import { resolveMetadataBase, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-metadata";
 import "./globals.css";
 
 /* eslint-disable @next/next/no-page-custom-font -- institutional fonts intentionally load through link tags */
 
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: {
-    default: "Pundra Academic Operations Portal",
-    template: "%s — Pundra Academic Operations Portal",
+    default: SITE_NAME,
+    template: `%s — ${SITE_NAME}`,
   },
-  description:
-    "Academic planning, routine management, workload and publication governance for the Department of Computer Science & Engineering at Pundra University.",
-  applicationName: "Pundra Academic Operations Portal",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

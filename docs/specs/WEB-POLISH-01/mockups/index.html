@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WEB-POLISH-01 — Icons, OpenGraph Card &amp; Robots Sketch</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f5f3ec;
+    --sheet: #fffdf8;
+    --ink: #101d16;
+    --ink-2: #33423a;
+    --muted: #56615a;
+    --pine: #134228;
+    --pine-2: #1b5a37;
+    --gold: #b3791f;
+    --gold-soft: #f0c98a;
+    --gold-text: #7a5212;
+    --gold-tint: #f6ecd6;
+    --line: #d9d3c3;
+    --line-soft: #e6e1d2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.6 Inter, system-ui, sans-serif;
+  }
+  .banner {
+    background: var(--gold-tint);
+    border-bottom: 2px solid var(--gold);
+    padding: 0.75rem clamp(1rem, 4vw, 3rem);
+    font-size: 0.9rem;
+  }
+  main {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 4vw, 3rem) 4rem;
+  }
+  h1, h2 {
+    font-family: Fraunces, Georgia, serif;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.015em;
+  }
+  h1 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); line-height: 1.15; }
+  h2 { font-size: 1.3rem; margin-bottom: 0.5rem; }
+  .lead { color: var(--ink-2); margin: 0.4rem 0 0; max-width: 68ch; }
+  section {
+    margin-top: 2.5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--line);
+  }
+  .panel {
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-top: 0.9rem;
+  }
+  /* Icon specimens */
+  .icon-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: flex-end;
+  }
+  .specimen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .specimen span {
+    font: 500 12px/1.3 "IBM Plex Mono", monospace;
+    color: var(--muted);
+  }
+  .tab-bar {
+    margin-top: 1.25rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.85rem;
+  }
+  .browser-tab {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--line);
+  }
+  .browser-tab.light { background: #ffffff; color: var(--ink); }
+  .browser-tab.dark { background: #1e2421; color: #eef2ef; border-color: #323c37; }
+  .browser-tab .tab-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* OpenGraph 1200x630 exact-ratio preview */
+  .og-frame {
+    width: 100%;
+    max-width: 780px;
+    aspect-ratio: 1200 / 630;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 28px rgba(16, 29, 22, 0.12);
+    background:
+      radial-gradient(circle at 88% 12%, rgba(240, 201, 138, 0.16), transparent 46%),
+      radial-gradient(circle at 10% 92%, rgba(27, 90, 55, 0.45), transparent 55%),
+      linear-gradient(135deg, #101d16 0%, #134228 100%);
+    color: #f5f3ec;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(1.2rem, 3.8%, 2.4rem) clamp(1.4rem, 4.5%, 2.8rem);
+    position: relative;
+  }
+  .og-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .og-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .og-brand-text strong {
+    display: block;
+    font: 600 clamp(0.85rem, 1.5vw, 1rem)/1.2 Inter, system-ui, sans-serif;
+    color: #ffffff;
+  }
+  .og-brand-text span {
+    display: block;
+    font-size: clamp(0.7rem, 1.15vw, 0.82rem);
+    color: #c2cec7;
+  }
+  .og-pill {
+    border: 1px solid rgba(240, 201, 138, 0.45);
+    color: #f0c98a;
+    border-radius: 999px;
+    padding: 0.25rem 0.7rem;
+    font: 500 clamp(0.65rem, 1.05vw, 0.76rem)/1 "IBM Plex Mono", monospace;
+    white-space: nowrap;
+  }
+  .og-mid {
+    max-width: 86%;
+  }
+  .og-mid h3 {
+    font-family: Fraunces, Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(1.35rem, 3.6vw, 2.55rem);
+    line-height: 1.08;
+    margin: 0;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+  }
+  .og-mid p {
+    margin: 0.65rem 0 0;
+    font-size: clamp(0.78rem, 1.45vw, 1.02rem);
+    color: #d6dfd9;
+    max-width: 52ch;
+    line-height: 1.45;
+  }
+  .og-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-top: 1px solid rgba(240, 201, 138, 0.3);
+    padding-top: 0.75rem;
+    font-size: clamp(0.68rem, 1.1vw, 0.8rem);
+    color: #c2cec7;
+  }
+  .og-bottom code {
+    font-family: "IBM Plex Mono", monospace;
+    color: #f0c98a;
+  }
+
+  /* Chat share card preview */
+  .share-card {
+    margin-top: 1.25rem;
+    max-width: 440px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .share-card-meta {
+    padding: 0.75rem 0.95rem;
+    border-top: 1px solid var(--line-soft);
+  }
+  .share-card-host {
+    font: 500 11px/1.3 "IBM Plex Mono", monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .share-card-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ink);
+    margin: 0.2rem 0;
+  }
+  .share-card-desc {
+    font-size: 12.5px;
+    color: var(--ink-2);
+    margin: 0;
+  }
+
+  pre {
+    margin: 0.6rem 0 0;
+    padding: 0.9rem 1rem;
+    background: #141f19;
+    color: #e7ede9;
+    border-radius: 8px;
+    overflow-x: auto;
+    font: 12.5px/1.55 "IBM Plex Mono", monospace;
+  }
+</style>
+</head>
+<body>
+<div class="banner"><strong>Proposed visual &amp; metadata sketch · WEB-POLISH-01 (26 December 2026).</strong> Review the icon monogram (D-1), 1200×630 OpenGraph preview card (D-2), and <code>robots.txt</code> rules (D-3) before implementation.</div>
+
+<main>
+  <h1>WEB-POLISH-01 — Visual &amp; Metadata Sketch</h1>
+  <p class="lead">Uses the portal’s existing paper (<code>#f5f3ec</code>), ink (<code>#101d16</code>), pine (<code>#134228</code>), and gold (<code>#f0c98a</code> / <code>#b3791f</code>) palette with zero external assets or runtime image generation.</p>
+
+  <section aria-labelledby="sec-icons">
+    <h2 id="sec-icons">1. Favicon &amp; App Icons (D-1)</h2>
+    <p class="lead">Static <code>src/app/icon.svg</code>, <code>src/app/favicon.ico</code> (16×16 &amp; 32×32), and <code>src/app/apple-icon.png</code> (180×180). Ink &amp; pine layered square with a gold ledger frame and crisp timetable/grid monogram so it remains unmistakable down to 16×16.</p>
+    <div class="panel">
+      <div class="icon-row">
+        <!-- 16px -->
+        <div class="specimen">
+          <svg width="16" height="16" viewBox="0 0 64 64" role="img" aria-label="16 pixel favicon preview">
+            <rect width="64" height="64" rx="14" fill="#101d16"/>
+            <rect x="4" y="4" width="56" height="56" rx="11" fill="#134228" stroke="#f0c98a" stroke-width="3"/>
+            <rect x="13" y="14" width="38" height="8" rx="2.5" fill="#f0c98a"/>
+            <rect x="13" y="27" width="16" height="10" rx="2" fill="#f5f3ec"/>
+            <rect x="34" y="27" width="17" height="10" rx="2" fill="#f5f3ec" opacity="0.88"/>
+            <rect x="13" y="41" width="24" height="9" rx="2" fill="#f5f3ec" opacity="0.92"/>
+            <rect x="41" y="41" width="10" height="9" rx="2" fill="#b3791f"/>
+          </svg>
+          <span>16×16</span>
+        </div>
+        <!-- 32px -->
+        <div class="specimen">
+          <svg width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="32 pixel favicon preview">
+            <rect width="64" height="64" rx="14" fill="#101d16"/>
+            <rect x="4" y="4" width="56" height="56" rx="11" fill="#134228" stroke="#f0c98a" stroke-width="2.5"/>
+            <rect x="13" y="14" width="38" height="8" rx="2.5" fill="#f0c98a"/>
+            <rect x="13" y="27" width="16" height="10" rx="2" fill="#f5f3ec"/>
+            <rect x="34" y="27" width="17" height="10" rx="2" fill="#f5f3ec" opacity="0.88"/>
+            <rect x="13" y="41" width="24" height="9" rx="2" fill="#f5f3ec" opacity="0.92"/>
+            <rect x="41" y="41" width="10" height="9" rx="2" fill="#b3791f"/>
+          </svg>
+          <span>32×32</span>
+        </div>
+        <!-- 64px -->
+        <div class="specimen">
+          <svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="64 pixel icon preview">
+            <rect width="64" height="64" rx="14" fill="#101d16"/>
+            <rect x="4" y="4" width="56" height="56" rx="11" fill="#134228" stroke="#f0c98a" stroke-width="2.5"/>
+            <rect x="13" y="14" width="38" height="8" rx="2.5" fill="#f0c98a"/>
+            <rect x="13" y="27" width="16" height="10" rx="2" fill="#f5f3ec"/>
+            <rect x="34" y="27" width="17" height="10" rx="2" fill="#f5f3ec" opacity="0.88"/>
+            <rect x="13" y="41" width="24" height="9" rx="2" fill="#f5f3ec" opacity="0.92"/>
+            <rect x="41" y="41" width="10" height="9" rx="2" fill="#b3791f"/>
+          </svg>
+          <span>64×64 (SVG)</span>
+        </div>
+        <!-- 90px half-scale of 180px apple-icon -->
+        <div class="specimen">
+          <svg width="90" height="90" viewBox="0 0 180 180" role="img" aria-label="180 pixel Apple touch icon preview">
+            <rect width="180" height="180" rx="36" fill="#101d16"/>
+            <rect x="12" y="12" width="156" height="156" rx="28" fill="#134228" stroke="#f0c98a" stroke-width="5"/>
+            <rect x="36" y="40" width="108" height="22" rx="6" fill="#f0c98a"/>
+            <rect x="36" y="76" width="46" height="28" rx="5" fill="#f5f3ec"/>
+            <rect x="94" y="76" width="50" height="28" rx="5" fill="#f5f3ec" opacity="0.88"/>
+            <rect x="36" y="116" width="68" height="26" rx="5" fill="#f5f3ec" opacity="0.92"/>
+            <rect x="116" y="116" width="28" height="26" rx="5" fill="#b3791f"/>
+          </svg>
+          <span>180×180 (Apple)</span>
+        </div>
+      </div>
+
+      <div class="tab-bar">
+        <div class="browser-tab light">
+          <svg width="16" height="16" viewBox="0 0 64 64" aria-hidden="true">
+            <rect width="64" height="64" rx="14" fill="#101d16"/>
+            <rect x="4" y="4" width="56" height="56" rx="11" fill="#134228" stroke="#f0c98a" stroke-width="3"/>
+            <rect x="13" y="14" width="38" height="8" rx="2.5" fill="#f0c98a"/>
+            <rect x="13" y="27" width="16" height="10" rx="2" fill="#f5f3ec"/>
+            <rect x="34" y="27" width="17" height="10" rx="2" fill="#f5f3ec" opacity="0.88"/>
+            <rect x="13" y="41" width="24" height="9" rx="2" fill="#f5f3ec" opacity="0.92"/>
+            <rect x="41" y="41" width="10" height="9" rx="2" fill="#b3791f"/>
+          </svg>
+          <span class="tab-title">Official Class Routine — Pundra Academic Operations Portal</span>
+        </div>
+        <div class="browser-tab dark">
+          <svg width="16" height="16" viewBox="0 0 64 64" aria-hidden="true">
+            <rect width="64" height="64" rx="14" fill="#101d16"/>
+            <rect x="4" y="4" width="56" height="56" rx="11" fill="#134228" stroke="#f0c98a" stroke-width="3"/>
+            <rect x="13" y="14" width="38" height="8" rx="2.5" fill="#f0c98a"/>
+            <rect x="13" y="27" width="16" height="10" rx="2" fill="#f5f3ec"/>
+            <rect x="34" y="27" width="17" height="10" rx="2" fill="#f5f3ec" opacity="0.88"/>
+            <rect x="13" y="41" width="24" height="9" rx="2" fill="#f5f3ec" opacity="0.92"/>
+            <rect x="41" y="41" width="10" height="9" rx="2" fill="#b3791f"/>
+          </svg>
+          <span class="tab-title">Pundra Academic Operations Portal</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="sec-og">
+    <h2 id="sec-og">2. OpenGraph Social Preview Card (D-2)</h2>
+    <p class="lead">Static 1200×630 <code>src/app/opengraph-image.png</code> + <code>opengraph-image.alt.txt</code>. Contains no database data and matches the truthful independent-project positioning approved in <code>PUB-03</code> D-1.</p>
+    <div class="panel">
+      <div class="og-frame" role="img" aria-label="1200 by 630 OpenGraph preview card for CSE Academic Operations Portal">
+        <div class="og-top">
+          <div class="og-brand">
+            <svg width="42" height="42" viewBox="0 0 64 64" aria-hidden="true">
+              <rect width="64" height="64" rx="14" fill="#101d16"/>
+              <rect x="4" y="4" width="56" height="56" rx="11" fill="#134228" stroke="#f0c98a" stroke-width="2.5"/>
+              <rect x="13" y="14" width="38" height="8" rx="2.5" fill="#f0c98a"/>
+              <rect x="13" y="27" width="16" height="10" rx="2" fill="#f5f3ec"/>
+              <rect x="34" y="27" width="17" height="10" rx="2" fill="#f5f3ec" opacity="0.88"/>
+              <rect x="13" y="41" width="24" height="9" rx="2" fill="#f5f3ec" opacity="0.92"/>
+              <rect x="41" y="41" width="10" height="9" rx="2" fill="#b3791f"/>
+            </svg>
+            <div class="og-brand-text">
+              <strong>Pundra Academic Operations Portal</strong>
+              <span>Dept. of Computer Science &amp; Engineering · Pundra University</span>
+            </div>
+          </div>
+          <span class="og-pill">CSE · PUST</span>
+        </div>
+
+        <div class="og-mid">
+          <h3>Class routine and academic operations</h3>
+          <p>Published class routines for students, plus term planning, attendance, teaching load, leave, and certificates for invited staff.</p>
+        </div>
+
+        <div class="og-bottom">
+          <span>Independent academic operations portal · Forhan Shahriar Fahim</span>
+          <code>/public/routine</code>
+        </div>
+      </div>
+
+      <div class="share-card" aria-label="Example messaging app link preview">
+        <div class="share-card-meta">
+          <div class="share-card-host">cse-academic-ops.vercel.app</div>
+          <div class="share-card-title">Official Class Routine — Pundra Academic Operations Portal</div>
+          <p class="share-card-desc">Published class routine for the Department of Computer Science &amp; Engineering at Pundra University of Science &amp; Technology.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="sec-robots">
+    <h2 id="sec-robots">3. Proposed <code>/robots.txt</code> Output (D-3)</h2>
+    <p class="lead">Allows public pages, static assets, icons, and institution logos; leaves <code>/public/routine/official</code> crawlable so search engines read its <code>X-Robots-Tag: noindex</code> header and HTML <code>noindex, nofollow</code> tag; disallows auth, health, export, and internal staff paths.</p>
+    <pre>User-Agent: *
+Allow: /
+Allow: /api/institution/logo/
+Disallow: /public/routine/export
+Disallow: /api/
+Disallow: /login
+Disallow: /set-password
+Disallow: /forbidden
+Disallow: /routine
+Disallow: /teachers
+Disallow: /rooms
+Disallow: /batches
+Disallow: /courses
+Disallow: /terms
+Disallow: /students
+Disallow: /attendance
+Disallow: /workload
+Disallow: /extra-load
+Disallow: /leave
+Disallow: /tasks
+Disallow: /duties
+Disallow: /my-day
+Disallow: /my-routine
+Disallow: /od
+Disallow: /conflicts
+Disallow: /publications
+Disallow: /certificates
+Disallow: /settings
+Disallow: /access
+Disallow: /account</pre>
+  </section>
+</main>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { AlertTriangle, Landmark } from "lucide-react";
 import { getPublicRoutineData } from "@/lib/public-routine";
 import { parseRoutineSelection, projectRoutine, routineDayTabs } from "@/lib/routine-projection";
@@ -9,8 +10,14 @@ import { RoutineUnavailable } from "@/components/routine-unavailable";
 import { loadInstitutionHeader } from "@/lib/institution-store";
 import { DEFAULT_INSTITUTION_HEADER } from "@/lib/institution-profile";
 import { PublicInfoFooter } from "@/components/public-info-pages";
+import { buildPublicPageMetadata } from "@/lib/site-metadata";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = buildPublicPageMetadata({
+  title: "Official Class Routine",
+  description: "Published class routine for the Department of Computer Science & Engineering at Pundra University of Science & Technology.",
+  path: "/public/routine",
+});
 
 export default async function PublicRoutinePage({
   searchParams,

@@ -63,3 +63,22 @@ export function safeReturnPath(value: unknown): string {
 
 export const linkExpiresAt =(purpose: LinkPurpose, now: Date) =>
   new Date(now.getTime() + LINK_LIFETIME_HOURS[purpose] * 3_600_000);
+
+/**
+ * Extract the verified normalized email claim from a Google OAuth `id_token`
+ * payload already verified by Better Auth's OAuth callback flow. Used inside
+ * provider database hooks to detect mid-callback admin email changes (WEB-POLISH-01 D-5).
+ */
+export function googleIdTokenEmail(idToken: string | null | undefined): string | null {
+  if (typeof idToken !== "string") return null;
+  const parts = idToken.split(".");
+  if (parts.length !== 3 || !parts[1]) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as Record<string, unknown>;
+    if (payload.email_verified !== true || typeof payload.email !== "string") return null;
+    const email = normalizeEmail(payload.email);
+    return email || null;
+  } catch {
+    return null;
+  }
+}
