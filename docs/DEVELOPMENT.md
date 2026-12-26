@@ -84,7 +84,7 @@ The Next.js application can run on Vercel, but **the local PGlite file cannot be
 3. Deploy the repository as a Next.js project, then verify that `/api/health` answers 200 `ready`, anonymous public routine pages, Google sign-in, staff permissions, and sign-out against the production domain.
 4. Review the remaining institutional decisions and source-routine blockers before treating the public routine as official. No routine is automatically published by this deployment.
 
-**Current state (26 December 2026):** staging is live at <https://cse-academic-ops-staging.vercel.app>. Production is built and tested on demonstration data, but it stays behind Vercel's own sign-in until the owner approves moving the real data and opening it. See [DEP-01C](specs/DEP-01C/spec.md).
+**Current state (26 December 2026):** staging is live at <https://cse-academic-ops-staging.vercel.app>. Production is open at <https://cse-academic-ops.vercel.app> on demonstration data with invented people. See [DEP-01C](specs/DEP-01C/spec.md).
 
 ## Commands
 
@@ -182,5 +182,5 @@ development data, not as an approved official schedule.
 
 ## What is still open
 
-- **Production launch ([#19](https://github.com/ForhanShahriarFahim/cse-academic-operations-hub/issues/19)):** moving the real data and opening the site each need the owner's separate go-ahead ([DEP-01C](specs/DEP-01C/spec.md)). No second holder of the backup keys is named yet.
+- **Real data:** production is open at <https://cse-academic-ops.vercel.app> with invented people. Moving the real data there needs the owner's own go-ahead ([DEP-01C, stage B](specs/DEP-01C/spec.md)). No second holder of the backup keys is named yet.
 - **Summer 2026 source data:** its 13 blockers are historical. The term is over and its routine will not be published ([RUT-03](specs/RUT-03/spec.md)). Treat the seed as development data only.

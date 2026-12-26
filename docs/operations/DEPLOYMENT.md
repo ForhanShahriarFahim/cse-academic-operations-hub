@@ -2,7 +2,7 @@
 
 How to put the portal on a host with PostgreSQL, change it safely and go back. Prepared under [DEP-01A](../specs/DEP-01A/spec.md) for issue #19.
 
-> **Status: staging runs; production runs on demonstration data, closed to the public** ([DEP-01C](../specs/DEP-01C/spec.md)): `https://cse-academic-ops.vercel.app`, behind Vercel's sign-in, on the free Neon and Vercel plans, following the Git branch `production`. The real data has not been moved. On 25 December 2026 the first setup, the backup drill and going back a version were done on staging ([DEP-01B3](../specs/DEP-01B3/spec.md)): Vercel in Singapore (`sin1`), Neon PostgreSQL 17 in the same region, and `https://cse-academic-ops-staging.vercel.app`. It holds the Summer 2026 source routine and no institutional data. Live Google sign-in was tested there on 25 and 26 December 2026 ([AUTH-01B](../specs/AUTH-01B/spec.md)): sign-in, refusal, sign-out, and ending open sessions by turning Google off. `db:move` was tested on a hosted database with demonstration data on 26 December 2026 (9,447 rows in 114 seconds). Moving the real data and opening the site each need the owner's word, which this document does not give.
+> **Status: staging runs; production is open to the public on demonstration data with invented people** ([DEP-01C](../specs/DEP-01C/spec.md)): `https://cse-academic-ops.vercel.app` (the addresses of single builds stay behind Vercel's sign-in), on the free Neon and Vercel plans, following the Git branch `production`. The real data has not been moved. On 25 December 2026 the first setup, the backup drill and going back a version were done on staging ([DEP-01B3](../specs/DEP-01B3/spec.md)): Vercel in Singapore (`sin1`), Neon PostgreSQL 17 in the same region, and `https://cse-academic-ops-staging.vercel.app`. It holds the Summer 2026 source routine and no institutional data. Live Google sign-in was tested there on 25 and 26 December 2026 ([AUTH-01B](../specs/AUTH-01B/spec.md)): sign-in, refusal, sign-out, and ending open sessions by turning Google off. `db:move` was tested on a hosted database with demonstration data on 26 December 2026 (9,447 rows in 114 seconds). Moving the real data needs the owner's word, which this document does not give.
 
 ## Before anything else
 
@@ -181,6 +181,10 @@ Keep the backup, encrypted and away from this computer, until the new database h
 3. If the release has migrations, tell users the portal will be unavailable for a few minutes. Between the migration and the new version, one of them does not match the other, and `/api/health` says `ahead` or `behind`.
 4. Run `db:migrate '--' --confirm`, then deploy the version that contains those migrations.
 5. Repeat the checks in step 8 above.
+
+## Uptime check
+
+[`uptime.yml`](../../.github/workflows/uptime.yml) asks `/api/health` once an hour. When it fails three times in a row, the run fails and GitHub emails the owner. To test the email: GitHub, **Actions**, **Uptime**, **Run workflow**, tick *Fail on purpose*. Keep it hourly: more often would use up the free database hours. GitHub turns scheduled checks off after 60 days without a commit in a public repository; turn it on again on the same page.
 
 ## Going back
 

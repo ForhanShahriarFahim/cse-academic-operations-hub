@@ -2,6 +2,10 @@
 
 What the audit agents checked, found, fixed and left for you. Newest run first. The rules are in [how the audit works](../operations/AUDIT_AGENT.md).
 
+## Feature review — DEP-01C hourly uptime check, 26 December 2026
+
+An independent read-only `code-auditor` read `.github/workflows/uptime.yml` and ran its step three ways: live site (passes), test alert (fails on purpose), unreachable address (fails after 3 tries). **No findings.** It confirmed that the workflow needs no permission or secret and uses about 15 of the 100 free database hours a month. It did not run it on GitHub.
+
 ## Feature review — DOC-02 second part: architecture, name, header and YouTube text, 26 December 2026
 
 An independent read-only `code-auditor` checked the uncommitted changes on `codex/doc-02` against the code. **6 findings (1 Medium, 5 Low), all corrected.** All were sentences in the documents. It found no code defect and no private data, and confirmed the chapter times and that no original name, contact or teacher code is shown.
