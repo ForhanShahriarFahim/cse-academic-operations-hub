@@ -71,7 +71,9 @@ export const auth = betterAuth({
       // Checked here, before anything is written, and not with the provider's `requireEmailVerification`:
       // that reads the account as it was before linking, so it refused the first Google sign-in of every
       // account set up with a password (AUTH-01B G-1).
-      if (user.emailVerified !== true) return { error: "email_not_verified" };
+      // Google's own claim is read too: since 1.7.16 the library turns the text "true" into true before
+      // it gets here. Only a real true counts, and a missing profile is refused (SEC-01).
+      if (user.emailVerified !== true || source.oauth.profile?.email_verified !== true) return { error: "email_not_verified" };
       const [account] = await db.select({ status: portalUsers.status, googleEnabled: portalUsers.googleEnabled })
         .from(portalUsers).where(eq(sql`lower(${portalUsers.email})`, email)).limit(1);
       if (!account || !isUsableStatus(account.status)) return { error: "account_not_invited" };

@@ -397,13 +397,13 @@ async function runAll() {
   // Local Better Auth validateUserInfo gate
   const validate = provider.options.user?.validateUserInfo as (arg: {
     user: { email?: string; emailVerified?: boolean };
-    source: { method: string; oauth?: { providerId: string } };
+    source: { method: string; oauth?: { providerId: string; profile?: Record<string, unknown> } };
   }) => Promise<{ error?: string } | undefined>;
   assert.equal((await validate({ user: { email: w.invitedGoogle.email }, source: { method: "oauth", oauth: { providerId: "github" } } }))?.error, "provider_not_allowed");
-  assert.equal((await validate({ user: { email: "stranger@example.invalid", emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google" } } }))?.error, "account_not_invited");
-  assert.equal((await validate({ user: { email: w.suspended.email, emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google" } } }))?.error, "account_not_invited");
-  assert.equal((await validate({ user: { email: w.noGoogle.email, emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google" } } }))?.error, "method_not_allowed");
-  assert.equal(await validate({ user: { email: w.invitedGoogle.email, emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google" } } }), undefined);
+  assert.equal((await validate({ user: { email: "stranger@example.invalid", emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google", profile: { email_verified: true } } } }))?.error, "account_not_invited");
+  assert.equal((await validate({ user: { email: w.suspended.email, emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google", profile: { email_verified: true } } } }))?.error, "account_not_invited");
+  assert.equal((await validate({ user: { email: w.noGoogle.email, emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google", profile: { email_verified: true } } } }))?.error, "method_not_allowed");
+  assert.equal(await validate({ user: { email: w.invitedGoogle.email, emailVerified: true }, source: { method: "oauth", oauth: { providerId: "google", profile: { email_verified: true } } } }), undefined);
   assert.equal((await validate({ user: { email: w.invitedGoogle.email }, source: { method: "oauth", oauth: { providerId: "google" } } }))?.error, "email_not_verified");
 
   // safeReturnPath hostile URL matrix
