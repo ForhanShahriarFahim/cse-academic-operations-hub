@@ -3,13 +3,15 @@
 Combined specification, sole checklist, verification record and handoff.
 
 Issue: none on GitHub yet. Found on 26 December 2026 while looking for unfinished work after `DEP-01C` was closed.
-Status: **Built on `codex/sec-01`; waits for the owner's acceptance. Not merged, pushed or deployed.**
+Status: **Accepted 26 December 2026 ("Accept and release"); merge, push to staging and production release authorized.**
 Branch / base: `codex/sec-01` from local `main` (`5041ad0`); one checkout/writer, no additional worktrees.
 Updated: 26 December 2026 (Asia/Dhaka)
 
 ## Authorization
 
 The owner wrote on 26 December 2026: *"What things are missing? Tell me. I am going to fix all of this. … finish all the work that is pending. If there is one that needs my approval, just ask me."* That covers finding and building this on a branch. It does not cover a merge, a push, a production release or a change to GitHub's settings.
+
+Asked *"Do you accept the security update, and may I merge it, push it to staging and then release it to production?"*, the owner replied on 26 December 2026: **"Accept and release"**. That covers the merge, the push of `main` and moving `production` to the same version after staging is checked. It does not cover GitHub's security settings or the real data.
 
 ## Problem
 
@@ -58,7 +60,7 @@ The site has been open to the public since 26 December 2026, and `npm audit` rep
 - [x] **T-02** Update the packages (AC-01, AC-02) and the Google check (D-5).
 - [x] **T-03** Checks and compiled reviews (AC-03 to AC-06).
 - [x] **T-04** Independent `code-auditor` review: 6 findings (1 Medium, 5 Low), none in the running app ([audit log](../../reviews/AUDIT_LOG.md)).
-- [ ] **T-05** Owner's acceptance; merge into local `main`.
+- [x] **T-05** Owner's acceptance ("Accept and release"); merge into local `main`.
 - [ ] **T-06** With the owner's word: push `main` (staging), check it, then move `production` to the same version and check that (AC-07).
 
 ## Verification, 26 December 2026
