@@ -25,6 +25,8 @@ Asked "May I push a new `production` branch to GitHub from the current `main` an
 
 **Demonstration data first, 26 December 2026:** asked to allow stage B with the real data, the owner replied "Right now put data from previous semester and if any data needed put your own made synthetic data for now. And finish all the step to make the project ready." This permits the production build, its checks and the drills on demonstration data. It does **not** permit moving the real data, and it is not the word "open it": the site stays behind Vercel's sign-in.
 
+**Demonstration setup accepted, 26 December 2026:** asked "Do you accept this demonstration setup, and may I merge `codex/dep-01c` into local `main`?", the owner replied **"yes"**. This does not cover a push, moving the real data, opening the site or deleting `.tmp/db-move/copy-nk9Ik4`. `DEP-01C` and #19 stay open.
+
 ## Problem
 
 `Spring 2027 v1` is published, but only on one computer, and the portal there is stopped. Students and teachers cannot open it. Staging works on the internet but holds only the Summer 2026 source routine. Production needs its own database, address and Google client, the real data moved once, and named people who look after it.
