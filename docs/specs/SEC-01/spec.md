@@ -77,7 +77,9 @@ The site has been open to the public since 26 December 2026, and `npm audit` rep
 
 **Not run:** the other safety groups and `npm run test:ui`.
 
-**Open: the hourly uptime check does not start by itself.** By 16:20 UTC GitHub had missed 14:17, 15:17 and 16:17. Started by hand it works. Until a run marked `schedule` appears (`gh run list --workflow uptime.yml`), nobody is warned if the site goes down.
+**Hourly uptime check: turned off** on 26 December 2026 at the owner's request. It worked when started by hand, but by 16:20 UTC GitHub had missed 14:17, 15:17 and 16:17; the cause was not found ([runbook](../../operations/DEPLOYMENT.md#uptime-check)).
+
+**GitHub security settings:** at the owner's word ("Yes, do all three", 26 December 2026) vulnerability alerts, secret scanning and push protection are on. First result: no secret alerts, and one medium alert, the `esbuild` of D-4.
 
 ## Also corrected here
 
