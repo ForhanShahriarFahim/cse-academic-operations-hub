@@ -15,7 +15,7 @@ The same day (26 December 2026, Asia/Dhaka), the owner answered **D-1 to D-5** a
 - **D-1 (alternative):** publish in the owner's own name (**Forhan Shahriar Fahim**, independent project created and operated for CSE academic operations at Pundra University of Science & Technology — not an official department/university website).
 - **D-2 (alternative):** show the owner's public contact email (`dfahim432@gmail.com`, already listed in `README.md`).
 - **D-3 (recommended):** keep the current retention behavior (past-term academic history kept, nothing deleted automatically, departed accounts closed).
-- **D-4 (alternative):** make the **About** page the root `/` landing page for signed-out visitors (while signed-in staff still land on the portal Dashboard at `/` and signed-in zero-role accounts still redirect to `/forbidden`), keep `/about`, `/privacy`, and `/terms` directly accessible signed-out or signed-in, and add `no-print` links to the three pages on the public routine pages, sign-in/gate pages, and portal sidebar menu.
+- **D-4 (alternative):** make the **About** page the root `/` landing page for signed-out visitors (while signed-in staff still land on the portal Dashboard at `/` and signed-in zero-role accounts still redirect to `/forbidden`), keep `/about`, `/privacy`, and `/terms-of-use` directly accessible signed-out or signed-in (using `/terms-of-use` because `/terms` is already the portal's Academic terms route `src/app/(portal)/terms/page.tsx`), and add `no-print` links to the three pages on the public routine pages, sign-in/gate pages, and portal sidebar menu.
 - **D-5 (recommended):** disclose Google Fonts in the Privacy page as drafted.
 
 This authorizes **T-02 to T-04** (committing the approved wording/spec, implementing the pages and links, running required checks + compiled Edge/axe/print verification + read-only `code-auditor` review). It does not authorize opening `.data/`, pushing, changing Google Cloud settings, or merging into `main` before acceptance.
@@ -39,7 +39,7 @@ Google sign-in works only for up to 100 listed test users. To open it to everyon
 
 ## Proposal
 
-Three public pages in the portal's own style, with the wording shown in the [sketch](mockups/index.html): `/about`, `/privacy` and `/terms`. They need no sign-in and read no records. The sketch holds the only copy of the proposed wording.
+Three public pages in the portal's own style, with the wording shown in the [sketch](mockups/index.html): `/about` (also served at `/` when signed out), `/privacy` and `/terms-of-use` (`/terms` already belongs to Academic terms). They need no sign-in and read no records except optional institution header details. The sketch holds the approved wording.
 
 ## Decisions for the owner
 
@@ -57,17 +57,17 @@ Three public pages in the portal's own style, with the wording shown in the [ske
 
 | ID | Criterion | Evidence |
 |---|---|---|
-| AC-01 | Signed-out `/`, `/about`, `/privacy` and `/terms` open with 200 OK and the approved owner-run wording (`Forhan Shahriar Fahim`, `dfahim432@gmail.com`, `26 December 2026`), and show no record from the database except the institution's name and logo. | Text comparison; HTTP check |
+| AC-01 | Signed-out `/`, `/about`, `/privacy` and `/terms-of-use` open with 200 OK and the approved owner-run wording (`Forhan Shahriar Fahim`, `dfahim432@gmail.com`, `26 December 2026`), and show no record from the database except the institution's name and logo. | Text comparison; HTTP check |
 | AC-02 | Google's points in F-1 and F-2 are each covered on `/` + `/about` and `/privacy` (and linked from `/` and `/about`). | Checklist against the pages |
 | AC-03 | The links of D-4 are present on `/public/routine`, `/public/routine/official`, `/login` (gate layout), and the portal menu, and are absent (`display: none`) from prints. | Browser and print check |
 | AC-04 | 1440, 390 and 320 px without sideways scrolling; 0 WCAG 2.1 A/AA violations; usable by keyboard (including Skip to content). | Edge and axe |
-| AC-05 | Signed-in staff at `/` still reach the Dashboard, signed-in zero-role accounts at `/` still redirect to `/forbidden`, anonymous protected routes (`/publications`, `/students`, `/access`) still redirect to `/login`, and the public routine behaves as before. | Required checks; affected safety groups; compiled Edge check |
+| AC-05 | Signed-in staff at `/` still reach the Dashboard, signed-in zero-role accounts at `/` still redirect to `/forbidden`, anonymous protected routes (`/publications`, `/students`, `/access`, `/terms`) still redirect to `/login`, and the public routine behaves as before. | Required checks; affected safety groups; compiled Edge check |
 
 ## Checklist
 
 - [x] **T-01** Inspect, write this document and the wording; sketch checked at 1440, 390 and 320 px (0 overflow, 0 axe violations).
 - [x] **T-02** Owner answers D-1 to D-5 (26 December 2026); recorded and committed with updated approved wording in [mockups/index.html](mockups/index.html).
-- [ ] **T-03** Build `/about`, `/privacy`, `/terms`, signed-out `/` landing page (keeping signed-in `/` dashboard & `/forbidden` gate), and D-4 `no-print` links.
+- [ ] **T-03** Build `/about`, `/privacy`, `/terms-of-use`, signed-out `/` landing page (keeping signed-in `/` dashboard & `/forbidden` gate), and D-4 `no-print` links.
 - [ ] **T-04** Checks (`audit:checks`, affected safety groups on PGlite & PostgreSQL 17.11, `npm run build`, compiled Edge 1440/390/320/print/axe review), `code-auditor` review, [audit log](../../reviews/AUDIT_LOG.md).
 - [ ] **T-05** Owner acceptance; merge into local `main`. A push and a production release need the owner's word.
 

@@ -157,6 +157,11 @@ export function SidebarNav({ capabilities, linkedTeacher = false, onNavigate }: 
         <span className="sr-only">(opens in a new tab)</span>
         <span aria-hidden="true" className="ml-auto text-[12px] text-[#aeb7b1]">↗</span>
       </Link>
+      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 px-2.5 py-1 text-[12.5px]">
+        <Link href="/about" onClick={onNavigate} className="text-[#aeb7b1] underline-offset-2 hover:text-white hover:underline">About</Link>
+        <Link href="/privacy" onClick={onNavigate} className="text-[#aeb7b1] underline-offset-2 hover:text-white hover:underline">Privacy</Link>
+        <Link href="/terms-of-use" onClick={onNavigate} className="text-[#aeb7b1] underline-offset-2 hover:text-white hover:underline">Terms</Link>
+      </div>
     </nav>
   );
 }

@@ -11,20 +11,17 @@ import { sharingLabel, type MeetingView } from "@/lib/serialize";
 import { dashboardLeave } from "@/lib/leave-data";
 import { loadExtraLoadCues } from "@/lib/extra-load-claim-store";
 import { formatTaka } from "@/lib/policy-versions";
-import { getOptionalActor } from "@/lib/auth";
+import type { Actor } from "@/lib/auth";
 import { PageHeader, Panel, Badge, EmptyNote, StatusText } from "@/components/ui";
-
-export const dynamic = "force-dynamic";
 
 const linkClass = "inline-flex items-center gap-1 text-[13px] font-medium text-[var(--color-pine)] underline-offset-2 hover:underline";
 
-export default async function DashboardPage() {
+export async function DashboardView({ actor }: { actor: Actor }) {
   const review = await getPublicationReview();
   const { data } = review;
   const notice = overviewNotice(review);
   const leave = await dashboardLeave();
-  const actor = await getOptionalActor();
-  const linkedTeacher = actor?.teacherId != null;
+  const linkedTeacher = actor.teacherId != null;
   const extraCues = await loadExtraLoadCues(actor, data.term.id);
   const issues = analyzeSchedule({
     meetings: data.meetings,
