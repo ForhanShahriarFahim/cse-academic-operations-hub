@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublicRoutineData } from "@/lib/public-routine";
 import { buildOfficialRoutinePackage } from "@/lib/official-routine-package";
@@ -6,8 +7,15 @@ import { PrintPackageButton } from "@/components/print-package-button";
 import { ActiveTermUnavailable } from "@/lib/term-state";
 import { RoutineUnavailable } from "@/components/routine-unavailable";
 import { PublicInfoFooter } from "@/components/public-info-pages";
+import { buildPublicPageMetadata } from "@/lib/site-metadata";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = buildPublicPageMetadata({
+  title: "Official Routine Package",
+  description: "Printable official class routine package for the Department of Computer Science & Engineering at Pundra University of Science & Technology.",
+  path: "/public/routine/official",
+  noindex: true,
+});
 
 export default async function PublishedOfficialRoutinePage() {
   let data;

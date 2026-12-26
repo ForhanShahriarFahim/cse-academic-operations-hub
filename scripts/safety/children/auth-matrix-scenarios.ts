@@ -814,8 +814,14 @@ async function runAll() {
     publishedAt: new Date("2026-08-14T09:00:00Z"), publishedBy: "Legacy", changeSummary: "Legacy v5", snapshot: legacyV5,
   }).returning();
 
+  publicRoutine.clearPublicRoutineCache();
   const pubV1 = await publicRoutine.getPublicRoutineData();
   assert.ok(pubV1);
+  assert.equal(Object.isFrozen(pubV1), true, "cached public routine object is frozen");
+  assert.deepEqual(publicRoutine.publicRoutineCacheStats(), { hits: 0, misses: 1, size: 1 }, "v1 cold miss");
+  const pubV1Hit = await publicRoutine.getPublicRoutineData();
+  assert.equal(pubV1Hit, pubV1, "repeated v1 read serves frozen cached snapshot");
+  assert.deepEqual(publicRoutine.publicRoutineCacheStats(), { hits: 1, misses: 1, size: 1 }, "v1 warm cache hit");
   assert.equal(pubV1.metadata.contactsRedacted, true, "legacy v5 must stay redacted");
   assert.equal(pubV1.metadata.teachers[0].phone, null);
   assert.equal(pubV1.metadata.teachers[0].email, null);
@@ -839,6 +845,9 @@ async function runAll() {
   const pubV2 = await publicRoutine.getPublicRoutineData();
   assert.ok(pubV2);
   assert.equal(pubV2.source.versionNumber, 2);
+  assert.deepEqual(publicRoutine.publicRoutineCacheStats(), { hits: 1, misses: 2, size: 2 }, "publishing v2 immediately misses cache");
+  assert.equal(await publicRoutine.getPublicRoutineData(), pubV2, "repeated v2 read hits cache");
+  assert.deepEqual(publicRoutine.publicRoutineCacheStats(), { hits: 2, misses: 2, size: 2 }, "v2 warm cache hit");
   assert.equal(pubV2.metadata.contactsRedacted, false);
   assert.deepEqual(pubV2.metadata.teachers.map((t) => t.shortCode), ["FSF"]);
   assert.equal(pubV2.metadata.teachers[0].phone, "01700-111111");
@@ -930,6 +939,8 @@ async function runAll() {
   const pubV4 = await publicRoutine.getPublicRoutineData();
   assert.equal(pubV4?.source.versionNumber, 4);
   assert.equal(pubV4?.metadata.contactsRedacted, true);
+  assert.equal(publicRoutine.publicRoutineCacheStats().misses, 4, "v3 and v4 each missed immediately on publish");
+  assert.equal(publicRoutine.publicRoutineCacheStats().size, 4, "bounded cache retains up to 4 versions");
 
   // FIX-02 D-2 (AUDIT-02 Q2): after publishing a redacted version, the next submission defaults the public-contacts checkbox to unchecked.
   const revAfterV4 = await as(coordSess.cookie, () => pubReviewData.getPublicationReview());

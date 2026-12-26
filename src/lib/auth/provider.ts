@@ -1,10 +1,10 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authAccount, authSession, authUser, authVerification, portalUsers } from "@/db/schema";
-import { isUsableStatus, normalizeEmail } from "./account-policy";
+import { googleIdTokenEmail, isUsableStatus, normalizeEmail } from "./account-policy";
 import { writeAuthLog } from "./log-privacy";
 import { MAX_PASSWORD_LENGTH } from "./password-rules";
 
@@ -83,12 +83,51 @@ export const auth = betterAuth({
     additionalFields: { signInMethod: { type: "string", required: false, input: false } },
   },
   databaseHooks: {
+    account: {
+      create: {
+        // WEB-POLISH-01 D-5 (AUTH-01B open audit finding): if an administrator changes an
+        // account's email, disables Google, or suspends the account between validateUserInfo
+        // and account linking, refuse the link before writing it.
+        before: async (account) => {
+          if (account.providerId !== "google") return;
+          const tokenEmail = googleIdTokenEmail(account.idToken);
+          if (!tokenEmail) throw new Error("google_email_not_verified");
+          const [portal] = await db.select({ status: portalUsers.status, googleEnabled: portalUsers.googleEnabled })
+            .from(portalUsers).where(eq(sql`lower(${portalUsers.email})`, tokenEmail)).limit(1);
+          if (!portal || !isUsableStatus(portal.status) || !portal.googleEnabled) {
+            throw new Error("google_account_not_allowed");
+          }
+          const [existingAuthUser] = await db.select({ email: authUser.email })
+            .from(authUser).where(eq(authUser.id, account.userId)).limit(1);
+          if (existingAuthUser && normalizeEmail(existingAuthUser.email) !== tokenEmail) {
+            throw new Error("google_email_changed");
+          }
+        },
+      },
+    },
     session: {
       create: {
         // Every session records how it was made; getOptionalActor refuses it once that method is turned off.
         before: async (session, context) => {
           const signInMethod = methodForPath(context?.path);
           if (!signInMethod) return false;
+          if (signInMethod === "google") {
+            // WEB-POLISH-01 D-5: re-verify the committed auth_user, its live Google account link
+            // (deleted on email change), and portal_users state right before minting a session.
+            const [linkedUser] = await db.select({
+              email: authUser.email,
+              emailVerified: authUser.emailVerified,
+            }).from(authUser).where(eq(authUser.id, session.userId)).limit(1);
+            if (!linkedUser || linkedUser.emailVerified !== true) return false;
+            const liveEmail = normalizeEmail(linkedUser.email);
+            const googleAccounts = await db.select({ idToken: authAccount.idToken })
+              .from(authAccount)
+              .where(and(eq(authAccount.userId, session.userId), eq(authAccount.providerId, "google")));
+            if (!googleAccounts.some((acc) => googleIdTokenEmail(acc.idToken) === liveEmail)) return false;
+            const [portal] = await db.select({ status: portalUsers.status, googleEnabled: portalUsers.googleEnabled })
+              .from(portalUsers).where(eq(sql`lower(${portalUsers.email})`, liveEmail)).limit(1);
+            if (!portal || !isUsableStatus(portal.status) || !portal.googleEnabled) return false;
+          }
           return { data: { ...session, signInMethod } };
         },
         // "Last signed in" for Google; password sign-in records it with the lockout reset.
